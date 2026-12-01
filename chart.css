@@ -674,6 +674,8 @@ body.source-explorer-page::before{display:none}
   .map-workspace .map-stage:has(.demo-banner:not([hidden])) .map-legend-disclosure{bottom:calc(70px + var(--demo-lift))}
   .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.leaflet-bottom.leaflet-right,.globe-chrome){bottom:calc(122px + var(--demo-lift))}
   .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.workspace-message,.watch-dock){bottom:calc(70px + var(--demo-lift))}
+  /* The detail screen keeps only a short strip of map, so its controls sit low */
+  .map-workspace[data-mobile-view=detail] .map-stage:has(.demo-banner:not([hidden])) :is(.leaflet-bottom.leaflet-right,.globe-chrome){bottom:calc(16px + var(--demo-lift))}
 }
 /* Country meters: score, confidence and completeness read as lengths, with a warning tint under 50% */
 .bar{-webkit-appearance:none;appearance:none;display:block;width:100%;height:5px;border:0;border-radius:0;background:var(--chart-rule)}
