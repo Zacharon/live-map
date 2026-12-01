@@ -722,6 +722,12 @@ body.source-explorer-page::before{display:none}
     linear-gradient(var(--sk),var(--sk)) 76% 18px/18% 12px no-repeat}
 /* reduced motion: the loading shapes stay, the passing highlight goes */
 @media(prefers-reduced-motion:reduce){.chart-loading span::after{display:none}}
+/* Touch targets: the last few that fell short of 44px on phones */
+@media(max-width:900px){
+  .country-detail-card .source-link{display:inline-flex;align-items:center;min-height:44px}
+  .map-legend-disclosure summary{min-height:44px}
+  .map-workspace .time-browser :is(input,button){min-height:44px}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
