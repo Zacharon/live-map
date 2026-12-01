@@ -30,13 +30,15 @@ Magenta is the overprint colour on real charts. Keep it for "you are here": the 
 - Atkinson Hyperlegible for body text and controls.
 - Overpass Mono for times, counts and scores.
 - Nothing below 12px.
+- Numbers that rank (score, confidence, completeness) get a native `<meter>` bar beside them. Under 50% the bar takes the warning tint; the number stays the primary reading.
 
 All three are self-hosted from `vendor/fonts` under the SIL Open Font License. Icons are Phosphor regular, inlined in `chart-tokens.css`.
 
 ## Layout
 
+- The offline fallback basemap follows the same chart language: land in `--chart-buff`, coast in survey ink, a dotted 30 degree graticule.
 - Signature: the alternating neatline around the map, repeated as a thin band under the header of every other page.
 - The map title block is the only floating panel with a double rule.
 - Square corners on the chart, 4px on controls.
 - Phones: list first, with detail opening as its own screen (`src/ui/detail-sheet.js`). Touch targets are at least 44px at 900px wide and below.
-- Motion is limited to the loading sweep, and it stops under reduced motion.
+- Motion is limited to the loading highlight, which passes over skeletons shaped like the content they stand in for, and it stops under reduced motion.

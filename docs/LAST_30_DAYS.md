@@ -1,3 +1,8 @@
+## 2026-12-01 - Chart interface refine pass (branch design/refine-20261201)
+
+Offline basemap is now drawn as a chart: buff land, ink coastline, 30 degree graticule (the credit reads "Offline basemap"). Map controls lift clear of the demo banner. Country scores show score, confidence and completeness as meters, with a warning tint under 50%. Panels use opaque paper instead of glass and the neon scrollbars are gone. Loading skeletons take the shape of reports, table rows and registry rows, and their highlight stops under reduced motion. Last phone touch targets reach 44px.
+No data pipeline, function, API, route or evaluation changed. Local fixture evidence only; hosted tiles and the Netlify CSP are still unchecked.
+
 ## 2026-11-18 - Chart interface pass (local, uncommitted)
 
 All pages move to one light chart identity (`chart-tokens.css`, `chart.css`, `DESIGN.md`) with self-hosted fonts in `vendor/fonts`.
