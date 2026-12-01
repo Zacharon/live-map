@@ -107,16 +107,22 @@ function meter(value, { low = 0 } = {}) {
   return `<meter class="bar" min="0" max="100" low="${low}" optimum="100" value="${number}" aria-hidden="true"></meter>`;
 }
 
+// Each row is one button, and the column headers are not tied to it for assistive technology, so every value
+// carries its own label as visually hidden text ("Score 87, Confidence 72%" instead of bare numbers).
+function rowLabel(text) {
+  return `<span class="vh">${text}: </span>`;
+}
+
 function countryRow(score) {
   return `<button class="country-score-row ${selectedCode() === score.iso3 ? "active" : ""}" type="button" data-country="${escapeHtml(score.iso3)}">
     <span class="c-name"><strong>${escapeHtml(score.countryName)}</strong><small>${escapeHtml(score.region)}, ${escapeHtml(score.iso3)}</small></span>
-    <b class="c-score"><span>${escapeHtml(score.score)}</span>${meter(score.score)}</b>
-    <span class="c-level">${escapeHtml(score.levelLabel)}</span>
-    <span class="c-conf"><span>${escapeHtml(score.confidence)}%</span>${meter(score.confidence, { low: 50 })}</span>
-    <span class="c-comp"><span>${escapeHtml(score.completeness)}%</span>${meter(score.completeness, { low: 50 })}</span>
-    <span class="c-7d">${score.sevenDayChange >= 0 ? "+" : ""}${escapeHtml(score.sevenDayChange)}</span>
-    <span class="c-30d">${score.thirtyDayChange >= 0 ? "+" : ""}${escapeHtml(score.thirtyDayChange)}</span>
-    <span class="c-factor">${escapeHtml(factorLabel(score.topFactor))}</span>
+    <b class="c-score">${rowLabel("Score")}<span>${escapeHtml(score.score)}</span>${meter(score.score)}</b>
+    <span class="c-level">${rowLabel("Level")}${escapeHtml(score.levelLabel)}</span>
+    <span class="c-conf">${rowLabel("Confidence")}<span>${escapeHtml(score.confidence)}%</span>${meter(score.confidence, { low: 50 })}</span>
+    <span class="c-comp">${rowLabel("Completeness")}<span>${escapeHtml(score.completeness)}%</span>${meter(score.completeness, { low: 50 })}</span>
+    <span class="c-7d">${rowLabel("7-day change")}${score.sevenDayChange >= 0 ? "+" : ""}${escapeHtml(score.sevenDayChange)}</span>
+    <span class="c-30d">${rowLabel("30-day change")}${score.thirtyDayChange >= 0 ? "+" : ""}${escapeHtml(score.thirtyDayChange)}</span>
+    <span class="c-factor">${rowLabel("Top factor")}${escapeHtml(factorLabel(score.topFactor))}</span>
   </button>`;
 }
 
