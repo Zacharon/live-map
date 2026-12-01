@@ -1,3 +1,11 @@
+## 2026-12-01 - Merge and review the refined chart interface
+
+`design/refine-20261201` builds on `design/human-pass-20261118` and merges cleanly with main. Still to check before release: real hosted tiles (the offline basemap look only applies without them), the Netlify CSP on a deploy preview, screen-reader pass, and the desktop feed header that still uses 300px before the first report.
+
+## 2026-11-18 - Review the chart interface pass
+
+Owner review of the local design branch `design/human-pass-20261118`. Check it with real hosted tiles and the Netlify CSP on a deploy preview before merging. Screen-reader testing is still outstanding.
+
 ## 2026-11-16 - USGS inspection and export candidate
 
 USGS evidence and response-clock scores now share the inspection/export path.
