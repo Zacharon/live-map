@@ -10,7 +10,7 @@ import { STRATEGIC_CHOKEPOINTS } from "../src/data/strategic-chokepoints.js";
 const land = landFeatureCollection();
 assert.equal(land.type, "FeatureCollection");
 assert.ok(land.features.length >= 8);
-assert.match(OFFLINE_BASEMAP_CREDIT, /Offline dark basemap — simplified geography/);
+assert.match(OFFLINE_BASEMAP_CREDIT, /Offline basemap — simplified geography/);
 
 const darkView = validateMapView({ basemap: "dark", lat: 26.5, lon: 56.3, zoom: 5 });
 assert.equal(darkView.basemap, "dark");

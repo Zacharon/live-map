@@ -660,6 +660,21 @@ body.source-explorer-page::before{display:none}
   .about-page .about-status-list dl{grid-template-columns:minmax(0,1fr);gap:0}
   .about-page .about-status-list dd{margin-bottom:10px}
 }
+/* ---------- Refine pass 2026-12-01 ---------- */
+/* Demo banner: lift the bottom controls clear of it instead of hiding them underneath */
+.map-workspace .map-stage:has(.demo-banner:not([hidden])){--demo-lift:36px}
+.map-workspace .map-stage:has(.demo-banner:not([hidden])) .floating-controls{bottom:calc(22px + var(--demo-lift))}
+.map-workspace .map-stage:has(.demo-banner:not([hidden])) .map-toolbar{bottom:calc(22px + var(--demo-lift))}
+.map-workspace .map-stage:has(.demo-banner:not([hidden])) .map-legend-disclosure{bottom:calc(22px + var(--demo-lift))}
+.map-workspace .map-stage:has(.demo-banner:not([hidden])) .leaflet-bottom.leaflet-right{bottom:calc(70px + var(--demo-lift))}
+.map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.workspace-message,.watch-dock){bottom:calc(74px + var(--demo-lift))}
+@media(max-width:900px){
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])){--demo-lift:52px}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.floating-controls,.map-toolbar){bottom:calc(16px + var(--demo-lift))}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) .map-legend-disclosure{bottom:calc(70px + var(--demo-lift))}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.leaflet-bottom.leaflet-right,.globe-chrome){bottom:calc(122px + var(--demo-lift))}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.workspace-message,.watch-dock){bottom:calc(70px + var(--demo-lift))}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
