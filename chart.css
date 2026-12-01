@@ -675,6 +675,53 @@ body.source-explorer-page::before{display:none}
   .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.leaflet-bottom.leaflet-right,.globe-chrome){bottom:calc(122px + var(--demo-lift))}
   .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.workspace-message,.watch-dock){bottom:calc(70px + var(--demo-lift))}
 }
+/* Country meters: score, confidence and completeness read as lengths, with a warning tint under 50% */
+.bar{-webkit-appearance:none;appearance:none;display:block;width:100%;height:5px;border:0;border-radius:0;background:var(--chart-rule)}
+.bar::-webkit-meter-bar{height:5px;border:0;border-radius:0;background:var(--chart-rule)}
+.bar::-webkit-meter-optimum-value{background:var(--chart-ink-soft)}
+.bar::-webkit-meter-suboptimum-value,.bar::-webkit-meter-even-less-good-value{background:var(--state-warn)}
+.bar::-moz-meter-bar{background:var(--chart-ink-soft)}
+.bar:-moz-meter-sub-optimum::-moz-meter-bar,.bar:-moz-meter-sub-sub-optimum::-moz-meter-bar{background:var(--state-warn)}
+.c-score .bar::-webkit-meter-optimum-value,.country-detail-card .dialog-grid>div:first-child .bar::-webkit-meter-optimum-value{background:var(--chart-ink)}
+.c-score .bar::-moz-meter-bar{background:var(--chart-ink)}
+.countries-page :is(.c-score,.c-conf,.c-comp){display:grid;gap:4px;align-content:center;min-width:0}
+.countries-page .c-score{min-width:44px}
+@media(max-width:1100px){.countries-page .c-comp{display:none}}
+@media(max-width:900px){.countries-page :is(.c-conf,.c-comp){display:none}.countries-page .c-score{min-width:72px}}
+.country-detail-card .dialog-grid .bar{margin-top:5px}
+.country-detail-card .dialog-grid>div{align-content:start}
+/* Opaque chart paper instead of glass; quiet rules instead of neon scrollbars */
+.map-toolbar,.legend,.floating-controls button,.feed-error,.topbar,.map-toggle,.panel-sticky,.panel-head{-webkit-backdrop-filter:none;backdrop-filter:none}
+.panel-sticky,.panel-head{background:var(--chart-sheet)}
+.left-panel,.right-panel,.event-list,.map-legend-disclosure,.country-score-list{scrollbar-width:thin;scrollbar-color:var(--chart-rule-strong) transparent}
+.left-panel::-webkit-scrollbar-thumb,.event-list::-webkit-scrollbar-thumb{background:var(--chart-rule-strong);border:2px solid var(--chart-sheet);border-radius:0}
+.left-panel::-webkit-scrollbar-track,.event-list::-webkit-scrollbar-track{background:transparent}
+
+/* Loading skeletons take the shape of what is coming: report entries, table rows, registry rows */
+.chart-loading{--sk:#d3dfe2;gap:0}
+.chart-loading span{position:relative;overflow:hidden;height:64px;border-radius:0;border-bottom:1px solid var(--chart-rule);animation:none;
+  background:
+    linear-gradient(var(--sk),var(--sk)) 0 14px/32% 14px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 38% 12px/92px 22px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 0 40px/64% 10px no-repeat}
+.chart-loading span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fafcfbd9,transparent) -60% 0/50% 100% no-repeat;animation:chart-pass 1.6s ease-in-out infinite}
+@keyframes chart-pass{from{background-position:-60% 0}to{background-position:160% 0}}
+.event-list .chart-loading span{height:112px;
+  background:
+    linear-gradient(var(--sk),var(--sk)) 0 16px/96px 10px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 0 38px/82% 16px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 0 62px/54% 16px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 0 92px/38% 10px no-repeat}
+.country-score-list .chart-loading span{height:52px;
+  background:
+    linear-gradient(var(--sk),var(--sk)) 12px 11px/150px 14px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 12px 32px/84px 9px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 30% 16px/30px 18px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 40% 18px/64px 12px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 56% 21px/110px 6px no-repeat,
+    linear-gradient(var(--sk),var(--sk)) 76% 18px/18% 12px no-repeat}
+/* reduced motion: the loading shapes stay, the passing highlight goes */
+@media(prefers-reduced-motion:reduce){.chart-loading span::after{display:none}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

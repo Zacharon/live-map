@@ -101,13 +101,19 @@ function distributionHtml() {
   return `<article><strong>${scores.length}</strong><span>countries scored</span></article><article><strong>${avg}</strong><span>average score</span></article><article><strong>${above80}</strong><span>above 80</span></article><article><strong>${above90}</strong><span>above 90</span></article>`;
 }
 
+// Native meters keep the numbers readable as text and let the eye compare rows. A low reading uses the warning tint.
+function meter(value, { low = 0 } = {}) {
+  const number = Math.max(0, Math.min(100, Number(value) || 0));
+  return `<meter class="bar" min="0" max="100" low="${low}" optimum="100" value="${number}" aria-hidden="true"></meter>`;
+}
+
 function countryRow(score) {
   return `<button class="country-score-row ${selectedCode() === score.iso3 ? "active" : ""}" type="button" data-country="${escapeHtml(score.iso3)}">
     <span class="c-name"><strong>${escapeHtml(score.countryName)}</strong><small>${escapeHtml(score.region)}, ${escapeHtml(score.iso3)}</small></span>
-    <b class="c-score">${escapeHtml(score.score)}</b>
+    <b class="c-score"><span>${escapeHtml(score.score)}</span>${meter(score.score)}</b>
     <span class="c-level">${escapeHtml(score.levelLabel)}</span>
-    <span class="c-conf">${escapeHtml(score.confidence)}%</span>
-    <span class="c-comp">${escapeHtml(score.completeness)}%</span>
+    <span class="c-conf"><span>${escapeHtml(score.confidence)}%</span>${meter(score.confidence, { low: 50 })}</span>
+    <span class="c-comp"><span>${escapeHtml(score.completeness)}%</span>${meter(score.completeness, { low: 50 })}</span>
     <span class="c-7d">${score.sevenDayChange >= 0 ? "+" : ""}${escapeHtml(score.sevenDayChange)}</span>
     <span class="c-30d">${score.thirtyDayChange >= 0 ? "+" : ""}${escapeHtml(score.thirtyDayChange)}</span>
     <span class="c-factor">${escapeHtml(factorLabel(score.topFactor))}</span>
@@ -126,10 +132,10 @@ function detailHtml(score) {
     <div class="dialog-kicker">${escapeHtml(score.region)}, ${escapeHtml(score.iso3)} · calculated ${calculatedLabel(score.calculatedAt)}</div>
     <h2>${escapeHtml(score.countryName)}</h2>
     <div class="dialog-grid">
-      <div><span>Current score</span><strong>${escapeHtml(score.score)}</strong></div>
+      <div><span>Current score</span><strong>${escapeHtml(score.score)}</strong>${meter(score.score)}</div>
       <div><span>Level</span><strong>${escapeHtml(score.levelLabel)}</strong></div>
-      <div><span>Confidence</span><strong>${escapeHtml(score.confidence)}%</strong></div>
-      <div><span>Completeness</span><strong>${escapeHtml(score.completeness)}%</strong></div>
+      <div><span>Confidence</span><strong>${escapeHtml(score.confidence)}%</strong>${meter(score.confidence, { low: 50 })}</div>
+      <div><span>Completeness</span><strong>${escapeHtml(score.completeness)}%</strong>${meter(score.completeness, { low: 50 })}</div>
       <div><span>7-day change</span><strong>${score.sevenDayChange >= 0 ? "+" : ""}${escapeHtml(score.sevenDayChange)}</strong></div>
       <div><span>30-day change</span><strong>${score.thirtyDayChange >= 0 ? "+" : ""}${escapeHtml(score.thirtyDayChange)}</strong></div>
     </div>
