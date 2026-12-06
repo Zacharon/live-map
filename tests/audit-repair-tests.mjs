@@ -294,6 +294,8 @@ function refreshHarness({ cacheAvailable = true } = {}) {
     classifyFetchError(error) { return error.name === "AbortError" ? "timeout" : "network"; },
     safeFailureMessage(kind) { return `Synthetic ${kind} failure; retained reports are cached.`; },
     async hydrateSnapshotRecords() {}, async loadPublicSnapshots() {},
+    // Place watches are set up after the map starts, so the harness has none.
+    placeWatch: null,
   };
   context.window = { clearTimeout: context.clearTimeout };
   const lifecycle = vm.runInNewContext(`${source.slice(errorStart, errorEnd)}\n${source.slice(start, end)}\n({loadEvents, renderFeedError})`, context);
