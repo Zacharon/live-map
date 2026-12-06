@@ -57,6 +57,8 @@ import { runArtifactExportAction } from "./ui/osint-dashboard-v2/artifact-export
 import { filterChokepoints, renderChokepointCards, renderChokepointDetail, renderStrategicWatch } from "./ui/chokepoints.js";
 import { indexItemsByChokepoint, renderChokepointBriefList } from "./ui/chokepoint-brief.js";
 import { renderLatestIntelligence } from "./ui/latest-intelligence.js";
+import { buildStoryFeed, storyPlaceSummary } from "./intelligence/story-feed.js";
+import { setupPlaceWatch } from "./ui/place-watch-controller.js";
 import { renderInvestigationWorkbench, workbenchFilename } from "./ui/investigation-workbench.js";
 import { applyEvidenceMutation, createInvestigationCase, reviewAssessment, SYNTHETIC_NOW } from "./intelligence/investigation-cycle.js";
 import { parseCaseFile, serializeCase } from "./intelligence/case-io.js";
@@ -153,7 +155,7 @@ function renderList(els, events) {
     return;
   }
   if (state.activeArea === "latest-intelligence") {
-    updateFeedMarkup(els.eventList, renderLatestIntelligence(state.storylines, state.observations));
+    updateFeedMarkup(els.eventList, renderLatestIntelligence(state.storylines, state.observations, { placeIso3: state.storyPlaceIso3 }));
     return;
   }
   if (!events.length) {
@@ -534,6 +536,8 @@ export function bootLiveMap() {
     selectionNotice: null,
   };
   const mapController = createMapController({ view: { ...state.mapView, basemap: state.mapView.basemap || "street" }, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
+  // Assigned once the panel is wired; render() may run before that.
+  let placeWatch = null;
   els.baseMap.value = state.mapView.basemap;
   let refreshTimer = null;
   let eventRequestGeneration=0,eventRequestController=null;
@@ -578,6 +582,16 @@ export function bootLiveMap() {
     derivedRisk=null;
     derivedIntelligence={ correlations, events, assessments, records };
     return derivedIntelligence;
+  }
+
+  // Story places filter the story list and frame the country. They do not
+  // select the country's risk panel or filter mapped events.
+  function selectStoryPlace(value) {
+    const country = countryByCode(value);
+    if (!country) return;
+    state.storyPlaceIso3 = state.storyPlaceIso3 === country.iso3 ? null : country.iso3;
+    if (state.storyPlaceIso3) mapController.selectCountry(country);
+    render();
   }
 
   function selectCountry(value, zoom = true) {
@@ -771,6 +785,12 @@ export function bootLiveMap() {
     mapController.renderCountryBoundaries(state.selectedCountryIso3 ? COUNTRIES.filter(c=>c.iso3===state.selectedCountryIso3) : [], riskScores, state.selectedCountryIso3, (country) => selectCountry(country.iso3, false));
     mapController.renderChokepoints(state.mapView.chokepoints || state.activeArea==='chokepoints' ? STRATEGIC_CHOKEPOINTS : [], intelligence.assessments, state.selectedChokepointId, (chokepoint) => openChokepointInspector(chokepoint));
     mapController.renderMovingObjects(state.movingObjects, inspectContact, state.selectedMovingObjectId);
+    mapController.renderStoryPlaces(
+      state.activeArea === "latest-intelligence" ? storyPlaceSummary(buildStoryFeed(state.storylines, state.observations)) : [],
+      (place) => selectStoryPlace(place.iso3),
+      state.storyPlaceIso3,
+    );
+    placeWatch?.refresh();
     const center = mapController.map.getCenter();
     document.getElementById('contactRoster').innerHTML = renderContactRoster(nearbyContacts(state.movingObjects, {lat:center.lat,lon:center.lng}, mapController.currentBbox()), state.selectedMovingObjectId, Boolean(contactReturnView));
     const selectedContact = state.movingObjects.find(object => object.id===state.selectedMovingObjectId);
@@ -875,7 +895,7 @@ export function bootLiveMap() {
     if (state.activeArea === "chokepoints") {
       els.dashboardPanel.innerHTML = renderStrategicWatch(intelligence.assessments, STRATEGIC_CHOKEPOINTS) + renderCountDebug();
     } else if (state.activeArea === "latest-intelligence") {
-      els.dashboardPanel.innerHTML = renderLatestIntelligence(state.storylines, state.observations) + renderCountDebug();
+      els.dashboardPanel.innerHTML = renderLatestIntelligence(state.storylines, state.observations, { placeIso3: state.storyPlaceIso3 }) + renderCountDebug();
     } else if (state.activeArea === "feed") {
       els.dashboardPanel.innerHTML = renderAlerts(events) + renderCountDebug();
     } else if(state.interfaceMode==='advanced') {
@@ -1284,6 +1304,7 @@ export function bootLiveMap() {
       els.systemStatus.innerHTML = `<i></i> ${result.localPreview ? (result.localPreview.cacheOnly ? 'Saved public reads' : 'Local public data') : noData ? "No provider data" : isPartial ? "Partial data" : "Feed online"}`;
       renderSourceHealth(els.sourceHealth, result, state.errors);
       render();
+      if (!result.localPreview) placeWatch?.checkEvents(state.events);
       scheduleNextLoad(CONFIG.refreshSeconds * 1000);
       refreshOutcome = result.localPreview
         ? (result.localPreview.cacheOnly ? "Saved public reads reloaded" : "Local public data refreshed")
@@ -1588,6 +1609,16 @@ export function bootLiveMap() {
       workspaceStorage.setItem("live-map-onboarding-v1", "done");
       state.onboardingComplete = true;
       els.onboardingDialog?.close();
+      return;
+    }
+    const storyPlace = event.target.closest("[data-story-place]");
+    if (storyPlace) {
+      selectStoryPlace(storyPlace.dataset.storyPlace);
+      return;
+    }
+    if (event.target.closest("[data-story-place-clear]")) {
+      state.storyPlaceIso3 = null;
+      render();
       return;
     }
     const countrySelect = event.target.closest("[data-country-select]");
@@ -2044,6 +2075,14 @@ export function bootLiveMap() {
     scheduleMovingRefresh();
   });
   let viewportTimer;
+  placeWatch = setupPlaceWatch({
+    mapController,
+    getEvents: () => state.events,
+    onOpenEvent: (eventId) => {
+      const record = state.events.find((item) => item.id === eventId);
+      if (record) openEventInspector(record);
+    },
+  });
   mapController.map.on('moveend',()=>{
     if (document.getElementById('map').hidden) return;
     const center=mapController.map.getCenter(); Object.assign(state.mapView,{lat:center.lat,lon:center.lng,zoom:mapController.map.getZoom()}); syncUrlState();

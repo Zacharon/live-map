@@ -142,7 +142,7 @@
 .map-workspace .source-row .mini-source-link { font-size:0.75rem; color:var(--accent); border:0; background:none; padding:0; }
 .map-workspace .event-detail-button { margin-left:auto; }
 .map-workspace .event-detail-drawer-host:not([hidden]) { flex:1; min-height:0; overflow:auto; }
-.map-workspace .drawer-right:has(.event-detail-drawer-host:not([hidden])) :is(.event-list,.event-search,.feed-controls,.contacts-panel) { display:none; }
+.map-workspace .drawer-right:has(.event-detail-drawer-host:not([hidden])) :is(.event-list,.event-search,.feed-controls,.contacts-panel,.place-watch-panel) { display:none; }
 .map-workspace .v2-event-detail { border:0; border-radius:0; background:var(--panel); box-shadow:none; padding:0 24px 24px; }
 .inspector-back { display:block; padding:12px 0; min-height:44px; background:none; border:0; color:var(--accent); font-size:0.8125rem; }
 .map-workspace .v2-detail-head { background:none; box-shadow:none; }

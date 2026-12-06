@@ -143,6 +143,19 @@
       <section class="search-wrap event-search"><label for="search">Search events, countries, or sources</label><input id="search" type="search" placeholder="Japan, M6.2, wildfire…" /></section>
       <section id="watchOperator" class="watch-operator" aria-label="Find reports and track source revisions"></section>
       <details id="contactsPanel" class="contacts-panel"><summary>Aircraft & vessel contacts</summary><section id="contactDetail" aria-label="Selected contact" hidden></section><div id="contactRoster"></div></details>
+      <details id="placeWatchPanel" class="place-watch-panel"><summary>Watch a place <span id="placeWatchBadge" class="place-watch-badge" hidden></span></summary>
+        <p class="panel-help">Get an alert when a mapped report appears near a place. Alerts arrive only while Live Map is open, and your places are saved only in this browser.</p>
+        <form id="placeWatchForm" class="place-watch-form" novalidate>
+          <label for="placeWatchName">Name this place</label><input id="placeWatchName" type="text" maxlength="80" autocomplete="off" placeholder="Home, office, a city" />
+          <label for="placeWatchRadius">Alert me within</label><select id="placeWatchRadius"><option value="25">25 km</option><option value="100" selected>100 km</option><option value="250">250 km</option><option value="500">500 km</option></select>
+          <p id="placeWatchCenter" class="panel-help">Uses the center of the map. Move the map to the place first.</p>
+          <button type="submit" class="chart-btn primary">Watch the map center</button>
+          <p id="placeWatchError" class="place-watch-error" role="alert" hidden></p>
+        </form>
+        <div id="placeWatchNotify"></div>
+        <div id="placeWatchList"></div>
+        <div id="placeWatchAlerts" aria-live="polite"></div>
+      </details>
       <div id="eventDetailDrawer" class="event-detail-drawer-host" hidden></div>
       <div id="chokepointDetailDrawer" class="event-detail-drawer-host" hidden></div>
       <div id="eventList" class="event-list"></div>

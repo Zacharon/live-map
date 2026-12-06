@@ -11,3 +11,7 @@ Primary areas:
 Tools and research features remain available under Tools or Advanced mode: diagnostics, Source Explorer, provider status, saved views, raw observations, and detailed taxonomy controls.
 
 Standard mode hides provider IDs, request budgets, adapter status, raw observations, discovery leads, and planned-provider details.
+
+Stories (Open reports): each story lists its outlets, report count, first and last seen, the original reports, and the countries its headlines name. A country named in a headline is shown as a mention count on the map, never as the event location. More reports do not make a story verified; the verification chip comes from independent and primary sources.
+
+Watch a place (report drawer): saves a named place at the map center with a 25 to 500 km radius, in this browser only. Newly mapped reports inside a watch raise an alert in the panel and, if allowed, a browser notification, only while Live Map is open. Discovery leads and records without real coordinates never trigger alerts.

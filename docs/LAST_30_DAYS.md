@@ -1,3 +1,8 @@
+## 2026-12-06 - Story feed and Watch a place (branch feature/story-feed-place-watch-20261206)
+
+Open reports now shows stories built from existing storylines: every outlet that covered a story, first and last seen, the reports with original links, and the countries its headlines name. The map draws a count per named country, labelled as a headline mention, never an event location; stories that name no country stay off the map. New "Watch a place" panel saves up to 10 places (center and radius) in this browser and alerts on newly mapped reports in range after each live refresh, in the panel and as optional browser notifications while the page is open. The first check marks existing reports as seen; non-geographic records never match. Plan for the next steps: [OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md).
+No API, function, provider or route changed. Local tests only; no browser check was possible here.
+
 ## 2026-12-01 - Chart interface refine pass (branch design/refine-20261201)
 
 Offline basemap is now drawn as a chart: buff land, ink coastline, 30 degree graticule (the credit reads "Offline basemap"). Map controls lift clear of the demo banner. Country scores show score, confidence and completeness as meters, with a warning tint under 50%. Panels use opaque paper instead of glass and the neon scrollbars are gone. Loading skeletons take the shape of reports, table rows and registry rows, and their highlight stops under reduced motion. Last phone touch targets reach 44px.
