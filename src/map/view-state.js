@@ -11,7 +11,7 @@ export function validateMapView(input = {}) {
     version: 1,
     lat: number(input.lat, -85, 85, 22),
     lon: wrapLongitude(number(input.lon, -540, 540, 10)),
-    zoom: number(input.zoom, 2, 19, 2),
+    zoom: number(input.zoom, 1, 19, 2),
     basemap: ['street', 'satellite', 'local-earth', 'dark', 'dark-offline', 'dark-online'].includes(input.basemap) ? input.basemap : 'street',
     aircraft: input.aircraft === true,
     vessels: input.vessels === true,

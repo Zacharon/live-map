@@ -21,7 +21,7 @@ assert.equal(nearbyContacts(nearby,{lat:0,lon:179.8},bbox,1).length,1);
 assert.ok(!renderContactDetail({displayName:'<script>',sourceUrl:'javascript:alert(1)',observedAt:now}).includes('<script>'));
 assert.ok(renderContactRoster([],null,false).includes('No available contacts'));
 const events=foundationEvents(now,10000).map(normalizeEvent),major={...events[0],id:'major',severity:'critical'};
-for(const [zoom,cap] of [[2,13],[5,31],[8,240]]){const input=[...events,major];const result=selectMapEvents(input,{zoom,bbox});assert.equal(result.displayed.length,cap);assert.ok(result.displayed.some(e=>e.id==='major'));assert.deepEqual(result.displayed.map(e=>e.id),selectMapEvents(input.toReversed(),{zoom,bbox}).displayed.map(e=>e.id));}
+for(const [zoom,cap] of [[2,31],[5,160],[8,300]]){const input=[...events,major];const result=selectMapEvents(input,{zoom,bbox});assert.equal(result.displayed.length,cap);assert.ok(result.displayed.some(e=>e.id==='major'));assert.deepEqual(result.displayed.map(e=>e.id),selectMapEvents(input.toReversed(),{zoom,bbox}).displayed.map(e=>e.id));}
 const filters={query:'',categories:new Set(['storm']),severities:new Set(Object.keys(SEVERITIES)),domains:new Set()};
 assert.ok(selectMapEvents(filteredEvents(events,filters,720,'highest-severity'),{bbox}).displayed.every(e=>e.category==='storm'));
 assert.ok(selectMapEvents(events,{bbox,selectedId:'demo-9000'}).displayed.some(e=>e.id==='demo-9000'));

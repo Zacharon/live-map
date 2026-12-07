@@ -9,6 +9,10 @@ Reviewed 2026-09-09 at upstream revision `759652207fd1279ece97f0f19af566feb9a821
 - Distinct north-facing SVG aircraft and vessel silhouettes with heading rotation; upstream's wrapped-angle stabilization prevents sub-degree jitter across 0/360 degrees.
 - MIT license and pinned provenance retained under `vendor/gods-eye-view`. No runtime dependency or build step added.
 
+## Borrowed ideas, 2026-12-07
+
+- Sensor view modes (night vision, thermal, scanlines) and the map-first console layout follow God's Eye View's look. They are reimplemented as CSS filters on the basemap in `sensor.css` and `src/ui/sensor-view.js`; no upstream code or assets were copied.
+
 ## Feature transfer map
 
 | Upstream feature | Live Map treatment |

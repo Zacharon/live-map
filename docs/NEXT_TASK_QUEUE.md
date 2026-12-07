@@ -1,3 +1,7 @@
+## 2026-12-07 - Review the sensor console redesign
+
+Review `design/sensor-redesign-20261207` on its deploy preview at desktop, laptop with display scaling, and phone widths, in both themes and all four view modes. The other pages (about, countries, diagnostics, source explorer, 404) still use the light chart theme; carry the dark theme to them next. 19 sources are switched off in Netlify settings ([SOURCE_STATUS_2026-12-07.md](SOURCE_STATUS_2026-12-07.md)); the free no-key ones can be turned on with one setting each.
+
 ## 2026-12-06 - Review the story feed and Watch a place
 
 Review `feature/story-feed-place-watch-20261206` on its deploy preview: story cards on phone and desktop, keyboard order, screen reader reading of the story facts, notification permission flow, and the place-watch circle on the 2D map. Story counts are 2D only for now. Next items, in order, are in [OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md): globe story counts, Web Push for watches, then one city's open 911 feed.

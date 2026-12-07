@@ -18,9 +18,10 @@ export function attentionOrder(a, b) {
     || String(a.id).localeCompare(String(b.id));
 }
 export function selectMapEvents(filtered, { zoom = 2, bbox, selectedId } = {}) {
-  const band = zoomBand(zoom), budget = { world: 18, regional: 80, local: 240 }[band];
+  const band = zoomBand(zoom), budget = { world: 60, regional: 160, local: 300 }[band];
   const eligible = filtered.filter(e => e.geographic !== false && inViewport(e.lat, e.lon, bbox)).sort(attentionOrder);
-  const minimumSeverity = { world: 3, regional: 2, local: 0 }[band];
+  // The world view shows medium and above so a busy day reads as busy, not as one cluster of alerts.
+  const minimumSeverity = { world: 2, regional: 1, local: 0 }[band];
   const candidates = eligible.filter(e => (severity[e.severity] || 0) >= minimumSeverity);
   const displayed = candidates.slice(0, budget);
   const selected = eligible.find(e => e.id === selectedId);
@@ -31,7 +32,7 @@ export function selectMapEvents(filtered, { zoom = 2, bbox, selectedId } = {}) {
   }
   const hiddenByScale = eligible.filter(e => (severity[e.severity] || 0) < minimumSeverity && e !== selected).length;
   const hiddenByBudget = eligible.length - displayed.length - hiddenByScale;
-  const scaleExplanation = { world: 'Major events (high/critical). Zoom in for medium and lower severity.', regional: 'Medium, high and critical events. Zoom in for lower severity.', local: 'All severities eligible.' }[band];
+  const scaleExplanation = { world: 'Medium, high and critical events. Zoom in for lower severity.', regional: 'Low severity and above. Zoom in for unrated reports.', local: 'All severities eligible.' }[band];
   return { band, budget, displayed, eligible: eligible.length, summarized: eligible.length - displayed.length,
     hiddenByScale, hiddenByBudget, selectionIncluded,
     explanation: `${scaleExplanation}${selectionIncluded ? ' Inspected event retained within the marker limit.' : ''} Priority: severity, reported impact, confidence, event time. Display priority is not verification. Nearby markers are display groups, not verified incidents.` };
