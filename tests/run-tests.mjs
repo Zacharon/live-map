@@ -2232,3 +2232,4 @@ import './globe-style-tests.mjs';
 
 import './page-mode-tests.mjs';
 import './story-feed-place-watch-tests.mjs';
+import './markup-escaping-tests.mjs';

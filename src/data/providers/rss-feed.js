@@ -15,14 +15,14 @@ const PROVIDER_ENABLE_FLAGS = {
   "positive-rss": "POSITIVE_RSS_ENABLED",
 };
 
+const XML_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'" };
+
+// One pass, so each entity is decoded exactly once. Decoding "&amp;" in an earlier
+// pass than the others turned "&amp;lt;" (the text "&lt;") into "<".
 function decodeEntities(value = "") {
   return String(value)
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'");
+    .replace(/&(amp|lt|gt|quot|#39|apos);/g, (match, name) => XML_ENTITIES[name]);
 }
 
 function tagValue(xml, tag) {

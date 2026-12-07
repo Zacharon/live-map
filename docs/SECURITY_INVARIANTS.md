@@ -34,6 +34,7 @@ These rules capture the current security baseline, including PR #36.
 - Local foundation normalizes event source/provider URLs to HTTP(S) without embedded user/password credentials. Moving-object coordinates reject missing/null values, and OpenSky position time must be present independently of last-contact time.
 
 - Browser JS/HTML must not include provider credentials or private auth emails.
+- Feed text is handled in three separate steps. `decodeEntities` in `src/data/providers/rss-feed.js` decodes each XML entity once, in one pass. `stripMarkup` in `src/data/providers/publication-policy.js` reads the fragment once and returns plain text: tags and comments become a space, `script` and `style` go with their content, anything left open is dropped to the end, and the result never contains `<` followed by a character that could open markup. The page still escapes that text with `escapeHtml` when it renders it. Do not go back to matching tags with patterns. See `tests/markup-escaping-tests.mjs`.
 - Provider-controlled external links must pass the shared absolute HTTP(S), no-credentials boundary at ingestion and rendering; rejected or missing destinations render unavailable text. Escape HTML and attributes after validation. See `src/sources/source-url.js` and `tests/audit-repair-tests.mjs`.
 - Netlify assets have CSP/security headers in `netlify.toml`. Backlog item: add equivalent headers around Cloudflare `env.ASSETS.fetch()` responses.
 
