@@ -24,6 +24,7 @@ These rules capture the current security baseline, including PR #36.
 
 - No real API keys, tokens, OAuth secrets, auth emails used as credentials, or private keys in source, docs, tests, fixtures, screenshots, or frontend bundles.
 - The browser-secret validator exempts only the exact public Cesium 1.145 default ion token embedded in `vendor/cesium/index.js` and `vendor/cesium/Cesium.js`, using its SHA-256 digest. This does not permit application credentials or replacement tokens.
+- The browser-secret validator and the syntax check skip these folders at the repository root only: `artifacts`, `qa-artifacts`, `.wrangler`, `.gstack`, `.claude` (agent worktrees, which are whole extra checkouts) and `.playwright-mcp`. The same names deeper in the tree are scanned. `tests/secret-scan-tests.mjs` plants tokens to prove both.
 - `.env`, `.env.*`, secret files, `secrets/`, `.wrangler/`, and `.dev.vars` stay ignored.
 - `.env.example` may contain variable names only with empty values.
 - Cloudflare/GitHub/provider secret names may be documented by name only.
