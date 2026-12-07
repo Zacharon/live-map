@@ -15,3 +15,5 @@ Standard mode hides provider IDs, request budgets, adapter status, raw observati
 Stories (Open reports): each story lists its outlets, report count, first and last seen, the original reports, and the countries its headlines name. A country named in a headline is shown as a mention count on the map, never as the event location. More reports do not make a story verified; the verification chip comes from independent and primary sources.
 
 Watch a place (report drawer): saves a named place at the map center with a 25 to 500 km radius, in this browser only. Newly mapped reports inside a watch raise an alert in the panel and, if allowed, a browser notification, only while Live Map is open. Discovery leads and records without real coordinates never trigger alerts.
+
+Look and view modes (map page): the map opens in a dark console look with panels floating over it; the Light button returns to the light chart look and is remembered. Normal, Night vision, Thermal and Scanlines change only how the basemap looks, never which reports are shown or what their colours mean. A first visit shows the whole world.

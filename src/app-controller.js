@@ -1,4 +1,5 @@
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
+import { initSensorView, toggleTheme } from './ui/sensor-view.js';
 import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide } from './ui/watch-workspace.js';
 import { normalizeVerificationStatus } from './events/event-quality.js';
 import { workspaceStorage } from './ui/workspace-storage.js';
@@ -527,6 +528,7 @@ function renderAlerts(events) {
 export function bootLiveMap() {
   document.body.dataset.liveMapBoot = "started";
   const els = ids(["dashboardNav", "domainFilters", "layerFilters", "severityFilters", "eventList", "visibleCount", "highCount", "countryCount", "updatedAt", "search", "globalSearch", "globalSearchResults", "clearDomains", "clearFilters", "timeWindow", "sortOrder", "groupBy", "cardMode", "savedViews", "saveView", "fitWorld", "fitEvents", "themeToggle", "eventDialog", "dialogContent", "closeDialog", "methodologyDialog", "methodologyContent", "closeMethodology", "onboardingDialog", "mapLegend", "systemStatus", "feedAge", "baseMap", "refreshNow", "sourceHealth", "publicDataStatus", "countrySummaryPanel", "sourcesStatusPanel", "dashboardPanel", "dashboardEyebrow", "dashboardTitle", "mapMode", "mapHealth", "feedError", "ciiToggle", "sourcesLink", "filterDrawer", "eventDrawer", "presetList", "advancedMode", "aircraftToggle", "vesselToggle", "airportsToggle", "portsToggle", "trackingStatus", "mapListToggle", "locateMap", "resetWorkspace", "osintDashboardV2", "eventDetailDrawer", "chokepointDetailDrawer", "dataMode", "chokepointControls", "chokepointSearch", "chokepointRegion", "chokepointType", "chokepointStatus", "chokepointDomain", "chokepointSort", "resetChokepointFilters"]);
+  initSensorView();
   const startupQuery = new URLSearchParams(window.location.search);
   const investigation = {
     open: startupQuery.get("workbench") === "1" || startupQuery.get("investigate") === "1",
@@ -536,6 +538,8 @@ export function bootLiveMap() {
     selectionNotice: null,
   };
   const mapController = createMapController({ view: { ...state.mapView, basemap: state.mapView.basemap || "street" }, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
+  // A first visit has no camera in the address: show the whole world once the panels are laid out.
+  if (!new URLSearchParams(window.location.search).has("lat") && state.mapMode === "2d") window.setTimeout(() => mapController.fitWorld(), 250);
   // Assigned once the panel is wired; render() may run before that.
   let placeWatch = null;
   els.baseMap.value = state.mapView.basemap;
@@ -2045,7 +2049,7 @@ export function bootLiveMap() {
     applyPreset("explore");
   });
   els.refreshNow.addEventListener("click", () => loadEvents(true));
-  els.themeToggle.addEventListener("click", () => document.documentElement.classList.toggle("light"));
+  els.themeToggle.addEventListener("click", () => toggleTheme());
   els.closeDialog.addEventListener("click", () => els.eventDialog.close());
   els.closeMethodology.addEventListener("click", () => els.methodologyDialog.close());
   els.eventDialog.addEventListener("click", (event) => { if (event.target === els.eventDialog) els.eventDialog.close(); });

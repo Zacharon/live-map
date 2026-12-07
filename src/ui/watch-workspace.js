@@ -51,7 +51,11 @@ export function workspaceCoverage({ demo, dataMode, sourceStatus = {}, apiStatus
   const outOfDate = providers.filter((item) => item.stale && !off(item)).length;
   const partial = providers.filter((item) => item.ok && !item.stale && !off(item) && ['degraded', 'unavailable', 'stale'].includes(item.status)).length;
   const failing = providers.filter((item) => !item.ok && !item.stale && !off(item)).length;
-  return { label: `${healthy} of ${providers.length} sources reporting`, detail: `${healthy} reporting, ${partial} delayed or partial, ${outOfDate} out of date, ${failing} failing, ${switchedOff} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: stale || healthy < providers.length ? "partial" : "available" };
+  // Lead with what is working. Sources that are switched off are a setup choice, not a fault, so they
+  // never make the summary read as partial on their own.
+  const problems = partial + outOfDate + failing;
+  const label = `${healthy} live ${healthy === 1 ? 'feed' : 'feeds'}${problems ? ` · ${problems} with problems` : ''}${switchedOff ? ` · ${switchedOff} off` : ''}`;
+  return { label, detail: `${healthy} reporting, ${partial} delayed or partial, ${outOfDate} out of date, ${failing} failing, ${switchedOff} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: stale || problems ? "partial" : healthy ? "available" : "unknown" };
 }
 
 export function renderWorkspaceSummary(container, { state, events, band }) {

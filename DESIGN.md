@@ -18,6 +18,15 @@ Tokens live in `chart-tokens.css`. Components live in `chart.css`, which loads l
 
 Magenta is the overprint colour on real charts. Keep it for "you are here": the current tab, the selected record and the focus ring. Never use it for a severity or a status.
 
+## Sensor console theme
+
+The map page opens in a dark sensor theme (`sensor.css`, loaded after `chart.css`). It overrides the chart tokens under `:root:not(.light)`, so every component that already uses tokens turns dark with no new rules. The Light/Dark button (`#themeToggle`) adds `html.light` to return to the chart theme and saves the choice in this browser.
+
+- On desktop the map fills the window and every panel floats over it as glass (`--glass`, `--glass-edge`). Labels in panels use the data font in upper case, in `--hud`.
+- View modes (Normal, Night vision, Thermal, Scanlines) filter the basemap tiles only. Markers, severity colours and text keep their meaning in every mode.
+- The corner frame and scanlines are decoration: `aria-hidden`, no pointer events, hidden under forced colours and on small phones.
+- Magenta stays for selection and focus; in the dark theme it is `#ff5aa8`.
+
 ## Status and evidence
 
 - Status always combines an icon, a word and a tint (`.chart-state`). Colour alone never carries meaning.

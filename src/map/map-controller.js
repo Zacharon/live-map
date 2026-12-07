@@ -50,7 +50,7 @@ export function createMapController(options = {}) {
   };
 
   const view = options.view || { lat:22,lon:10,zoom:2,basemap:'dark' };
-  const map = L.map("map", { zoomControl: false, minZoom: 2, maxZoom: 19, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.zoom);
+  const map = L.map("map", { zoomControl: false, minZoom: 1, maxZoom: 19, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.zoom);
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
   // Visual grammar panes (bottom → top). See docs/wayfinder-61-map-visual-grammar.md
@@ -196,6 +196,8 @@ export function createMapController(options = {}) {
     Object.values(basemaps).forEach((layer) => map.hasLayer(layer) && map.removeLayer(layer));
     clearOffline();
     activeBase = name;
+    // Lets the stylesheet tint street tiles for the dark sensor theme.
+    mapElement.dataset.basemap = name;
     resetTileHealth(name);
     darkFailCount = 0;
     if (name === "satellite") {
@@ -236,6 +238,17 @@ export function createMapController(options = {}) {
       north: bounds.getNorth(),
       east: bounds.getEast(),
     };
+  }
+
+  function worldPadTop() {
+    const context = document.querySelector(".map-context");
+    return context ? Math.min(220, Math.max(16, Math.round(context.getBoundingClientRect().bottom - mapElement.getBoundingClientRect().top) + 8)) : 16;
+  }
+  function worldPadRight() {
+    const drawer = document.getElementById("eventDrawer");
+    if (!drawer || !drawer.classList.contains("open") || window.innerWidth <= 900) return 16;
+    const covered = mapElement.getBoundingClientRect().right - drawer.getBoundingClientRect().left;
+    return covered > 0 ? Math.min(560, covered + 16) : 16;
   }
 
   function fitEvents(events) {
@@ -495,7 +508,8 @@ export function createMapController(options = {}) {
     clusterHighlightLayer,
     clearClusterHighlight,
     switchBase,
-    fitWorld: () => map.setView([22, 10], 2.35),
+    // Fit the inhabited world to whatever part of the map is not covered by the report panel.
+    fitWorld: () => map.fitBounds([[-56, -168], [72, 178]], { paddingTopLeft: [16, worldPadTop()], paddingBottomRight: [worldPadRight(), 16], animate: false }),
     fitEvents,
     renderCountryRisk,
     renderCountryBoundaries,
