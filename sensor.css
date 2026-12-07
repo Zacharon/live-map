@@ -85,7 +85,9 @@
   .map-workspace .workspace-presets button{ background:var(--glass); border:1px solid var(--glass-edge); color:var(--chart-ink-soft); backdrop-filter:blur(8px); }
   .map-workspace .workspace-presets button.active{ color:var(--chart-ink); background:var(--chart-shoal); border-color:var(--hud); }
   .map-workspace .workspace-scope{ top:126px; left:16px; right:16px; height:auto; padding:0; background:transparent; border:0; pointer-events:none; }
+  .map-workspace .workspace-scope{ flex-wrap:wrap; gap:8px; align-items:flex-start; }
   .map-workspace .workspace-scope>*{ pointer-events:auto; }
+  .map-workspace .workspace-summary{ flex:0 0 auto; max-width:100%; }
   .map-workspace .workspace-summary{ background:var(--glass); border:1px solid var(--glass-edge); border-radius:var(--radius); padding:6px 12px; backdrop-filter:blur(8px); }
   .map-workspace .scope-controls :is(summary,select,button){ background:var(--glass); backdrop-filter:blur(8px); }
   .map-workspace .drawer-right{ top:76px; right:12px; bottom:12px; border:1px solid var(--glass-edge); border-radius:8px; background:var(--glass); backdrop-filter:blur(12px); box-shadow:var(--lift); }
@@ -108,6 +110,8 @@
 @media (min-width:901px) and (max-width:1279px){
   .map-workspace .sensor-modes,
   .map-workspace.right-drawer-open .sensor-modes{ top:auto; right:auto; left:28px; bottom:72px; }
+  /* The scope bar wraps to two rows here, so the context box moves down below it. */
+  .map-workspace .map-context{ top:232px; }
 }
 @media (max-width:900px){
   .map-workspace .sensor-modes{ top:12px; right:12px; }
