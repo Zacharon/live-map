@@ -1,3 +1,7 @@
+## 2026-12-06 - Review the story feed and Watch a place
+
+Review `feature/story-feed-place-watch-20261206` on its deploy preview: story cards on phone and desktop, keyboard order, screen reader reading of the story facts, notification permission flow, and the place-watch circle on the 2D map. Story counts are 2D only for now. Next items, in order, are in [OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md): globe story counts, Web Push for watches, then one city's open 911 feed.
+
 ## 2026-12-01 - Merge and review the refined chart interface
 
 `design/refine-20261201` builds on `design/human-pass-20261118` and merges cleanly with main. Still to check before release: real hosted tiles (the offline basemap look only applies without them), the Netlify CSP on a deploy preview, screen-reader pass, and the desktop feed header that still uses 300px before the first report.

@@ -2186,3 +2186,4 @@ import './runtime-acceptance-labels-tests.mjs';
 import './globe-style-tests.mjs';
 
 import './page-mode-tests.mjs';
+import './story-feed-place-watch-tests.mjs';

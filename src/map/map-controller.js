@@ -164,6 +164,8 @@ export function createMapController(options = {}) {
   const chokepointLayer = L.layerGroup({ pane: "of-chokepoint" }).addTo(map);
   const graphLayer = L.layerGroup({ pane: "of-reference" }).addTo(map);
   const densityLayer = L.layerGroup({ pane: "of-reference" }).addTo(map);
+  const storyPlaceLayer = L.layerGroup({ pane: "of-country" }).addTo(map);
+  const placeWatchLayer = L.layerGroup({ pane: "of-reference" }).addTo(map);
 
   function restackAttentionLayers() {
     // Events and selection must remain readable over infrastructure/chokepoints
@@ -436,6 +438,56 @@ export function createMapController(options = {}) {
     clusterHighlightLayer.clearLayers();
   }
 
+  // Story places are headline mentions drawn at a country's reference point.
+  // They are counts, labelled as such, and never event positions.
+  function renderStoryPlaces(places = [], onSelect = null, selectedIso3 = null) {
+    storyPlaceLayer.clearLayers();
+    places.slice(0, 40).forEach((place) => {
+      if (!Number.isFinite(place.lat) || !Number.isFinite(place.lon)) return;
+      const selected = place.iso3 === selectedIso3;
+      const label = `${place.storyCount} ${place.storyCount === 1 ? "story" : "stories"}`;
+      const marker = L.marker([place.lat, place.lon], {
+        pane: "of-country",
+        keyboard: true,
+        title: `${place.name}: ${label} name this country`,
+        icon: L.divIcon({
+          className: "",
+          html: `<span class="story-place-marker${selected ? " selected" : ""}"><strong>${escapeHtml(String(place.storyCount))}</strong><span>${escapeHtml(place.name)}</span></span>`,
+          iconSize: null,
+        }),
+      });
+      marker.bindTooltip(`<strong>${escapeHtml(place.name)}</strong><br>Named in ${escapeHtml(label)}.<br>Headline mention, not an event location.`);
+      marker.on("click", () => onSelect?.(place));
+      marker.addTo(storyPlaceLayer);
+    });
+  }
+
+  function renderPlaceWatches(watches = [], selectedId = null) {
+    placeWatchLayer.clearLayers();
+    watches.forEach((watch) => {
+      const selected = watch.id === selectedId;
+      L.circle([watch.lat, watch.lon], {
+        pane: "of-reference",
+        radius: Number(watch.radiusKm) * 1000,
+        color: selected ? "#a1125e" : "#12304a",
+        weight: selected ? 2 : 1.5,
+        dashArray: "6 5",
+        fill: true,
+        fillOpacity: 0.04,
+        interactive: false,
+      }).addTo(placeWatchLayer);
+      L.circleMarker([watch.lat, watch.lon], { pane: "of-reference", radius: 4, color: "#12304a", fillColor: "#fafcfb", fillOpacity: 1, weight: 2 })
+        .bindTooltip(`<strong>${escapeHtml(watch.name)}</strong><br>Watching within ${escapeHtml(String(watch.radiusKm))} km`)
+        .addTo(placeWatchLayer);
+    });
+  }
+
+  function fitPlaceWatch(watch) {
+    if (!watch) return;
+    const bounds = L.latLng(watch.lat, watch.lon).toBounds(Number(watch.radiusKm) * 2000);
+    map.fitBounds(bounds, { padding: [24, 24], maxZoom: 11 });
+  }
+
   return {
     map,
     markerLayer,
@@ -454,6 +506,9 @@ export function createMapController(options = {}) {
     renderGraph,
     renderDensity,
     fitChokepoint,
+    renderStoryPlaces,
+    renderPlaceWatches,
+    fitPlaceWatch,
     currentBbox,
     invalidateMapSize,
     health: () => ({ ...health }),

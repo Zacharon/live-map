@@ -102,6 +102,7 @@ export const state = {
   incidents: [],
   observations: [],
   storylines: [],
+  storyPlaceIso3: null,
   observationSummary: {},
 };
 
