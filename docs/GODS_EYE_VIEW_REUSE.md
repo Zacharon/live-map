@@ -9,6 +9,12 @@ Reviewed 2026-09-09 at upstream revision `759652207fd1279ece97f0f19af566feb9a821
 - Distinct north-facing SVG aircraft and vessel silhouettes with heading rotation; upstream's wrapped-angle stabilization prevents sub-degree jitter across 0/360 degrees.
 - MIT license and pinned provenance retained under `vendor/gods-eye-view`. No runtime dependency or build step added.
 
+## Fork and license refresh, 2026-12-07
+
+- The owner's fork is at https://github.com/Zacharon/gods-eye-view. It was re-reviewed at revision `e4f7698012d547885ca7a2f344e150b1a652bcae`, and `vendor/gods-eye-view/LICENSE` is now a verbatim copy of the fork's `LICENSE` at that revision. No other upstream file was copied.
+- The code is MIT. The MIT grant does not cover the data and assets bundled with it, and none of them are in Live Map: TeleGeography submarine cables (CC BY-NC-SA 3.0), the datacenter and dam extracts (ODbL 1.0), the Bhote Koshi imagery and river centerline (CC BY-NC 4.0), and NASA's ISS model `public/models/iss.glb`.
+- The heading stabilizer Live Map adapted (`stabilizeScreenRotation`) now lives upstream in `src/data/screenRotation.js`; `src/data/iconOrientation.js` re-exports it.
+
 ## Borrowed ideas, 2026-12-07
 
 - Sensor view modes (night vision, thermal, scanlines) and the map-first console layout follow God's Eye View's look. They are reimplemented as CSS filters on the basemap in `sensor.css` and `src/ui/sensor-view.js`; no upstream code or assets were copied.

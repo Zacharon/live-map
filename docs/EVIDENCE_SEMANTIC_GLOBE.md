@@ -55,7 +55,7 @@ The originating brief supplied no numeric thresholds. These values exist for fix
 | L08 | Commercial friction sourced separately | commercial records in evaluator | costly-access stage |
 | L09 | Observed diversion only with alternative route + period | `evaluateDisplacement` | diversion stage |
 | L10 | Recovery breadth, fixed denominator, missing stays in denominator | `evaluateRecoveryBreadth` | isolated + broader stages |
-| L11 | Capability/access streams; oil-range unbound | `operational-streams.js`, source registry | registry + streams module |
+| L11 | Capability/access streams; oil-range unbound | source registry. The `operational-streams.js` list was removed on 2026-12-07: nothing imported it and no test covered it (last present at commit `2084c70`) | registry |
 | Globe | Cesium lazy load, 2D/3D/Auto, shared URL state | `cesium-adapter.js`, `globe-controller.js`, `view-state.js` | `semantic-globe-weather-tests.mjs` |
 | Graph | Typed nodes/edges, bounded neighborhood | `knowledge-graph.js` | neighborhood + antimeridian |
 | Weather | Compact field + synthetic cache separation | `wind-field.js`, `wind-proof.js` | field sample + synthetic vector |

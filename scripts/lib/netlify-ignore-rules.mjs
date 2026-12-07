@@ -1,0 +1,90 @@
+// Rules for the Netlify `ignore` command. scripts/netlify-ignore.mjs runs them.
+//
+// A build is skipped only when every changed file is on the short list below of
+// paths no page or function loads. Anything unknown, missing or failing builds.
+import { execFileSync } from "node:child_process";
+
+// Files under docs/ that the site links to. Changing one still builds.
+// tests/netlify-ignore-tests.mjs fails if a page links to a doc missing here.
+export const PUBLIC_DOCS = Object.freeze([
+  "docs/CII_V2_METHODOLOGY.md", // countries page, Methodology link
+  "docs/DATA_SOURCES.md", // fixture market cards, source link
+  "docs/MASTER_SOURCE_REGISTRY.md", // Source Explorer, Registry docs link
+  "docs/SOURCE_ACCESS_CLASSIFICATIONS.md", // Source Explorer, Access classes link
+  "docs/floorplan.html", // README, Standalone HTML file link
+]);
+
+// Whole folders at the repository root that no page or function loads.
+export const NON_SITE_FOLDERS = Object.freeze([
+  ".claude/",
+  ".codex/",
+  ".github/",
+  "artifacts/",
+  "docs/",
+  "outputs/",
+  "scripts/",
+  "tests/",
+]);
+
+// Single root files that no page or function loads.
+export const NON_SITE_FILES = Object.freeze([".env.example", ".gitignore"]);
+
+// Inside the folders above, these still build.
+const ALWAYS_BUILD = new Set([...PUBLIC_DOCS, "scripts/netlify-ignore.mjs", "scripts/lib/netlify-ignore-rules.mjs"]);
+
+export function isNonSitePath(file) {
+  if (typeof file !== "string") return false;
+  const path = file.replace(/\\/g, "/").replace(/^\.\//, "");
+  if (!path || path.startsWith("/") || path.split("/").includes("..")) return false;
+  if (ALWAYS_BUILD.has(path)) return false;
+  if (NON_SITE_FILES.includes(path)) return true;
+  if (NON_SITE_FOLDERS.some((folder) => path.startsWith(folder))) return true;
+  // Markdown at the repository root: README.md, AGENTS.md and the like.
+  return !path.includes("/") && path.toLowerCase().endsWith(".md");
+}
+
+// Why the two commits cannot be compared, or null when they can.
+export function refProblem(cachedRef, commitRef) {
+  const isSha = (value) => typeof value === "string" && /^[0-9a-f]{7,64}$/i.test(value);
+  if (!isSha(cachedRef) || !isSha(commitRef)) return "no usable previous or current commit";
+  // Netlify sets both to the same commit when a build runs without a cache.
+  if (cachedRef.toLowerCase() === commitRef.toLowerCase()) return "no earlier build to compare with";
+  return null;
+}
+
+// Returns { skip, reason }. `changedFiles` is null when the diff could not be read.
+export function decideBuild({ cachedRef, commitRef, changedFiles } = {}) {
+  const problem = refProblem(cachedRef, commitRef);
+  if (problem) return { skip: false, reason: problem };
+  if (!Array.isArray(changedFiles)) return { skip: false, reason: "could not read the changed files" };
+  if (changedFiles.length === 0) return { skip: false, reason: "no changed files reported" };
+  const siteFiles = changedFiles.filter((file) => !isNonSitePath(file));
+  if (siteFiles.length) {
+    const shown = siteFiles.slice(0, 5).join(", ");
+    return { skip: false, reason: `${siteFiles.length} site file(s) changed: ${shown}${siteFiles.length > 5 ? ", ..." : ""}` };
+  }
+  return { skip: true, reason: `all ${changedFiles.length} changed file(s) are docs, tests, CI or tooling` };
+}
+
+export function readChangedFiles(cachedRef, commitRef) {
+  try {
+    // --no-renames lists both the old and the new path of a moved file.
+    const output = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", cachedRef, commitRef, "--"], {
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return output.split("\0").filter(Boolean);
+  } catch {
+    return null;
+  }
+}
+
+// Reads the two commits Netlify provides and returns { skip, reason }.
+export function decideFromEnvironment(env = process.env) {
+  const cachedRef = env.CACHED_COMMIT_REF || "";
+  const commitRef = env.COMMIT_REF || "";
+  // git only runs once the two commits are known to be usable and different.
+  const changedFiles = refProblem(cachedRef, commitRef) ? null : readChangedFiles(cachedRef, commitRef);
+  return decideBuild({ cachedRef, commitRef, changedFiles });
+}

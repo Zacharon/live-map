@@ -29,7 +29,7 @@ The night grade itself is unchanged. Unloaded terrain was drawing `#050b16`, whi
 
 ## Evidence
 
-Screenshots are in `artifacts/globe-visual-2026-10-17/` (`before-*.png` and `after-*.png` at 1440×900 for global, selected and Hormuz, plus 390×844 mobile, and `after-cluster-probe-synthetic.png`). They were captured in headless Edge against `node scripts/preview-foundation.mjs 8770` with the synthetic `?demo=foundation` data, using `node scripts/capture-globe-visual.mjs before|after`. Browser exception logs were empty for both runs.
+Screenshots were saved to `artifacts/globe-visual-2026-10-17/`. Since 2026-12-07 that folder is local only, like the rest of `artifacts/`: the site publishes the repository root, so tracked screenshots were being served. The files are in git history at commit `2084c70` (`before-*.png` and `after-*.png` at 1440×900 for global, selected and Hormuz, plus 390×844 mobile, and `after-cluster-probe-synthetic.png`). They were captured in headless Edge against `node scripts/preview-foundation.mjs 8770` with the synthetic `?demo=foundation` data, using `node scripts/capture-globe-visual.mjs before|after`. Browser exception logs were empty for both runs.
 
 An interaction check in the same browser covered:
 - Clicking a globe marker selects it, opens the inspector and starts a 0.92 s flight.

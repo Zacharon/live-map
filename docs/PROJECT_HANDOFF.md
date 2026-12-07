@@ -36,6 +36,10 @@ Only then inspect targeted code:
 - Risk/scoring: `src/risk/`, `src/events/`, `docs/CII_V2_METHODOLOGY.md`.
 - Tests: `tests/run-tests.mjs`, `scripts/live-map-validator.mjs`.
 
+## Deploy Cost
+
+Each successful production deploy on Netlify uses 15 of the Free plan's 300 monthly credits; previews are free. `netlify.toml` runs `scripts/netlify-ignore.mjs`, which cancels the build when a commit changes only docs, tests, CI or tooling, and builds in every other case. The exact lists are in README "Deploy cost". Batch site changes into as few merges to main as possible.
+
 ## Current Safety Bias
 
 Prefer honest disabled/configuration-required states over fake completeness. Weak or unverified OSINT may become a lead or evidence record, not a public map claim.
