@@ -1,6 +1,9 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+  # Skip the build (exit 0) when a commit changes only docs, tests, CI or tooling.
+  # Anything else, and any doubt, builds (exit 1). See README "Deploy cost".
+  ignore = "node ./scripts/netlify-ignore.mjs"
 
 [functions]
   node_bundler = "esbuild"

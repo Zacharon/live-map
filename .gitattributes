@@ -1,0 +1,20 @@
+# Text is stored and checked out with LF on every platform. Without this, a
+# Windows checkout with core.autocrlf=true gets CRLF files, and the generated
+# page check (scripts/build-globe-page.mjs writes LF) fails for no real reason.
+* text=auto eol=lf
+
+# Binary assets are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.wasm binary
+*.glb binary
+*.pdf binary
+*.zip binary

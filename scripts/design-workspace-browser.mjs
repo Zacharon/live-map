@@ -15,6 +15,11 @@ try {
   await b.size(768,1024);await b.shot('after-768-map');
   await b.size(390,844);await b.shot('after-390-map');
   await check('Mobile map removes hidden feed from keyboard path',"document.getElementById('eventDrawer').inert && document.body.dataset.mobileView==='map'");
+  await check('Phone shell puts the map under one top bar and one bottom tab bar',"document.querySelector('.map-stage').getBoundingClientRect().top<=60 && Math.round(document.querySelector('.mobile-views').getBoundingClientRect().bottom)===innerHeight");
+  await b.click('[data-phone-sheet=more]');
+  await check('More sheet takes focus and holds the section tabs and map controls',"document.getElementById('moreSheet').contains(document.activeElement) && !!document.querySelector('#moreSheet #dashboardNav') && !!document.querySelector('#moreSheet #resetWorkspace')");
+  await b.click('[data-phone-sheet-close]');
+  await check('Closing More returns focus to its tab',"!document.body.dataset.phoneSheet && document.activeElement.dataset.phoneSheet==='more'");
   await b.click('[data-mobile-pane=feed]');await b.shot('after-390-feed');
   await check('Reports has independent mobile pane',"document.body.dataset.mobileView==='feed' && document.querySelector('.map-stage').inert && !document.getElementById('eventDrawer').inert");
   await b.click('[data-event-detail]');await b.shot('after-390-detail');
@@ -22,8 +27,8 @@ try {
   await check('Mobile report selection retains Cesium',"document.body.dataset.liveMapMode==='3d' && document.body.dataset.liveMapRenderer==='cesium'");
   await b.click('[data-mobile-pane=feed]');
   await check('Reports from detail closes selection and reveals list',"document.getElementById('eventDetailDrawer').hidden && !!document.querySelector('[data-event-detail]') && document.body.dataset.mobileView==='feed'");
-  await b.click('[data-event-detail]');await b.click('[data-mobile-pane=map]');await b.click('#resetWorkspace');
-  await check('Reset from mobile inspector restores map layout',"document.body.dataset.mobileView==='map' && document.getElementById('eventDetailDrawer').hidden");
+  await b.click('[data-event-detail]');await b.click('[data-mobile-pane=map]');await b.click('[data-phone-sheet=more]');await b.click('#resetWorkspace');
+  await check('Reset from mobile inspector restores map layout',"document.body.dataset.mobileView==='map' && document.getElementById('eventDetailDrawer').hidden && !document.body.dataset.phoneSheet");
   await b.click('[data-mobile-pane=feed]');await b.click('[data-event-detail]');
   await b.click('[data-v2-close-detail]');
   await check('Close restores mobile feed',"document.body.dataset.mobileView==='feed'");

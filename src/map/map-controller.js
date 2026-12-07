@@ -50,8 +50,16 @@ export function createMapController(options = {}) {
   };
 
   const view = options.view || { lat:22,lon:10,zoom:2,basemap:'dark' };
-  const map = L.map("map", { zoomControl: false, minZoom: 1, maxZoom: 19, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.zoom);
+  const map = L.map("map", { zoomControl: false, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.zoom);
   L.control.zoom({ position: "bottomright" }).addTo(map);
+  // Below the zoom where the world fills the map's height, empty bands show above and below the tiles. The zoom
+  // floor follows the map's height and panning stops at the poles; longitude still wraps. Quarter-step zoom
+  // (zoomSnap) lets the world view fit the free map area instead of jumping a whole level past it.
+  const keepWorldFilled = () => { const height = map.getSize().y; if (height > 0) map.setMinZoom(Math.max(1, Math.log2(height / 256))); };
+  map.options.maxBoundsViscosity = 1;
+  map.setMaxBounds([[-85.05, -1e4], [85.05, 1e4]]);
+  keepWorldFilled();
+  map.on("resize", keepWorldFilled);
 
   // Visual grammar panes (bottom → top). See docs/wayfinder-61-map-visual-grammar.md
   const paneDefs = [

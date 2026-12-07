@@ -16,8 +16,9 @@ export const DEFAULT_PRODUCTION_URLS = [
 const JAVASCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
 const BROWSER_FILE_EXTENSIONS = new Set([".html", ".js", ".mjs"]);
 const IGNORED_DIRS = new Set([".git", "node_modules", ".netlify"]);
-// Gitignored local evidence folders hold backup copies (including vendored Cesium); they never ship.
-const ROOT_IGNORED_DIRS = new Set(["artifacts", "qa-artifacts", ".wrangler", ".gstack"]);
+// Gitignored local folders hold backup copies (including vendored Cesium); they never ship.
+// .claude holds agent worktrees, which are whole extra checkouts of this repository.
+const ROOT_IGNORED_DIRS = new Set(["artifacts", "qa-artifacts", ".wrangler", ".gstack", ".claude", ".playwright-mcp"]);
 const CESIUM_PUBLIC_DEFAULT_TOKEN_SHA256 = "cd471a429327b7c79a70b0c7da0af876c4790908a3c3d58fa3c925c501a5c356";
 const SECRET_PATTERNS = [
   { name: "AWS access key", pattern: /AKIA[0-9A-Z]{16}/g },

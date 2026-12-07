@@ -24,6 +24,15 @@ Run this before the checks when reviewing dependency changes. It installs the lo
 
 The `electric-sql` Dependabot group combines available version updates matching `@electric-sql/*`; it does not wait for every member to have a release. A one-package update is acceptable when the resulting dependency tree is compatible. PostGIS currently declares an exact PGlite peer: the resolved lockfile versions, rather than matching version numbers or simultaneous manifest edits, determine compatibility. An incompatible one-package update must fail the install check and wait for a compatible resolution. Grouping defaults to version updates; the install check also covers security-update and manual PRs.
 
+## Line Endings
+
+`.gitattributes` stores and checks out text files with LF on every platform. A checkout made before 2026-12-07 on Windows with `core.autocrlf=true` still has CRLF files on disk, and `npm run test:platform` stops at "globe.html is generated from index.html" until they are rewritten. Commit or set aside local changes first, then run once:
+
+```sh
+git rm --cached -r -q .
+git reset --hard
+```
+
 ## Standard Commands
 
 From the repository root:

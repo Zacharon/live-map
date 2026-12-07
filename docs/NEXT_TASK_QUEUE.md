@@ -1,3 +1,7 @@
+## 2026-12-07 - Check the phone shell on real phones
+
+The phone shell (bottom tab bar, one sheet at a time) was checked in desktop Chromium at phone sizes and on the deploy preview, not on an iPhone or Android device. Check the safe-area inset at the bottom (the page has no `viewport-fit=cover`, so the inset is currently 0), the sheet with the on-screen keyboard open in Reports search, and VoiceOver/TalkBack reading of the sheets. The Reports sheet shows about two report cards before scrolling because the watch controls sit above the list; consider folding them on phones. Also open: the night, thermal and scanline modes do not tint the offline basemap.
+
 ## 2026-12-07 - Repair or remove the failing RSS feed entries
 
 Ten configured feeds fail on every request and keep four RSS groups partial; the list and reasons are in [source status](SOURCE_STATUS_2026-12-07.md). For each one, find the publisher's current official feed URL and re-review it, or remove the entry (with its registry links). Do not raise the 1 MiB cap or follow cross-origin redirects to make one pass. Owner decision also needed on Bluesky: unset `BLUESKY_ENABLED`, or approve a reviewed authenticated design.
