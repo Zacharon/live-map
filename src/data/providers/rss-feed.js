@@ -111,7 +111,9 @@ async function fetchTextWithSafety(url, options = {}) {
         signal: linked.signal,
         redirect: "manual",
         headers: {
-          accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9",
+          // The trailing */* keeps servers that refuse narrow Accept lists (ReliefWeb and UNOCHA
+          // answered 406) serving their feed; the body is still parsed as RSS or Atom only.
+          accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.1",
           "user-agent": options.userAgent || "LiveWorldMap/1.0 (+https://liveworldmap.netlify.app/)",
           ...(options.headers || {}),
         },
