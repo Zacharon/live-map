@@ -1,3 +1,7 @@
+## 2026-12-07 - Repair or remove the failing RSS feed entries
+
+Ten configured feeds fail on every request and keep four RSS groups partial; the list and reasons are in [source status](SOURCE_STATUS_2026-12-07.md). For each one, find the publisher's current official feed URL and re-review it, or remove the entry (with its registry links). Do not raise the 1 MiB cap or follow cross-origin redirects to make one pass. Owner decision also needed on Bluesky: unset `BLUESKY_ENABLED`, or approve a reviewed authenticated design.
+
 ## 2026-12-07 - Review the sensor console redesign
 
 Review `design/sensor-redesign-20261207` on its deploy preview at desktop, laptop with display scaling, and phone widths, in both themes and all four view modes. The other pages (about, countries, diagnostics, source explorer, 404) still use the light chart theme; carry the dark theme to them next. 19 sources are switched off in Netlify settings ([SOURCE_STATUS_2026-12-07.md](SOURCE_STATUS_2026-12-07.md)); the free no-key ones can be turned on with one setting each.

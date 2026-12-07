@@ -40,6 +40,7 @@ import { normalizeStatuspageIncident } from "../src/data/providers/statuspage.js
 import { normalizeRipestatObservation } from "../src/data/providers/ripestat.js";
 import { assertSafeFetchUrl } from "../src/data/providers/ssrf-protection.js";
 import { runRssRedirectRegressionTests, runRssBodyRegressionTests } from "./rss-redirect-tests.mjs";
+import { workspaceCoverage, coverageCounts } from "../src/ui/watch-workspace.js";
 import { applyPublicationPolicy } from "../src/data/providers/publication-policy.js";
 import { createCompanyIdentity, sameCompany } from "../src/data/providers/company-identity.js";
 import { createMemoryProviderCache } from "../src/data/providers/cache.js";
@@ -476,6 +477,48 @@ test("Controlled RSS provider groups stay disabled until explicitly configured",
   assert.equal(result.requestAttempted, false);
   assert.equal(result.events.length, 0);
   if (previous !== undefined) globalThis.process.env.SECURITY_RSS_ENABLED = previous;
+});
+
+test("Official feed groups report degraded with the failed feeds named, and healthy without failures", async () => {
+  const originalFetch = globalThis.fetch;
+  const feed = (id, name) => ({ id, name, providerId: "official-rss", url: `https://example.gov/${id}.xml`, domain: "technology-cyber", category: "cyber", type: "cyber-advisory", sourceTier: "tier-1-primary-official", verificationState: "primary-confirmed", publicationPolicy: { maxDescriptionChars: 80, allowFullText: false } });
+  const item = (id) => `<rss><channel><item><title>Feed ${id}</title><link>https://example.gov/${id}</link><guid>${id}</guid><pubDate>Tue, 09 Jun 2026 00:00:00 GMT</pubDate><description>Official update</description></item></channel></rss>`;
+  const load = (registry) => fetchOfficialFeedEvents({ now: Date.parse("2026-06-09T01:00:00Z"), provider: { id: "official-rss", name: "Official RSS" }, feedRegistry: registry });
+  try {
+    globalThis.fetch = async (url) => String(url).includes("gone") ? new Response("missing", { status: 404 }) : new Response(item("ok"), { status: 200, headers: { "content-type": "application/rss+xml" } });
+    const partial = await load([feed("works", "Works Feed"), feed("gone", "Gone Feed")]);
+    assert.equal(partial.status, "degraded");
+    assert.equal(partial.events.length, 1);
+    assert.equal(partial.warnings[0], "1 of 2 feeds unavailable: Gone Feed (HTTP 404).");
+    assert.match(partial.warnings.at(-1), /metadata-only observations/);
+    const healthy = await load([feed("works", "Works Feed")]);
+    assert.equal(healthy.status, undefined);
+    assert.equal(healthy.warnings.length, 1);
+    assert.match(healthy.warnings[0], /metadata-only observations/);
+    await assert.rejects(load([feed("gone", "Gone Feed")]), /Official feeds unavailable/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Coverage chip counts live, partial and down sources once each and keeps switched-off sources out of the label", () => {
+  const status = {};
+  for (let i = 0; i < 12; i += 1) status[`live-${i}`] = { ok: true, status: "healthy", stale: false };
+  for (const id of ["security-rss", "weather-rss", "health-rss", "positive-rss"]) status[id] = { ok: true, status: "degraded", stale: false };
+  status.bluesky = { ok: false, status: "unavailable", stale: false };
+  for (let i = 0; i < 11; i += 1) status[`off-${i}`] = { ok: false, status: "configuration-required", stale: false };
+  const coverage = workspaceCoverage({ apiStatus: "ready", sourceStatus: status });
+  assert.equal(coverage.label, "12 live · 4 partial · 1 down");
+  assert.equal(coverage.status, "partial");
+  assert.match(coverage.detail, /11 switched off or awaiting setup/);
+  assert.deepEqual(coverageCounts(Object.values(status)), { live: 12, partial: 4, down: 1, off: 11 });
+  // A failed provider still serving cached records is partial, not live and not down.
+  assert.deepEqual(coverageCounts([{ ok: false, status: "degraded", stale: true, cached: true }]), { live: 0, partial: 1, down: 0, off: 0 });
+  // Switched-off sources alone never make the chip partial and are never counted as live.
+  const quiet = workspaceCoverage({ apiStatus: "ready", sourceStatus: { a: { ok: true, status: "healthy" }, b: { ok: false, status: "disabled" } } });
+  assert.equal(quiet.label, "1 live");
+  assert.equal(quiet.status, "available");
+  assert.equal(workspaceCoverage({ apiStatus: "ready", sourceStatus: { b: { ok: false, status: "configuration-required" } } }).status, "unknown");
 });
 
 test("Provider schedules and request budgets protect upstream services", async () => {

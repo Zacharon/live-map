@@ -6,6 +6,8 @@ import { assertSafeFetchUrl, assertSafeRedirect } from "./ssrf-protection.js";
 import { createSourceObservation } from "../../intelligence/source-observations.js";
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
 
+const METADATA_ONLY_NOTE = "Official RSS, Atom, and JSON Feed records are metadata-only observations unless promoted by corroboration rules.";
+
 const PROVIDER_ENABLE_FLAGS = {
   "security-rss": "SECURITY_RSS_ENABLED",
   "weather-rss": "WEATHER_RSS_ENABLED",
@@ -208,14 +210,12 @@ export async function fetchOfficialFeedEvents(context = {}) {
     });
     return { feed, items: parseFeedDocument(xml).slice(0, 8) };
   }));
-  const warnings = ["Official RSS, Atom, and JSON Feed records are metadata-only observations unless promoted by corroboration rules."];
-  let failures = 0;
+  const failed = [];
   let timedOut = false;
-  for (const item of feedResults) {
+  for (const [index, item] of feedResults.entries()) {
     if (item.status === "rejected") {
-      failures += 1;
       timedOut = timedOut || item.reason?.name === "AbortError";
-      warnings.push(item.reason?.name === "AbortError" ? "A feed was stopped at the request deadline." : "An official feed was unavailable.");
+      failed.push(`${selectedFeeds[index].name || selectedFeeds[index].id} (${feedFailureReason(item.reason)})`);
       continue;
     }
     receivedCount += item.value.items.length;
@@ -225,8 +225,25 @@ export async function fetchOfficialFeedEvents(context = {}) {
       else rejected.push({ id: entry.guid || entry.link || null, errors: result.errors });
     }
   }
-  if (!events.length && failures) throw timedOut || context.signal?.aborted ? abortError("Official feed fetch timed out.") : new Error("Official feeds unavailable.");
+  if (!events.length && failed.length) throw timedOut || context.signal?.aborted ? abortError("Official feed fetch timed out.") : new Error("Official feeds unavailable.");
   const observations = events.map((event) => observationFromFeedItem({ title: event.title, link: event.sourceUrl, guid: event.providerEventId, publishedAt: event.sourcePublishedAt, updatedAt: event.updatedAt, summary: event.description }, registry.find((feed) => feed.id === event.metadata?.feedId) || { providerId, id: providerId, name: event.sourceName, sourceTier: event.sourceTier }, now));
-  return { events, observations, rejected, receivedCount, status: failures ? "degraded" : undefined, warnings };
+  // A failed feed is a real partial result, so the provider stays degraded and the failure is the
+  // first warning (it becomes the status message). The metadata-only rule is a standing limitation.
+  const warnings = [
+    ...(failed.length ? [`${failed.length} of ${selectedFeeds.length} feeds unavailable: ${failed.join(", ")}.`] : []),
+    METADATA_ONLY_NOTE,
+  ];
+  return { events, observations, rejected, receivedCount, status: failed.length ? "degraded" : undefined, warnings };
+}
+
+// Public, sanitized reason only: the HTTP status, a timeout, a refused redirect, or "unreachable".
+function feedFailureReason(error) {
+  if (error?.name === "AbortError") return "timed out";
+  const message = String(error?.message || "");
+  const status = message.match(/^Feed returned (\d{3})$/)?.[1];
+  if (status) return `HTTP ${status}`;
+  if (/redirect/i.test(message)) return "redirect refused";
+  if (/byte limit/i.test(message)) return "too large";
+  return "unreachable";
 }
 
