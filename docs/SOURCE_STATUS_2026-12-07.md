@@ -46,3 +46,15 @@ Each waits for a setting on the Netlify site and a redeploy.
 ## The reported "6 with problems"
 
 Every sample read 5 (the four RSS groups and Bluesky). The sixth was transient. The likeliest cause is the official RSS group: it fetches 7 feeds and turns partial when any one fails, and the ECB press feed failed to connect once in the local probe, then answered in under a second. A provider that misses the 8 second deadline on a cold start would have the same effect.
+
+## Repairs on 2026-12-07
+
+Branch `fix/free-feed-sources-20261207`. Each new URL was opened on 2026-12-07 and returned a live RSS or Atom feed under the 1 MiB cap. On the first deploy preview the security, weather and positive groups and Bluesky all read healthy.
+
+| Group | Change |
+| --- | --- |
+| Security RSS | UN Security Council press (404) replaced by UN News, Peace and Security. NATO newsroom (404) and State Department releases (403 "forbidden" page to every client) removed; neither publisher has a working feed now. |
+| Weather RSS | NOAA SWPC alerts RSS (404) replaced by NOAA Storm Prediction Center watches. Space weather stays covered by the NOAA SWPC JSON provider. |
+| Health RSS | WHO disease outbreak news (404) removed; WHO has no outbreak feed now. CDC newsroom moved to the same newsroom's Atom feed (about 30 KB instead of 1.4 MB). ReliefWeb updates and UNOCHA news removed: both render in a browser but answer 406 to the server, even with `*/*` added to the Accept header (tried on the deploy preview). ReliefWeb data stays available through the ReliefWeb V2 provider once `RELIEFWEB_APPNAME` is set. |
+| Positive RSS | PubMed new and noteworthy (404) replaced by National Science Foundation news. NASA Earth Observatory now points straight at the NASA Science feed its old address redirects to, so no cross-origin redirect is followed. |
+| Bluesky | Keyword search is refused (403), so the provider now reads the public author feeds of two Bluesky-verified official accounts, National Weather Service (`nws.noaa.gov`) and WHO (`who.int`). Reposts are skipped and posts stay metadata-only observations. |

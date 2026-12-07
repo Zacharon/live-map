@@ -1,3 +1,8 @@
+## 2026-12-07 - Repaired free feeds and Bluesky (branch fix/free-feed-sources-20261207)
+
+The four RSS groups were partial because ten configured feeds failed. Dead or refused entries are replaced with working official feeds or removed (UN News Peace and Security, NOAA SPC watches, CDC newsroom Atom, NSF news, NASA Science Earth feed in; NATO, State Department, WHO outbreak news, ReliefWeb updates and UNOCHA news removed). Bluesky now reads the author feeds of two verified official accounts (National Weather Service, WHO) instead of the keyword search Bluesky refuses. Details in [source status](SOURCE_STATUS_2026-12-07.md#repairs-on-2026-12-07). No route, API shape, status value, key or Netlify setting changed.
+No deploy.
+
 ## 2026-12-07 - Repository hygiene and deploy-skip rule (branch chore/repo-hygiene-20261207)
 
 Nothing a visitor sees changes. `.gitattributes` makes text check out as LF, so a Windows checkout no longer fails the generated-page test, which stopped the rest of the platform suite ([one-time step for existing checkouts](LOCAL_VALIDATION.md#line-endings)). The validator skips agent worktrees under `.claude/`, with a planted-token test proving real paths are still scanned. Screenshots and logs under `artifacts/` and `outputs/` (26 files, 6.3 MB) are no longer tracked, so the site stops serving them. Deleted: `vendor/cesium/index.cjs` (4.8 MB, never loaded) and four modules nothing imported. God's Eye View attribution now matches the fork's current license.
