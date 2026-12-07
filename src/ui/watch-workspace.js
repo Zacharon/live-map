@@ -39,23 +39,26 @@ export function workspaceCoverage({ demo, dataMode, sourceStatus = {}, apiStatus
     return {label:good===rows.length?'Public sources retrieved':`${good}/${rows.length} sources current`,detail:rows.map(s=>s.coverage).join(' ')+(localPreview.cacheOnly?' Saved public reads; no new upstream retrieval.':' Other domains are not connected in this local preview.'),status:good===rows.length?'available':'partial'};
   }
   const providers = Object.values(sourceStatus);
-  const healthy = providers.filter((item) => item.ok && !item.stale && !['degraded', 'unavailable', 'stale', 'configuration-required', 'disabled'].includes(item.status)).length;
-  const stale = providers.filter((item) => item.stale).length;
-  if (apiFailure && apiFailure.kind !== 'offline-preview') return { label: "Data unavailable", detail: "The API failed. Any retained records are cached; coverage is not current.", status: "unavailable" };
   if (dataMode === "public" && !providers.length) return { label: "Historical snapshots", detail: "Saved public extracts; current operating conditions and unreported areas remain unknown.", status: "historical" };
   if (!providers.length) return { label: "Coverage unknown", detail: "No source diagnostics are available. Loaded records do not establish current coverage.", status: "unknown" };
-  // Each source lands in exactly one bucket. A source that responded but is degraded is "delayed or partial"
-  // (as on /diagnostics), not failing; switched-off sources are never also counted as out of date.
-  const off = (item) => ['configuration-required', 'disabled'].includes(item.status);
-  const switchedOff = providers.filter(off).length;
-  const outOfDate = providers.filter((item) => item.stale && !off(item)).length;
-  const partial = providers.filter((item) => item.ok && !item.stale && !off(item) && ['degraded', 'unavailable', 'stale'].includes(item.status)).length;
-  const failing = providers.filter((item) => !item.ok && !item.stale && !off(item)).length;
-  // Lead with what is working. Sources that are switched off are a setup choice, not a fault, so they
-  // never make the summary read as partial on their own.
-  const problems = partial + outOfDate + failing;
-  const label = `${healthy} live ${healthy === 1 ? 'feed' : 'feeds'}${problems ? ` · ${problems} with problems` : ''}${switchedOff ? ` · ${switchedOff} off` : ''}`;
-  return { label, detail: `${healthy} reporting, ${partial} delayed or partial, ${outOfDate} out of date, ${failing} failing, ${switchedOff} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: stale || problems ? "partial" : healthy ? "available" : "unknown" };
+  const { live, partial, down, off } = coverageCounts(providers);
+  // Short enough for one line on a phone; the breakdown is in the popover and on /diagnostics.
+  const label = [`${live} live`, partial && `${partial} partial`, down && `${down} down`].filter(Boolean).join(' · ');
+  return { label, detail: `${live} reporting, ${partial} partial (some feeds failed, or older cached data shown), ${down} down, ${off} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: partial || down ? "partial" : live ? "available" : "unknown" };
+}
+
+// Each source lands in exactly one bucket. Switched-off sources are a setup choice, not a fault, so they
+// never make the summary read as partial. A source that still returned records (fresh or cached) after a
+// failure is partial, as "delayed or partial" on /diagnostics; one with nothing to show is down.
+export function coverageCounts(providers) {
+  const counts = { live: 0, partial: 0, down: 0, off: 0 };
+  for (const item of providers) {
+    if (['configuration-required', 'disabled'].includes(item.status)) counts.off += 1;
+    else if (item.ok && !item.stale && !['degraded', 'unavailable', 'stale'].includes(item.status)) counts.live += 1;
+    else if (item.ok || item.stale) counts.partial += 1;
+    else counts.down += 1;
+  }
+  return counts;
 }
 
 export function renderWorkspaceSummary(container, { state, events, band }) {

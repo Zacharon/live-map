@@ -1,35 +1,48 @@
 # Source status, 2026-12-07
 
-Read from the live site's source diagnostics in a real browser on 2026-12-07. Nothing here was changed in Netlify.
+Read from the live `/api/events` (eight samples, cache-busted like the browser) on 2026-12-07, after the RSS and social flags were switched on. Nothing was changed in Netlify.
 
-## Live: 9 sources
+The coverage chip now reads **12 live · 4 partial · 1 down**. Switched-off sources are left out of the label and counted in the popover and on `/diagnostics`.
 
-USGS earthquakes, NASA EONET, NWS alerts, GDACS, NOAA space weather, CISA KEV, NVD (reachable, 0 new records in the window), official RSS feeds and service status pages.
+## Live: 12
 
-## Switched off: 19 sources
+USGS, NASA EONET, NWS alerts, GDACS, NOAA space weather, NHC storms, CISA KEV, NVD (reachable, no focused targets), official RSS, status pages, Hacker News, Wikimedia.
 
-None of these is failing. Each one waits for an environment setting on the liveworldmap Netlify site, and a redeploy, before it reports.
+## Partial: 4
 
-| Source | Setting it needs | Cost |
-| --- | --- | --- |
-| NHC storms | `NHC_ENABLED=true` | Free, no key |
-| Security RSS | `SECURITY_RSS_ENABLED=true` | Free, no key |
-| Weather RSS | `WEATHER_RSS_ENABLED=true` | Free, no key |
-| Health RSS | `HEALTH_RSS_ENABLED=true` | Free, no key |
-| Positive news RSS | `POSITIVE_RSS_ENABLED=true` | Free, no key |
-| Hacker News | `HACKER_NEWS_ENABLED=true` | Free, no key |
-| Wikimedia | `WIKIMEDIA_ENABLED=true` | Free, no key |
-| Bluesky | `BLUESKY_ENABLED=true` | Free, no key |
-| GDELT | `GDELT_ENABLED=true` (registry asks for a review first) | Free, no key |
-| Mastodon | `MASTODON_ENABLED=true` and `MASTODON_INSTANCE_URL` | Free, no key |
-| Twitch | `TWITCH_ENABLED=true` and `TWITCH_CLIENT_ID` | Free key |
-| Kick | `KICK_ENABLED=true` | Free, no key |
-| NASA FIRMS fires | `NASA_FIRMS_MAP_KEY` | Free key |
-| FRED | `FRED_API_KEY` | Free key |
-| EIA | `EIA_API_KEY` | Free key |
-| SEC EDGAR | `SEC_CONTACT_EMAIL` | Free, contact address |
-| ReliefWeb | `RELIEFWEB_APPNAME` | Free, app name |
-| RIPEstat | `RIPESTAT_SOURCEAPP` | Free, app name |
-| YouTube | `YOUTUBE_ENABLED=true` and `YOUTUBE_API_KEY` | Free key with quota |
+These are real failures, not a design note. Each RSS group still returns records from its working feeds, but some of its configured feeds fail. Until this change `/diagnostics` showed the standing "metadata-only" note as their message; it now names each failed feed and why. Feed results below are from a local probe with the same request headers; the failure counts match the live API, but Netlify egress may differ for the 403.
 
-The coverage chip now reads "9 live feeds · 19 off" instead of "9 of 28 sources reporting", and only turns to partial when a source that is switched on has a problem.
+| Group | Failing feeds |
+| --- | --- |
+| Security RSS (3 of 4) | UN Security Council press (404), NATO newsroom (404), State Department releases (403) |
+| Weather RSS (1 of 4) | NOAA SWPC alerts RSS (404) |
+| Health RSS (4 of 6) | WHO disease outbreak news (404), ReliefWeb updates (406), UNOCHA news (406), CDC newsroom (1.4 MB, over the 1 MiB feed cap) |
+| Positive RSS (2 of 3) | PubMed new and noteworthy (404), NASA Earth Observatory (redirects to another origin, refused by policy) |
+
+Repairing or removing these feed entries is the next task; see the queue.
+
+## Down: 1
+
+Bluesky. `app.bsky.feed.searchPosts` on `public.api.bsky.app` has refused unauthenticated requests with 403 since January 2025 (bluesky-social/atproto issues 3423 and 3891). Bluesky asks that the endpoint not be used for automated monitoring. No public endpoint swap fixes it. Options for the owner: unset `BLUESKY_ENABLED` (it then shows as off), or approve a reviewed authenticated design. The code is unchanged and the source stays visibly down.
+
+## Off: 11
+
+Each waits for a setting on the Netlify site and a redeploy.
+
+| Source | Setting it needs |
+| --- | --- |
+| NASA FIRMS fires | `NASA_FIRMS_MAP_KEY` |
+| ReliefWeb | `RELIEFWEB_APPNAME` |
+| SEC EDGAR | `SEC_CONTACT_EMAIL` |
+| FRED | `FRED_API_KEY` |
+| EIA | `EIA_API_KEY` |
+| GDELT | `GDELT_ENABLED=true` (registry asks for a review first) |
+| RIPEstat | `RIPESTAT_SOURCEAPP` and `RIPESTAT_RESOURCES` |
+| YouTube | `YOUTUBE_ENABLED=true` and `YOUTUBE_API_KEY` |
+| Mastodon | `MASTODON_ENABLED=true` and `MASTODON_INSTANCE_URL` |
+| Twitch | `TWITCH_ENABLED=true`; polling also needs a reviewed channel allowlist |
+| Kick | `KICK_ENABLED=true`; polling also needs a reviewed channel allowlist |
+
+## The reported "6 with problems"
+
+Every sample read 5 (the four RSS groups and Bluesky). The sixth was transient. The likeliest cause is the official RSS group: it fetches 7 feeds and turns partial when any one fails, and the ECB press feed failed to connect once in the local probe, then answered in under a second. A provider that misses the 8 second deadline on a cold start would have the same effect.
