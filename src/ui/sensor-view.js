@@ -20,11 +20,12 @@ export function applyTheme(theme, root = document.documentElement) {
   const value = normalizeTheme(theme);
   root.classList.toggle('light', value === 'light');
   root.dataset.theme = value;
-  const toggle = document.getElementById('themeToggle');
-  if (toggle) {
-    toggle.textContent = value === 'light' ? 'Dark' : 'Light';
+  // The header button (desktop) and the Tools menu item (phones and tablets) name the theme they switch to.
+  document.querySelectorAll('#themeToggle, [data-theme-toggle]').forEach((toggle) => {
+    const word = value === 'light' ? 'Dark' : 'Light';
+    toggle.textContent = toggle.id === 'themeToggle' ? word : `${word} theme`;
     toggle.setAttribute('aria-label', value === 'light' ? 'Switch to the dark sensor theme' : 'Switch to the light chart theme');
-  }
+  });
   return value;
 }
 
@@ -47,4 +48,5 @@ export function initSensorView() {
   document.querySelectorAll('[data-sensor-mode]').forEach((button) => {
     button.addEventListener('click', () => write(MODE_KEY, applySensorMode(button.dataset.sensorMode)));
   });
+  document.querySelectorAll('[data-theme-toggle]').forEach((button) => button.addEventListener('click', () => toggleTheme()));
 }

@@ -18,6 +18,7 @@ Reviewed 2026-09-09 at upstream revision `759652207fd1279ece97f0f19af566feb9a821
 ## Borrowed ideas, 2026-12-07
 
 - Sensor view modes (night vision, thermal, scanlines) and the map-first console layout follow God's Eye View's look. They are reimplemented as CSS filters on the basemap in `sensor.css` and `src/ui/sensor-view.js`; no upstream code or assets were copied.
+- The phone shell (one bottom tab bar, one sheet at a time, sheet height `min(62dvh, 100dvh - 168px)`) follows God's Eye View's mobile shell. It is written from scratch in `src/ui/phone-shell.js` and `chart.css`; no upstream code was copied.
 
 ## Feature transfer map
 
