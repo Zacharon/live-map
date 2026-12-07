@@ -2219,6 +2219,7 @@ await runPendingTests();
 console.log("All tests passed.");
 import './zoom-density-tests.mjs';
 import './secret-scan-tests.mjs';
+import './netlify-ignore-tests.mjs';
 import './operational-evidence-tests.mjs';
 import './investigation-workbench-tests.mjs';
 import './portwatch-hormuz-frozen-sample-tests.mjs';

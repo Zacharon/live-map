@@ -497,7 +497,21 @@ Build command: blank
 Publish directory: .
 Functions directory: netlify/functions
 
-Every merge into main should trigger a production deployment.
+A merge into main triggers a production deployment, unless it changes only docs, tests, CI or tooling (see Deploy cost).
+
+Deploy cost
+
+On Netlify's credit-based Free plan (300 credits a month), each successful production deploy uses 15 credits. Deploy previews, branch deploys and failed deploys use none. Twenty production deploys spend the whole month's credits before any traffic is counted.
+
+`netlify.toml` runs `scripts/netlify-ignore.mjs` before each build. It compares the commit with the last one Netlify built and cancels the build when every changed file is one of these:
+
+- `docs/`, except the five files the site or this README links to: `docs/CII_V2_METHODOLOGY.md`, `docs/DATA_SOURCES.md`, `docs/MASTER_SOURCE_REGISTRY.md`, `docs/SOURCE_ACCESS_CLASSIFICATIONS.md`, `docs/floorplan.html`
+- `tests/`, `scripts/` (except `scripts/netlify-ignore.mjs` and `scripts/lib/netlify-ignore-rules.mjs`), `.github/`, `.claude/`, `.codex/`, `artifacts/`, `outputs/`
+- Markdown files in the repository root, `.gitignore`, `.env.example`
+
+Everything else builds: pages, CSS, `app.js`, `src/`, `vendor/`, `netlify/functions/`, `netlify.toml`, `package.json`, `package-lock.json`, `data/`, and any path the list above does not name. The build also runs when Netlify has no earlier build to compare with or the comparison fails. Builds started from a build hook are never cancelled by this rule. Unlinked files under `docs/` on the live site stay as they were at the last build until the next one.
+
+To spend fewer credits, batch site changes into as few merges to main as possible and review them on the free deploy preview first. When the site links to a new file under `docs/`, add it to `PUBLIC_DOCS` in `scripts/lib/netlify-ignore-rules.mjs`; `npm run test:platform` fails until it is listed.
 
 After deployment, test:
 
