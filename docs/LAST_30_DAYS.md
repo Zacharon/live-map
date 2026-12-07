@@ -1,3 +1,7 @@
+## 2026-12-07 - Labeler moves to pull_request (branch fix/labeler-pull-request-trigger)
+
+The Labeler workflow failed at startup on every PR since 2026-12-06 with "GitHub restricts `pull_request_target` on public repositories by default". It now runs on `pull_request` and only for PRs from branches in this repo, so it still labels our own PRs and skips fork PRs, which get a read-only token. No app code, API, provider or route changed.
+
 ## 2026-12-06 - Story feed and Watch a place (branch feature/story-feed-place-watch-20261206)
 
 Open reports now shows stories built from existing storylines: every outlet that covered a story, first and last seen, the reports with original links, and the countries its headlines name. The map draws a count per named country, labelled as a headline mention, never an event location; stories that name no country stay off the map. New "Watch a place" panel saves up to 10 places (center and radius) in this browser and alerts on newly mapped reports in range after each live refresh, in the panel and as optional browser notifications while the page is open. The first check marks existing reports as seen; non-geographic records never match. Plan for the next steps: [OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md).
