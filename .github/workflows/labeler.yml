@@ -1,7 +1,10 @@
 name: Labeler
 
+# GitHub now blocks pull_request_target on public repos by default, so the
+# Labeler failed at startup on every PR. pull_request works for PRs from
+# branches in this repo; PRs from forks get a read-only token and skip labels.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - synchronize
@@ -13,6 +16,7 @@ permissions:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Apply labels
