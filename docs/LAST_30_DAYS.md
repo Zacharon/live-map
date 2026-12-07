@@ -1,3 +1,8 @@
+## 2026-12-07 - Globe page generator keeps line endings (branch fix/globe-page-eol-20261207)
+
+`scripts/build-globe-page.mjs` inserted two lines with a bare LF. In a checkout made before `.gitattributes` (existing worktrees and branches), `index.html` is CRLF, so the generated page came out mixed and the exact-match globe test stopped the rest of the platform suite. The two inserted lines now use the input's line ending; a new test proves CRLF input yields no bare LF. LF checkouts produce the same `globe.html` as before. No page, API or route changed.
+No deploy.
+
 ## 2026-12-07 - Repaired free feeds and Bluesky (branch fix/free-feed-sources-20261207)
 
 The four RSS groups were partial because ten configured feeds failed. Dead or refused entries are replaced with working official feeds or removed (UN News Peace and Security, NOAA SPC watches, CDC newsroom Atom, NSF news, NASA Science Earth feed in; NATO, State Department, WHO outbreak news, ReliefWeb updates and UNOCHA news removed). Bluesky now reads the author feeds of two verified official accounts (National Weather Service, WHO) instead of the keyword search Bluesky refuses. Details in [source status](SOURCE_STATUS_2026-12-07.md#repairs-on-2026-12-07). No route, API shape, status value, key or Netlify setting changed.

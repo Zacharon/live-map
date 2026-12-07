@@ -945,6 +945,16 @@ test("globe.html is generated from index.html and marked as the globe page", asy
   assert.doesNotMatch(index, /live-map-page/);
 });
 
+test("Globe page generator keeps the input's line endings", async () => {
+  const { buildGlobePage } = await import("../scripts/build-globe-page.mjs");
+  const index = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const lf = buildGlobePage(index);
+  assert.doesNotMatch(lf, /\r/, "LF input stays LF");
+  const crlf = buildGlobePage(index.replace(/\n/g, "\r\n"));
+  assert.doesNotMatch(crlf, /[^\r]\n/, "CRLF input gets no bare LF");
+  assert.equal(crlf, lf.replace(/\n/g, "\r\n"));
+});
+
 test("Globe page link keeps the current view state", async () => {
   const { globePageHref, isGlobePage } = await import("../src/map/globe-controller.js");
   assert.equal(globePageHref({ search: "?lat=10&mapMode=2d", hash: "#e1" }), "/globe.html?lat=10&mapMode=3d#e1");
