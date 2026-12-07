@@ -1,3 +1,7 @@
+## 2026-12-07 - Labeler moves to pull_request (branch fix/labeler-pull-request-trigger-2)
+
+The Labeler workflow failed at startup on every PR since 2026-12-06 with "GitHub restricts `pull_request_target` on public repositories by default". It now runs on `pull_request` and only for PRs from branches in this repo, so it still labels our own PRs and skips fork PRs, which get a read-only token. No app code, API, provider or route changed.
+
 ## 2026-12-07 - Sensor console redesign (branch design/sensor-redesign-20261207)
 
 The map now sits behind everything in a dark console theme, with the toolbar, scope bar, context box and report feed floating over it as glass panels. A Light/Dark button switches back to the chart theme and the choice is saved. New view modes (Normal, Night vision, Thermal, Scanlines) recolour the basemap only, never the markers; the idea comes from God's Eye View, and no upstream code was copied. A first visit now fits the whole inhabited world into the part of the map the feed doesn't cover, and the 2D map can zoom out to level 1. The world view shows medium severity and up (60 markers), regional shows low and up (160), local 300, so a busy day no longer reads as one cluster of US alerts. The coverage chip leads with live feeds and counts switched-off sources separately. Source status: [SOURCE_STATUS_2026-12-07.md](SOURCE_STATUS_2026-12-07.md).
