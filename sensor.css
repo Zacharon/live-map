@@ -35,6 +35,8 @@
 /* The map title box is glass at every width; the chart cartouche's double ring stays a light-theme mark. */
 .map-workspace .map-context{ background:var(--glass); border:1px solid var(--glass-edge); border-radius:var(--radius); text-shadow:none; backdrop-filter:blur(8px); }
 :root:not(.light) .map-workspace .map-context{ box-shadow:none; }
+/* A feed or basemap error card takes the title box's corner; the box returns when the error clears. */
+.map-workspace .map-stage:has(:is(.feed-error,.map-health):not([hidden])) .map-context{ display:none; }
 /* Map controls are glass with a quiet edge at every width, not chart paper ruled in ink. */
 .map-workspace :is(.map-toolbar,.floating-controls) button,
 .map-workspace .leaflet-bar a{ background:var(--glass); border-color:var(--glass-edge); backdrop-filter:blur(8px); }
@@ -47,7 +49,8 @@
 .map-workspace .eyebrow,
 .map-workspace .workspace-presets .preset-label{ font-family:var(--font-data); letter-spacing:.12em; text-transform:uppercase; color:var(--hud); font-size:.75rem; }
 
-/* The theme switch is visible again: it now toggles sensor and chart looks. */
+/* The theme switch is visible again: it now toggles sensor and chart looks. Phones and tablets use the Tools menu copy. */
+.map-workspace .tools-menu .tools-theme{ display:none; }
 .map-workspace #themeToggle{ display:inline-flex; align-items:center; min-height:36px; padding:0 12px; border:1px solid var(--chart-rule-strong); border-radius:var(--radius); background:transparent; color:var(--chart-ink); font-size:.8125rem; }
 
 /* Sensor view modes: a small segmented control on the map. */
@@ -119,11 +122,9 @@
   .map-workspace .map-context{ top:232px; }
 }
 @media (max-width:900px){
-  /* The theme switch takes the end of the section-tab row instead of falling into an extra grid row over the scope bar. */
-  .map-workspace .dashboard-nav{ grid-column:1/3; }
-  .map-workspace #themeToggle{ grid-column:3; grid-row:2; justify-self:end; justify-content:center; min-width:44px; min-height:44px; }
-  /* The detail screen has a single header row with no search box, so the switch takes the search box's place. */
-  .map-workspace[data-mobile-view=detail] #themeToggle{ grid-column:2; grid-row:1; }
+  /* The header has no room for the theme switch, so it lives in the Tools menu (the section tabs keep the full row). */
+  .map-workspace #themeToggle{ display:none; }
+  .map-workspace .tools-menu .tools-theme{ display:flex; }
   .map-workspace .sensor-modes{ top:12px; right:12px; }
   .map-workspace .sensor-modes button{ min-height:44px; padding:0 10px; }
   .map-workspace[data-mobile-view=detail] .sensor-modes{ display:none; }
