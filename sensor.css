@@ -108,7 +108,9 @@
   .map-workspace .map-context>strong{ font-family:var(--font-data); font-size:1.25rem; letter-spacing:.08em; text-transform:uppercase; color:var(--chart-ink); }
   .map-workspace .sensor-modes{ top:186px; right:28px; }
   .map-workspace.right-drawer-open .sensor-modes{ right:calc(var(--feed-width) + 40px); }
-  .map-workspace.right-drawer-open .map-legend-disclosure{ right:calc(var(--feed-width) + 40px); }
+  /* The layer guide and globe buttons sit under the mode strip, clear of the header and the report panel. */
+  .map-workspace :is(.lens-guide,.globe-chrome){ top:236px; }
+  .map-workspace.right-drawer-open :is(.map-legend-disclosure,.lens-guide,.globe-chrome){ right:calc(var(--feed-width) + 40px); }
   .map-workspace.right-drawer-open .leaflet-bottom.leaflet-right{ right:calc(var(--feed-width) + 32px); }
   .map-workspace .sensor-frame{ inset:64px 0 0; }
   .map-workspace.right-drawer-open .sensor-frame{ right:calc(var(--feed-width) + 24px); }
@@ -129,12 +131,8 @@
   .map-workspace .sensor-modes button{ min-height:44px; padding:0 10px; }
   .map-workspace[data-mobile-view=detail] .sensor-modes{ display:none; }
 }
-/* Phones keep the map clear: no mode strip over the markers, and the title box shrinks to what the map leaves out. */
+/* Phones keep the map clear: no mode strip or frame over the markers (src/ui/phone-shell.js moves the rest into More). */
 @media (max-width:700px), (max-width:900px) and (max-height:600px){
   .map-workspace :is(.sensor-modes,.sensor-frame){ display:none; }
-}
-@media (max-width:560px){
-  .map-workspace .map-context>strong{ display:none; }
-  .map-workspace .map-context{ top:12px; left:12px; padding:4px 10px 0; }
 }
 @media (forced-colors:active){ .map-workspace .sensor-frame{ display:none; } }

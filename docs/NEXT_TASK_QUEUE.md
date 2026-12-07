@@ -1,6 +1,6 @@
-## 2026-12-07 - Phone shell: one bottom bar and one sheet
+## 2026-12-07 - Check the phone shell on real phones
 
-The phone still stacks 204px of header (brand and search, section tabs, scope bar, Map/Reports tabs) before the map, and a landscape phone keeps under 190px of map. Next: a bottom tab bar with exactly one sheet open at a time, reusing the existing panels rather than copying them (God's Eye View's mobile shell is the reference, see [GODS_EYE_VIEW_REUSE.md](GODS_EYE_VIEW_REUSE.md)). Do it only as a net deletion of phone CSS with no feature lost. Also open: the night, thermal and scanline modes do not tint the offline basemap, and the search placeholder is cut to "Search plac..." at 390px.
+The phone shell (bottom tab bar, one sheet at a time) was checked in desktop Chromium at phone sizes and on the deploy preview, not on an iPhone or Android device. Check the safe-area inset at the bottom (the page has no `viewport-fit=cover`, so the inset is currently 0), the sheet with the on-screen keyboard open in Reports search, and VoiceOver/TalkBack reading of the sheets. The Reports sheet shows about two report cards before scrolling because the watch controls sit above the list; consider folding them on phones. Also open: the night, thermal and scanline modes do not tint the offline basemap.
 
 ## 2026-12-07 - Repair or remove the failing RSS feed entries
 

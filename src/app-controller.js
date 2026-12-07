@@ -1,5 +1,6 @@
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
 import { initSensorView, toggleTheme } from './ui/sensor-view.js';
+import { initPhoneShell } from './ui/phone-shell.js';
 import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide } from './ui/watch-workspace.js';
 import { normalizeVerificationStatus } from './events/event-quality.js';
 import { workspaceStorage } from './ui/workspace-storage.js';
@@ -529,6 +530,7 @@ export function bootLiveMap() {
   document.body.dataset.liveMapBoot = "started";
   const els = ids(["dashboardNav", "domainFilters", "layerFilters", "severityFilters", "eventList", "visibleCount", "highCount", "countryCount", "updatedAt", "search", "globalSearch", "globalSearchResults", "clearDomains", "clearFilters", "timeWindow", "sortOrder", "groupBy", "cardMode", "savedViews", "saveView", "fitWorld", "fitEvents", "themeToggle", "eventDialog", "dialogContent", "closeDialog", "methodologyDialog", "methodologyContent", "closeMethodology", "onboardingDialog", "mapLegend", "systemStatus", "feedAge", "baseMap", "refreshNow", "sourceHealth", "publicDataStatus", "countrySummaryPanel", "sourcesStatusPanel", "dashboardPanel", "dashboardEyebrow", "dashboardTitle", "mapMode", "mapHealth", "feedError", "ciiToggle", "sourcesLink", "filterDrawer", "eventDrawer", "presetList", "advancedMode", "aircraftToggle", "vesselToggle", "airportsToggle", "portsToggle", "trackingStatus", "mapListToggle", "locateMap", "resetWorkspace", "osintDashboardV2", "eventDetailDrawer", "chokepointDetailDrawer", "dataMode", "chokepointControls", "chokepointSearch", "chokepointRegion", "chokepointType", "chokepointStatus", "chokepointDomain", "chokepointSort", "resetChokepointFilters"]);
   initSensorView();
+  initPhoneShell();
   const startupQuery = new URLSearchParams(window.location.search);
   const investigation = {
     open: startupQuery.get("workbench") === "1" || startupQuery.get("investigate") === "1",

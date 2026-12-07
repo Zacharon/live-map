@@ -56,7 +56,7 @@ try{
  await enter('[data-evidence-select]');
  await check('Mobile evidence detail is visible and keyboard accessible',"(()=>{const e=document.querySelector('[data-evidence-back]');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !e.closest('[inert]')&&r.top>=0&&r.bottom<=innerHeight&&(h===e||e.contains(h))})()");
  await shot('mobile-selected-ledger');
- await b.click('[data-evidence-back]');await b.click('[data-investigate-close]');await b.click('[data-area=explore]');await b.click('[data-mobile-pane=feed]');
+ await b.click('[data-evidence-back]');await b.click('[data-investigate-close]');await b.click('[data-phone-sheet=more]');await b.click('[data-area=explore]');await b.click('[data-mobile-pane=feed]');
  await enter('[data-event-detail]');
  await check('Mobile event list opens inspector independently',"document.body.dataset.mobileView==='detail'&&document.querySelector('.v2-detail-title')&&new URLSearchParams(location.search).has('event')");
  await shot('mobile-selected-event');
