@@ -591,7 +591,7 @@ test("Bluesky reads official agency author feeds instead of the refused keyword 
 
 test("Feed registry drops the feeds that were dead on 2026-12-07", () => {
   const ids = new Set(OFFICIAL_FEED_REGISTRY.map((feed) => feed.id));
-  for (const dead of ["un-news-security-council", "state-department-releases", "nato-newsroom", "noaa-space-weather", "who-don", "pubmed-new-noteworthy"]) {
+  for (const dead of ["un-news-security-council", "state-department-releases", "nato-newsroom", "noaa-space-weather", "who-don", "pubmed-new-noteworthy", "unocha-news", "reliefweb-updates"]) {
     assert.equal(ids.has(dead), false, dead);
   }
   const urls = OFFICIAL_FEED_REGISTRY.map((feed) => feed.url);

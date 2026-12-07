@@ -4,7 +4,7 @@ The phone shell (bottom tab bar, one sheet at a time) was checked in desktop Chr
 
 ## 2026-12-07 - Confirm the repaired feeds on the deploy preview
 
-Branch `fix/free-feed-sources-20261207` repairs the failing RSS entries and moves Bluesky to official agency author feeds ([source status](SOURCE_STATUS_2026-12-07.md#repairs-on-2026-12-07)). On its deploy preview, read `/api/events` and confirm the four RSS groups and Bluesky report healthy. ReliefWeb and UNOCHA depend on the wider Accept header, which could only be checked from Netlify; if either still answers 406, remove it. A NATO or State Department feed can come back once the publisher offers a working one.
+Branch `fix/free-feed-sources-20261207` repairs the failing RSS entries and moves Bluesky to official agency author feeds ([source status](SOURCE_STATUS_2026-12-07.md#repairs-on-2026-12-07)). After merge, read `/api/events` on the live site and confirm the four RSS groups and Bluesky report healthy. ReliefWeb and UNOCHA RSS were removed because they answer 406 to the server; set `RELIEFWEB_APPNAME` for the ReliefWeb V2 provider instead. A NATO or State Department feed can come back once the publisher offers a working one.
 
 ## 2026-12-07 - Review the sensor console redesign
 
