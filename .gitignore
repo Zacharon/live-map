@@ -16,5 +16,12 @@ secrets/
 # Generated local artifacts
 /artifacts/
 /qa-artifacts/
+# Local check logs and screenshots. The one documented helper script stays tracked.
+/outputs/*
+!/outputs/aviation-incident-20261012/
 .gstack/
 node_modules/
+
+# Agent worktrees (whole extra checkouts) and browser-tool output
+.claude/worktrees/
+.playwright-mcp/
