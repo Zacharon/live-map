@@ -1,3 +1,7 @@
+## 2026-12-07 - Phone shell: one bottom bar and one sheet
+
+The phone still stacks 204px of header (brand and search, section tabs, scope bar, Map/Reports tabs) before the map, and a landscape phone keeps under 190px of map. Next: a bottom tab bar with exactly one sheet open at a time, reusing the existing panels rather than copying them (God's Eye View's mobile shell is the reference, see [GODS_EYE_VIEW_REUSE.md](GODS_EYE_VIEW_REUSE.md)). Do it only as a net deletion of phone CSS with no feature lost. Also open: the night, thermal and scanline modes do not tint the offline basemap, and the search placeholder is cut to "Search plac..." at 390px.
+
 ## 2026-12-07 - Review the sensor console redesign
 
 Review `design/sensor-redesign-20261207` on its deploy preview at desktop, laptop with display scaling, and phone widths, in both themes and all four view modes. The other pages (about, countries, diagnostics, source explorer, 404) still use the light chart theme; carry the dark theme to them next. 19 sources are switched off in Netlify settings ([SOURCE_STATUS_2026-12-07.md](SOURCE_STATUS_2026-12-07.md)); the free no-key ones can be turned on with one setting each.

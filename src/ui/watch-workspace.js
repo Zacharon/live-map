@@ -65,7 +65,7 @@ export function renderWorkspaceSummary(container, { state, events, band }) {
   const undated = events.filter((event) => event.occurredAt === null).length;
   const end = workspaceWindowEnd(state);
   const date = new Date(end).toISOString().slice(0,10);
-  const markup = `<div class="scope-fact"><span>${scope}</span><strong>${events.length} reports<small> · ${band.toLowerCase()}${undated ? ` · ${undated} undated` : ""}</small></strong></div><div class="scope-time"><span>${state.mapView.asOf ? 'Historical window' : state.demo ? 'Demo window' : 'Loaded data window'}</span><strong>Ends ${date} · UTC</strong></div><details class="coverage-summary" data-coverage="${coverage.status}"><summary>${escapeHtml(coverage.label)}</summary><div class="coverage-popover"><p>${escapeHtml(coverage.detail)}</p><a href="/diagnostics">See each source’s status</a></div></details>`;
+  const markup = `<div class="scope-fact"><span>${scope}</span><strong>${events.length} reports<small> · ${band.toLowerCase()}${undated ? ` · ${undated} undated` : ""}</small></strong></div><div class="scope-time"><span>${state.mapView.asOf ? 'Historical window' : state.demo ? 'Demo window' : 'Loaded data window'}</span><strong>Ends ${date} · UTC</strong></div><details class="coverage-summary" data-coverage="${coverage.status}"><summary><span>${escapeHtml(coverage.label)}</span></summary><div class="coverage-popover"><p>${escapeHtml(coverage.detail)}</p><a href="/diagnostics">See each source’s status</a></div></details>`;
   // Preserve an open coverage explanation while the camera changes.
   if (container.dataset.markup !== markup) {
     const wasOpen = container.querySelector('details')?.open;

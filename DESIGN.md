@@ -24,7 +24,10 @@ The map page opens in a dark sensor theme (`sensor.css`, loaded after `chart.css
 
 - On desktop the map fills the window and every panel floats over it as glass (`--glass`, `--glass-edge`). Labels in panels use the data font in upper case, in `--hud`.
 - View modes (Normal, Night vision, Thermal, Scanlines) filter the basemap tiles only. Markers, severity colours and text keep their meaning in every mode.
-- The corner frame and scanlines are decoration: `aria-hidden`, no pointer events, hidden under forced colours and on small phones.
+- The corner frame and scanlines are decoration: `aria-hidden`, no pointer events, hidden under forced colours.
+- Phones (700px wide and below, or landscape phones) have no mode control and no frame, and the basemap stays in Normal there, so nothing floats over the markers. Below 561px the map title box keeps only the report count and "What this map leaves out". The theme button sits at the end of the section-tab row.
+- The 2D map never zooms out past the point where the world fills its height, and panning stops at the poles, so no empty band shows above or below the tiles. Zoom moves in quarter steps so the world view fits the free map area.
+- Colours that sit on `--chart-ink` use `--chart-sheet` for text, never a fixed light hex, so they keep contrast in both themes.
 - Magenta stays for selection and focus; in the dark theme it is `#ff5aa8`.
 
 ## Status and evidence
@@ -46,7 +49,7 @@ All three are self-hosted from `vendor/fonts` under the SIL Open Font License. I
 ## Layout
 
 - The offline fallback basemap follows the same chart language: land in `--chart-buff`, coast in survey ink, a dotted 30 degree graticule.
-- Signature: the alternating neatline around the map, repeated as a thin band under the header of every other page.
+- Signature: the alternating neatline around the map (light theme only; the dark theme uses the corner frame instead), repeated as a thin band under the header of every other page.
 - The map title block is the only floating panel with a double rule.
 - Square corners on the chart, 4px on controls.
 - Phones: list first, with detail opening as its own screen (`src/ui/detail-sheet.js`). Touch targets are at least 44px at 900px wide and below.
