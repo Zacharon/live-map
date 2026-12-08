@@ -8,7 +8,7 @@ import {foundationEvents,foundationObjects} from '../src/data/foundation-demo.js
 import {normalizeMovingObject} from '../src/moving-objects/schema.js';
 import {normalizeEvent,safeSourceUrl} from '../src/events/event-normalizer.js';
 import {filteredEvents} from '../src/events/event-filters.js';
-import {CATEGORIES,SEVERITIES} from '../src/config.js';
+import {SEVERITIES} from '../src/config.js';
 import {createRequestCoordinator} from '../src/moving-objects/request-coordinator.js';
 import {buildIncidents} from '../src/events/incident-clustering.js';
 const now=Date.now(),bbox={south:-85,west:-180,north:85,east:180};

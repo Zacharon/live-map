@@ -372,7 +372,7 @@ export const SCENARIO_STAGES = [
   { id: "stale-contradiction", asOf: day("2026-07-18", "20:00:00Z"), expect: { evidenceRank: "contested" } },
 ];
 
-export function syntheticScenarioEvents(now = SYNTHETIC_NOW) {
+export function syntheticScenarioEvents(_now = SYNTHETIC_NOW) {
   return syntheticChokepointRecords()
     .filter((record) => record.recordKind !== "relationship" && record.evidenceKind !== "throughput-measurement" && record.evidenceKind !== "baseline-observation")
     .map((record, index) => ({

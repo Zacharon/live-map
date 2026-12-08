@@ -6,6 +6,7 @@ import {
   createPlaceWatch,
   loadPlaceWatches,
   PLACE_WATCH_LIMIT,
+  placeWatchEventKey,
   savePlaceWatches,
   validatePlaceWatch,
 } from "../alerts/place-watch.js";
@@ -124,18 +125,44 @@ export function setupPlaceWatch({ mapController, getEvents = () => [], onOpenEve
     if (alertButton) onOpenEvent(alertButton.dataset.placeWatchEvent);
   });
 
+  // Shows one system notification. Android Chrome refuses the Notification
+  // constructor and needs ServiceWorkerRegistration.showNotification, so a
+  // registered service worker is used first. Any failure leaves only the
+  // in-page alert list, which already has the match. Never rejects.
+  async function showSystemNotification(title, options, onClick) {
+    try {
+      const registration = await scope.navigator?.serviceWorker?.getRegistration?.();
+      if (typeof registration?.showNotification === "function") {
+        await registration.showNotification(title, options);
+        return;
+      }
+    } catch {
+      // Fall through to the page constructor.
+    }
+    try {
+      const notification = new scope.Notification(title, options);
+      if (onClick) notification.onclick = () => { onClick(); notification.close?.(); };
+    } catch {
+      // The browser allows neither route; the in-page alert list stands.
+    }
+  }
+
   function notify(watch, match, text) {
     if (notificationPermission(scope) !== "granted") return;
+    const options = { body: text.body, tag: `${watch.id}:${placeWatchEventKey(match.event)}`, data: { eventId: match.event.id ?? null } };
+    void showSystemNotification(text.title, options, () => {
+      scope.focus?.();
+      onOpenEvent(placeWatchEventKey(match.event));
+    });
+  }
+
+  function checkWatch(watch, events, now) {
     try {
-      const notification = new scope.Notification(text.title, { body: text.body, tag: `${watch.id}:${match.event.id}` });
-      notification.onclick = () => {
-        scope.focus?.();
-        onOpenEvent(match.event.id);
-        notification.close?.();
-      };
-    } catch {
-      // Some browsers only allow notifications from a service worker. The
-      // in-page alert list still shows the match.
+      return checkPlaceWatch(watch, events, now);
+    } catch (error) {
+      // Alerts are best effort: one bad watch must never fail the feed load.
+      console.error(error);
+      return { watch, newMatches: [] };
     }
   }
 
@@ -144,18 +171,18 @@ export function setupPlaceWatch({ mapController, getEvents = () => [], onOpenEve
     if (!watches.length) return [];
     const fresh = [];
     watches = watches.map((watch) => {
-      const result = checkPlaceWatch(watch, events, now);
+      const result = checkWatch(watch, events, now);
       for (const match of result.newMatches) fresh.push({ watch: result.watch, match });
       return result.watch;
     });
     persist();
     fresh.forEach(({ watch, match }, index) => {
       const text = alertText(watch, match);
-      alerts.unshift({ eventId: match.event.id, watchId: watch.id, title: text.title, body: text.body, at: now });
+      alerts.unshift({ eventId: placeWatchEventKey(match.event), watchId: watch.id, title: text.title, body: text.body, at: now });
       if (index < MAX_NOTIFICATIONS_PER_CHECK) notify(watch, match, text);
     });
     if (fresh.length > MAX_NOTIFICATIONS_PER_CHECK && notificationPermission(scope) === "granted") {
-      try { new scope.Notification(`${fresh.length - MAX_NOTIFICATIONS_PER_CHECK} more reports near your places`, { body: "Open Live Map to see them all.", tag: "place-watch-summary" }); } catch { /* in-page list still shows them */ }
+      void showSystemNotification(`${fresh.length - MAX_NOTIFICATIONS_PER_CHECK} more reports near your places`, { body: "Open Live Map to see them all.", tag: "place-watch-summary" });
     }
     alerts.splice(MAX_ALERTS_KEPT);
     if (fresh.length && !panel.open) unread += fresh.length;

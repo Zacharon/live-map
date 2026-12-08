@@ -12,10 +12,6 @@ function box(west, south, east, north) {
   return [[[west, south], [east, south], [east, north], [west, north], [west, south]]];
 }
 
-function point(coordinates) {
-  return { geometryType: "point", geometry: { type: "Point", coordinates }, center: { lon: coordinates[0], lat: coordinates[1] } };
-}
-
 function line(coordinates) {
   const lons = coordinates.map(([lon]) => lon);
   const lats = coordinates.map(([, lat]) => lat);

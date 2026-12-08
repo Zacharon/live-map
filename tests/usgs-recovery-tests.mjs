@@ -106,6 +106,48 @@ try {
   const postCleanup = await (await createChangesResponse(new Request("https://local.test/api/changes"), { db })).json();
   await rotateUsgsCursorEpoch(db);
   assert.equal((await createChangesResponse(new Request(`https://local.test/api/changes?cursor=${postCleanup.nextCursor}`), { db })).status, 409);
+
+  // immaterial-correction-after-previous-redacted: retention redacts the
+  // previous revision between commit and dispatch. A title-only correction
+  // stays suppressed; a material correction whose previous evidence is gone
+  // surfaces with the neutral reason, not a sentinel-derived one.
+  // lm_outbox.created_at and lm_change_log.committed_at use the database clock,
+  // so this scenario runs on the wall clock.
+  const day = 86400000;
+  const today = new Date().toISOString();
+  const old = new Date(Date.now() - 100 * day).toISOString();
+  const titled = (id, mag, updated, title) => {
+    const item = feature(id, mag, updated);
+    item.properties.title = title;
+    return item;
+  };
+  await commitUsgsFeed(db, { jobId: "usgs:recovery:redact-1",
+    feed: feed(titled("q1", 5, old, "M 5 q1"), titled("q2", 5, old, "M 5 q2")), retrievedAt: old });
+  await dispatchUsgsOutbox(db, { now: old });
+  await commitUsgsFeed(db, { jobId: "usgs:recovery:redact-2",
+    feed: feed(titled("q1", 5, today, "M 5 q1 (title only)"), titled("q2", 6.5, today, "M 6.5 q2")), retrievedAt: today });
+  const redaction = await cleanupUsgsRetention(db, { now: today, batchLimit: 200, execute: true });
+  assert.deepEqual([redaction.revisions, redaction.pendingExpired, redaction.cursorEpochRotated], [2, 0, false]);
+  assert.equal((await db.query(
+    "SELECT count(*)::int AS n FROM lm_observation_revisions WHERE source_record_id IN ('q1', 'q2') AND event_json->>'retentionStatus' = 'expired'",
+  )).rows[0].n, 2);
+  await dispatchUsgsOutbox(db, { now: today });
+  const redactedChanges = (await db.query(
+    "SELECT source_record_id, change_kind, material_reason FROM lm_change_log WHERE source_record_id IN ('q1', 'q2') ORDER BY change_id",
+  )).rows.map((row) => `${row.source_record_id}:${row.change_kind}:${row.material_reason}`);
+  assert.deepEqual(redactedChanges, ["q1:created:new-source-record", "q2:created:new-source-record", "q2:corrected:source-correction"]);
+
+  // withdrawal-of-absent-record: retention already removed "one" from the read
+  // model, so a later source withdrawal writes no outbox row and no change.
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM lm_events_current WHERE source_record_id = 'one'")).rows[0].n, 0);
+  const outboxBeforeWithdraw = (await db.query("SELECT count(*)::int AS n FROM lm_outbox")).rows[0].n;
+  const withdrawnOne = feature("one", 5, today);
+  withdrawnOne.properties.status = "deleted";
+  withdrawnOne.geometry = null;
+  await commitUsgsFeed(db, { jobId: "usgs:recovery:withdraw-absent", feed: feed(withdrawnOne), retrievedAt: today });
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM lm_outbox")).rows[0].n, outboxBeforeWithdraw,
+    "withdrawal of an absent record wrote an outbox row");
+  assert.deepEqual(await dispatchUsgsOutbox(db, { now: today }), { processed: 0, surfaced: 0 });
   console.log("USGS recovery tests passed: snapshot handoff, rollback gap, tied timestamps, pagination, expiry, window absence and epoch reset.");
 } finally {
   await db.close();

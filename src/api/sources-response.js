@@ -43,7 +43,7 @@ function selectedSourceFor(value) {
 }
 
 export function createSourcesOptionsResponse() {
-  return new Response("", { status: 204, headers });
+  return new Response(null, { status: 204, headers });
 }
 
 export async function createSourcesResponse(request) {

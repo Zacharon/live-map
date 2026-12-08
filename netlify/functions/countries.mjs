@@ -1,18 +1,20 @@
-import { COUNTRIES, countryByCode } from "../../src/data/countries.js";
-import { sanitizeCountryCode } from "../../src/api/request-validation.js";
+import { COUNTRIES, resolveCountryQuery } from "../../src/data/countries.js";
 import { jsonResponse, withPublicApiGuard } from "./lib/response.mjs";
+
+const SOURCE_STATUS = { countrySeed: { status: "operational", count: COUNTRIES.length } };
 
 export default async (request) => {
   return withPublicApiGuard(request, () => {
-    const url = new URL(request.url);
-    const code = sanitizeCountryCode(url.searchParams.get("country"));
-    const data = code ? countryByCode(code) : COUNTRIES;
-    return jsonResponse(data || null, {
-      status: code && !data ? 404 : 200,
-      sourceStatus: {
-        countrySeed: { status: "operational", count: COUNTRIES.length },
-      },
-      warnings: code && !data ? [`Unknown country ${code}`] : [],
-    });
+    const query = resolveCountryQuery(new URL(request.url).searchParams.get("country"));
+    switch (query.kind) {
+      case "all":
+        return jsonResponse(COUNTRIES, { sourceStatus: SOURCE_STATUS, warnings: [] });
+      case "country":
+        return jsonResponse(query.country, { sourceStatus: SOURCE_STATUS, warnings: [] });
+      case "unknown":
+        return jsonResponse(null, { status: 404, sourceStatus: SOURCE_STATUS, warnings: [`Unknown country ${query.requested}`] });
+      default:
+        throw new TypeError(`Unhandled country query ${JSON.stringify(query)}`);
+    }
   });
 };

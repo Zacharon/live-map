@@ -107,7 +107,7 @@ for (const kind of ["future", "stale", "forecast", "proxy-baseline"]) {
   const evaluated = evaluateChokepointOperations({ chokepoint, records: [...series, expected], now });
   assert.equal(evaluated.dimensions.throughput.state, "unknown", kind);
 }
-let caseObject = createInvestigationCase({ chokepointId, now: new Date(now) });
+const caseObject = createInvestigationCase({ chokepointId, now: new Date(now) });
 caseObject.evidence = contested;
 const draft = draftOperationalAssessment(caseObject, { now });
 caseObject.assessments = [draft.assessment];

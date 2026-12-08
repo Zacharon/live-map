@@ -76,7 +76,7 @@ export function neutralizeImportedApprovals(caseObject) {
   for (const product of clone.products || []) {
     if (product.approved === true || product.extra?.approved === true) {
       product.approved = false;
-      product.extra = { ...(product.extra || {}), importedApproval: true, reviewState: "historical" };
+      product.extra = { ...product.extra, importedApproval: true, reviewState: "historical" };
     }
   }
   clone.unsaved = true;
@@ -85,7 +85,7 @@ export function neutralizeImportedApprovals(caseObject) {
 }
 
 export function serializeCase(caseObject) {
-  const { lastOperational, ...rest } = caseObject || {};
+  const { lastOperational: _lastOperational, ...rest } = caseObject || {};
   const payload = {
     kind: "live-map-investigation-case",
     schemaVersion: "workbench-v1",

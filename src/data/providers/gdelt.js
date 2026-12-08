@@ -144,7 +144,7 @@ export async function fetchGdeltDiscoveryLeads(context = {}) {
     for (const event of cluster.leads) {
       event.clusterId = cluster.id;
       event.independentSourceCount = promotion.independentSourceCount || 1;
-      event.verification = { ...(event.verification || {}), ...promotion };
+      event.verification = { ...event.verification, ...promotion };
       event.metadata = { ...event.metadata, clusterId: cluster.id, promotion };
     }
   }

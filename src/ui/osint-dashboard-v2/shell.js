@@ -18,7 +18,6 @@ export function renderOsintDashboardShell(container, context = {}) {
     hours = 168,
     lastLoaded = null,
     systemStatus = "unknown",
-    selectedEvent = null,
     selectedClusterId = null,
     selectedCluster = null,
     changeSummary = null,

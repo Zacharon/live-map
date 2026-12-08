@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { createSourceObservation } from "../src/intelligence/source-observations.js";
 import { buildStorylines } from "../src/intelligence/storyline-clustering.js";
 import { buildStoryFeed, filterStoriesByPlace, placesNamedIn, storyPlaceSummary } from "../src/intelligence/story-feed.js";
@@ -15,7 +16,9 @@ import {
   savePlaceWatches,
   validatePlaceWatch,
 } from "../src/alerts/place-watch.js";
+import * as placeWatchModule from "../src/alerts/place-watch.js";
 import { renderNotificationStatus, renderPlaceWatchAlerts, renderPlaceWatchList } from "../src/ui/place-watch-panel.js";
+import { setupPlaceWatch } from "../src/ui/place-watch-controller.js";
 
 // Places come from capitalised country names in headlines only.
 assert.deepEqual(placesNamedIn("Sudan ceasefire talks resume").map((c) => c.iso3), ["SDN"]);
@@ -105,3 +108,138 @@ assert.match(renderNotificationStatus("denied"), /alerts show here instead/);
 assert.match(renderPlaceWatchAlerts([{ eventId: "later", title: "Near Tampa", body: "x", at: now }], now), /data-place-watch-event="later"/);
 
 console.log("ok - Story feed and place watches keep headline places and alerts honest");
+
+// Place watch repairs. Each block reproduces one reported failure.
+const home = () => createPlaceWatch({ name: "Home", lat: 10, lon: 10, radiusKm: 100, now: 1 });
+const placeWatchEventKey = (event) => placeWatchModule.placeWatchEventKey(event);
+const inRange = (count, prefix = "e") => Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i}`, title: `Report ${i}`, lat: 10, lon: 10 }));
+
+test("a corrupt saved watch never throws and never alerts on what is already there", () => {
+  for (const seenEventIds of [5, "e0", { 0: "e0" }, null, [null], [{}]]) {
+    const corrupt = { ...home(), primed: true, seenEventIds };
+    const result = checkPlaceWatch(corrupt, inRange(3), 2);
+    assert.equal(result.newMatches.length, 0, `seenEventIds ${JSON.stringify(seenEventIds)} caused an alert storm`);
+    assert.ok(Array.isArray(result.watch.seenEventIds));
+    assert.equal(checkPlaceWatch(result.watch, inRange(3), 3).newMatches.length, 0);
+    assert.equal(checkPlaceWatch(result.watch, inRange(4), 3).newMatches.length, 1, "later reports still alert");
+  }
+  const stash = new Map([[PLACE_WATCH_STORAGE_KEY, JSON.stringify([
+    { ...home(), primed: true, seenEventIds: 5, enabled: "yes", lastAlertAt: "soon" },
+    { ...home(), id: 42, primed: "true" },
+  ])]]);
+  const storage = { getItem: (key) => stash.get(key) ?? null, setItem: (key, value) => { stash.set(key, value); return true; } };
+  const loaded = loadPlaceWatches(storage);
+  assert.equal(loaded.length, 2, "a watch with a usable place survives malformed fields");
+  for (const watch of loaded) {
+    assert.ok(Array.isArray(watch.seenEventIds) && watch.seenEventIds.every((key) => typeof key === "string"));
+    assert.equal(typeof watch.id, "string");
+    assert.equal(typeof watch.enabled, "boolean");
+    assert.equal(typeof watch.primed, "boolean");
+    assert.ok(watch.lastAlertAt === null || Number.isFinite(watch.lastAlertAt));
+    assert.equal(checkPlaceWatch(watch, inRange(5), 2).newMatches.length, 0);
+  }
+  // A valid watch reads back exactly as it was saved.
+  const valid = checkPlaceWatch(home(), inRange(2), 2).watch;
+  savePlaceWatches([valid], storage);
+  assert.deepEqual(loadPlaceWatches(storage), [valid]);
+});
+
+test("a watch saved before any reports load primes on the first real data", () => {
+  const empty = checkPlaceWatch(home(), [], 2);
+  assert.equal(empty.newMatches.length, 0);
+  assert.equal(empty.watch.primed, false, "priming against no data is not priming");
+  const first = checkPlaceWatch(empty.watch, [{ id: "old", title: "Old", lat: 10, lon: 10 }], 3);
+  assert.equal(first.newMatches.length, 0, "reports that existed when the watch was created never alert");
+  assert.equal(first.watch.primed, true);
+  assert.equal(checkPlaceWatch(first.watch, [{ id: "old", lat: 10, lon: 10 }, { id: "new", lat: 10, lon: 10 }], 4).newMatches.length, 1);
+});
+
+test("more than the seen limit of current matches alerts once, not forever", () => {
+  const events = inRange(501);
+  const first = checkPlaceWatch(home(), events, 2);
+  assert.equal(first.newMatches.length, 0);
+  assert.equal(checkPlaceWatch(first.watch, events, 3).newMatches.length, 0, "a second check of the same 501 reports alerts on none");
+  const plus = checkPlaceWatch(first.watch, [...events, { id: "fresh", lat: 10, lon: 10 }], 3);
+  assert.deepEqual(plus.newMatches.map((m) => m.event.id), ["fresh"]);
+  assert.equal(checkPlaceWatch(plus.watch, [...events, { id: "fresh", lat: 10, lon: 10 }], 4).newMatches.length, 0);
+  // Reports that have left the feed are forgotten only beyond a recent window.
+  let watch = plus.watch;
+  for (let round = 0; round < 5; round++) watch = checkPlaceWatch(watch, inRange(400, `r${round}-`), 5 + round).watch;
+  assert.ok(watch.seenEventIds.length <= 500 + 400, `seen set is bounded (${watch.seenEventIds.length})`);
+});
+
+test("reports without an id each get their own stable key", () => {
+  const primedWatch = checkPlaceWatch(home(), [{ id: "anchor", lat: 50, lon: 50 }], 2).watch;
+  const a = { provider: "usgs", title: "Quake A", lat: 10, lon: 10 };
+  const b = { provider: "usgs", title: "Quake B", lat: 10.1, lon: 10 };
+  const c = { provider: "usgs", sourceUrl: "https://example.test/c", occurredAt: "2026-12-07T00:00:00Z", lat: 10.2, lon: 10 };
+  const first = checkPlaceWatch(primedWatch, [a], 3);
+  assert.equal(first.newMatches.length, 1);
+  const next = checkPlaceWatch(first.watch, [a, b, { ...b }], 4);
+  assert.deepEqual(next.newMatches.map((m) => m.event.title), ["Quake B"], "a second id-less report still alerts");
+  const third = checkPlaceWatch(next.watch, [a, b, c], 5);
+  assert.equal(third.newMatches.length, 1);
+  assert.equal(checkPlaceWatch(third.watch, [a, b, c], 6).newMatches.length, 0, "each id-less report alerts once");
+  assert.ok(third.watch.seenEventIds.every((key) => typeof key === "string" && key.length > 0), JSON.stringify(third.watch.seenEventIds));
+  assert.equal(placeWatchEventKey({ id: "x" }), "x");
+  assert.equal(placeWatchEventKey(c), placeWatchEventKey({ ...c }));
+  assert.notEqual(placeWatchEventKey(c), placeWatchEventKey({ ...c, occurredAt: "2026-12-07T01:00:00Z" }));
+});
+
+// The real controller over a minimal fake page.
+function placeWatchPage({ stored = [] } = {}) {
+  const pageStorage = new Map([[PLACE_WATCH_STORAGE_KEY, JSON.stringify(stored)]]);
+  const element = () => ({ dataset: {}, innerHTML: "", textContent: "", hidden: false, open: false, value: "", addEventListener() {}, focus() {}, querySelector: () => ({ disabled: false }) });
+  const elements = new Map();
+  const saved = ["localStorage", "document"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+  const define = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  define("localStorage", { getItem: (key) => pageStorage.get(key) ?? null, setItem: (key, value) => pageStorage.set(key, value) });
+  define("document", { getElementById: (id) => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); } });
+  const mapController = { map: { getCenter: () => ({ lat: 10, lng: 10 }), on() {} }, renderPlaceWatches() {}, fitPlaceWatch() {} };
+  return {
+    pageStorage,
+    mapController,
+    cleanup() {
+      for (const [name, descriptor] of saved) {
+        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+        else delete globalThis[name];
+      }
+    },
+  };
+}
+
+test("a corrupt stored watch cannot break the feed's alert check", () => {
+  const page = placeWatchPage({ stored: [{ ...home(), primed: true, seenEventIds: 5 }] });
+  try {
+    const controller = setupPlaceWatch({ mapController: page.mapController, scope: {} });
+    assert.deepEqual(controller.checkEvents(inRange(3), 2), [], "no throw and no alert storm");
+    assert.equal(controller.checkEvents(inRange(4), 3).length, 1);
+  } finally {
+    page.cleanup();
+  }
+});
+
+test("notifications use the service worker registration where the constructor throws (Android Chrome)", async () => {
+  const page = placeWatchPage({ stored: [checkPlaceWatch(home(), inRange(1), 1).watch] });
+  const shown = [];
+  class AndroidNotification {
+    constructor() { throw new TypeError("Failed to construct 'Notification': Illegal constructor. Use ServiceWorkerRegistration.showNotification() instead."); }
+    static get permission() { return "granted"; }
+  }
+  const registration = { showNotification: async (title, options) => { shown.push({ title, tag: options.tag }); } };
+  const scope = { Notification: AndroidNotification, navigator: { serviceWorker: { getRegistration: async () => registration } } };
+  try {
+    const controller = setupPlaceWatch({ mapController: page.mapController, scope });
+    const fresh = controller.checkEvents(inRange(2), 2);
+    assert.equal(fresh.length, 1, "the in-page alert is recorded");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(shown.length, 1, "the registration shows the notification");
+    assert.match(shown[0].title, /^Near Home/);
+    // No service worker: the constructor failure is caught and the in-page alert stands.
+    const bare = setupPlaceWatch({ mapController: page.mapController, scope: { Notification: AndroidNotification } });
+    assert.equal(bare.checkEvents(inRange(3), 3).length, 1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } finally {
+    page.cleanup();
+  }
+});

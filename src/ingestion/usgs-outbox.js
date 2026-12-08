@@ -1,7 +1,14 @@
+// A revision's event, or null when it is withdrawn (no event) or retention has
+// redacted it to the expiry sentinel. Redacted evidence has no values to compare.
+export function retainedUsgsEvent(event) {
+  return event && event.retentionStatus !== "expired" ? event : null;
+}
+
 export function materialUsgsChange(previous, current, kind) {
   if (kind === "created") return "new-source-record";
   if (kind === "withdrawn") return "source-withdrawal";
-  if (!previous || !current) return "source-correction";
+  // Materiality cannot be decided without both values: neutral reason.
+  if (!retainedUsgsEvent(previous) || !retainedUsgsEvent(current)) return "source-correction";
   if (previous.severityLabel !== current.severityLabel) return "severity-band-change";
   const previousVerification = previous.metadata?.verificationStatus || previous.verification?.state;
   const currentVerification = current.metadata?.verificationStatus || current.verification?.state;

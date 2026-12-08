@@ -1,6 +1,24 @@
 import { encodeUsgsCursor, parseUsgsCursor } from "../ingestion/change-cursor.js";
 
 const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" };
+// Same bounds as the stored /api/events read (src/api/events-response.js).
+const READ_TIMEOUT_MS = 2000;
+
+class ChangesReadTimeout extends Error {
+  constructor() { super("stored change read timed out"); }
+}
+
+// Bounds the whole read, including an injected or pooled client that ignores
+// the pg timeouts. The caller closes its own connection afterwards.
+async function withReadDeadline(work) {
+  let timer;
+  const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new ChangesReadTimeout()), READ_TIMEOUT_MS); });
+  try {
+    return await Promise.race([work(), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export class ChangeCursorResyncRequired extends Error {
   constructor(reason) { super("change cursor requires a new snapshot"); this.reason = reason; }
@@ -61,7 +79,7 @@ export async function readUsgsChanges(db, { cursor = { kind: "initial" }, limit 
 }
 
 export async function createChangesResponse(request, options = {}) {
-  if (request.method === "OPTIONS") return new Response("", { status: 204, headers });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method !== "GET") return Response.json({ error: "method-not-allowed" }, { status: 405, headers });
   const url = new URL(request.url);
   const cursor = parseUsgsCursor(url.searchParams.get("cursor"));
@@ -73,17 +91,25 @@ export async function createChangesResponse(request, options = {}) {
   }
   let client;
   try {
-    let db = options.db;
-    if (!db) {
-      const connectionString = options.env?.HYPERDRIVE?.connectionString || options.env?.DATABASE_URL;
-      if (!connectionString) throw new Error("database unavailable");
-      const pg = await import("pg");
-      const Client = pg.Client || pg.default.Client;
-      client = new Client({ connectionString });
-      await client.connect();
-      db = client;
-    }
-    const result = await readUsgsChanges(db, { cursor, limit });
+    const result = await withReadDeadline(async () => {
+      let db = options.db;
+      if (!db) {
+        const connectionString = options.env?.HYPERDRIVE?.connectionString || options.env?.DATABASE_URL;
+        if (!connectionString) throw new Error("database unavailable");
+        const pg = await import("pg");
+        const Client = pg.Client || pg.default.Client;
+        client = new Client({
+          connectionString,
+          connectionTimeoutMillis: READ_TIMEOUT_MS,
+          query_timeout: READ_TIMEOUT_MS,
+          statement_timeout: READ_TIMEOUT_MS,
+          lock_timeout: READ_TIMEOUT_MS,
+        });
+        await client.connect();
+        db = client;
+      }
+      return readUsgsChanges(db, { cursor, limit });
+    });
     return Response.json({ ...result, mode: "stored-usgs" }, { headers });
   } catch (error) {
     if (error instanceof ChangeCursorResyncRequired) {

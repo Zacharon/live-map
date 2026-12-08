@@ -48,11 +48,11 @@ const sheet = createDetailSheet({ panel: els.detail, restoreFocus: () => (els.li
 // Connection status is always a word plus an icon, and only "live" reads as working.
 function statusBadge(status) {
   const value = String(status || "unknown");
-  const state = value === "live" ? "ok"
+  const tone = value === "live" ? "ok"
     : ["delayed", "partial", "degraded"].includes(value) ? "warn"
       : ["unavailable", "failed", "error", "blocked"].includes(value) ? "down"
         : ["disabled", "retired", "deprecated"].includes(value) ? "off" : "setup";
-  return `<span class="source-badge chart-state ${escapeHtml(value)}" data-state="${state}">${escapeHtml(title(value))}</span>`;
+  return `<span class="source-badge chart-state ${escapeHtml(value)}" data-state="${tone}">${escapeHtml(title(value))}</span>`;
 }
 
 function optionList(select, values, labels = {}) {
@@ -172,6 +172,7 @@ function renderDetail(sourceRecord) {
       ${row("Category", sourceRecord.category)}
       ${row("Source tier", sourceRecord.sourceTier)}
       ${row("Official", sourceRecord.official ? "Yes" : "No")}
+      ${row("Attribution", sourceRecord.attribution)}
       ${row("API / RSS / bulk", [sourceRecord.apiAvailable ? "API" : "", sourceRecord.rssAvailable ? "RSS" : "", sourceRecord.bulkDataAvailable ? "Bulk" : ""].filter(Boolean))}
       ${row("Credentials", sourceRecord.credentialRequired ? sourceRecord.environmentVariables : "No private credential configured")}
       ${row("Commercial use", sourceRecord.commercialUse)}

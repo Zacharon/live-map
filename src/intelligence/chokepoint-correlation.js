@@ -101,7 +101,7 @@ export function correlateEventToChokepoints(event, chokepoints = STRATEGIC_CHOKE
     if (matchedEntities.some((term) => chokepoint.watchedPorts.includes(term))) reasons.push("watched-port");
     if (matchedEntities.some((term) => chokepoint.watchedRoutes.includes(term))) reasons.push("watched-route");
     if (chokepoint.domains.includes(event.domain) || chokepoint.watchedEventTypes.includes(event.category) || chokepoint.watchedEventTypes.includes(event.type)) reasons.push("domain-match");
-    let distanceKm = point ? geometryDistanceKm(chokepoint.geometry, point, chokepoint.center) : null;
+    const distanceKm = point ? geometryDistanceKm(chokepoint.geometry, point, chokepoint.center) : null;
     if (point && geometryContains(chokepoint.geometry, point)) reasons.push("geometry-inside");
     const proximityKm = chokepoint.sensitivity === "high" ? 180 : 110;
     if (distanceKm !== null && distanceKm > 0 && distanceKm <= proximityKm) reasons.push("geometry-nearby");

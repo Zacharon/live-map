@@ -17,7 +17,7 @@ Every future provider should implement:
 }
 ```
 
-Every future provider should also satisfy the safer adapter result contract in `src/sources/source-adapter-contract.js`:
+Every future provider should also return this safer adapter result shape (a convention; no shared module enforces it):
 
 ```js
 {
@@ -74,7 +74,6 @@ Shared provider infrastructure:
 - `src/data/providers/scheduling.js` defines conservative refresh guidance, cache TTLs, stale windows, request budgets, and retry policies.
 - `src/data/providers/request-budget.js` tracks in-memory request budgets so providers can fail visibly instead of silently over-polling.
 - `src/data/providers/provider-state.js` tracks incremental provider state for filings, observations, revisions, and duplicate prevention.
-- `src/data/providers/capability-registry.js` documents provider capability boundaries, geography support, credential state, record kinds, and implementation notes.
 - `src/data/providers/opensky.js` normalizes aircraft state vectors and requires viewport-limited server-side OAuth credentials.
 - `src/data/providers/global-fishing-watch.js` normalizes vessel-style records but remains configuration-required until endpoint terms are reviewed.
 - `src/data/providers/aishub.js` documents the AIS participation/access boundary.
