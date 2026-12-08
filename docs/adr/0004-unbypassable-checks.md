@@ -18,7 +18,7 @@ check are a disable comment, a skipped test, a `|| true` or
 4. a `lint` script other than exactly `oxlint` (all rules and options live in
    `.oxlintrc.json`, with warnings denied);
 5. a change to a guard file (the lint config, the guard and golden scripts,
-   `golden/`, the golden test harness, workflows, CODEOWNERS and these ADRs)
+   `golden/`, the golden tests, package scripts, workflows, CODEOWNERS and these ADRs)
    without the `guard-approved` label on the pull request.
 
 Only the repository owner adds `guard-approved`. Agents never add it, never

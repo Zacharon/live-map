@@ -254,7 +254,7 @@ test("Obsolete USGS docs references are removed while the functional feed is unc
 
 test("CI enforces focused regressions and CodeQL failure without activating smoke", () => {
   assert.doesNotMatch(fs.readFileSync(".github/workflows/security.yml", "utf8"), /continue-on-error:\s*true/);
-  assert.match(fs.readFileSync(".github/workflows/validate.yml", "utf8"), /npm run test:unit/);
+  assert.match(fs.readFileSync(".github/workflows/validate.yml", "utf8"), /npm run test:(?:unit|audit-repair)\b/);
 });
 
 // Execute the controller's actual request lifecycle without starting maps,
@@ -589,15 +589,15 @@ test("Bluesky reads official agency author feeds instead of the refused keyword 
 });
 
 test("Feed registry drops the feeds that were dead on 2026-12-07", () => {
-  const ids = new Set(OFFICIAL_FEED_REGISTRY.map((feed) => feed.id));
+  const ids = new Set(OFFICIAL_FEED_REGISTRY.map((entry) => entry.id));
   for (const dead of ["un-news-security-council", "state-department-releases", "nato-newsroom", "noaa-space-weather", "who-don", "pubmed-new-noteworthy", "unocha-news", "reliefweb-updates"]) {
     assert.equal(ids.has(dead), false, dead);
   }
-  const urls = OFFICIAL_FEED_REGISTRY.map((feed) => feed.url);
+  const urls = OFFICIAL_FEED_REGISTRY.map((entry) => entry.url);
   assert.ok(!urls.includes("https://tools.cdc.gov/api/v2/resources/media/132608.rss"), "CDC newsroom feed is over the 1 MiB cap");
   assert.ok(!urls.includes("https://earthobservatory.nasa.gov/feeds/earth-observatory.rss"), "Earth Observatory redirects to another origin");
   for (const providerId of ["security-rss", "weather-rss", "health-rss", "positive-rss"]) {
-    assert.ok(OFFICIAL_FEED_REGISTRY.some((feed) => feed.providerId === providerId), providerId);
+    assert.ok(OFFICIAL_FEED_REGISTRY.some((entry) => entry.providerId === providerId), providerId);
   }
   assert.equal(ids.size, OFFICIAL_FEED_REGISTRY.length, "feed ids are unique");
 });

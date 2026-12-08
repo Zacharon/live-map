@@ -152,7 +152,7 @@ export function setupPlaceWatch({ mapController, getEvents = () => [], onOpenEve
     const options = { body: text.body, tag: `${watch.id}:${placeWatchEventKey(match.event)}`, data: { eventId: match.event.id ?? null } };
     void showSystemNotification(text.title, options, () => {
       scope.focus?.();
-      onOpenEvent(match.event.id);
+      onOpenEvent(placeWatchEventKey(match.event));
     });
   }
 
@@ -178,7 +178,7 @@ export function setupPlaceWatch({ mapController, getEvents = () => [], onOpenEve
     persist();
     fresh.forEach(({ watch, match }, index) => {
       const text = alertText(watch, match);
-      alerts.unshift({ eventId: match.event.id ?? placeWatchEventKey(match.event), watchId: watch.id, title: text.title, body: text.body, at: now });
+      alerts.unshift({ eventId: placeWatchEventKey(match.event), watchId: watch.id, title: text.title, body: text.body, at: now });
       if (index < MAX_NOTIFICATIONS_PER_CHECK) notify(watch, match, text);
     });
     if (fresh.length > MAX_NOTIFICATIONS_PER_CHECK && notificationPermission(scope) === "granted") {

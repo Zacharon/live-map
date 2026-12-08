@@ -225,6 +225,8 @@
       ],
       "state": "Browser localStorage liveMapPlaceWatches; Notification permission.",
       "owners": [
+        "index.html",
+        "globe.html",
         "src/alerts/**",
         "src/ui/place-watch-controller.js",
         "src/ui/place-watch-panel.js",

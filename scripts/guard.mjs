@@ -17,7 +17,8 @@ const root = path.resolve(import.meta.dirname, "..");
 /** @param {string[]} args */
 const git = (...args) => {
   const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-  return result.status === 0 ? result.stdout.split("\n").filter(Boolean) : [];
+  if (result.status !== 0) throw Error(`Git ${args.join(" ")} failed: ${result.error ?? result.stderr.trim()}`);
+  return result.stdout.split("\n").filter(Boolean);
 };
 /** @param {string} file */
 const read = (file) => readFileSync(path.join(root, file), "utf8");
@@ -34,7 +35,7 @@ const BYPASS_FLAG = /--no-verify|continue-on-error:\s*true|\|\|\s*(?:true|exit 0
 
 const GUARD_FILES = [
   /^\.oxlintrc\.json$/, /^scripts\/guard\.mjs$/, /^scripts\/golden[^/]*\.mjs$/, /^scripts\/check-syntax\.mjs$/,
-  /^golden\//, /^tests\/golden\/lib\//, /^\.github\/workflows\//, /^\.github\/CODEOWNERS$/, /^docs\/adr\//,
+  /^golden\//, /^tests\/golden\//, /^\.github\//, /^package\.json$/, /^docs\/adr\//,
 ];
 
 const tracked = [...new Set([...git("ls-files"), ...git("ls-files", "--others", "--exclude-standard")])]
@@ -68,8 +69,9 @@ scan(tracked.filter((file) => file.startsWith(".github/workflows/")), BYPASS_FLA
 const baseIndex = process.argv.indexOf("--base");
 const base = baseIndex > 0 ? process.argv[baseIndex + 1] : process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null;
 if (base) {
-  const changed = [...new Set([...git("diff", "--name-only", `${base}...HEAD`), ...git("diff", "--name-only", "HEAD")])];
-  const guardChanges = changed.filter((file) => GUARD_FILES.some((pattern) => pattern.test(file)));
+  const changed = [...new Set([...git("diff", "--no-renames", "--name-only", `${base}...HEAD`), ...git("diff", "--no-renames", "--name-only", "HEAD")])];
+  changed.push(...git("ls-files", "--others", "--exclude-standard"));
+  const guardChanges = [...new Set(changed)].filter((file) => GUARD_FILES.some((pattern) => pattern.test(file)));
   if (guardChanges.length && process.env.GUARD_APPROVED !== "true") {
     problems.push(`Guard files changed: ${guardChanges.join(", ")}\n  Fix: the repository owner reviews the change and adds the \`guard-approved\` label to the pull request. Agents never add it.`);
   }

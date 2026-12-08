@@ -44,7 +44,7 @@ jobs:
       - name: Run syntax and route export checks
         run: npm run check
 
-      - name: Unit and regression tests (every tests/*-tests.mjs)
+      - name: Unit, platform and regression tests
         run: npm run test:unit
 
       # Hermetic: upstream providers are stubbed. Live source reachability is
@@ -53,6 +53,7 @@ jobs:
         run: npm run validate:offline
 
   golden:
+    timeout-minutes: 20
     # A change that breaks a golden path fails here; a change that touches no
     # golden path runs only the registry and drift-lock check. See golden/paths.json.
     runs-on: ubuntu-latest

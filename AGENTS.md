@@ -37,7 +37,7 @@ npm run golden:affected
 ```
 
 Fix the code, never the check. Do not edit guard files (`.oxlintrc.json`,
-`scripts/guard.mjs`, `scripts/golden*.mjs`, `golden/`, `tests/golden/lib/`, `.github/`,
+`scripts/guard.mjs`, `scripts/golden*.mjs`, `golden/`, `tests/golden/`, `.github/`, `package.json`,
 `docs/adr/`) to make a check pass, and never add the `guard-approved` label. That label is
 the owner's.
 

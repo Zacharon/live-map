@@ -24,7 +24,8 @@ const registry = JSON.parse(readFileSync(registryFile, "utf8"));
 /** @param {string[]} args */
 const git = (...args) => {
   const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
-  return result.status === 0 ? result.stdout.split("\n").filter(Boolean) : [];
+  if (result.status !== 0) throw Error(`Git ${args.join(" ")} failed: ${result.error ?? result.stderr.trim()}`);
+  return result.stdout.split("\n").filter(Boolean);
 };
 
 /** @param {string} glob */
@@ -45,13 +46,15 @@ const readLock = () => (existsSync(lockFile) ? JSON.parse(readFileSync(lockFile,
 // Relative imports, re-exports, dynamic imports with a literal specifier, and
 // <script src> in pages. Template-string imports are not followed, so files
 // loaded that way must be owners themselves (the netlify functions are).
+const LINK = /<link\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi;
+const CSS_IMPORT = /@import\s+(?:url\(\s*)?["']([^"']+)["']/gi;
 const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["']([^"'\n]+)["']|<script[^>]*\bsrc=["']([^"']+)["']/g;
 
 /** @param {string} from @param {string} specifier */
 function resolveImport(from, specifier) {
   if (/^[a-z]+:|^\/\//i.test(specifier)) return null;
   // In JS a bare specifier is a package; in HTML `src="app.js"` is relative to the page.
-  if (!/^[./]/.test(specifier) && !from.endsWith(".html")) return null;
+  if (!/^[./]/.test(specifier) && !/\.(?:html|css)$/.test(from)) return null;
   const base = specifier.startsWith("/") ? specifier.slice(1) : path.posix.join(path.posix.dirname(from), specifier);
   return path.posix.normalize(base.split(/[?#]/)[0]);
 }
@@ -68,10 +71,14 @@ function reach(p, tracked) {
     const file = /** @type {string} */ (queue.pop());
     if (seen.has(file) || !tracked.has(file)) continue;
     seen.add(file);
-    if (!/\.(?:m?js|html)$/.test(file)) continue;
-    for (const match of readFileSync(path.join(root, file), "utf8").matchAll(IMPORT)) {
-      const target = resolveImport(file, match[1] ?? match[2]);
-      if (target && !seen.has(target)) queue.push(target);
+    if (!/\.(?:m?js|html|css)$/.test(file)) continue;
+    const source = readFileSync(path.join(root, file), "utf8");
+    const patterns = file.endsWith(".html") ? [IMPORT, LINK] : file.endsWith(".css") ? [CSS_IMPORT] : [IMPORT];
+    for (const pattern of patterns) {
+      for (const match of source.matchAll(pattern)) {
+        const target = resolveImport(file, match[1] ?? match[2]);
+        if (target && !seen.has(target)) queue.push(target);
+      }
     }
   }
   return seen;
@@ -120,8 +127,8 @@ function check() {
 /** @param {string} base */
 function changedFiles(base) {
   return [...new Set([
-    ...git("diff", "--name-only", `${base}...HEAD`),
-    ...git("diff", "--name-only", "HEAD"),
+    ...git("diff", "--no-renames", "--name-only", `${base}...HEAD`),
+    ...git("diff", "--no-renames", "--name-only", "HEAD"),
     ...git("ls-files", "--others", "--exclude-standard"),
   ])];
 }
@@ -129,11 +136,13 @@ function changedFiles(base) {
 /** @param {string} base @param {string[] | null} given */
 function affected(base, given = null) {
   const changed = given ?? changedFiles(base);
-  const all = changed.some((file) => matchesAny(file, registry.core));
   const tracked = new Set(files());
+  // A removed dependency cannot be traversed in the current import graph.
+  const all = changed.some((file) => matchesAny(file, registry.core)
+    || (!given && !tracked.has(file) && /\.(?:m?js|css|html)$/.test(file)));
   const paths = all ? registry.paths : registry.paths.filter((p) => {
     const reached = reach(p, tracked);
-    return changed.some((file) => reached.has(file));
+    return changed.some((file) => reached.has(file) || matchesAny(file, p.owners));
   });
   return { all, paths, changed };
 }
@@ -148,13 +157,14 @@ function unguarded() {
 /** @param {string} label @param {string[]} command */
 function step(label, command) {
   const started = Date.now();
-  const result = spawnSync(process.execPath, command, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync(process.execPath, command, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 240_000 });
   const output = `${result.stdout}${result.stderr}`;
   // Skipped or todo tests are a bypass: a golden proof either runs or fails.
   const skipped = /^(?:ℹ|#) (?:skipped|todo) [1-9]/m.test(output);
   const ok = result.status === 0 && !skipped;
   console.log(`${ok ? "PASS" : "FAIL"} ${label} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
   if (!ok) {
+    if (result.error) console.error(result.error.message);
     console.error(output.split("\n").slice(-80).join("\n"));
     if (skipped) console.error(`Fix: ${label} skipped or marked tests todo. Golden proofs must run: remove the skip or delete the test.`);
   }
@@ -198,7 +208,7 @@ function relock(paths) {
 
 function defaultBase() {
   if (process.env.GITHUB_BASE_REF) return `origin/${process.env.GITHUB_BASE_REF}`;
-  return git("rev-parse", "--verify", "--quiet", "origin/main").length ? "origin/main" : "HEAD";
+  return git("for-each-ref", "--format=%(refname)", "refs/remotes/origin/main").includes("refs/remotes/origin/main") ? "origin/main" : "HEAD";
 }
 
 const [command = "check", ...rest] = process.argv.slice(2);
@@ -208,7 +218,10 @@ const base = baseIndex >= 0 ? rest[baseIndex + 1] ?? defaultBase() : defaultBase
 const filesIndex = rest.indexOf("--files");
 const given = filesIndex >= 0 ? (rest[filesIndex + 1] ?? "").split(",").filter(Boolean) : null;
 const named = rest.filter((arg, i) => !arg.startsWith("--") && rest[i - 1] !== "--base" && rest[i - 1] !== "--files");
-const selected = () => (named.includes("all") ? registry.paths : named.map(pathById));
+const selected = () => {
+  if (!named.length) throw Error(`Name a golden path or pass "all" to ${command}.`);
+  return named.includes("all") ? registry.paths : named.map(pathById);
+};
 
 /** @type {Record<string, () => boolean>} */
 const commands = {

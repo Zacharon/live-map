@@ -1,3 +1,4 @@
+import { placeWatchEventKey } from "./alerts/place-watch.js";
 import { classifyFetchError, createGenerationGate, failureMessage, isWarning, outcomeLabel, retryDelayMs, statusLabel, successOutcome } from './feed/refresh-lifecycle.js';
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
 import { initSensorView, toggleTheme } from './ui/sensor-view.js';
@@ -2062,8 +2063,9 @@ export function bootLiveMap() {
     mapController,
     getEvents: () => state.events,
     onOpenEvent: (eventId) => {
-      const record = state.events.find((item) => item.id === eventId);
-      if (record) openEventInspector(record);
+      const record = state.events.find((item) => placeWatchEventKey(item) === eventId);
+      if (record?.id) openEventInspector(record);
+      else if (record) openEventDialog(record, els.eventDialog, els.dialogContent, mapController.map);
     },
   });
   mapController.map.on('moveend',()=>{

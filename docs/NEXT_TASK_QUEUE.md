@@ -1,9 +1,9 @@
 ## 2026-12-07 - Golden paths: review the lock, then do the refactor cuts (branch audit/golden-paths-20261207)
 
-The lock is built and passing locally, not yet committed. Owner actions first:
-1. Review and commit the branch, open a PR, and add the `guard-approved` label: this PR edits guard files.
+The golden-path bundle is under review. Owner actions:
+1. Review the PR and add the `guard-approved` label if the guard changes are acceptable.
 2. On GitHub, add a `main` ruleset requiring the Validate checks and code-owner review (`.github/CODEOWNERS`), and restrict who can add `guard-approved` ([ADR 0004](adr/0004-unbypassable-checks.md)).
-3. Decide the moving-objects max box span (40° chosen; `MAX_BBOX_SPAN_DEGREES` in `src/moving-objects/schema.js`). Note that request budgets are now enforced per warm instance, so a busy instance can exhaust a provider's daily budget and serve stale records until UTC midnight.
+3. Decide the moving-objects max box span (40° chosen; `MAX_BBOX_SPAN_DEGREES` in `src/moving-objects/schema.js`). Budget enforcement is deferred until scheduling and concurrency are handled together.
 
 Then the feature-preserving cuts, each behind `npm run golden:affected`, in this order:
 1. One public API guard: `netlify/functions/lib/response.mjs` duplicates `guardApiRequest` in `src/api/rate-limit.js`.

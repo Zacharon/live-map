@@ -3,11 +3,12 @@
 # and the `guard-approved` label (enforced by scripts/guard.mjs).
 # See docs/adr/0004-unbypassable-checks.md.
 /.oxlintrc.json            @Zacharon
+/package.json              @Zacharon
 /scripts/guard.mjs         @Zacharon
 /scripts/golden.mjs        @Zacharon
 /scripts/golden-tlc.mjs    @Zacharon
 /scripts/check-syntax.mjs  @Zacharon
 /golden/                   @Zacharon
-/tests/golden/lib/         @Zacharon
+/tests/golden/             @Zacharon
 /.github/                  @Zacharon
 /docs/adr/                 @Zacharon

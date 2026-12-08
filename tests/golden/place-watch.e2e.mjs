@@ -26,9 +26,11 @@ const C = quake("golden-far", "Golden coast, Chile", -71.5, -33.4, 5.9);
 /** @type {Fixture} */
 let fixture = "A";
 const headline = "Chile power outage leaves Santiago without electricity";
+// Keep reports in the same six-hour storyline bucket regardless of test start time.
+const storyTime = Math.floor(now / (6 * 3_600_000)) * 6 * 3_600_000;
 const articles = ["outlet-one.example", "outlet-two.example"].map((domain, i) => ({
   url: `https://${domain}/news/chile-outage`, title: headline, domain, language: "English",
-  seendate: new Date(now - (2 - i) * 3_600_000).toISOString(),
+  seendate: new Date(storyTime - (2 - i) * 60_000).toISOString(),
 }));
 
 const upstream = installUpstream([

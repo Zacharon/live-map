@@ -50,9 +50,8 @@ export function movingObjectPublicView(object) {
   };
 }
 
-// Max viewport area (square degrees) and max width or height (degrees) for one request.
+// Maximum viewport area in square degrees.
 export const MAX_BBOX_AREA = 400;
-export const MAX_BBOX_SPAN_DEGREES = 40;
 // Plain decimal numbers only: no empty parts, whitespace, hex, binary or Infinity.
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
@@ -63,11 +62,12 @@ export function validateBbox(value) {
   const parts = text.map(Number);
   if (parts.some((part) => !Number.isFinite(part))) return { valid: false, error: "Bounding box must be south,west,north,east." };
   const [south, west, north, east] = parts;
-  if (south < -90 || north > 90 || west < -180 || east > 180 || south >= north) return { valid: false, error: "Bounding box is outside supported latitude/longitude limits." };
+  if (south < -90 || north > 90 || Math.abs(west) > 180 || Math.abs(east) > 180 || south >= north) return { valid: false, error: "Bounding box is outside supported latitude/longitude limits." };
   const width = east >= west ? east - west : 180 - west + east + 180;
+  if (width <= 0 || width >= 360) return { valid: false, error: "Choose a viewport with a positive width smaller than the whole world." };
   const height = north - south;
   const area = width * height;
-  if (width > MAX_BBOX_SPAN_DEGREES || height > MAX_BBOX_SPAN_DEGREES || area > MAX_BBOX_AREA) return { valid: false, error: "Area is too large. Zoom in before loading live tracking." };
+  if (area > MAX_BBOX_AREA) return { valid: false, error: "Area is too large. Zoom in before loading live tracking." };
   return { valid: true, bbox: { south, west, north, east, width, height, area, antimeridian: east < west } };
 }
 

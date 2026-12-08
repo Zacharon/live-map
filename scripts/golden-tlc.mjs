@@ -48,9 +48,11 @@ function runTlc(spec, cfg) {
 
 /** @param {string[]} [only] spec module names to check; all when empty */
 export async function checkSpecs(only = []) {
-  await ensureJar();
   const specs = readdirSync(specsDir).filter((file) => file.endsWith(".tla"))
     .map((file) => file.slice(0, -4)).filter((name) => !name.includes("_TTrace_") && (!only.length || only.includes(name)));
+  const unknown = only.filter((name) => !specs.includes(name));
+  if (unknown.length || !specs.length) throw Error(`No TLC spec found for ${unknown.join(", ") || "the configured directory"}.`);
+  await ensureJar();
   let failures = 0;
   for (const name of specs) {
     const configs = readdirSync(specsDir).filter((file) => file === `${name}.cfg` || (file.startsWith(`${name}_Broken`) && file.endsWith(".cfg")));

@@ -15,7 +15,7 @@
     "security:scan": "node scripts/live-map-validator.mjs --security-only",
     "security:repo-scan": "node scripts/repo-secret-scan.mjs",
     "smoke:production": "node scripts/production-smoke-test.mjs",
-    "test:unit": "node --test \"tests/*-tests.mjs\" \"tests/*-regression.mjs\"",
+    "test:unit": "node --test \"tests/*-tests.mjs\" \"tests/*-regression.mjs\" tests/run-tests.mjs",
     "test:platform": "node tests/run-tests.mjs",
     "test:ingestion": "node tests/usgs-ingestion-tests.mjs",
     "test:maritime": "node tests/maritime-signals-tests.mjs && node tests/operational-evidence-tests.mjs && node tests/investigation-workbench-tests.mjs && node tests/portwatch-hormuz-frozen-sample-tests.mjs && node tests/chokepoint-brief-tests.mjs",

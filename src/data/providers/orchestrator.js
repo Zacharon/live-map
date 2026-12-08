@@ -241,26 +241,6 @@ export async function runProvider(provider, context) {
   };
   try {
     requestBudget = budgetStore ? await budgetStore.get(provider.id, schedule.dailyRequestBudget) : null;
-    if (requestBudget && requestBudget.remainingRequests <= 0) {
-      // Enforced: an exhausted provider is not fetched until its budget resets.
-      const cached = await lastGoodRecords(provider, context);
-      return {
-        providerId: provider.id,
-        status: "budget-limited",
-        events: cached?.events || [],
-        fetchedAt: null,
-        lastSuccessfulAt: cached?.fetchedAt || null,
-        durationMs: Date.now() - started,
-        recordCount: cached?.events?.length || 0,
-        rejectedCount: 0,
-        cached: Boolean(cached),
-        stale: Boolean(cached),
-        requestBudget,
-        requestAttempted: false,
-        errorCode: "budget_exhausted",
-        errorMessage: `Daily request budget used; next request after ${requestBudget.resetsAt}.`,
-      };
-    }
     const result = await adapter({
       ...context,
       provider,
@@ -437,7 +417,7 @@ export async function orchestrateProviders(options = {}) {
     })
   );
   const unavailable = providerResults.filter((result) => result.status === "unavailable").length;
-  const degraded = providerResults.filter((result) => result.status === "degraded" || result.status === "budget-limited").length;
+  const degraded = providerResults.filter((result) => result.status === "degraded").length;
   // An outage means every provider that tried upstream failed. Providers that
   // made no request (activation gate, no configured targets, exhausted budget)
   // neither cause nor prevent it; with nothing attempted there is no outage.

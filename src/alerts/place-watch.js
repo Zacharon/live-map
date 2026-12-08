@@ -69,15 +69,15 @@ export function createPlaceWatch({ name, lat, lon, radiusKm = 100, now = Date.no
   };
 }
 
-// A stable key for "this report was already seen". Reports without an id are
-// told apart by provider, source link and time, then by title and place.
-// Never undefined, so id-less reports do not share one seen entry.
+// Use the provider record ID when available; otherwise keep all available
+// identifying fields separate so URL or title delimiters cannot merge reports.
 export function placeWatchEventKey(event = {}) {
   if (event.id !== undefined && event.id !== null && event.id !== "") return String(event.id);
-  const origin = [event.provider ?? event.sourceName ?? "", event.sourceUrl ?? event.url ?? "", event.occurredAt ?? ""];
-  if (origin.some((part) => part !== "")) return `no-id:${origin.join("|")}`;
   const point = eventCoordinates(event);
-  return `no-id:${String(event.title ?? "")}|${point ? `${point.lat},${point.lon}` : ""}`;
+  return `no-id:${JSON.stringify([
+    event.provider ?? event.sourceName, event.sourceUrl ?? event.url, event.occurredAt,
+    event.title, point?.lat, point?.lon,
+  ])}`;
 }
 
 // Stored watches come from browser storage, so any field may be malformed.
@@ -126,14 +126,16 @@ export function checkPlaceWatch(watch, events = [], now = Date.now()) {
   if (!safe.primed && loaded.length === 0) return { watch: safe, newMatches: [] };
   const matches = eventsInPlaceWatch(safe, loaded);
   const seen = new Set(safe.seenEventIds);
-  const currentKeys = [...new Set(matches.map((match) => placeWatchEventKey(match.event)))];
-  const newMatches = safe.primed ? matches.filter((match) => !seen.has(placeWatchEventKey(match.event))) : [];
-  // Keep every key in range now, plus a recent window of earlier ones, so a
-  // watch with more matches than the window never forgets what it alerted on.
-  const current = new Set(currentKeys);
+  const current = new Map();
+  for (const match of matches) {
+    const key = placeWatchEventKey(match.event);
+    if (!current.has(key)) current.set(key, match);
+  }
+  const newMatches = safe.primed ? [...current].filter(([key]) => !seen.has(key)).map(([, match]) => match) : [];
+  // Keep all current matches, plus a recent window of earlier matches.
   const earlier = safe.seenEventIds.filter((key) => !current.has(key)).slice(-SEEN_LIMIT);
   return {
-    watch: { ...safe, primed: true, seenEventIds: [...earlier, ...currentKeys], lastAlertAt: newMatches.length ? now : safe.lastAlertAt },
+    watch: { ...safe, primed: true, seenEventIds: [...earlier, ...current.keys()], lastAlertAt: newMatches.length ? now : safe.lastAlertAt },
     newMatches,
   };
 }

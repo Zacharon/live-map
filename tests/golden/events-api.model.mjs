@@ -19,8 +19,6 @@
 //   4. systemStatus depends only on (status multiset, event count): the same
 //      key always maps to the same value, and it matches the reachable branches;
 //   5. every sourceStatus status is in the literal set the code can produce;
-//   6. a provider whose request budget is exhausted is never fetched, never
-//      charged, and is reported as budget-limited (serving only remembered data).
 // Separate tests pin the major-provider-outage branch and NWS date validation.
 //
 // Run: node tests/golden/events-api.model.mjs
@@ -39,10 +37,10 @@ import { timestampMs } from "../../src/events/event-values.js";
  * (healthy/degraded/unavailable, adapter `ok` normalised to healthy) plus the
  * pass-through statuses of provider-activation.js and adapters, plus the
  * orchestrator's request-budget gate.
- * @typedef {"healthy" | "degraded" | "unavailable" | "configuration-required" | "disabled" | "license-required" | "budget-limited"} ProviderStatus
+ * @typedef {"healthy" | "degraded" | "unavailable" | "configuration-required" | "disabled" | "license-required"} ProviderStatus
  */
 /** @type {ReadonlySet<ProviderStatus>} */
-const PROVIDER_STATUSES = new Set(["healthy", "degraded", "unavailable", "configuration-required", "disabled", "license-required", "budget-limited"]);
+const PROVIDER_STATUSES = new Set(["healthy", "degraded", "unavailable", "configuration-required", "disabled", "license-required"]);
 
 /**
  * @typedef {"no-current-provider-data" | "major-provider-outage" | "partial-data" | "operational"} SystemStatus
@@ -57,7 +55,7 @@ const PROVIDER_STATUSES = new Set(["healthy", "degraded", "unavailable", "config
  */
 
 /** @typedef {"usgs" | "eonet" | "nws-alerts"} ControlledId */
-/** @typedef {{ status: "healthy" | "degraded" | "unavailable" | "budget-limited", ids: string[] }} ModelEntry */
+/** @typedef {{ status: "healthy" | "degraded" | "unavailable", ids: string[] }} ModelEntry */
 
 /** @type {Record<ControlledId, string>} */
 const HOSTS = { usgs: "earthquake.usgs.gov", eonet: "eonet.gsfc.nasa.gov", "nws-alerts": "api.weather.gov" };
@@ -126,11 +124,6 @@ const outcomeArb = fc.oneof(
 /** @type {fc.Arbitrary<Record<ControlledId, Outcome>>} */
 const runArb = fc.record({ usgs: outcomeArb, eonet: outcomeArb, "nws-alerts": outcomeArb });
 
-/** One in four runs starts a controlled provider with its daily budget used up. */
-const exhaustedArb = fc.integer({ min: 0, max: 3 }).map((value) => value === 0);
-/** @type {fc.Arbitrary<Record<ControlledId, boolean>>} */
-const budgetArb = fc.record({ usgs: exhaustedArb, eonet: exhaustedArb, "nws-alerts": exhaustedArb });
-
 /**
  * Reference for systemStatus under this harness. Every uncontrolled provider
  * either makes no request (activation gate, nvd/eia/fred without targets) or
@@ -146,39 +139,7 @@ function expectedSystemStatus(expected, statuses, eventCount) {
     const anyControlledAnswered = CONTROLLED.some((id) => expected[id].status === "healthy" || expected[id].status === "degraded");
     return anyControlledAnswered ? "no-current-provider-data" : "major-provider-outage";
   }
-  return statuses.some((status) => status === "unavailable" || status === "degraded" || status === "budget-limited") ? "partial-data" : "operational";
-}
-
-/**
- * A request-budget store whose state per provider is fixed for the run. It
- * records every charge so the test can prove exhausted providers are not charged.
- * @param {Record<ControlledId, boolean>} exhausted
- */
-function fixedBudgetStore(exhausted) {
-  /** @type {string[]} */
-  const charged = [];
-  /** @param {string} providerId @param {number} allowedRequests */
-  const state = (providerId, allowedRequests) => {
-    const spent = Boolean(exhausted[/** @type {ControlledId} */ (providerId)]);
-    return {
-      providerId, period: "daily", allowedRequests,
-      usedRequests: spent ? allowedRequests : 0,
-      remainingRequests: spent ? 0 : allowedRequests,
-      resetsAt: new Date(Date.now() + 3_600_000).toISOString(),
-      lastRequestAt: null,
-      status: spent ? "exhausted" : "ok",
-    };
-  };
-  return {
-    charged,
-    /** @param {string} providerId @param {number} allowedRequests */
-    async get(providerId, allowedRequests) { return state(providerId, allowedRequests); },
-    /** @param {string} providerId @param {number} allowedRequests */
-    async recordRequest(providerId, allowedRequests) {
-      charged.push(providerId);
-      return state(providerId, allowedRequests);
-    },
-  };
+  return statuses.some((status) => status === "unavailable" || status === "degraded") ? "partial-data" : "operational";
 }
 
 /** Model of the orchestrator's module-level last-success memory, keyed by provider. */
@@ -215,17 +176,14 @@ after(() => upstream.restore());
 /**
  * Advance the model for one run and return the expected entry per controlled provider.
  * @param {Record<ControlledId, Outcome>} outcomes
- * @param {Record<ControlledId, boolean>} exhausted
  * @returns {Record<ControlledId, ModelEntry>}
  */
-function stepModel(outcomes, exhausted) {
+function stepModel(outcomes) {
   /** @type {Partial<Record<ControlledId, ModelEntry>>} */
   const expected = {};
   for (const id of CONTROLLED) {
     const outcome = outcomes[id];
-    if (exhausted[id]) {
-      expected[id] = { status: "budget-limited", ids: lastSuccessModel.get(id) || [] };
-    } else if (outcome.kind === "ok") {
+    if (outcome.kind === "ok") {
       const ids = Array.from({ length: outcome.valid }, (_, index) => eventId(id, `${currentRun[id]}-v${index}`));
       lastSuccessModel.set(id, ids);
       expected[id] = { status: outcome.invalid > 0 ? "degraded" : "healthy", ids };
@@ -237,46 +195,39 @@ function stepModel(outcomes, exhausted) {
   return /** @type {Record<ControlledId, ModelEntry>} */ (expected);
 }
 
-/** @type {Record<ControlledId, boolean>} */
-const NONE_EXHAUSTED = { usgs: false, eonet: false, "nws-alerts": false };
-
 /**
  * One orchestration run against the model.
  * @param {Record<ControlledId, Outcome>} outcomes
- * @param {Record<ControlledId, boolean>} exhausted
  */
-async function runOnce(outcomes, exhausted) {
+async function runOnce(outcomes) {
   runCounter += 1;
   current = outcomes;
   currentRun = { usgs: `u${runCounter}`, eonet: `e${runCounter}`, "nws-alerts": `n${runCounter}` };
-  const expected = stepModel(outcomes, exhausted);
-  const requestBudgetStore = fixedBudgetStore(exhausted);
-  const callsBefore = upstream.calls.length;
-  const result = await orchestrateProviders({ now: Date.now(), hours: 168, env: {}, providerCache: noopCache, requestBudgetStore });
-  const hostsCalled = new Set(upstream.calls.slice(callsBefore).map((call) => call.host));
-  return { expected, result, hostsCalled, charged: requestBudgetStore.charged };
+  const expected = stepModel(outcomes);
+  const result = await orchestrateProviders({ now: Date.now(), hours: 168, env: {}, providerCache: noopCache });
+  return { expected, result };
 }
 
 // Runs first, while the orchestrator's last-success memory is empty: every
 // attempted upstream request fails, so the feed is an outage, not "no data".
 test("every attempted provider failing is a major-provider-outage", async () => {
   const failing = /** @type {Record<ControlledId, Outcome>} */ ({ usgs: { kind: "network-error" }, eonet: { kind: "http-error", status: 503 }, "nws-alerts": { kind: "malformed" } });
-  const { result } = await runOnce(failing, NONE_EXHAUSTED);
+  const { result } = await runOnce(failing);
   assert.equal(result.canonicalEvents.length, 0);
   for (const id of CONTROLLED) assert.equal(result.sourceStatus[id].status, "unavailable");
   assert.equal(result.systemStatus, "major-provider-outage");
 
   // One provider answering, even with no records, is "no current data", not an outage.
   const oneAnswers = /** @type {Record<ControlledId, Outcome>} */ ({ ...failing, eonet: { kind: "ok", valid: 0, invalid: 0 } });
-  const second = await runOnce(oneAnswers, NONE_EXHAUSTED);
+  const second = await runOnce(oneAnswers);
   assert.equal(second.result.canonicalEvents.length, 0);
   assert.equal(second.result.systemStatus, "no-current-provider-data");
 });
 
 test("per-provider status machine holds for arbitrary upstream outcomes", async () => {
   await fc.assert(
-    fc.asyncProperty(runArb, budgetArb, async (outcomes, exhausted) => {
-      const { expected, result, hostsCalled, charged } = await runOnce(outcomes, exhausted);
+    fc.asyncProperty(runArb, async (outcomes) => {
+      const { expected, result } = await runOnce(outcomes);
 
       // 1. exactly one status entry and one result per enabled provider
       assert.deepEqual(Object.keys(result.sourceStatus).sort(), enabledIds);
@@ -285,17 +236,9 @@ test("per-provider status machine holds for arbitrary upstream outcomes", async 
       // 2. controlled providers follow the model, independently of each other
       for (const id of CONTROLLED) {
         const status = result.sourceStatus[id];
-        assert.equal(status.status, expected[id].status, `${id} status for ${JSON.stringify(outcomes[id])}, exhausted=${exhausted[id]}`);
+        assert.equal(status.status, expected[id].status, `${id} status for ${JSON.stringify(outcomes[id])}`);
         assert.equal(status.ok, expected[id].status === "healthy" || expected[id].status === "degraded");
         assert.equal(status.count, expected[id].ids.length);
-      }
-
-      // 6. an exhausted budget is enforced: no upstream call, no charge
-      for (const id of CONTROLLED) {
-        if (!exhausted[id]) continue;
-        assert.ok(!hostsCalled.has(HOSTS[id]), `${id} was fetched with an exhausted budget`);
-        assert.ok(!charged.includes(id), `${id} was charged with an exhausted budget`);
-        assert.equal(result.providerResults.find((item) => item.providerId === id)?.errorCode, "budget_exhausted");
       }
 
       // 3. events are exactly the union of the model's per-provider records

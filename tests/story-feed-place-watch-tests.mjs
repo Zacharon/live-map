@@ -170,12 +170,12 @@ test("more than the seen limit of current matches alerts once, not forever", () 
 
 test("reports without an id each get their own stable key", () => {
   const primedWatch = checkPlaceWatch(home(), [{ id: "anchor", lat: 50, lon: 50 }], 2).watch;
-  const a = { title: "Quake A", lat: 10, lon: 10 };
-  const b = { title: "Quake B", lat: 10.1, lon: 10 };
+  const a = { provider: "usgs", title: "Quake A", lat: 10, lon: 10 };
+  const b = { provider: "usgs", title: "Quake B", lat: 10.1, lon: 10 };
   const c = { provider: "usgs", sourceUrl: "https://example.test/c", occurredAt: "2026-12-07T00:00:00Z", lat: 10.2, lon: 10 };
   const first = checkPlaceWatch(primedWatch, [a], 3);
   assert.equal(first.newMatches.length, 1);
-  const next = checkPlaceWatch(first.watch, [a, b], 4);
+  const next = checkPlaceWatch(first.watch, [a, b, { ...b }], 4);
   assert.deepEqual(next.newMatches.map((m) => m.event.title), ["Quake B"], "a second id-less report still alerts");
   const third = checkPlaceWatch(next.watch, [a, b, c], 5);
   assert.equal(third.newMatches.length, 1);

@@ -38,6 +38,20 @@ async function until(ready, ms, what) {
  * @property {() => Promise<void>} close
  */
 
+/** @param {string} url */
+async function connect(url) {
+  const socket = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(Error("Timed out opening DevTools WebSocket"));
+    }, 5_000);
+    socket.onopen = () => { clearTimeout(timer); resolve(undefined); };
+    socket.onerror = () => { clearTimeout(timer); reject(Error("DevTools WebSocket failed")); };
+  });
+  return socket;
+}
+
 /** @returns {Promise<Page>} */
 export async function launch() {
   const executable = CANDIDATES.find((candidate) => candidate && existsSync(candidate));
@@ -45,121 +59,138 @@ export async function launch() {
   const profile = mkdtempSync(path.join(os.tmpdir(), "live-map-golden-"));
   const child = spawn(executable, [
     "--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0",
+    "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost",
     "--no-first-run", "--no-default-browser-check", "--disable-extensions",
     "--no-sandbox", "--window-size=1280,900", "about:blank",
   ], { stdio: "ignore" });
-  const portFile = path.join(profile, "DevToolsActivePort");
-  await until(() => existsSync(portFile) && readFileSync(portFile, "utf8").includes("\n"), 20_000, "browser start");
-  const port = readFileSync(portFile, "utf8").split("\n")[0];
-  /** @type {{ type: string, webSocketDebuggerUrl: string }[]} */
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  const page = targets.find((target) => target.type === "page");
-  if (!page) throw Error("No page target");
+  let launchError;
+  child.once("error", (error) => { launchError = error; });
+  const removeProfile = () => rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  try {
+    const portFile = path.join(profile, "DevToolsActivePort");
+    await until(() => {
+      if (launchError) throw launchError;
+      if (child.exitCode !== null) throw Error(`Browser exited before DevTools started (${child.exitCode})`);
+      return existsSync(portFile) && readFileSync(portFile, "utf8").includes("\n");
+    }, 20_000, "browser start");
+    const port = readFileSync(portFile, "utf8").split("\n")[0];
+    /** @type {{ type: string, webSocketDebuggerUrl: string }[]} */
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(5_000) })).json();
+    const page = targets.find((target) => target.type === "page");
+    if (!page) throw Error("No page target");
 
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-  let nextId = 0;
-  /** @type {Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>} */
-  const pending = new Map();
-  /** @type {string[]} */
-  const errors = [];
-  ws.onmessage = (message) => {
-    const data = JSON.parse(String(message.data));
-    const waiter = data.id ? pending.get(data.id) : undefined;
-    if (waiter) {
-      pending.delete(data.id);
-      if (data.error) waiter.reject(Error(data.error.message));
-      else waiter.resolve(data.result);
-    }
-    if (data.method === "Runtime.exceptionThrown") {
-      const details = data.params.exceptionDetails;
-      errors.push(details.exception?.description ?? details.text);
-    }
-  };
-  /** @param {string} method @param {object} [params] */
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++nextId;
-    pending.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-  await send("Page.enable");
-  await send("Runtime.enable");
+    const ws = await connect(page.webSocketDebuggerUrl);
+    let nextId = 0;
+    /** @type {Map<number, { resolve: (v: any) => void, reject: (e: Error) => void }>} */
+    const pending = new Map();
+    /** @type {string[]} */
+    const errors = [];
+    ws.onmessage = (message) => {
+      const data = JSON.parse(String(message.data));
+      const waiter = data.id ? pending.get(data.id) : undefined;
+      if (waiter) {
+        pending.delete(data.id);
+        if (data.error) waiter.reject(Error(data.error.message));
+        else waiter.resolve(data.result);
+      }
+      if (data.method === "Runtime.exceptionThrown") {
+        const details = data.params.exceptionDetails;
+        errors.push(details.exception?.description ?? details.text);
+      }
+    };
+    /** @param {string} method @param {object} [params] */
+    const send = (method, params = {}) => new Promise((resolve, reject) => {
+      const id = ++nextId;
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(Error(`DevTools command timed out: ${method}`));
+      }, 10_000);
+      pending.set(id, {
+        resolve: (value) => { clearTimeout(timeout); resolve(value); },
+        reject: (error) => { clearTimeout(timeout); reject(error); },
+      });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+    await send("Page.enable");
+    await send("Runtime.enable");
 
-  /** @param {string} expression */
-  const evaluate = async (expression) => {
-    /** @type {any} */
-    const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
-    return result.result?.value;
-  };
-  /** @param {string} expression @param {number} [ms] */
-  const waitFor = async (expression, ms = 15_000) => {
-    for (const end = Date.now() + ms; Date.now() < end; await pause(100)) {
-      try { if (await evaluate(expression)) return; } catch { /* page navigating */ }
-    }
-    throw Error(`Timed out waiting for: ${expression}`);
-  };
+    /** @param {string} expression */
+    const evaluate = async (expression) => {
+      /** @type {any} */
+      const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+      if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+      return result.result?.value;
+    };
+    /** @param {string} expression @param {number} [ms] */
+    const waitFor = async (expression, ms = 15_000) => {
+      for (const end = Date.now() + ms; Date.now() < end; await pause(100)) {
+        try { if (await evaluate(expression)) return; } catch { /* page navigating */ }
+      }
+      throw Error(`Timed out waiting for: ${expression}`);
+    };
 
-  return {
-    evaluate,
-    waitFor,
-    errors,
-    go: async (url) => {
-      await send("Page.navigate", { url });
-      await waitFor("document.readyState === 'complete' && document.body?.dataset.liveMapReady === '1'", 30_000);
-    },
-    click: async (selector) => {
-      const box = /** @type {{ x: number, y: number }} */ (await evaluate(`(() => {
-        const element = document.querySelector(${JSON.stringify(selector)});
-        if (!element) throw Error("Missing: ${selector.replaceAll('"', "'")}");
-        element.scrollIntoView({ block: "center", inline: "center" });
-        const rect = element.getBoundingClientRect();
-        if (!rect.width || !rect.height) throw Error("Not visible: ${selector.replaceAll('"', "'")}");
-        const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-        // A real user can only click what is on top at that point.
-        const hit = document.elementFromPoint(point.x, point.y);
-        if (!hit || !(hit === element || element.contains(hit))) {
-          const what = hit ? hit.tagName.toLowerCase() + (hit.id ? "#" + hit.id : "") + (typeof hit.className === "string" && hit.className ? "." + hit.className.split(" ")[0] : "") : "nothing (outside the viewport)";
-          throw Error("Not clickable: ${selector.replaceAll('"', "'")} is covered by " + what);
+    return {
+      evaluate,
+      waitFor,
+      errors,
+      go: async (url) => {
+        await send("Page.navigate", { url });
+        await waitFor("document.readyState === 'complete' && document.body?.dataset.liveMapReady === '1'", 30_000);
+      },
+      click: async (selector) => {
+        const box = /** @type {{ x: number, y: number }} */ (await evaluate(`(() => {
+          const element = document.querySelector(${JSON.stringify(selector)});
+          if (!element) throw Error("Missing: ${selector.replaceAll('"', "'")}");
+          element.scrollIntoView({ block: "center", inline: "center" });
+          const rect = element.getBoundingClientRect();
+          if (!rect.width || !rect.height) throw Error("Not visible: ${selector.replaceAll('"', "'")}");
+          const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+          // A real user can only click what is on top at that point.
+          const hit = document.elementFromPoint(point.x, point.y);
+          if (!hit || !(hit === element || element.contains(hit))) {
+            const what = hit ? hit.tagName.toLowerCase() + (hit.id ? "#" + hit.id : "") + (typeof hit.className === "string" && hit.className ? "." + hit.className.split(" ")[0] : "") : "nothing (outside the viewport)";
+            throw Error("Not clickable: ${selector.replaceAll('"', "'")} is covered by " + what);
+          }
+          return point;
+        })()`));
+        await send("Input.dispatchMouseEvent", { type: "mousePressed", ...box, button: "left", clickCount: 1 });
+        await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...box, button: "left", clickCount: 1 });
+        await pause(200);
+      },
+      addInitScript: async (source) => { await send("Page.addScriptToEvaluateOnNewDocument", { source }); },
+      type: async (text) => { await send("Input.insertText", { text }); await pause(150); },
+      press: async (key) => {
+        const codes = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38 };
+        const base = { key, code: key, windowsVirtualKeyCode: codes[key], ...(key === "Enter" ? { text: String.fromCharCode(13) } : {}) };
+        await send("Input.dispatchKeyEvent", { type: "keyDown", ...base });
+        await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+        await pause(150);
+      },
+      size: async (width, height, mobile = false) => {
+        await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+        await pause(300);
+      },
+      close: async () => {
+        const exited = new Promise((resolve) => child.once("exit", resolve));
+        try {
+          if (child.exitCode === null) {
+            // Send the close command to the browser itself, then release both sockets.
+            const version = await (await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(5_000) })).json();
+            const browser = await connect(version.webSocketDebuggerUrl);
+            browser.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+            await Promise.race([exited, pause(2_000)]);
+            browser.close();
+          }
+        } finally {
+          ws.close();
+          if (child.exitCode === null) child.kill();
+          removeProfile();
         }
-        return point;
-      })()`));
-      await send("Input.dispatchMouseEvent", { type: "mousePressed", ...box, button: "left", clickCount: 1 });
-      await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...box, button: "left", clickCount: 1 });
-      await pause(200);
-    },
-    addInitScript: async (source) => { await send("Page.addScriptToEvaluateOnNewDocument", { source }); },
-    type: async (text) => { await send("Input.insertText", { text }); await pause(150); },
-    press: async (key) => {
-      const codes = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38 };
-      const base = { key, code: key, windowsVirtualKeyCode: codes[key], ...(key === "Enter" ? { text: String.fromCharCode(13) } : {}) };
-      await send("Input.dispatchKeyEvent", { type: "keyDown", ...base });
-      await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
-      await pause(150);
-    },
-    size: async (width, height, mobile = false) => {
-      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
-      await pause(300);
-    },
-    close: async () => {
-      ws.close();
-      const exited = new Promise((resolve) => child.once("exit", resolve));
-      // Browser.close shuts down the browser and its helper processes cleanly.
-      /** @type {{ webSocketDebuggerUrl: string }} */
-      const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-      const browser = new WebSocket(version.webSocketDebuggerUrl);
-      await new Promise((resolve) => { browser.onopen = resolve; browser.onerror = resolve; });
-      if (browser.readyState === WebSocket.OPEN) browser.send(JSON.stringify({ id: 1, method: "Browser.close" }));
-      // The profile becomes removable once the browser and its helpers have let go,
-      // which is usually sooner than the launcher's exit event.
-      for (let attempt = 0; attempt < 40; attempt++) {
-        try { rmSync(profile, { recursive: true, force: true }); break; } catch { await pause(125); }
-      }
-      if (child.exitCode === null) {
-        child.kill();
-        await Promise.race([exited, pause(2_000)]);
-        rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-      }
-    },
-  };
+      },
+    };
+  } catch (error) {
+    child.kill();
+    try { removeProfile(); } catch { /* The browser may still be releasing the profile. */ }
+    throw error;
+  }
 }
