@@ -1,9 +1,22 @@
 import { normalizeMovingObject } from "../../moving-objects/schema.js";
+import { createLinkedSignal } from "./fetch-timeout.js";
 
 const TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
 const STATES_URL = "https://opensky-network.org/api/states/all";
 
+// Same per-request bound as the public tracking fetch (public-tracking-fetch.js).
+export const OPENSKY_FETCH_TIMEOUT_MS = 12000;
+
 let tokenCache = null;
+
+async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
+  const linked = createLinkedSignal(undefined, timeoutMs);
+  try {
+    return await fetchImpl(url, { ...init, signal: linked.signal });
+  } finally {
+    linked.clear();
+  }
+}
 
 function env(name) {
   return globalThis.process?.env?.[name] || "";
@@ -25,7 +38,7 @@ export function openskyStatus(reason = "OpenSky operational written license and 
   };
 }
 
-export async function openskyAccessToken(fetchImpl = fetch, now = Date.now()) {
+export async function openskyAccessToken(fetchImpl = fetch, now = Date.now(), { timeoutMs = OPENSKY_FETCH_TIMEOUT_MS } = {}) {
   if (!openskyConfigured()) throw new Error("OpenSky credentials are not configured");
   if (tokenCache?.accessToken && tokenCache.expiresAt > now + 30000) return tokenCache.accessToken;
   const body = new URLSearchParams({
@@ -33,11 +46,11 @@ export async function openskyAccessToken(fetchImpl = fetch, now = Date.now()) {
     client_id: env("OPENSKY_CLIENT_ID"),
     client_secret: env("OPENSKY_CLIENT_SECRET"),
   });
-  const response = await fetchImpl(TOKEN_URL, {
+  const response = await fetchWithTimeout(fetchImpl, TOKEN_URL, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body,
-  });
+  }, timeoutMs);
   if (!response.ok) throw new Error(`OpenSky token request returned ${response.status}`);
   const data = await response.json();
   tokenCache = {
@@ -77,25 +90,30 @@ export function normalizeOpenSkyState(row = [], now = Date.now()) {
   });
 }
 
-export async function fetchOpenSkyAircraft({ bbox, limit = 500, now = Date.now(), fetchImpl = fetch } = {}) {
+export async function fetchOpenSkyAircraft({ bbox, limit = 500, now = Date.now(), fetchImpl = fetch, timeoutMs = OPENSKY_FETCH_TIMEOUT_MS } = {}) {
   if (!openskyConfigured()) return { objects: [], status: openskyStatus(), warnings: ["Flight tracking is not configured."], truncated: false };
-  const token = await openskyAccessToken(fetchImpl, now);
-  const url = new URL(STATES_URL);
-  url.searchParams.set("lamin", bbox.south);
-  url.searchParams.set("lomin", bbox.west);
-  url.searchParams.set("lamax", bbox.north);
-  url.searchParams.set("lomax", bbox.east);
-  const response = await fetchImpl(url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } });
-  if (response.status === 401 || response.status === 429) {
-    return { objects: [], status: { ...openskyStatus(`OpenSky returned ${response.status}; refresh is paused.`), status: response.status === 429 ? "rate-limited" : "authentication-required" }, warnings: ["Aircraft data is temporarily delayed."], truncated: false };
+  try {
+    const token = await openskyAccessToken(fetchImpl, now, { timeoutMs });
+    const url = new URL(STATES_URL);
+    url.searchParams.set("lamin", bbox.south);
+    url.searchParams.set("lomin", bbox.west);
+    url.searchParams.set("lamax", bbox.north);
+    url.searchParams.set("lomax", bbox.east);
+    const response = await fetchWithTimeout(fetchImpl, url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, timeoutMs);
+    if (response.status === 401 || response.status === 429) {
+      return { objects: [], status: { ...openskyStatus(`OpenSky returned ${response.status}; refresh is paused.`), status: response.status === 429 ? "rate-limited" : "authentication-required" }, warnings: ["Aircraft data is temporarily delayed."], truncated: false };
+    }
+    if (!response.ok) throw new Error(`OpenSky states request returned ${response.status}`);
+    const data = await response.json();
+    const objects = (data.states || []).map((row) => normalizeOpenSkyState(row, now).object).filter(Boolean).slice(0, limit);
+    return {
+      objects,
+      status: { providerId: "opensky", status: "live", ok: true, count: objects.length, coverage: "Viewport bounding box", delay: "Receiver-dependent, may be delayed.", nextRefreshAfterMs: 30000 },
+      warnings: ["Coverage is receiver-dependent; some aircraft may be missing or delayed."],
+      truncated: (data.states || []).length > limit,
+    };
+  } catch {
+    // Upstream errors, timeouts and bad JSON become a status; the upstream body and error text stay server-side.
+    return { objects: [], status: { ...openskyStatus("OpenSky is unavailable or did not answer in time; no positions inferred."), status: "provider-unavailable" }, warnings: ["Aircraft data from OpenSky is unavailable; missing aircraft are not evidence of no traffic."], truncated: false };
   }
-  if (!response.ok) throw new Error(`OpenSky states request returned ${response.status}`);
-  const data = await response.json();
-  const objects = (data.states || []).map((row) => normalizeOpenSkyState(row, now).object).filter(Boolean).slice(0, limit);
-  return {
-    objects,
-    status: { providerId: "opensky", status: "live", ok: true, count: objects.length, coverage: "Viewport bounding box", delay: "Receiver-dependent, may be delayed.", nextRefreshAfterMs: 30000 },
-    warnings: ["Coverage is receiver-dependent; some aircraft may be missing or delayed."],
-    truncated: (data.states || []).length > limit,
-  };
 }

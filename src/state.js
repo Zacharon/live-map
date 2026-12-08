@@ -12,7 +12,6 @@ import { CHOKEPOINT_STATUSES, CHOKEPOINT_TYPES, chokepointById } from "./data/st
 const params = safeSearchParams();
 const ACTIVE_AREAS = ["explore", "feed", "latest-intelligence", "chokepoints", "countries"];
 const CARD_MODES = ["compact", "expanded"];
-const TRACKING_MODES = ["aircraft", "vessels"];
 const SORT_IDS = SORT_OPTIONS.map(([value]) => value);
 const GROUP_IDS = GROUP_OPTIONS.map(([value]) => value);
 const DOMAIN_IDS = domainOptions().map((domain) => domain.id);

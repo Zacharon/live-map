@@ -11,4 +11,6 @@ Controls include:
 
 Each country detail view links back to the map with `?country=ISO3` and to the CII v2 methodology.
 
+The page head states that the scores are experimental and not an official rating (not a government, travel, insurance, legal, credit or financial rating), matching the limitation the API returns with each score.
+
 The page consumes `/api/country-risk`. It does not fetch private provider credentials in browser code.

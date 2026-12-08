@@ -33,7 +33,7 @@ const cluster = clusterSpec(["low", "medium", "critical", "low"]);
 assert.equal(cluster.count, 4);
 assert.equal(cluster.severity, "critical");
 assert.equal(cluster.ring, SEVERITIES.critical.color);
-assert.equal(clusterSpec(new Array(120).fill("low")).label, "99+");
+assert.equal(clusterSpec(Array.from({ length: 120 }, () => "low")).label, "99+");
 
 // Graticule: 12 meridians + 5 parallels incl. the equator, all coordinates in range.
 const lines = graticuleLines(30);

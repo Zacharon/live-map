@@ -1,3 +1,5 @@
+import { placeWatchEventKey } from "./alerts/place-watch.js";
+import { classifyFetchError, createGenerationGate, failureMessage, isWarning, outcomeLabel, retryDelayMs, statusLabel, successOutcome } from './feed/refresh-lifecycle.js';
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
 import { initSensorView, toggleTheme } from './ui/sensor-view.js';
 import { initPhoneShell } from './ui/phone-shell.js';
@@ -9,15 +11,15 @@ import { CONFIG, CATEGORIES, SEVERITIES } from "./config.js";
 import { selectMapEvents, selectMovingObjects, inViewport, wrapLongitude } from './map/attention-policy.js';
 import { validateMapView } from './map/view-state.js';
 import { validateBbox } from './moving-objects/schema.js';
-import { DASHBOARDS, getDashboard } from "./data/dashboards.js";
-import { LAYER_CATALOG, layersForDashboard } from "./data/layers.js";
+import { getDashboard } from "./data/dashboards.js";
+import { layersForDashboard } from "./data/layers.js";
 import { EXCHANGES } from "./data/exchanges.js";
 import { COUNTRIES, countryByCode, countryForEvent, countryFlag } from "./data/countries.js";
 import { AIRPORTS } from "./data/airports.js";
 import { PORTS } from "./data/ports.js";
 import { STRATEGIC_CHOKEPOINTS, CHOKEPOINT_TYPES, CHOKEPOINT_STATUSES, chokepointById } from "./data/strategic-chokepoints.js";
 import { state, dashboardFilters, resetDashboardFilters, setDashboard, syncUrlState } from "./state.js";
-import { normalizeEvent, escapeHtml, relativeTime, exactTime } from "./events/event-normalizer.js";
+import { normalizeEvent, escapeHtml, relativeTime } from "./events/event-normalizer.js";
 import { filteredEvents } from "./events/event-filters.js";
 import { domainOptions } from "./events/taxonomy.js";
 import { GROUP_OPTIONS, SORT_OPTIONS, groupEvents } from "./events/feed-organization.js";
@@ -32,7 +34,6 @@ import { createMapController } from "./map/map-controller.js";
 import { renderMarkers } from "./map/marker-renderer.js";
 import { renderClusterHighlight, fitClusterOnMap } from "./map/cluster-highlight.js";
 import { setGlobeMode, getGlobeHandle, isGlobePage, globePageHref } from "./map/globe-controller.js";
-import { bandFromZoom } from "./map/semantic-bands.js";
 import { graphNodeFromRecord, graphEdgeFromRelationship, neighborhood } from "./intelligence/knowledge-graph.js";
 import { syntheticChokepointRecords, syntheticScenarioEvents, SYNTHETIC_CHOKEPOINT_ID, SCENARIO_STAGES } from "./data/fixtures/synthetic-chokepoint-scenario.js";
 import { SHIPPING_DENSITY_META } from "./data/maritime-overlays.js";
@@ -56,7 +57,7 @@ import {
 } from "./events/change-awareness.js";
 import { buildEventArtifact, buildClusterArtifact } from "./artifacts/event-artifacts.js";
 import { runArtifactExportAction } from "./ui/osint-dashboard-v2/artifact-export.js";
-import { filterChokepoints, renderChokepointCards, renderChokepointDetail, renderStrategicWatch } from "./ui/chokepoints.js";
+import { filterChokepoints, renderChokepointDetail, renderStrategicWatch } from "./ui/chokepoints.js";
 import { indexItemsByChokepoint, renderChokepointBriefList } from "./ui/chokepoint-brief.js";
 import { renderLatestIntelligence } from "./ui/latest-intelligence.js";
 import { buildStoryFeed, storyPlaceSummary } from "./intelligence/story-feed.js";
@@ -73,39 +74,6 @@ function ids(names) {
 
 const EVENT_CACHE_KEY = "live-map-last-successful-events-v2";
 let densityGridCache = null;
-const RETRY_BASE_MS = 30000;
-const RETRY_CAP_MS = 5 * 60 * 1000;
-
-function classifyFetchError(error) {
-  if (!navigator.onLine) return "browser-offline";
-  if (error?.name === "AbortError") return "timeout";
-  const message = String(error?.message || "");
-  if (/JSON|Unexpected token/i.test(message)) return "non-json-response";
-  if (/API 5|Function/i.test(message)) return "event-api-unavailable";
-  if (/Failed to fetch|NetworkError|ERR_NAME_NOT_RESOLVED|Name not resolved|Load failed/i.test(message)) return "dns-network-failure";
-  if (/API [4-5]\d\d/i.test(message)) return "http-error";
-  return "request-failure";
-}
-
-function safeFailureMessage(kind) {
-  switch (kind) {
-    case "browser-offline":
-      return "Your browser appears to be offline.";
-    case "timeout":
-      return "The report service took too long to respond.";
-    case "non-json-response":
-      return "The report service sent an unreadable response.";
-    case "event-api-unavailable":
-      return "The report service is unavailable.";
-    case "dns-network-failure":
-      return "The network request failed.";
-    case "http-error":
-      return "The report service returned an error.";
-    default:
-      return "The report service could not be reached.";
-  }
-}
-
 function readEventCache() {
   try {
     return JSON.parse(workspaceStorage.getItem(EVENT_CACHE_KEY) || "null");
@@ -283,13 +251,6 @@ function renderLayerSummary(layers) {
   return `<div class="layer-summary"><span>${layers.length} dashboard layers</span><span>${implemented} implemented</span><span>${credentialed} need credentials</span></div>`;
 }
 
-function updateCountriesLink(element) {
-  if (!element) return;
-  const params = new URLSearchParams();
-  if (state.selectedCountryIso3) params.set("country", state.selectedCountryIso3);
-  element.href = `/countries${params.toString() ? `?${params}` : ""}`;
-}
-
 function renderPublicDataStatus() {
   if(state.demo) return '<strong>Synthetic demo</strong><p>Invented scenarios for interface testing. No live event or tracking providers are queried. 2D uses no remote basemap; 3D uses vendored Natural Earth II.</p>';
   const statuses = Object.values(state.sourceStatus || {});
@@ -297,7 +258,7 @@ function renderPublicDataStatus() {
   const stale = statuses.filter((status) => status.stale || status.status === "degraded").length;
   const disabled = statuses.filter((status) => status.status === "disabled" || status.status === "configuration-required").length;
   const unavailable = statuses.filter((status) => !status.ok && !["disabled", "configuration-required"].includes(status.status)).length;
-  const label = state.systemStatus === "operational" ? "Operational" : state.systemStatus === "partial-data" ? "Some data delayed" : state.systemStatus === "major-provider-outage" ? "Offline" : "Some data delayed";
+  const label = state.systemStatus === "operational" ? "Operational" : state.systemStatus === "browser-cache" ? "Live feed unavailable, showing cached reports" : state.systemStatus === "partial-data" ? "Some data delayed" : state.systemStatus === "major-provider-outage" ? "Offline" : "Some data delayed";
   const tools = state.interfaceMode === "advanced" ? '<p><a href="/diagnostics">Technical diagnostics</a></p>' : "";
   return `<strong>Public data status</strong><p>${escapeHtml(label)}. Last refreshed ${state.lastLoaded ? escapeHtml(relativeTime(state.lastLoaded)) : "never"}. ${available} retrieved, ${stale} degraded, ${unavailable} unavailable, ${disabled} disabled or credential-gated.</p><p>Public data only. May be delayed or incomplete. Verify with original sources; not for emergency or professional decisions.</p>${tools}`;
 }
@@ -328,8 +289,11 @@ function renderCountrySummary(scores, events) {
   </article>`;
 }
 
+// Returns true when the preset changed the time window; the caller must then
+// reload reports, because the loaded list only covers the old window.
 function applyPreset(presetId, renderAfter = true) {
   const preset = presetById(presetId);
+  const previousHours = state.hours;
   state.selectedPreset = preset.id;
   state.spaceLens = false;
   state.dashboard = preset.dashboard;
@@ -358,6 +322,7 @@ function applyPreset(presetId, renderAfter = true) {
   workspaceStorage.setItem("live-map-preset-v1", preset.id);
   syncUrlState();
   if (renderAfter) window.dispatchEvent(new CustomEvent("live-map-render-request"));
+  return state.hours !== previousHours;
 }
 
 function standardEventVisible(event) {
@@ -508,11 +473,6 @@ function applyShellState(els) {
   }
 }
 
-function bboxParam(mapController) {
-  const bbox = mapController.currentBbox();
-  return [bbox.south, bbox.west, bbox.north, bbox.east].map((value) => value.toFixed(4)).join(",");
-}
-
 function renderAlerts(events) {
   const rules = loadAlertRules();
   if (!rules.length) {
@@ -546,7 +506,8 @@ export function bootLiveMap() {
   let placeWatch = null;
   els.baseMap.value = state.mapView.basemap;
   let refreshTimer = null;
-  let eventRequestGeneration=0,eventRequestController=null;
+  const eventGate = createGenerationGate();
+  let eventRequestController = null;
   let changeTimer = null;
   let changeCursor = null;
   let retryAttempts = 0;
@@ -1273,7 +1234,7 @@ export function bootLiveMap() {
       loadPublicSnapshots().catch(() => {});
       return;
     }
-    const generation=++eventRequestGeneration;
+    const generation = eventGate.start();
     eventRequestController?.abort();
     state.apiStatus='loading';
     render();
@@ -1282,7 +1243,8 @@ export function bootLiveMap() {
     els.refreshNow.textContent = "Refreshing reports…";
     const controller = eventRequestController = new AbortController();
     const timeout = setTimeout(() => controller.abort(), CONFIG.requestTimeoutMs);
-    let refreshOutcome = "Refresh failed";
+    /** @type {import("./feed/refresh-lifecycle.js").RefreshOutcome} */
+    let outcome = { kind: "failed", failure: "request-failure" };
     try {
       const response = await fetch(`${CONFIG.endpoint}?hours=${state.hours}&t=${Date.now()}`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) {
@@ -1295,7 +1257,7 @@ export function bootLiveMap() {
       const contentType = response.headers.get("content-type") || "";
       if (!contentType.includes("json")) throw new Error("Non-JSON event API response");
       const result = await response.json();
-      if(generation!==eventRequestGeneration)return;
+      if (!eventGate.isCurrent(generation)) return;
       state.apiStatus='ready';
       applyResult(result);
       writeEventCache(result);
@@ -1304,41 +1266,46 @@ export function bootLiveMap() {
       state.apiFailure = null;
       state.retryDelayMs = 0;
       state.nextRetryAt = Date.now() + CONFIG.refreshSeconds * 1000;
-      const isPartial = result.systemStatus === "partial-data" || result.mode === "partial-netlify-function" || state.errors.length > 0;
-      const noData = result.systemStatus === "no-current-provider-data" || !state.events.length;
-      els.systemStatus.classList.toggle("warn", isPartial || noData);
-      els.systemStatus.innerHTML = `<i></i> ${result.localPreview ? (result.localPreview.cacheOnly ? 'Saved public reads' : 'Local public data') : noData ? "No provider data" : isPartial ? "Partial data" : "Feed online"}`;
+      outcome = successOutcome(result, { eventCount: state.events.length, errorCount: state.errors.length });
+      els.systemStatus.classList.toggle("warn", isWarning(outcome));
+      els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       renderSourceHealth(els.sourceHealth, result, state.errors);
       render();
       if (!result.localPreview) placeWatch?.checkEvents(state.events);
       scheduleNextLoad(CONFIG.refreshSeconds * 1000);
-      refreshOutcome = result.localPreview
-        ? (result.localPreview.cacheOnly ? "Saved public reads reloaded" : "Local public data refreshed")
-        : noData ? "No provider data" : isPartial ? "Partial data refreshed" : "Reports refreshed";
     } catch (error) {
-      if(generation!==eventRequestGeneration)return;
+      if (!eventGate.isCurrent(generation)) return;
       state.apiStatus='error';
       if (changeTimer) window.clearTimeout(changeTimer);
       console.error(error);
-      const kind = error.offlinePreview ? "offline-preview" : classifyFetchError(error);
+      const kind = error.offlinePreview ? "offline-preview" : classifyFetchError(error, navigator.onLine);
+      outcome = { kind: "failed", failure: kind };
       const cached = readEventCache();
-      if (cached && !state.events.length && kind !== "offline-preview") applyResult({ ...cached, mode: "browser-cache", errors: ["Showing last successful browser cache because live requests failed."] });
+      // Cached reports keep their sources, but nothing in them is live now:
+      // never carry the cached "operational" or per-source ok status forward.
+      if (cached && !state.events.length && kind !== "offline-preview") applyResult({
+        ...cached,
+        mode: "browser-cache",
+        systemStatus: "browser-cache",
+        sourceStatus: Object.fromEntries(Object.entries(cached.sourceStatus || {}).map(([id, source]) => [id, { ...source, ok: false, stale: true, status: "cached" }])),
+        errors: ["Showing last successful browser cache because live requests failed."],
+      });
       retryAttempts += 1;
-      const retryDelay = Math.min(RETRY_CAP_MS, RETRY_BASE_MS * 2 ** Math.min(retryAttempts - 1, 4));
+      const retryDelay = retryDelayMs(retryAttempts);
       state.retryDelayMs = kind === "offline-preview" ? 0 : retryDelay;
       state.nextRetryAt = kind === "offline-preview" ? null : Date.now() + retryDelay;
-      state.apiFailure = { kind, message: kind === "offline-preview" ? "Local preview has no provider APIs. Use ?demo=foundation for synthetic fixtures." : safeFailureMessage(kind), detail: error.message || "Request failed" };
+      state.apiFailure = { kind, message: failureMessage(kind), detail: error.message || "Request failed" };
       els.systemStatus.classList.add("warn");
-      els.systemStatus.innerHTML = "<i></i> Feed unavailable";
+      els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       if (els.sourceHealth) els.sourceHealth.textContent = kind === "offline-preview" ? "Preview APIs return 503 by design. This is not live data and is not retried as a production outage." : cached ? "Showing last successful cached data" : "No live source connected";
       if (kind === "offline-preview") {
         await hydrateSnapshotRecords();
         await loadPublicSnapshots();
-        els.systemStatus.innerHTML = "<i></i> Public snapshots";
+        outcome = { kind: "snapshots" };
+        els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
         if (els.sourceHealth) els.sourceHealth.textContent = "Loaded local public snapshots. Preview /api remains JSON 503 by design — this is not live coverage.";
         if (els.publicDataStatus) els.publicDataStatus.innerHTML = "<strong>Public snapshots</strong><p>Genuine saved records only. Capture time and observation period are on each card. Not a live feed.</p>";
         state.dataMode = "public";
-        refreshOutcome = "Public snapshots";
       } else if (!state.events.length) {
         els.eventList.innerHTML = '<div class="empty">Event data temporarily unavailable. Filters and the map remain usable; use Retry when connectivity returns.</div>';
       }
@@ -1346,14 +1313,15 @@ export function bootLiveMap() {
       if (kind !== "offline-preview") scheduleNextLoad(retryDelay);
     } finally {
       clearTimeout(timeout);
-      if(generation!==eventRequestGeneration)return;
-      els.refreshNow.disabled = false;
-      if (manual) {
-        // A completed attempt is not necessarily a successful retrieval.
-        els.refreshNow.textContent = refreshOutcome;
-        setTimeout(() => {
-          if (generation === eventRequestGeneration && state.apiStatus !== "loading" && !state.demo) els.refreshNow.textContent = "Refresh reports";
-        }, 1200);
+      if (eventGate.isCurrent(generation)) {
+        els.refreshNow.disabled = false;
+        if (manual) {
+          // A completed attempt is not necessarily a successful retrieval.
+          els.refreshNow.textContent = outcomeLabel(outcome);
+          setTimeout(() => {
+            if (eventGate.isCurrent(generation) && state.apiStatus !== "loading" && !state.demo) els.refreshNow.textContent = "Refresh reports";
+          }, 1200);
+        }
       }
     }
   }
@@ -1569,11 +1537,12 @@ export function bootLiveMap() {
     const preset = event.target.closest("[data-preset]");
     if (preset) {
       if (state.selectedEventId) clearInspectorSelection();
-      applyPreset(preset.dataset.preset);
+      const windowChanged = applyPreset(preset.dataset.preset);
       document.getElementById('contactsPanel').open = ['ships','flights'].includes(preset.dataset.preset);
       document.getElementById('lensGuide').open = preset.dataset.preset === 'weather';
       els.timeWindow.value = String(state.hours);
       renderFeedControls();
+      if (windowChanged) loadEvents(true);
       return;
     }
     const openDrawer = event.target.closest("[data-open-drawer]");
@@ -1605,7 +1574,7 @@ export function bootLiveMap() {
     if (onboardingPreset) {
       const selected = onboardingPreset.dataset.onboardingPreset === "country" ? "explore" : onboardingPreset.dataset.onboardingPreset;
       if (onboardingPreset.dataset.onboardingPreset === "country") window.location.href = "/countries";
-      applyPreset(selected);
+      if (applyPreset(selected)) loadEvents(true);
       workspaceStorage.setItem("live-map-onboarding-v1", "done");
       state.onboardingComplete = true;
       els.onboardingDialog?.close();
@@ -1660,7 +1629,8 @@ export function bootLiveMap() {
     if (categoryButton) {
       const filters = dashboardFilters();
       const key = categoryButton.dataset.category;
-      filters.categories.has(key) ? filters.categories.delete(key) : filters.categories.add(key);
+      if (filters.categories.has(key)) filters.categories.delete(key);
+      else filters.categories.add(key);
       render();
       return;
     }
@@ -1668,7 +1638,8 @@ export function bootLiveMap() {
     if (domainButton) {
       const filters = dashboardFilters();
       const key = domainButton.dataset.domain;
-      filters.domains.has(key) ? filters.domains.delete(key) : filters.domains.add(key);
+      if (filters.domains.has(key)) filters.domains.delete(key);
+      else filters.domains.add(key);
       syncUrlState();
       render();
       return;
@@ -1676,7 +1647,8 @@ export function bootLiveMap() {
     const groupToggle = event.target.closest("[data-group-toggle]");
     if (groupToggle) {
       const key = groupToggle.dataset.groupToggle;
-      state.collapsedGroups.has(key) ? state.collapsedGroups.delete(key) : state.collapsedGroups.add(key);
+      if (state.collapsedGroups.has(key)) state.collapsedGroups.delete(key);
+      else state.collapsedGroups.add(key);
       workspaceStorage.setItem("live-map-collapsed-groups-v1", JSON.stringify([...state.collapsedGroups]));
       render();
       return;
@@ -1685,7 +1657,8 @@ export function bootLiveMap() {
     if (severityButton) {
       const filters = dashboardFilters();
       const key = severityButton.dataset.severity;
-      filters.severities.has(key) ? filters.severities.delete(key) : filters.severities.add(key);
+      if (filters.severities.has(key)) filters.severities.delete(key);
+      else filters.severities.add(key);
       render();
       return;
     }
@@ -1769,10 +1742,12 @@ export function bootLiveMap() {
     if (event.target.closest("[data-v2-clear-filters]")) {
       resetDashboardFilters();
       els.search.value = "";
+      const hoursChanged = state.hours !== 168;
       els.timeWindow.value = "168";
       state.hours = 168;
       syncUrlState();
-      render();
+      if (hoursChanged) loadEvents(true);
+      else render();
       return;
     }
     const filterChip = event.target.closest("[data-v2-filter]");
@@ -1941,6 +1916,7 @@ export function bootLiveMap() {
     if(view.categories) { filters.categories.clear(); view.categories.filter(k=>CATEGORIES[k]).forEach(k=>filters.categories.add(k)); }
     if(view.severities) { filters.severities.clear(); view.severities.filter(k=>SEVERITIES[k]).forEach(k=>filters.severities.add(k)); }
     if(view.recordKinds) { filters.recordKinds.clear();view.recordKinds.filter(k=>['event','observation','discovery-lead','moving-object'].includes(k)).forEach(k=>filters.recordKinds.add(k)); }
+    const previousHours = state.hours;
     if([24,72,168,720].includes(view.hours)) state.hours=view.hours;
     state.queryByDashboard.set(state.dashboard,String(view.query || '').slice(0,200));
     if(view.version===1 && view.mapView) { state.mapView=validateMapView(view.mapView); state.mapMode=state.mapView.mapMode; Object.keys(state.tracking).forEach(k=>state.tracking[k]=state.mapView[k]); mapController.map.setView([state.mapView.lat,state.mapView.lon],state.mapView.zoom); mapController.switchBase(state.mapView.basemap); }
@@ -1949,6 +1925,8 @@ export function bootLiveMap() {
     syncUrlState();
     render();
     if (state.mapMode !== '2d') getGlobeHandle()?.applyView?.(state.mapView);
+    // The loaded reports only cover the old window.
+    if (state.hours !== previousHours) loadEvents(true);
   });
   els.saveView.addEventListener("click", () => {
     const name = window.prompt("Save current view as:", `${getDashboard(state.dashboard).label} view`);
@@ -2048,7 +2026,7 @@ export function bootLiveMap() {
     state.tracking.vessels = false;
     workspaceStorage.setItem("live-map-left-drawer-v1", "closed");
     workspaceStorage.setItem("live-map-right-drawer-v1", "open");
-    applyPreset("explore");
+    if (applyPreset("explore")) loadEvents(true);
   });
   els.refreshNow.addEventListener("click", () => loadEvents(true));
   els.themeToggle.addEventListener("click", () => toggleTheme());
@@ -2085,8 +2063,9 @@ export function bootLiveMap() {
     mapController,
     getEvents: () => state.events,
     onOpenEvent: (eventId) => {
-      const record = state.events.find((item) => item.id === eventId);
-      if (record) openEventInspector(record);
+      const record = state.events.find((item) => placeWatchEventKey(item) === eventId);
+      if (record?.id) openEventInspector(record);
+      else if (record) openEventDialog(record, els.eventDialog, els.dialogContent, mapController.map);
     },
   });
   mapController.map.on('moveend',()=>{

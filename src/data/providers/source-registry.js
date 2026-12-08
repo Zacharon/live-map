@@ -1,7 +1,7 @@
 export const DOMAIN_SOURCE_STATUS = [
   ["conflict-security", "planned", "No live conflict provider is configured yet. ACLED and related sources need licensing review."],
   ["natural-disaster", "live", "USGS, NASA EONET, and GDACS are live; NASA FIRMS thermal anomalies require NASA_FIRMS_MAP_KEY."],
-  ["weather", "live", "NOAA/NWS active alerts, NOAA SWPC space weather, and GDACS tropical cyclone alerts are live; NWS coverage is United States-focused."],
+  ["weather", "live", "NOAA/NWS active alerts and GDACS tropical cyclone alerts are live; NWS coverage is United States-focused. The NOAA SWPC space weather adapter is partial until its terms, cache and retention review is documented."],
   ["major-news", "configuration-required", "GDELT discovery is implemented as opt-in discovery leads; enable GDELT_ENABLED only after review."],
   ["finance-markets", "configuration-required", "SEC EDGAR and FRED adapters are implemented but require server-side configuration before live queries."],
   ["technology-cyber", "live", "CISA KEV is live for non-geographic exploited-vulnerability records; NVD enrichment is configured conservatively."],
@@ -117,7 +117,9 @@ export const PROVIDER_SOURCE_REGISTRY = [
     domains: ["weather"],
     categories: ["storm"],
     official: true,
-    status: "live",
+    // Status is owned by the master registry (src/sources/master-source-registry.js), where
+    // noaa-swpc is partial: its terms, cache and retention review is not documented yet.
+    status: "partial",
     implemented: true,
     credentialRequired: false,
     licensingStatus: "open-public-data",
@@ -405,7 +407,7 @@ export const PROVIDER_SOURCE_REGISTRY = [
     domains: ["conflict-security", "humanitarian"],
     categories: ["conflict"],
     official: false,
-    status: "planned-credentials",
+    status: "authentication-required",
     implemented: false,
     credentialRequired: true,
     licensingStatus: "license-required",

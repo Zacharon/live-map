@@ -1,5 +1,4 @@
 import { severityScore } from "./severity.js";
-import { SEVERITIES } from "../config.js";
 import { relativeTime } from "./event-normalizer.js";
 import { finiteNumber, timestampMs } from "./value-semantics.js";
 

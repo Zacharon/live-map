@@ -59,7 +59,7 @@ export const REFERENCE_CORRIDORS = [
   },
 ];
 
-export function densityLabel(meta = SHIPPING_DENSITY_META) {
+export function densityLabel(_meta = SHIPPING_DENSITY_META) {
   return densityUiLabel();
 }
 

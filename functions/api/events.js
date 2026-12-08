@@ -1,16 +1,21 @@
+import { guardApiRequest } from "../../src/api/rate-limit.js";
+
 function installCloudflareEnv(env) {
   if (!env || typeof env !== "object") return;
   const currentProcess = globalThis.process || {};
   globalThis.process = {
     ...currentProcess,
     env: {
-      ...(currentProcess.env || {}),
+      ...currentProcess.env,
       ...env,
     },
   };
 }
 
 export async function onRequest(context) {
+  // Same body and rate limits as the Worker and Netlify routes, before any provider work.
+  const guardResponse = guardApiRequest(context.request, context.env || {});
+  if (guardResponse) return guardResponse;
   installCloudflareEnv(context.env);
   // Load shared code after context.env is installed because provider modules may
   // inspect server-only environment during initialization in both runtimes.

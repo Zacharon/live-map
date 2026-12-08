@@ -188,7 +188,7 @@ export function createRelationship(input = {}, now = new Date()) {
       edgeType: EDGE_TYPES.includes(input.edgeType) ? input.edgeType : "affects",
       assertionClass: ASSERTION_CLASSES.includes(input.assertionClass) ? input.assertionClass : "heuristic",
       scope: input.scope || null,
-      ...(input.extra || {}),
+      ...input.extra,
     },
   }, now);
 }
@@ -208,7 +208,7 @@ export function createAssessmentRecord(input = {}, now = new Date()) {
       reasons: Array.isArray(input.reasons) ? input.reasons : [],
       inputIds: Array.isArray(input.inputIds) ? input.inputIds.map(String) : [],
       transitions: Array.isArray(input.transitions) ? input.transitions : [],
-      ...(input.extra || {}),
+      ...input.extra,
     },
   }, now);
 }

@@ -7,7 +7,7 @@ export function encodeUsgsCursor(epoch, id) {
 
 export function parseUsgsCursor(value) {
   if (value == null || value === "") return { kind: "initial", id: null };
-  if (/^c1\./.test(value)) return { kind: "incompatible" };
+  if (`${value}`.startsWith("c1.")) return { kind: "incompatible" };
   const match = /^c2\.([0-9a-f]{32})\.(\d{1,15})$/.exec(value);
   if (!match) return { kind: "invalid" };
   const id = Number(match[2]);

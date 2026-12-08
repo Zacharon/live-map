@@ -1,5 +1,5 @@
 import { withSecurityHeaders } from "./security-headers.js";
-import { apiBodyLimitBytes, apiContentLength, checkApiRateLimit, jsonPayloadTooLargeResponse, jsonRateLimitResponse } from "./api/rate-limit.js";
+import { guardApiRequest } from "./api/rate-limit.js";
 
 function installCloudflareEnv(env) {
   if (!env || typeof env !== "object") return;
@@ -7,7 +7,7 @@ function installCloudflareEnv(env) {
   globalThis.process = {
     ...currentProcess,
     env: {
-      ...(currentProcess.env || {}),
+      ...currentProcess.env,
       ...env,
     },
   };
@@ -65,13 +65,8 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      const declaredLength = apiContentLength(request);
-      if (declaredLength != null && declaredLength > apiBodyLimitBytes(env)) {
-        return jsonPayloadTooLargeResponse();
-      }
-
-      const rateLimit = checkApiRateLimit(request, env);
-      if (!rateLimit.allowed) return jsonRateLimitResponse(rateLimit);
+      const guardResponse = guardApiRequest(request, env);
+      if (guardResponse) return guardResponse;
     }
 
     if (url.pathname === "/api/events") {

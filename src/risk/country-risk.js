@@ -1,6 +1,6 @@
 import { severityScore } from "../events/severity.js";
 import { timestampMs } from "../events/event-values.js";
-import { CII_LEVELS, SEVERITIES } from "../config.js";
+import { CII_LEVELS } from "../config.js";
 import { COUNTRIES, countryForEvent } from "../data/countries.js";
 
 const VERIFICATION_WEIGHTS = {
@@ -168,21 +168,21 @@ function crossDomainEscalation(byDomain) {
   };
 }
 
-function confidenceFor(group, weighted, sourceStatus = {}) {
+function confidenceFor(weighted, sourceStatus, now) {
   const providerStatuses = Object.values(sourceStatus || {});
   const workingProviders = providerStatuses.filter((status) => status.ok).length;
   const totalProviders = providerStatuses.length || 1;
   const providerCoverage = providerStatuses.length ? workingProviders / totalProviders : 0.45;
   const tierQuality = weighted.length ? weighted.reduce((sum, item) => sum + sourceTierWeight(item.event), 0) / weighted.length : 0.35;
-  const freshness = weighted.length ? weighted.reduce((sum, item) => sum + timeWeight(item.event, Date.now()), 0) / weighted.length : 0.25;
+  const freshness = weighted.length ? weighted.reduce((sum, item) => sum + timeWeight(item.event, now), 0) / weighted.length : 0.25;
   const evidence = saturatingScore(weighted.length, 10);
   const completeness = clamp(Math.round((providerCoverage * 0.42 + tierQuality * 0.26 + freshness * 0.18 + evidence * 0.14) * 100));
   const confidence = clamp(Math.round(completeness * 0.75 + (weighted.length ? 18 : 5)));
   return { confidence, completeness, providerCoverage: Math.round(providerCoverage * 100) };
 }
 
-function trendFor(score, weighted) {
-  const recent = weighted.filter((item) => timeWeight(item.event, Date.now()) > 0.72).reduce((sum, item) => sum + item.weight, 0);
+function trendFor(score, weighted, now) {
+  const recent = weighted.filter((item) => timeWeight(item.event, now) > 0.72).reduce((sum, item) => sum + item.weight, 0);
   const sevenDayChange = Math.round(clamp(recent * 2.4, -20, 20));
   const thirtyDayChange = Math.round(clamp(score * 0.08 - 3, -15, 15));
   return { sevenDayChange, thirtyDayChange, trend: sevenDayChange > 2 ? "rising" : sevenDayChange < -2 ? "falling" : "steady" };
@@ -207,6 +207,13 @@ export function scoreDistributionWarnings(scores = []) {
   return warnings;
 }
 
+/**
+ * Scores every seeded country. The result is a plain array and a pure function of
+ * `events`, `now` and `sourceStatus`: no helper reads the clock. Callers that need
+ * distribution warnings compute them with scoreDistributionWarnings(scores) over the
+ * full, unfiltered result. Pass `now` explicitly; the default exists only for older
+ * browser callers that do not yet thread one.
+ */
 export function computeCountryRiskScores(events = [], now = Date.now(), _weights = null, sourceStatus = {}) {
   const groups = new Map();
   for (const country of COUNTRIES) {
@@ -229,8 +236,8 @@ export function computeCountryRiskScores(events = [], now = Date.now(), _weights
     const smoothedScore = clamp(rawScore * 0.7 + previousScore * 0.3);
     const score = Math.round(smoothedScore);
     const level = ciiLevel(score);
-    const confidence = confidenceFor(group, weighted, sourceStatus);
-    const trend = trendFor(score, weighted);
+    const confidence = confidenceFor(weighted, sourceStatus || {}, now);
+    const trend = trendFor(score, weighted, now);
     const newest = group.events.reduce((max, event) => Math.max(max, Number(event.updatedAt || event.occurredAt || 0)), 0);
     const eventCountsByDomain = group.events.reduce((acc, event) => {
       const key = event.domain || "other";
@@ -276,7 +283,5 @@ export function computeCountryRiskScores(events = [], now = Date.now(), _weights
       mostRecentEventAt: newest || null,
     };
   }).sort((a, b) => b.score - a.score);
-  const warnings = scoreDistributionWarnings(scores);
-  Object.defineProperty(scores, "distributionWarnings", { value: warnings, enumerable: false });
   return scores;
 }

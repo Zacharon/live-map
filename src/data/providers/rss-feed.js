@@ -113,7 +113,7 @@ async function fetchTextWithSafety(url, options = {}) {
         headers: {
           accept: "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9",
           "user-agent": options.userAgent || "LiveWorldMap/1.0 (+https://liveworldmap.netlify.app/)",
-          ...(options.headers || {}),
+          ...options.headers,
         },
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {

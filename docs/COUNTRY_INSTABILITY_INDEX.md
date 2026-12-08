@@ -28,5 +28,7 @@ Severity, confidence, impact, freshness, corroboration, and completeness are rep
 
 The app shows score, level, confidence, completeness, source coverage, factor contribution, calculation time, trend, and limitations. Confidence is reduced when data is incomplete or stale.
 
+Scores are a pure function of the events, the calculation time `now` and provider status. Freshness in confidence, completeness and trend is measured against that same `now` (the request time on `/api/country-risk`), never a second clock read. Distribution warnings are computed over the full ranking, before any country filter.
+
 See `docs/CII_V2_METHODOLOGY.md` and `docs/CII_SCORE_DISTRIBUTION.md`.
 

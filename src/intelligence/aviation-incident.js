@@ -83,7 +83,7 @@ export function inspectAviationIncident(c) {
   const checked=validateAviationCase(c);
   if(!checked.ok)return {ok:false,errors:checked.errors};
   const facets=Object.fromEntries(AVIATION_FACETS.map(f=>[f,[]]));
-  for(const r of c.evidence){const a=r.extra.aviation,s=c.sources.find(s=>s.id===a.snapshotId);facets[a.facet].push({evidenceId:r.id,...a,summary:r.summary,source:s,reportedAt:r.reportedAt,retrievedAt:r.retrievedAt,coverage:r.coverage,limitations:r.qualityLimitations,freshness:'frozen-snapshot; current status unestablished'});}
+  for(const r of c.evidence){const a=r.extra.aviation,s=c.sources.find(src=>src.id===a.snapshotId);facets[a.facet].push({evidenceId:r.id,...a,summary:r.summary,source:s,reportedAt:r.reportedAt,retrievedAt:r.retrievedAt,coverage:r.coverage,limitations:r.qualityLimitations,freshness:'frozen-snapshot; current status unestablished'});}
   const operations=facets.airportOperations.map(r=>r.state);
   return {ok:true,caseId:c.id,asOf:c.asOf,reviewState:'review_required',facets,
     casualtyTotals:null,airportCurrentState:'unknown',officialAirspaceClosure:facets.airspace.some(r=>r.state==='official-closure')?'reported-notice':'unknown',
