@@ -2,10 +2,10 @@
 // Model-checks golden/specs/*.tla with TLC.
 // <Spec>.cfg must pass. Every <Spec>_Broken*.cfg must FAIL with a property
 // violation, which proves the check can catch the bug it describes.
-// Needs Java 17+. Downloads the pinned tla2tools.jar once and verifies its SHA-256.
+// Needs Java 17+. Verifies a locally supplied tla2tools.jar against the pinned SHA-256.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -15,19 +15,18 @@ const TLA_URL = `https://github.com/tlaplus/tlaplus/releases/download/v${TLA_VER
 
 const root = path.resolve(import.meta.dirname, "..");
 const specsDir = path.join(root, "golden", "specs");
-const jar = path.join(root, ".cache", `tla2tools-${TLA_VERSION}.jar`);
+const jar = process.env.TLA_TOOLS_JAR || path.join(root, ".cache", `tla2tools-${TLA_VERSION}.jar`);
 
 const sha256 = (/** @type {Buffer} */ bytes) => createHash("sha256").update(bytes).digest("hex");
 
-async function ensureJar() {
-  if (existsSync(jar) && sha256(readFileSync(jar)) === TLA_SHA256) return;
-  mkdirSync(path.dirname(jar), { recursive: true });
-  const response = await fetch(TLA_URL);
-  if (!response.ok) throw Error(`Download failed: ${response.status} ${TLA_URL}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  const actual = sha256(bytes);
-  if (actual !== TLA_SHA256) throw Error(`tla2tools.jar checksum mismatch: got ${actual}, expected ${TLA_SHA256}`);
-  writeFileSync(jar, bytes);
+function verifyJar() {
+  let contents;
+  try {
+    contents = readFileSync(jar);
+  } catch (error) {
+    throw Error(`Cannot read TLC at ${jar}. Download ${TLA_URL} and set TLA_TOOLS_JAR to that file.`, { cause: error });
+  }
+  if (sha256(contents) !== TLA_SHA256) throw Error(`TLC checksum mismatch. Replace ${jar} with the pinned ${TLA_VERSION} release.`);
 }
 
 /** @param {string} spec @param {string} cfg */
@@ -47,12 +46,12 @@ function runTlc(spec, cfg) {
 }
 
 /** @param {string[]} [only] spec module names to check; all when empty */
-export async function checkSpecs(only = []) {
+export function checkSpecs(only = []) {
   const specs = readdirSync(specsDir).filter((file) => file.endsWith(".tla"))
     .map((file) => file.slice(0, -4)).filter((name) => !name.includes("_TTrace_") && (!only.length || only.includes(name)));
   const unknown = only.filter((name) => !specs.includes(name));
   if (unknown.length || !specs.length) throw Error(`No TLC spec found for ${unknown.join(", ") || "the configured directory"}.`);
-  await ensureJar();
+  verifyJar();
   let failures = 0;
   for (const name of specs) {
     const configs = readdirSync(specsDir).filter((file) => file === `${name}.cfg` || (file.startsWith(`${name}_Broken`) && file.endsWith(".cfg")));
@@ -75,6 +74,6 @@ export async function checkSpecs(only = []) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const ok = await checkSpecs(process.argv.slice(2));
+  const ok = checkSpecs(process.argv.slice(2));
   process.exit(ok ? 0 : 1);
 }
