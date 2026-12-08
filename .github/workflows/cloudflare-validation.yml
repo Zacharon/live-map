@@ -24,6 +24,9 @@ jobs:
       - name: Run repository checks
         run: npm run check
 
+      - name: Install locked Worker dependencies
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
       - name: Wrangler deploy dry-run
         shell: bash
         run: |
