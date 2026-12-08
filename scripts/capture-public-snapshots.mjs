@@ -27,7 +27,7 @@ async function get(url, name, { max = 8 * 1024 * 1024 } = {}) {
   } finally { clearTimeout(t); }
 }
 
-const kev = await get("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "cisa-kev-full.json");
+await get("https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", "cisa-kev-full.json");
 const nhc = await get("https://www.nhc.noaa.gov/xml/TWOAT.xml", "nhc-twoat.xml").catch((error) => ({ error: String(error) }));
 if (nhc.error) console.log(JSON.stringify({ name: "nhc-twoat.xml", error: nhc.error }));
 const swpc = await get("https://services.swpc.noaa.gov/products/alerts.json", "swpc-alerts.json").catch((error) => ({ error: String(error) }));

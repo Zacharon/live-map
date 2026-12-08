@@ -22,4 +22,4 @@ const missing = await status("/no-such-public-page");
 assert.equal(missing.status, 404);
 const robots = await status("/robots.txt");
 assert.equal(robots.status, 200);
-console.log("preview-deny-tests: ok");
+console.log("probe-preview-deny: ok");

@@ -2,6 +2,8 @@ name: Validate
 
 on:
   pull_request:
+    # labeled/unlabeled re-run the guard when the owner adds `guard-approved`.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches:
       - main
@@ -16,23 +18,86 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          # The guard compares against the base branch to find guard-file changes.
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          # node --test globs need Node 22+.
+          node-version: 22
 
       - name: Verify locked dependency installation and peer compatibility
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # Fails on disable comments, skipped tests, bypass flags, and guard-file
+      # changes without the owner's label. See docs/adr/0004-unbypassable-checks.md.
+      - name: Bypass guard
+        env:
+          GUARD_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'guard-approved') }}
+        run: npm run guard
+
+      - name: Lint (oxlint, rules in .oxlintrc.json)
+        run: npm run lint
+
       - name: Run syntax and route export checks
         run: npm run check
 
-      - name: Run platform and source-boundary regressions
-        run: npm run test:platform && npm run test:audit-repair
+      - name: Unit, platform and regression tests
+        run: npm run test:unit
 
-      - name: Run Live Map validator
-        run: npm run validate
+      # Hermetic: upstream providers are stubbed. Live source reachability is
+      # checked by the production smoke workflow, not on every change.
+      - name: Run Live Map validator (offline fixtures)
+        run: npm run validate:offline
+
+  golden:
+    timeout-minutes: 20
+    # A change that breaks a golden path fails here; a change that touches no
+    # golden path runs only the registry and drift-lock check. See golden/paths.json.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          # Golden browser tests use the global WebSocket (Node 22+).
+          node-version: 22
+
+      - name: Set up Java for TLC
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Download pinned TLC release
+        run: >-
+          curl --fail --silent --show-error --location --max-time 60 --create-dirs
+          --output .cache/tla2tools-1.8.0.jar
+          https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+
+      - name: Golden registry and drift lock
+        run: npm run golden
+
+      - name: Golden paths touched by this pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GOLDEN_BROWSER: /usr/bin/google-chrome
+        run: node scripts/golden.mjs affected --run
+
+      - name: All golden paths
+        if: github.event_name != 'pull_request'
+        env:
+          GOLDEN_BROWSER: /usr/bin/google-chrome
+        run: node scripts/golden.mjs run all
 
   forge-staging:
     runs-on: ubuntu-latest

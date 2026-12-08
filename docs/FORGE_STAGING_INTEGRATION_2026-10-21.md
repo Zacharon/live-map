@@ -2,7 +2,7 @@
 
 ## Scope
 
-A reversible test harness connects the actual Forge WSGI HTTP API to Live Map's existing event builder and browser normalization/filter functions. It is confined to `scripts/staging/` and `tests/forge-staging-tests.mjs`; no production entry point imports it. No production routes, provider registration/defaults, environment variables, databases, source authorizations or deployment settings changed.
+A reversible test harness connects the actual Forge WSGI HTTP API to Live Map's existing event builder and browser normalization/filter functions. It is confined to `scripts/staging/` and `tests/forge-staging-integration.mjs`; no production entry point imports it. No production routes, provider registration/defaults, environment variables, databases, source authorizations or deployment settings changed.
 
 Inspected Live Map base: `bb1e64df51c1b2cb589831abfccbe15a5ce90c72`. Forge pin: `239c9570238230c110f474db4ec9246d59b3aa1e` (PR #4 merge). The test rejects a different Forge HEAD or tracked source modifications. CI checks out that exact Forge revision; `scripts/staging/forge-pin.json` records it locally.
 

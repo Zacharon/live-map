@@ -33,7 +33,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const expected = buildGlobePage(readFileSync(source, "utf8"));
   if (process.argv.includes("--check")) {
     let current = "";
-    try { current = readFileSync(target, "utf8"); } catch {}
+    try { current = readFileSync(target, "utf8"); } catch { /* no globe.html yet: compare against empty */ }
     if (current !== expected) {
       console.error("globe.html is out of date. Run: node scripts/build-globe-page.mjs");
       process.exit(1);

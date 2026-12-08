@@ -1,6 +1,5 @@
 import http from 'node:http';import {readFile,writeFile,mkdir} from 'node:fs/promises';import path from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
 import {createLocalPublicPreview} from '../src/data/local-public-preview.js';
 import {createSourcesResponse} from '../src/api/sources-response.js';
 const root=process.cwd(),port=Number(process.argv[2]||8792);
