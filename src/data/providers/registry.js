@@ -324,7 +324,7 @@ export const EVENT_PROVIDERS = [
   },
   ...[
     ["youtube", "YouTube Data API", "Video metadata from approved watchlists; no comments or transcripts are collected.", "https://developers.google.com/youtube/v3", "YOUTUBE_ENABLED", "YOUTUBE_API_KEY", "video"],
-    ["bluesky", "Bluesky AppView", "Public post metadata from bounded approved watchlists.", "https://docs.bsky.app/docs/api/app-bsky-feed-search-posts", "BLUESKY_ENABLED", null, "social"],
+    ["bluesky", "Bluesky AppView", "Public posts from a reviewed list of official agency accounts.", "https://docs.bsky.app/docs/api/app-bsky-feed-get-author-feed", "BLUESKY_ENABLED", null, "social"],
     ["mastodon", "Mastodon API", "Public status metadata from an approved federated instance and watchlist.", "https://docs.joinmastodon.org/methods/search/", "MASTODON_ENABLED", "MASTODON_INSTANCE_URL", "social"],
     ["hacker-news", "Hacker News API", "Public Hacker News story metadata from bounded approved watchlists.", "https://github.com/HackerNews/API", "HACKER_NEWS_ENABLED", null, "forum"],
     ["wikimedia", "Wikimedia Recent Changes", "Public Wikimedia recent-change metadata for reference and trend context.", "https://www.mediawiki.org/wiki/API:RecentChanges", "WIKIMEDIA_ENABLED", null, "reference"],

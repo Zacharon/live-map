@@ -7,6 +7,8 @@ import { timestampMs, confidenceValue } from "../src/events/event-values.js";
 import { createNormalizedEvent, toLegacyEvent, validateNormalizedEvent } from "../src/events/normalized-event.js";
 import { normalizeEvent, relativeTime, exactTime, escapeHtml } from "../src/events/event-normalizer.js";
 import { normalizeFeedItem, observationFromFeedItem } from "../src/data/providers/rss-feed.js";
+import { BLUESKY_OFFICIAL_ACCOUNTS, blueskyAuthorFeedUrl, flattenBlueskyFeedItem, fetchOpenNewsSocialSignals } from "../src/data/providers/open-news-social.js";
+import { OFFICIAL_FEED_REGISTRY } from "../src/data/providers/feed-registry.js";
 import { canonicalizeObservationUrl } from "../src/intelligence/source-observations.js";
 import { renderEventDetailDrawer } from "../src/ui/osint-dashboard-v2/event-detail-drawer.js";
 import { openEventDialog } from "../src/ui/dialogs.js";
@@ -546,4 +548,56 @@ test("Source URL check warns instead of failing when an outside site times out t
     globalThis.fetch = realFetch;
   }
   assert.deepEqual(calls, { "https://slow.example/": 2, "https://ok.example/": 1, "https://down.example/": 2 });
+});
+
+test("Bluesky reads official agency author feeds instead of the refused keyword search", async () => {
+  assert.ok(BLUESKY_OFFICIAL_ACCOUNTS.length > 0);
+  for (const handle of BLUESKY_OFFICIAL_ACCOUNTS) {
+    const url = new URL(blueskyAuthorFeedUrl(handle));
+    assert.equal(url.host, "public.api.bsky.app");
+    assert.equal(url.pathname, "/xrpc/app.bsky.feed.getAuthorFeed");
+    assert.equal(url.searchParams.get("actor"), handle);
+  }
+  const post = (handle, rkey, text, createdAt) => ({
+    post: { uri: `at://did:plc:x/app.bsky.feed.post/${rkey}`, author: { handle, did: "did:plc:x", displayName: handle }, record: { text, createdAt } },
+  });
+  assert.equal(flattenBlueskyFeedItem({ ...post("nws.noaa.gov", "r1", "repost", "2026-12-07T00:00:00Z"), reason: { $type: "repost" } }), null);
+  const flat = flattenBlueskyFeedItem(post("nws.noaa.gov", "abc", "Storm moving east", "2026-12-07T03:02:18Z"));
+  assert.equal(flat.url, "https://bsky.app/profile/nws.noaa.gov/post/abc");
+  assert.equal(flat.text, "Storm moving east");
+  const requested = [];
+  const result = await fetchOpenNewsSocialSignals({
+    provider: { id: "bluesky", name: "Bluesky AppView", sourceTier: "tier-5-discovery-only" },
+    env: { BLUESKY_ENABLED: "true" },
+    now: "2026-12-07T06:00:00Z",
+    fetchJson: async (url) => {
+      requested.push(url);
+      if (url.includes("who.int")) throw new Error("Bluesky AppView returned 500");
+      return { feed: [post("nws.noaa.gov", "abc", "Storm moving east", "2026-12-07T03:02:18Z")] };
+    },
+  });
+  assert.ok(requested.every((url) => !url.includes("searchPosts")));
+  assert.equal(result.observations.length, 1);
+  assert.equal(result.observations[0].title, "Storm moving east");
+  assert.ok(result.warnings.some((warning) => /could not be read/.test(warning)));
+  await assert.rejects(fetchOpenNewsSocialSignals({
+    provider: { id: "bluesky", name: "Bluesky AppView" },
+    env: { BLUESKY_ENABLED: "true" },
+    now: "2026-12-07T06:00:00Z",
+    fetchJson: async () => { throw new Error("Bluesky AppView returned 403"); },
+  }), /403/);
+});
+
+test("Feed registry drops the feeds that were dead on 2026-12-07", () => {
+  const ids = new Set(OFFICIAL_FEED_REGISTRY.map((feed) => feed.id));
+  for (const dead of ["un-news-security-council", "state-department-releases", "nato-newsroom", "noaa-space-weather", "who-don", "pubmed-new-noteworthy", "unocha-news", "reliefweb-updates"]) {
+    assert.equal(ids.has(dead), false, dead);
+  }
+  const urls = OFFICIAL_FEED_REGISTRY.map((feed) => feed.url);
+  assert.ok(!urls.includes("https://tools.cdc.gov/api/v2/resources/media/132608.rss"), "CDC newsroom feed is over the 1 MiB cap");
+  assert.ok(!urls.includes("https://earthobservatory.nasa.gov/feeds/earth-observatory.rss"), "Earth Observatory redirects to another origin");
+  for (const providerId of ["security-rss", "weather-rss", "health-rss", "positive-rss"]) {
+    assert.ok(OFFICIAL_FEED_REGISTRY.some((feed) => feed.providerId === providerId), providerId);
+  }
+  assert.equal(ids.size, OFFICIAL_FEED_REGISTRY.length, "feed ids are unique");
 });

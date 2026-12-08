@@ -20,6 +20,16 @@ Behaviour fixes (each with a failing test first):
 
 Removed: `operator-polish.css` (2,041 lines, linked from nothing), 19 README-only folders, 5 modules only tests used, and 19 one-off QA scripts. Runtime JS is about the same size, because the fixes added roughly what the dead modules removed; the refactor cuts are queued. No deploy.
 
+## 2026-12-07 - Globe page generator keeps line endings (branch fix/globe-page-eol-20261207)
+
+`scripts/build-globe-page.mjs` inserted two lines with a bare LF. In a checkout made before `.gitattributes` (existing worktrees and branches), `index.html` is CRLF, so the generated page came out mixed and the exact-match globe test stopped the rest of the platform suite. The two inserted lines now use the input's line ending; a new test proves CRLF input yields no bare LF. LF checkouts produce the same `globe.html` as before. No page, API or route changed.
+No deploy.
+
+## 2026-12-07 - Repaired free feeds and Bluesky (branch fix/free-feed-sources-20261207)
+
+The four RSS groups were partial because ten configured feeds failed. Dead or refused entries are replaced with working official feeds or removed (UN News Peace and Security, NOAA SPC watches, CDC newsroom Atom, NSF news, NASA Science Earth feed in; NATO, State Department, WHO outbreak news, ReliefWeb updates and UNOCHA news removed). Bluesky now reads the author feeds of two verified official accounts (National Weather Service, WHO) instead of the keyword search Bluesky refuses. Details in [source status](SOURCE_STATUS_2026-12-07.md#repairs-on-2026-12-07). No route, API shape, status value, key or Netlify setting changed.
+No deploy.
+
 ## 2026-12-07 - Repository hygiene and deploy-skip rule (branch chore/repo-hygiene-20261207)
 
 Nothing a visitor sees changes. `.gitattributes` makes text check out as LF, so a Windows checkout no longer fails the generated-page test, which stopped the rest of the platform suite ([one-time step for existing checkouts](LOCAL_VALIDATION.md#line-endings)). The validator skips agent worktrees under `.claude/`, with a planted-token test proving real paths are still scanned. Screenshots and logs under `artifacts/` and `outputs/` (26 files, 6.3 MB) are no longer tracked, so the site stops serving them. Deleted: `vendor/cesium/index.cjs` (4.8 MB, never loaded) and four modules nothing imported. God's Eye View attribution now matches the fork's current license.
