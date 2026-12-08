@@ -12,11 +12,14 @@ const source = path.join(root, "index.html");
 const target = path.join(root, "globe.html");
 
 export function buildGlobePage(html) {
+  // Injected lines follow the input's line ending, so a CRLF checkout of
+  // index.html yields a CRLF globe.html instead of a mixed file.
+  const eol = html.includes("\r\n") ? "\r\n" : "\n";
   const swaps = [
     [/<option value="2d" selected>2D map<\/option><option value="3d">/, '<option value="2d">2D map</option><option value="3d" selected>'],
     [/<title>[^<]*<\/title>/, "<title>Live Map — 3D globe</title>"],
-    [/<link rel="canonical" href="\/" \/>/, '<link rel="canonical" href="/globe.html" />\n  <meta name="live-map-page" content="globe" />'],
-    [/<!doctype html>/i, "<!doctype html>\n<!-- Generated from index.html by scripts/build-globe-page.mjs. Do not edit by hand. -->"],
+    [/<link rel="canonical" href="\/" \/>/, `<link rel="canonical" href="/globe.html" />${eol}  <meta name="live-map-page" content="globe" />`],
+    [/<!doctype html>/i, `<!doctype html>${eol}<!-- Generated from index.html by scripts/build-globe-page.mjs. Do not edit by hand. -->`],
   ];
   let out = html;
   for (const [pattern, replacement] of swaps) {
