@@ -1,5 +1,6 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 import { safeSourceUrl } from "../../sources/source-url.js";
+import { timestampMs } from "../../events/event-values.js";
 
 export const NWS_ACTIVE_ALERTS_URL = "https://api.weather.gov/alerts/active";
 
@@ -79,6 +80,12 @@ function summarizeText(value, maxLength = 420) {
   return `${text.slice(0, maxLength - 1).trim()}...`;
 }
 
+// An alert clock that does not parse is treated as absent, like the other
+// normalizers do: the next reported clock is used, and no time is ever invented.
+function reportedClock(value) {
+  return timestampMs(value) === null ? null : value;
+}
+
 export function nwsSeverityScore(properties = {}) {
   const base = SEVERITY_SCORE[properties.severity] ?? SEVERITY_SCORE.Unknown;
   const urgency = properties.urgency === "Immediate" ? 8 : properties.urgency === "Expected" ? 4 : 0;
@@ -100,6 +107,10 @@ export function normalizeNwsAlert(feature, now = new Date()) {
   const instruction = summarizeText(properties.instruction, 260);
   const description = summarizeText(properties.description, 520);
   const headline = properties.headline || eventName;
+  const onset = reportedClock(properties.onset);
+  const effective = reportedClock(properties.effective);
+  const sent = reportedClock(properties.sent);
+  const expires = reportedClock(properties.expires);
   const result = createNormalizedEvent({
     id: `nws-alerts:${properties.id || feature?.id || `${headline}:${properties.sent}`}`,
     provider: "nws-alerts",
@@ -116,16 +127,16 @@ export function normalizeNwsAlert(feature, now = new Date()) {
     countryName: "United States",
     region: properties.areaDesc || null,
     locationName: properties.areaDesc || properties.senderName || "United States weather alert area",
-    startedAt: properties.onset || properties.effective || properties.sent || null,
-    updatedAt: properties.sent || properties.effective || null,
+    startedAt: onset || effective || sent || null,
+    updatedAt: sent || effective || null,
     ingestedAt: now,
     severity,
     confidence: properties.certainty === "Observed" ? 92 : properties.certainty === "Likely" ? 86 : 74,
-    status: properties.expires && new Date(properties.expires).getTime() < now.getTime() ? "resolved" : "active",
+    status: expires && timestampMs(expires) < now.getTime() ? "resolved" : "active",
     sourceName: properties.senderName || "NOAA National Weather Service",
     sourceUrl,
     sourceType: "Official",
-    sourcePublishedAt: properties.sent || properties.effective || null,
+    sourcePublishedAt: sent || effective || null,
     lastVerifiedAt: now,
     geometry,
     tags: ["NOAA", "NWS", eventName, properties.severity, properties.urgency, properties.certainty].filter(Boolean),
@@ -139,10 +150,10 @@ export function normalizeNwsAlert(feature, now = new Date()) {
         Severity: properties.severity || "Unknown",
         Urgency: properties.urgency || "Unknown",
         Certainty: properties.certainty || "Unknown",
-        Effective: properties.effective || "Not reported",
-        Onset: properties.onset || "Not reported",
-        Expires: properties.expires || "Not reported",
-        Sent: properties.sent || "Not reported",
+        Effective: effective || "Not reported",
+        Onset: onset || "Not reported",
+        Expires: expires || "Not reported",
+        Sent: sent || "Not reported",
         "Issuing office": properties.senderName || "NOAA National Weather Service",
         "NWS alert ID": properties.id || feature?.id || "Not reported",
         "Coverage label": "United States NWS active alerts",

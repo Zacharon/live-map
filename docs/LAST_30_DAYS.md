@@ -1,3 +1,25 @@
+## 2026-12-07 - Golden paths locked; 32 bugs fixed test-first (branch audit/golden-paths-20261207, not committed)
+
+Seven golden paths (events API, change feed, map feed, sources, country risk, moving objects, place watch) are listed in `golden/paths.json`, each with one end-to-end test through the real entry point (real handlers and pages in headless Edge or Chrome, seeded PGlite for the change feed, upstream network stubbed), its other tests, and a model. The change feed has a TLA+ spec (`golden/specs/ChangeFeed.tla`) with two broken configs that must fail; the others have fast-check property tests. `golden/specs.lock.json` pins every modelled file; `node scripts/golden.mjs affected` follows the import graph, so a docs change runs nothing and a shared helper runs every path that uses it. Planted bugs (a stale-response gate, an expired cursor accepted at the floor) each fail the proofs by themselves.
+
+New gates in CI: `npm run guard` (no disable comments, skipped tests or bypass flags; guard-file changes need the owner's `guard-approved` label), `npm run lint` (oxlint 1.96.0, rules in `.oxlintrc.json`), `npm run test:unit` (every `tests/*-tests.mjs`; 7 test files that ran nowhere now run), and the golden job. The validate job moved to Node 22 and the validator to offline fixtures. Four ADRs in `docs/adr/`; `AGENTS.md` is now 56 lines and points at them. The data and source rules moved verbatim to `docs/DATA_AND_SOURCE_RULES.md`.
+
+Behaviour fixes (each with a failing test first):
+- Events API: OPTIONS returned a TypeError on every route (now 204). Request budgets are enforced. The Pages route gained the rate limit and body limit. `major-provider-outage` is reachable. One deadline covers the whole request, including the stored read and cache I/O. Invalid NWS clocks no longer hide a valid one.
+- Change feed: a title-only correction after retention no longer surfaces as `severity-band-change`. Withdrawing an absent record writes nothing. `/api/changes` has 2-second timeouts.
+- Country risk and sources:
+  - `?country=` keeps its distribution warnings, and UK resolves.
+  - Unknown codes return 404; `JPNX` no longer becomes Japan.
+  - Scores no longer read the clock.
+  - `noaa-swpc` is `partial`, matching the master registry; `acled`'s status is valid.
+  - Diagnostics shows budget limits.
+  - The false-valued source filters work.
+  - Source Explorer shows attribution, and the countries page says the scores are not an official rating.
+- Moving objects: an OpenSky failure no longer crashes the route (other providers still answer; all failing gives a JSON 502). OpenSky has a 12-second timeout. `0,,1,` and boxes wider or taller than 40° are rejected. `limit` no longer splits the cache.
+- Place watch and map feed: corrupt saved watches, priming on empty data, more than 500 matches and id-less reports no longer cause alert storms or misses. Android notifications fall back safely. Presets, saved views and Clear filters refetch when the time window changes. The cached fallback no longer reports sources as live.
+
+Removed: `operator-polish.css` (2,041 lines, linked from nothing), 19 README-only folders, 5 modules only tests used, and 19 one-off QA scripts. Runtime JS is about the same size, because the fixes added roughly what the dead modules removed; the refactor cuts are queued. No deploy.
+
 ## 2026-12-07 - Repository hygiene and deploy-skip rule (branch chore/repo-hygiene-20261207)
 
 Nothing a visitor sees changes. `.gitattributes` makes text check out as LF, so a Windows checkout no longer fails the generated-page test, which stopped the rest of the platform suite ([one-time step for existing checkouts](LOCAL_VALIDATION.md#line-endings)). The validator skips agent worktrees under `.claude/`, with a planted-token test proving real paths are still scanned. Screenshots and logs under `artifacts/` and `outputs/` (26 files, 6.3 MB) are no longer tracked, so the site stops serving them. Deleted: `vendor/cesium/index.cjs` (4.8 MB, never loaded) and four modules nothing imported. God's Eye View attribution now matches the fork's current license.

@@ -3,7 +3,7 @@ import { withReadTimeQuality } from "../../events/event-quality.js";
 import { toLegacyEvent } from "../../events/normalized-event.js";
 import { timestampMs } from "../../events/value-semantics.js";
 import { EVENT_PROVIDERS } from "./registry.js";
-import { createProviderCache } from "./cache.js";
+import { createMemoryProviderCache, createProviderCache } from "./cache.js";
 import { fetchUsgsEvents } from "./usgs.js";
 import { fetchEonetEvents } from "./eonet.js";
 import { fetchNwsAlerts } from "./nws.js";
@@ -23,15 +23,50 @@ import { fetchFirmsEvents } from "./firms.js";
 import { fetchSwpcEvents } from "./swpc.js";
 import { buildStorylines } from "../../intelligence/storyline-clustering.js";
 import { scheduleForProvider } from "./scheduling.js";
-import { createRequestBudgetStore } from "./request-budget.js";
-import { createProviderStateStore } from "./provider-state.js";
+import { createMemoryRequestBudgetStore, createRequestBudgetStore } from "./request-budget.js";
+import { createMemoryProviderStateStore, createProviderStateStore } from "./provider-state.js";
 
 import { fetchNhcEvents } from './nhc.js';
 import { providerActivation } from './provider-activation.js';
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
 
 // Stay under Netlify's synchronous function limit (~10s) and the browser events timeout (15s).
+// The deadline covers the whole /api/events request: stored read, store setup,
+// provider fetches and cache I/O (see createEventsResponse).
 export const EVENTS_ORCHESTRATION_DEADLINE_MS = 8000;
+
+/**
+ * Upstream work (provider fetches, the stored read) stops this long before the
+ * deadline, so a provider that timed out can still read its stale cache.
+ * @param {number} deadlineMs the whole request's deadline
+ */
+export function cacheReserveMs(deadlineMs) {
+  return Math.min(500, Math.floor(deadlineMs / 5));
+}
+
+/**
+ * Resolve with `work`, or with `fallback()` once `signal` aborts, whichever is
+ * first. The abandoned work keeps running but no longer delays the response.
+ * @template T
+ * @param {Promise<T> | T} work
+ * @param {AbortSignal | undefined} signal
+ * @param {() => T} fallback
+ * @returns {Promise<T>}
+ */
+export function settleBy(work, signal, fallback) {
+  if (!signal) return Promise.resolve(work);
+  if (signal.aborted) {
+    Promise.resolve(work).catch(() => {});
+    return Promise.resolve().then(fallback);
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      try { resolve(fallback()); } catch (error) { reject(error); }
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(work).then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
 
 const ADAPTERS = {
   'nhc-current-storms': fetchNhcEvents,
@@ -96,7 +131,7 @@ export async function fetchJsonWithTimeout(url, sourceName, options = {}) {
         headers: {
           accept: "application/json",
           "user-agent": options.userAgent || "LiveWorldMap/1.0 (+https://liveworldmap.netlify.app/)",
-          ...(options.headers || {}),
+          ...options.headers,
         },
       });
       if (!response.ok) throw new Error(`${sourceName} returned ${response.status}`);
@@ -112,7 +147,7 @@ export async function fetchJsonWithTimeout(url, sourceName, options = {}) {
   throw lastError;
 }
 
-function providerStatus(provider, result, now) {
+function providerStatus(provider, result, _now) {
   const ok = result.status === "healthy" || result.status === "degraded";
   return {
     ok,
@@ -141,12 +176,43 @@ function providerStatus(provider, result, now) {
   };
 }
 
+/** The last good records for a provider: this instance's memory first, then the durable cache. */
+async function lastGoodRecords(provider, context) {
+  const remembered = lastSuccess.get(provider.id);
+  if (remembered) return remembered;
+  const durableCached = context.providerCache ? await context.providerCache.get(provider.id) : null;
+  return durableCached ? { events: durableCached.payload, fetchedAt: durableCached.metadata?.lastSuccessfulFetchAt } : null;
+}
+
+/**
+ * The result when the whole-request deadline passes before a provider settles.
+ * Synchronous on purpose: it must not wait on the cache I/O that ran out of time.
+ */
+function deadlineResult(provider, now) {
+  const cached = lastSuccess.get(provider.id) || null;
+  return {
+    providerId: provider.id,
+    status: cached ? "degraded" : "unavailable",
+    events: cached?.events || [],
+    fetchedAt: new Date(now).toISOString(),
+    lastSuccessfulAt: cached?.fetchedAt || null,
+    durationMs: null,
+    recordCount: cached?.events?.length || 0,
+    rejectedCount: 0,
+    cached: Boolean(cached),
+    stale: Boolean(cached),
+    requestAttempted: true,
+    errorCode: "timeout",
+    errorMessage: "Provider did not finish before the events deadline.",
+  };
+}
+
 export async function runProvider(provider, context) {
   const started = Date.now();
   const fetchedAt = new Date(started).toISOString();
   const adapter = ADAPTERS[provider.id];
   const activation = providerActivation(provider, context.env);
-  if (!activation.allowed) return {providerId:provider.id,status:activation.status,events:[],fetchedAt,durationMs:Date.now()-started,recordCount:0,rejectedCount:0,cached:false,stale:false,statusMessage:activation.reason};
+  if (!activation.allowed) return {providerId:provider.id,status:activation.status,events:[],fetchedAt,durationMs:Date.now()-started,recordCount:0,rejectedCount:0,cached:false,stale:false,requestAttempted:false,statusMessage:activation.reason};
   if (!adapter || provider.enabled === false) {
     return {
       providerId: provider.id,
@@ -158,15 +224,43 @@ export async function runProvider(provider, context) {
       rejectedCount: 0,
       cached: false,
       stale: false,
+      requestAttempted: false,
       errorCode: "provider_disabled",
       errorMessage: "Provider is disabled or not implemented.",
     };
   }
+  const schedule = scheduleForProvider(provider.id);
+  const budgetStore = context.requestBudgetStore || null;
+  let requestBudget = null;
+  // Charged once the adapter has tried upstream; adapters that make no request
+  // (requestAttempted: false) are not charged.
+  const chargeBudget = async () => {
+    if (!budgetStore) return;
+    const charged = budgetStore.recordRequest(provider.id, schedule.dailyRequestBudget);
+    requestBudget = await settleBy(charged, context.signal, () => requestBudget);
+  };
   try {
-    const schedule = scheduleForProvider(provider.id);
-    const requestBudget = context.requestBudgetStore
-      ? await context.requestBudgetStore.recordRequest(provider.id, schedule.dailyRequestBudget)
-      : null;
+    requestBudget = budgetStore ? await budgetStore.get(provider.id, schedule.dailyRequestBudget) : null;
+    if (requestBudget && requestBudget.remainingRequests <= 0) {
+      // Enforced: an exhausted provider is not fetched until its budget resets.
+      const cached = await lastGoodRecords(provider, context);
+      return {
+        providerId: provider.id,
+        status: "budget-limited",
+        events: cached?.events || [],
+        fetchedAt: null,
+        lastSuccessfulAt: cached?.fetchedAt || null,
+        durationMs: Date.now() - started,
+        recordCount: cached?.events?.length || 0,
+        rejectedCount: 0,
+        cached: Boolean(cached),
+        stale: Boolean(cached),
+        requestBudget,
+        requestAttempted: false,
+        errorCode: "budget_exhausted",
+        errorMessage: `Daily request budget used; next request after ${requestBudget.resetsAt}.`,
+      };
+    }
     const result = await adapter({
       ...context,
       provider,
@@ -180,6 +274,7 @@ export async function runProvider(provider, context) {
           signal: context.signal,
         }),
     });
+    if (result.requestAttempted !== false) await chargeBudget();
     const events = result.events || [];
     const adapterStatus = result.status || (result.rejected?.length ? "degraded" : "healthy");
     const normalizedStatus = adapterStatus === "ok" ? "healthy" : adapterStatus;
@@ -188,12 +283,14 @@ export async function runProvider(provider, context) {
     if (context.providerCache && successfulResult) {
       try {
         const expiresAt = new Date(Date.now() + Math.max(provider.freshnessMs || 900000, provider.refreshIntervalMs || 120000)).toISOString();
-        await context.providerCache.set(provider.id, events, {
+        const write = context.providerCache.set(provider.id, events, {
           providerResponseAt: fetchedAt,
           lastSuccessfulFetchAt: fetchedAt,
           sourceFreshness: provider.freshnessMs || null,
           expiresAt,
         });
+        // A slow write is left to finish in the background once upstream time is up.
+        await settleBy(write, context.signal, () => null);
       } catch {
         // Cache writes are best-effort; source health should reflect provider state, not storage availability.
       }
@@ -222,12 +319,13 @@ export async function runProvider(provider, context) {
       }, {}),
       nextScheduledRefreshAt: schedule.refreshIntervalMs ? new Date(Date.now() + schedule.refreshIntervalMs).toISOString() : null,
       stateStorageMode: context.providerStateStore?.mode || "memory",
+      requestAttempted: result.requestAttempted !== false,
       cached: false,
       stale: false,
     };
   } catch (error) {
-    const durableCached = context.providerCache ? await context.providerCache.get(provider.id) : null;
-    const cached = lastSuccess.get(provider.id) || (durableCached ? { events: durableCached.payload, fetchedAt: durableCached.metadata?.lastSuccessfulFetchAt } : null);
+    await chargeBudget().catch(() => {});
+    const cached = await lastGoodRecords(provider, context);
     return {
       providerId: provider.id,
       status: cached ? "degraded" : "unavailable",
@@ -239,31 +337,43 @@ export async function runProvider(provider, context) {
       rejectedCount: 0,
       cached: Boolean(cached),
       stale: Boolean(cached),
+      requestBudget,
+      requestAttempted: true,
       errorCode: error.name === "AbortError" ? "timeout" : String(error.message || "").includes("429") ? "rate_limited" : "provider_error",
       errorMessage: error.message || "Provider unavailable",
     };
   }
 }
 
+/**
+ * @param {object} [options]
+ * @param {number} [options.deadlineMs] the whole request's deadline length
+ * @param {number} [options.deadlineAt] epoch ms (real clock) when the request
+ *   must answer; set by createEventsResponse so earlier work counts against it
+ */
 export async function orchestrateProviders(options = {}) {
   const now = options.now || Date.now();
   const hours = options.hours || 168;
   const env = options.env || globalThis?.process?.env || {};
-  const providerCache = options.providerCache || (await createProviderCache(env));
-  const requestBudgetStore = options.requestBudgetStore || (await createRequestBudgetStore());
-  const providerStateStore = options.providerStateStore || (await createProviderStateStore());
+  const deadlineMs = Number.isFinite(options.deadlineMs) ? Math.max(1, options.deadlineMs) : EVENTS_ORCHESTRATION_DEADLINE_MS;
+  const deadlineAt = Number.isFinite(options.deadlineAt) ? options.deadlineAt : Date.now() + deadlineMs;
+  const fetchCutoffAt = deadlineAt - cacheReserveMs(deadlineMs);
+  const deadline = createLinkedSignal(undefined, deadlineAt - Date.now());
   const overrides = Array.isArray(options.providerResultsOverride) ? options.providerResultsOverride : [];
   const overriddenIds = new Set(overrides.map((result) => result.providerId));
   const enabledProviders = EVENT_PROVIDERS.filter((provider) => provider.enabled !== false && !overriddenIds.has(provider.id));
-  const deadlineMs = Number.isFinite(options.deadlineMs) ? Math.max(1, options.deadlineMs) : EVENTS_ORCHESTRATION_DEADLINE_MS;
-  const deadline = createLinkedSignal(undefined, deadlineMs);
   let settled;
   try {
+    const providerCache = options.providerCache || (await settleBy(createProviderCache(env), deadline.signal, createMemoryProviderCache));
+    const requestBudgetStore = options.requestBudgetStore || (await settleBy(createRequestBudgetStore(), deadline.signal, createMemoryRequestBudgetStore));
+    const providerStateStore = options.providerStateStore || (await settleBy(createProviderStateStore(), deadline.signal, createMemoryProviderStateStore));
     settled = await Promise.allSettled(enabledProviders.map((provider) => {
       const schedule = scheduleForProvider(provider.id);
-      const providerBudget = Math.max(1, Math.min(provider.timeoutMs || schedule.requestTimeoutMs || deadlineMs, deadlineMs));
+      // A provider's own timeout never outlasts the time left before the fetch cutoff.
+      const timeLeft = Math.max(1, fetchCutoffAt - Date.now());
+      const providerBudget = Math.max(1, Math.min(provider.timeoutMs || schedule.requestTimeoutMs || timeLeft, timeLeft));
       const linked = createLinkedSignal(deadline.signal, providerBudget);
-      return runProvider(provider, {
+      const run = runProvider(provider, {
         now,
         hours,
         env,
@@ -273,6 +383,7 @@ export async function orchestrateProviders(options = {}) {
         signal: linked.signal,
         deadlineMs: providerBudget,
       }).finally(() => linked.clear());
+      return settleBy(run, deadline.signal, () => deadlineResult(provider, now));
     }));
   } finally {
     deadline.clear();
@@ -326,9 +437,16 @@ export async function orchestrateProviders(options = {}) {
     })
   );
   const unavailable = providerResults.filter((result) => result.status === "unavailable").length;
-  const degraded = providerResults.filter((result) => result.status === "degraded").length;
+  const degraded = providerResults.filter((result) => result.status === "degraded" || result.status === "budget-limited").length;
+  // An outage means every provider that tried upstream failed. Providers that
+  // made no request (activation gate, no configured targets, exhausted budget)
+  // neither cause nor prevent it; with nothing attempted there is no outage.
+  const attempted = providerResults.filter((result) => result.requestAttempted !== false
+    && (result.status === "healthy" || result.status === "degraded" || result.status === "unavailable"));
+  const everyAttemptFailed = attempted.length > 0 && attempted.every((result) => result.status === "unavailable");
+  /** @type {"no-current-provider-data" | "major-provider-outage" | "partial-data" | "operational"} */
   const systemStatus =
-    dedupedEvents.length === 0 ? "no-current-provider-data" : unavailable === providerResults.length ? "major-provider-outage" : unavailable || degraded ? "partial-data" : "operational";
+    dedupedEvents.length === 0 ? (everyAttemptFailed ? "major-provider-outage" : "no-current-provider-data") : unavailable || degraded ? "partial-data" : "operational";
   return {
     events: dedupedEvents.map(toLegacyEvent),
     canonicalEvents: dedupedEvents,

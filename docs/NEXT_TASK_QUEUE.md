@@ -1,3 +1,19 @@
+## 2026-12-07 - Golden paths: review the lock, then do the refactor cuts (branch audit/golden-paths-20261207)
+
+The lock is built and passing locally, not yet committed. Owner actions first:
+1. Review and commit the branch, open a PR, and add the `guard-approved` label: this PR edits guard files.
+2. On GitHub, add a `main` ruleset requiring the Validate checks and code-owner review (`.github/CODEOWNERS`), and restrict who can add `guard-approved` ([ADR 0004](adr/0004-unbypassable-checks.md)).
+3. Decide the moving-objects max box span (40° chosen; `MAX_BBOX_SPAN_DEGREES` in `src/moving-objects/schema.js`). Note that request budgets are now enforced per warm instance, so a busy instance can exhaust a provider's daily budget and serve stale records until UTC midnight.
+
+Then the feature-preserving cuts, each behind `npm run golden:affected`, in this order:
+1. One public API guard: `netlify/functions/lib/response.mjs` duplicates `guardApiRequest` in `src/api/rate-limit.js`.
+2. Shared helpers, then closed vocabulary unions (JSDoc), then one route table for Netlify, Pages and the Worker.
+3. Merge the provider registries (`source-registry.js`, `registry.js`, `feed-registry.js`, `statuspage-registry.js`) into the master registry.
+4. One adapter runner; move `synthetic-chokepoint-scenario.js` out of boot; split `src/app-controller.js`.
+5. Then `checkJs` typing (TypeScript 7 with JSDoc) and oxlint's type-aware rules.
+
+Owner decisions are needed for unguarded runtime routes that `node scripts/golden.mjs unguarded` lists (`alerts-test`, `briefs`, `infrastructure`, `layers`, `markets`, `source-status` functions, `about.html`): bring each under a golden path or remove it. A 2x runtime cut needs feature removals ([audit](GOLDEN_PATHS_AUDIT_2026-12-07.md#realistic-size-of-the-cut)).
+
 ## 2026-12-07 - Check the phone shell on real phones
 
 The phone shell (bottom tab bar, one sheet at a time) was checked in desktop Chromium at phone sizes and on the deploy preview, not on an iPhone or Android device. Check the safe-area inset at the bottom (the page has no `viewport-fit=cover`, so the inset is currently 0), the sheet with the on-screen keyboard open in Reports search, and VoiceOver/TalkBack reading of the sheets. The Reports sheet shows about two report cards before scrolling because the watch controls sit above the list; consider folding them on phones. Also open: the night, thermal and scanline modes do not tint the offline basemap.

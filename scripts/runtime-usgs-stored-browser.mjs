@@ -26,7 +26,8 @@ class Cdp {
       const message = JSON.parse(event.data);
       if (message.id && this.pending.has(message.id)) {
         const pending = this.pending.get(message.id); this.pending.delete(message.id);
-        message.error ? pending.reject(new Error(message.error.message)) : pending.resolve(message.result);
+        if (message.error) pending.reject(new Error(message.error.message));
+        else pending.resolve(message.result);
       }
       if (message.method === "Network.requestWillBeSent") network.push({ url: message.params.request.url, method: message.params.request.method });
       if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.text);

@@ -74,7 +74,7 @@ for (const name of fs.readdirSync(root)) if (/\.(html|js)$/.test(name)) served.p
   }
 })(path.join(root, "src"));
 for (const file of served) {
-  for (const match of fs.readFileSync(file, "utf8").matchAll(/["'`]\/?(docs\/[A-Za-z0-9_.\/-]+\.(?:md|html))/g)) linked.add(match[1]);
+  for (const match of fs.readFileSync(file, "utf8").matchAll(/["'`]\/?(docs\/[A-Za-z0-9_./-]+\.(?:md|html))/g)) linked.add(match[1]);
 }
 assert.ok(linked.size >= 4, "expected to find the known doc links");
 for (const doc of linked) assert.ok(PUBLIC_DOCS.includes(doc), `${doc} is linked from the site; add it to PUBLIC_DOCS in scripts/lib/netlify-ignore-rules.mjs`);
@@ -133,14 +133,14 @@ try {
 
   // Run through a path that is not the real one (a directory link), as a build host may.
   const link = path.join(repo, "linked-scripts");
-  let linked = false;
+  let linkCreated = false;
   try {
     fs.symlinkSync(path.join(root, "scripts"), link, "junction");
-    linked = true;
+    linkCreated = true;
   } catch {
     // Links are not always permitted locally; the direct runs above still cover the command.
   }
-  if (linked) {
+  if (linkCreated) {
     const viaLink = (cachedRef, commitRef) => spawnSync(process.execPath, [path.join(link, "netlify-ignore.mjs")], { cwd: repo, env: { ...process.env, CACHED_COMMIT_REF: cachedRef, COMMIT_REF: commitRef }, encoding: "utf8" }).status;
     assert.equal(viaLink(docsOnly, siteChange), 1, "site change through a linked path: build");
     assert.equal(viaLink(base, docsOnly), 0, "docs only through a linked path: skip");

@@ -10,12 +10,25 @@ import { fetchAdsbLolAircraft, adsbLolStatus } from '../../src/data/providers/ad
 
 const CACHE = new Map();
 const CACHE_TTL_MS = 25000;
+// Providers load at the maximum limit once per cache region; each request's limit is applied after the cache.
+const LOAD_LIMIT = 1000;
 const coordinateRequest=createRequestCoordinator();
 
-function cacheKey(type, bbox, limit) {
+function cacheKey(type, bbox) {
   const rounded = bbox ? [bbox.south, bbox.west, bbox.north, bbox.east].map((value) => Math.round(value * 10) / 10).join(",") : "none";
-  return `${type}:${rounded}:${limit}`;
+  return `${type}:${rounded}`;
 }
+
+// A provider adapter that throws still yields a status, never a raw error or upstream body.
+async function settleProvider(load, unavailableStatus) {
+  try {
+    return await load();
+  } catch {
+    return { objects: [], status: unavailableStatus(), warnings: ["A tracking source is unavailable; no positions inferred."], truncated: false };
+  }
+}
+
+const unavailable = (status) => () => ({ ...status, status: "provider-unavailable", ok: false });
 
 function splitBbox(bbox) {
   if (!bbox?.antimeridian) return [bbox];
@@ -25,11 +38,11 @@ function splitBbox(bbox) {
   ];
 }
 
-async function loadObjects(type, bbox, limit, now) {
-  const key = cacheKey(type, bbox, limit);
+async function loadObjects(type, bbox, now) {
+  const key = cacheKey(type, bbox);
   const cached = CACHE.get(key);
   if (cached && now - cached.generatedAt < CACHE_TTL_MS) return { ...cached, cached: true };
-  return coordinateRequest(key,()=>loadUncached(type,bbox,limit,now,key),()=>({objects:[],providerStatus:{opensky:{...openskyStatus(),status:'rate-limited'},'global-fishing-watch':{...gfwStatus(),status:'rate-limited'}},warnings:['Shared tracking request budget exhausted; retry after one minute.'],truncated:false,generatedAt:now}));
+  return coordinateRequest(key,()=>loadUncached(type,bbox,LOAD_LIMIT,now,key),()=>({objects:[],providerStatus:{opensky:{...openskyStatus(),status:'rate-limited'},'global-fishing-watch':{...gfwStatus(),status:'rate-limited'}},warnings:['Shared tracking request budget exhausted; retry after one minute.'],truncated:false,generatedAt:now}));
 }
 
 async function loadUncached(type,bbox,limit,now,key) {
@@ -40,9 +53,9 @@ async function loadUncached(type,bbox,limit,now,key) {
   let truncated = false;
   if (type === "aircraft" || type === "all") {
     for (const part of parts) {
-      const publicResult = await fetchAdsbLolAircraft({bbox:part,limit,now});
+      const publicResult = await settleProvider(()=>fetchAdsbLolAircraft({bbox:part,limit,now}), unavailable(adsbLolStatus('Aircraft source unavailable or rejected.')));
       objects = objects.concat(publicResult.objects || []); statuses['adsb-lol'] = publicResult.status; warnings.push(...(publicResult.warnings || [])); truncated ||= Boolean(publicResult.truncated);
-      const result = await fetchOpenSkyAircraft({ bbox: part, limit, now });
+      const result = await settleProvider(() => fetchOpenSkyAircraft({ bbox: part, limit, now }), unavailable(openskyStatus("OpenSky is unavailable; no positions inferred.")));
       objects = objects.concat(result.objects || []);
       statuses.opensky = result.status || openskyStatus();
       warnings.push(...(result.warnings || []));
@@ -50,9 +63,9 @@ async function loadUncached(type,bbox,limit,now,key) {
     }
   }
   if (type === "vessel" || type === "all") {
-    const publicResult = await fetchDigitrafficVessels({bbox,limit,now});
+    const publicResult = await settleProvider(()=>fetchDigitrafficVessels({bbox,limit,now}), unavailable(digitrafficStatus('AIS source unavailable or rejected; no positions inferred.')));
     objects = objects.concat(publicResult.objects || []); statuses['digitraffic-ais'] = publicResult.status; warnings.push(...(publicResult.warnings || [])); truncated ||= Boolean(publicResult.truncated);
-    const result = await fetchGfwVessels({ bbox, limit, now });
+    const result = await settleProvider(() => fetchGfwVessels({ bbox, limit, now }), unavailable(gfwStatus("Global Fishing Watch is unavailable; no positions inferred.")));
     objects = objects.concat(result.objects || []);
     statuses["global-fishing-watch"] = result.status || gfwStatus();
     statuses.aishub = aishubStatus();
@@ -91,19 +104,25 @@ export default async (request) => {
     }
     const limit = clampMovingObjectLimit(url.searchParams.get("limit"), 500);
     const now = Date.now();
-    const result = await loadObjects(type, bboxValidation.bbox, limit, now);
+    const result = await loadObjects(type, bboxValidation.bbox, now);
+    const objects = result.objects.slice(0, limit);
+    const statuses = Object.values(result.providerStatus || {});
+    // Every attempted provider failed: a gateway error, still the same JSON envelope.
+    const allFailed = !statuses.some((status) => status?.ok) && statuses.some((status) => status?.status === "provider-unavailable");
     return jsonResponse({
-      data: result.objects,
+      data: objects,
       generatedAt: result.generatedAt,
       providerStatus: result.providerStatus,
       viewport: bboxValidation.bbox,
-      truncated: result.truncated || result.objects.length >= limit,
+      truncated: result.truncated || result.objects.length > limit || objects.length >= limit,
       nextRefreshAfterMs: 30000,
       requestId: crypto.randomUUID(),
     }, {
+      status: allFailed ? 502 : 200,
       sourceStatus: result.providerStatus,
       warnings: result.warnings,
-      cacheControl: "public, max-age=10, s-maxage=20",
+      errors: allFailed ? ["No tracking provider answered for this viewport. Retry after the refresh interval."] : [],
+      cacheControl: allFailed ? "no-store" : "public, max-age=10, s-maxage=20",
     });
   });
 };

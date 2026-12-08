@@ -1,0 +1,32 @@
+{
+  "events-api": {
+    "src/data/providers/orchestrator.js": "6894adfb98696d3e60699f6c318d7cef28ac32f9fd85103f40bcb972ca59b251",
+    "src/api/events-response.js": "91b169d3047b799cf3e4887b0bcc151b8c22479e4dbff4f68ae554d44d1cf488"
+  },
+  "change-feed": {
+    "src/ingestion/usgs-pipeline.js": "6d310a18dda5f1d58a3132a0f40c486e4fe5682716ab2ae71514e22fed213512",
+    "src/ingestion/usgs-outbox.js": "ef80160f3f0f92e96066c558e9b07c6ea2ac234de453f898c6b30706ca2114ca",
+    "src/ingestion/usgs-retention.js": "400b08896f290578dacdbe60aee9047b890eb860ce0b2c6c7c0946d693f3bdcc",
+    "src/ingestion/usgs-read-model.js": "855ea879fa7af89487d09b71232119a30097510180650979716f1b52bbbee836",
+    "src/ingestion/change-cursor.js": "f479ef543ae8f494ed74a935fb8518d38aa5f790940770995f973773d5c92828",
+    "src/api/changes-response.js": "d7a717b6ad85246036aba73b6ed31ec6d1559768805b98771a956665ae7f6ec6",
+    "db/migrations/001_usgs_evidence.sql": "3a2f6ee3ca6ded17584173f99af9e4773f4636dffc7d864fad6c38f6cb906e17",
+    "db/migrations/002_usgs_recovery.sql": "8de6b6963d3b937400411b8689facaa2e9e072bc226c305a82298369c227be3a"
+  },
+  "map-feed": {
+    "src/feed/refresh-lifecycle.js": "1932644665bb6c0d44220b6d0c068354c03261429e44da9b905177a04181d389"
+  },
+  "sources": {
+    "src/sources/master-source-registry.js": "9e5a3a1d25c198bdbf33c1ea2d05ef442ce244f44f50b7bfd0fb647b35bb000c"
+  },
+  "country-risk": {
+    "src/risk/country-risk.js": "36b71815dc38684ad00d65c8423891df6800ad4062be209160e1034227e23f22"
+  },
+  "moving-objects": {
+    "src/moving-objects/request-coordinator.js": "2958857bed0dd7485ccac1bfdeba25439478a48fbe065fc636c892c14234362d",
+    "src/data/providers/public-tracking-fetch.js": "a8ebd0a63ae71008e3904b71d8c0dc0c065c31fe588d1464e09458efc92de877"
+  },
+  "place-watch": {
+    "src/alerts/place-watch.js": "c3af8ca4084d331f01d24630f884a38c20f2a65ee0dddf519a6b76a8a598d133"
+  }
+}

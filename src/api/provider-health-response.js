@@ -12,7 +12,7 @@ async function withRuntimeEnv(env, callback) {
   if (!env || typeof env !== "object") return callback();
   const previousProcess = globalThis.process;
   const previousEnv = previousProcess?.env;
-  const nextEnv = { ...(previousEnv || {}), ...env };
+  const nextEnv = { ...previousEnv, ...env };
   if (previousProcess) previousProcess.env = nextEnv;
   else globalThis.process = { env: nextEnv };
   try {
@@ -57,7 +57,8 @@ function sanitizeStatus(providerId, status = {}, result = {}) {
     requestBudget: status.requestBudget ? {
       status: status.requestBudget.status,
       remainingRequests: status.requestBudget.remainingRequests,
-      limit: status.requestBudget.limit,
+      // The budget store names the daily limit `allowedRequests` (src/data/providers/request-budget.js).
+      limit: status.requestBudget.allowedRequests,
     } : null,
     retryState: result.errorCode || "none",
     cacheMode: status.stateStorageMode || result.stateStorageMode || "memory",
@@ -72,7 +73,7 @@ function sanitizeStatus(providerId, status = {}, result = {}) {
 }
 
 export async function createProviderHealthResponse(request, options = {}) {
-  if (request.method === "OPTIONS") return new Response("", { status: 204, headers });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method !== "GET") {
     return jsonResponse(null, { status: 405, errors: ["Use GET for provider health."] });
   }

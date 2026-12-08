@@ -9,7 +9,7 @@ import { serializeCase } from "../src/intelligence/case-io.js";
 
 const out = path.resolve("evidence/browser");
 mkdirSync(out, { recursive: true });
-let caseObject = createInvestigationCase({ chokepointId, now: new Date(now) });
+const caseObject = createInvestigationCase({ chokepointId, now: new Date(now) });
 caseObject.evidence = syntheticMaritimeSignals().map(item => item.id === "fixture-cargo-estimate"
   ? { ...item, extra: { ...item.extra, contradictsId: "fixture-cargo-confirmed" } } : item);
 const draft = draftOperationalAssessment(caseObject, { now });

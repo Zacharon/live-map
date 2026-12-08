@@ -1,5 +1,5 @@
 import { CATEGORIES, SEVERITIES } from "../config.js";
-import { escapeHtml, exactTime, relativeTime, safeSourceUrl } from "../events/event-normalizer.js";
+import { escapeHtml, exactTime, safeSourceUrl } from "../events/event-normalizer.js";
 import { normalizeVerificationStatus } from "../events/event-quality.js";
 
 export function verificationLabel(value) {

@@ -1,0 +1,13 @@
+# Guard files: the checks that lock the golden paths. A change here needs the
+# owner's review (enforced once the main ruleset requires code-owner approval)
+# and the `guard-approved` label (enforced by scripts/guard.mjs).
+# See docs/adr/0004-unbypassable-checks.md.
+/.oxlintrc.json            @Zacharon
+/scripts/guard.mjs         @Zacharon
+/scripts/golden.mjs        @Zacharon
+/scripts/golden-tlc.mjs    @Zacharon
+/scripts/check-syntax.mjs  @Zacharon
+/golden/                   @Zacharon
+/tests/golden/lib/         @Zacharon
+/.github/                  @Zacharon
+/docs/adr/                 @Zacharon

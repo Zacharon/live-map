@@ -19,7 +19,7 @@ export async function connect({port=9355,profileName='edge-profile',extension=nu
     ], { stdio: 'ignore', detached: true, windowsHide: true });
     child.unref();
     for (let i = 0; i < 50; i++) {
-      try { if ((await fetch(`http://127.0.0.1:${port}/json/version`)).ok) break; } catch {}
+      try { if ((await fetch(`http://127.0.0.1:${port}/json/version`)).ok) break; } catch { /* browser not listening yet; retry */ }
       await pause(200);
     }
   }
@@ -32,7 +32,7 @@ export async function connect({port=9355,profileName='edge-profile',extension=nu
   let id = 0; const pending = new Map(); const errors = []; const network = [];
   ws.addEventListener('message', event => {
     const m = JSON.parse(event.data);
-    if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(Error(m.error.message)) : p.resolve(m.result); }
+    if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); if (m.error) p.reject(Error(m.error.message)); else p.resolve(m.result); }
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails);
     if (m.method === 'Network.loadingFailed') network.push(m.params);
   });
@@ -56,7 +56,7 @@ export async function connect({port=9355,profileName='edge-profile',extension=nu
     const previousOrigin = await evaluate('performance.timeOrigin');
     await send('Page.navigate', { url });
     for (let i=0;i<100;i++) {
-      try { if(await evaluate(`performance.timeOrigin!==${previousOrigin} && document.readyState==='complete'`)) break; } catch {}
+      try { if(await evaluate(`performance.timeOrigin!==${previousOrigin} && document.readyState==='complete'`)) break; } catch { /* page mid-navigation; retry */ }
       await pause(100);
     }
     if (url.startsWith(preview)) {

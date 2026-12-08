@@ -1,12 +1,12 @@
 # Feature Structure
 
-This repo keeps the current working application in place while adding feature ownership folders for future work. These folders are anchors for boundaries and documentation; they do not activate unfinished features and must not be imported by runtime code until a scoped implementation PR wires them.
+This repo keeps the current working application in place. The folders below are planned ownership boundaries for future work; none of them exists yet. Create one only in a scoped implementation PR that adds its code, and do not import it from runtime code before then.
 
 ## Directory Ownership
 
 `src/features/` is for feature-owned client/server-neutral logic, types, adapters, view models, and tests once a feature is mature enough to have a clear owner. Existing code may stay in legacy folders until a small migration is justified by active work.
 
-Planned feature folders:
+Planned feature folders (not yet created):
 
 | Folder | Owner boundary |
 | --- | --- |

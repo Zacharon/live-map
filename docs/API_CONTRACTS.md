@@ -46,13 +46,20 @@ Response fields:
 - `sourceRegistry`, `providerSourceRegistry`, `domainSourceStatus`: public source metadata.
 - `providerResults`: sanitized provider result summaries.
 - `systemStatus`, `mode`, `errors`.
+  - `systemStatus` is `operational` (events, every provider healthy or not attempted), `partial-data` (events, but some provider is `unavailable`, `degraded` or `budget-limited`), `no-current-provider-data` (no events, but some provider answered) or `major-provider-outage` (no events, and every provider that sent an upstream request failed). Providers that made no request (activation gate, no configured targets, exhausted budget) neither cause nor prevent an outage.
 - `changeCursor`: optional opaque cursor from the same stored-USGS snapshot as the event read model; null outside stored mode. Use it for subsequent `/api/changes` polling.
 
 The optional stored-USGS path uses the same envelope and a PostgreSQL current-event read model. `sourceStatus.usgs` reports storage mode, last successful collection, staleness, and unavailable state. The browser never fetches USGS directly after an API error. See [durable ingestion](DURABLE_INGESTION_LOCAL.md).
 
-Provider calls for this route run concurrently and stop at an 8 second orchestration deadline (`EVENTS_ORCHESTRATION_DEADLINE_MS` in `src/data/providers/orchestrator.js`), inside the Netlify synchronous function limit. Each upstream fetch also has its own timeout. A provider that times out is `degraded` in `sourceStatus` when stale cache exists, and `unavailable` otherwise. Other providers' events are still returned. Stored USGS reads use a 2 second connection and query timeout and fall back to that same unavailable USGS status. No response field is removed.
+One 8 second deadline (`EVENTS_ORCHESTRATION_DEADLINE_MS` in `src/data/providers/orchestrator.js`) covers the whole request, inside the Netlify synchronous function limit: the stored USGS read, provider store setup, provider fetches and provider cache reads and writes. Upstream work (fetches and the stored read) stops 500 ms before the deadline so a provider that timed out can still read its stale cache. Provider calls run concurrently; each provider's own `timeoutMs` (12-20 s in the registry) is capped at the time left before that cutoff, so a slow stored read leaves providers less time, never more. A provider that times out is `degraded` in `sourceStatus` when stale cache exists, and `unavailable` with `errorCode: timeout` otherwise. A cache read or write that has not settled by the deadline is abandoned (it finishes in the background) and never delays the response. Other providers' events are still returned. Stored USGS reads use a connection and query timeout of 2 seconds or the time left, whichever is shorter, and fall back to the unavailable USGS status. No response field is removed.
+
+Each provider has a daily request budget (`dailyRequestBudget` in `src/data/providers/scheduling.js`, per warm instance, reset at UTC midnight). A provider whose budget is used up is not fetched: it is `budget-limited` in `sourceStatus` with `ok: false`, `errorCode: budget_exhausted` in `providerResults`, and serves its last good records (marked `cached` and `stale`) when there are any. A run is charged only when the adapter actually sent an upstream request.
+
+`OPTIONS` returns `204` with a null body, `access-control-allow-origin: *`, `access-control-allow-methods: GET, OPTIONS` and `cache-control: no-store`. Every runtime (Netlify function, Worker, Pages function) applies the same body limit (`API_MAX_BODY_BYTES`, default 16 KiB, JSON `413`) and rate limit (`API_RATE_LIMIT_REQUESTS` per `API_RATE_LIMIT_WINDOW_SECONDS`, default 120 per 60 s, JSON `429` with `Retry-After`) from `src/api/rate-limit.js` before any provider work.
 
 ## `/api/changes`
+
+The stored read uses the same 2-second connection, query, statement and lock timeouts as stored `/api/events`; a timeout returns the sanitized JSON `503`.
 
 - `GET` query params: opaque versioned `cursor` (omit to start from the earliest retained change) and `limit` (integer 1–200, default 50). Malformed values return JSON `400`.
 - Response: `changes`, `nextCursor`, `hasMore`, `mode: stored-usgs`. Each change has stable `id`, `eventId`, `kind`, `reason`, title, occurrence, source update and commit times, source name, source URL, and `evidenceStatus` (`retained` or `expired`). This route is public metadata, not an alert delivery receipt or assessment approval.
@@ -62,6 +69,10 @@ Provider calls for this route run concurrently and stop at an 8 second orchestra
 ## `/api/sources`
 
 Query params include `q`, `domain`, `category`, `accessMode` or `access`, `status`, `sourceTier`, `official`, `implemented`, `credentialRequired`, `legalReviewRequired`, and `source`.
+
+The four boolean filters (`official`, `implemented`, `credentialRequired`, `legalReviewRequired`) each take `true` or `false` and keep exactly the sources whose field has that value; `true` and `false` for one filter split the list. Any other value is ignored and echoed as `""` in `filters` (2026-12-07; before this, `official=false`, `implemented=false`, `credentialRequired=false` and `legalReviewRequired=true` were echoed but not applied).
+
+Source status is owned by the master registry (`src/sources/master-source-registry.js`). Runtime provider entries in `providerSourceRegistry` carry the same status as their master entry, always from the master status list.
 
 Response fields:
 
@@ -74,11 +85,22 @@ Response fields:
 
 - `data.systemStatus`, `data.mode`, `data.providers`, `data.note`.
 - Provider entries include sanitized counts, timing, request budget, retry state, cache mode, stale flag, source registry URL, and warnings.
+- `requestBudget` is `null` when a provider has no tracked budget, otherwise `{ status, remainingRequests, limit }`, where `limit` is the daily allowed request count.
 - Must never expose raw upstream payloads, stack traces, credentials, or secret values.
+
+## `/api/countries` and `/api/country-risk`
+
+- Both routes resolve the optional `country` param with one resolver (`resolveCountryQuery` in `src/data/countries.js`). It matches the whole value, case-insensitively, against ISO2, ISO3, numeric code, name, short name and aliases (`UK` is `GBR`). It never truncates: `JPNX` is unknown, not Japan.
+- An empty or absent `country` returns every country (`/api/countries`) or every score (`/api/country-risk`).
+- An unknown `country` returns `404` with `data: null` and one warning, `Unknown country <value>`, on both routes. `/api/country-risk` answers this before contacting any provider.
+- `/api/country-risk` returns `data.scores`, `data.distributionWarnings` and `data.calculatedAt`. `distributionWarnings` always describes the full ranking, also when `country` narrows `scores` to one entry (2026-12-07; before this it was always `[]` with `country`). `calculatedAt` is the one request time used for every score, including confidence, completeness and trend, so the same events at the same time give the same output.
+- Each score's `limitations` include that CII v2 is experimental and not an official rating.
 
 ## Other Netlify Envelopes
 
 Local foundation (2026-09-09): moving-object envelopes are unchanged. Missing coordinates and missing OpenSky position timestamps now reject a record; valid zero coordinates remain valid. `lastContactAt` is optional and distinct from `observedAt`. Requests coalesce by cache region and have a warm-instance shared budget; this is not a distributed account-quota guarantee.
+
+Moving-object hardening (2026-12-07): `bbox` must be four plain decimal numbers (empty, whitespace, hex or binary parts are a 400), with width and height each at most 40 degrees and area at most 400 square degrees. The cache region ignores `limit`; the limit is applied to the cached load, so limit variations share one upstream load. A failing provider (upstream error, timeout or bad body) is reported as `provider-unavailable` in `providerStatus` while the other providers' objects are still returned with 200. If no provider succeeded and at least one failed, the same envelope comes back as 502 with an `errors` entry and `cache-control: no-store`. Upstream bodies and error text are never returned.
 
 Netlify helper responses use:
 

@@ -13,7 +13,6 @@ import {
   chokepointOperatingWatch,
   createInvestigationCase,
   createClaim,
-  draftOperationalAssessment,
   groupEvidentialOrigins,
   independenceSummary,
   officialNoticeClaim,

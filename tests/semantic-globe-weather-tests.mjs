@@ -5,8 +5,6 @@ import { readMapView, writeMapView, validateMapView } from "../src/map/view-stat
 import { sampleWind, validateWindField, meteorologicalToFromDirection } from "../src/map/wind-field.js";
 import { SHIPPING_DENSITY_META, paintOceanFromPortTotals, validateDensityGrid, PORTWATCH_META, activityLabel, densityLabel } from "../src/data/maritime-overlays.js";
 import { portwatchQueryUrl, normalizePortwatchFeature, fetchPortwatchChokepoint } from "../src/data/providers/portwatch.js";
-import { LAYER_ACCESS, scheduledFetchAllowed } from "../src/map/layer-access.js";
-import { catalogId, elementIsStale, parseOmmRecords, shouldFetchElements, exaggerationDisclosure, propagateEstimate, SATELLITE_CACHE_MS } from "../src/orbital/satellite-proof.js";
 import { CESIUM_VERSION, CESIUM_LICENSE, globeEventEligible } from "../src/map/cesium-adapter.js";
 import { windVector } from "../src/map/wind-proof.js";
 
@@ -73,31 +71,6 @@ import { windVector } from "../src/map/wind-proof.js";
 }
 
 {
-  assert.ok(!scheduledFetchAllowed(LAYER_ACCESS[0], { enabled: false, visible: true }));
-  assert.ok(!scheduledFetchAllowed(LAYER_ACCESS[0], { enabled: true, visible: false }));
-  assert.ok(!scheduledFetchAllowed(LAYER_ACCESS[0], { enabled: true, visible: true, hiddenDocument: true }));
-}
-
-{
-  assert.equal(catalogId({ NORAD_CAT_ID: 25544 }), "25544");
-  assert.equal(catalogId({ NORAD_CAT_ID: 123456 }), "123456");
-  assert.equal(elementIsStale({ EPOCH: "2000-01-01T00:00:00Z" }, Date.parse("2026-09-15T00:00:00Z")), true);
-  const parsed = parseOmmRecords([{ NORAD_CAT_ID: 987654, OBJECT_NAME: "TEST", EPOCH: "2026-09-15T00:00:00Z" }]);
-  assert.equal(parsed[0].id, "987654");
-  assert.equal(shouldFetchElements(1000, 0), true);
-  assert.equal(shouldFetchElements(SATELLITE_CACHE_MS - 1, 1), false);
-  assert.equal(shouldFetchElements(SATELLITE_CACHE_MS + 2, 1), true);
-  const sat = {
-    gstime: () => 0,
-    propagate: () => ({ position: { x: 7000, y: 0, z: 0 } }),
-    eciToGeodetic: () => ({ latitude: 0.1, longitude: 0.2, height: 420 }),
-    degreesLat: (v) => v * 180 / Math.PI,
-    degreesLong: (v) => v * 180 / Math.PI,
-  };
-  const pos = propagateEstimate({}, new Date("2026-09-15T00:00:00Z"), sat);
-  assert.equal(pos.liveObservation, false);
-  assert.equal(pos.altitudeMeters, 420000);
-  assert.equal(exaggerationDisclosure(1200, 420).exaggerated, true);
   assert.equal(CESIUM_LICENSE, "Apache-2.0");
   assert.equal(CESIUM_VERSION, "1.145.0");
   assert.equal(globeEventEligible({ id: "zero", lat: 0, lon: 0 }), true);

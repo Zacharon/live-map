@@ -3,6 +3,15 @@ import { orchestrateProviders } from "../src/data/providers/orchestrator.js";
 import { fetchOfficialFeedEvents } from "../src/data/providers/rss-feed.js";
 import { fetchReliefWebEvents } from "../src/data/providers/reliefweb.js";
 import { createLinkedSignal } from "../src/data/providers/fetch-timeout.js";
+import { createEventsResponse } from "../src/api/events-response.js";
+
+const never = () => new Promise(() => {});
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** @param {Promise<unknown>} work @param {number} ms @param {string} label */
+const within = (work, ms, label) => Promise.race([
+  work,
+  new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} exceeded ${ms}ms`)), ms)),
+]);
 
 function hangUntilAbort(url, init) {
   return new Promise((resolve, reject) => {
@@ -122,6 +131,71 @@ try {
   assert.equal(reliefError.name, "AbortError");
   assert.ok(Date.now() - reliefStarted < 1000);
   console.log("PASS ReliefWeb fetch aborts on its timeout");
+
+  // Bug 6: cache I/O is inside the deadline. A durable cache whose reads and
+  // writes never settle must not hold the orchestration past its deadline.
+  globalThis.fetch = hangUntilAbort;
+  const hungCacheStarted = Date.now();
+  const hungCache = await within(orchestrateProviders({
+    now: Date.now(),
+    hours: 168,
+    deadlineMs: 300,
+    env: {},
+    providerCache: { get: never, set: never },
+  }), 1500, "orchestration with a hung provider cache");
+  const hungCacheElapsed = Date.now() - hungCacheStarted;
+  assert.ok(hungCacheElapsed < 300 + 150, `hung cache held orchestration for ${hungCacheElapsed}ms`);
+  assert.equal(hungCache.sourceStatus.eonet.ok, false);
+  assert.equal(hungCache.providerResults.find((item) => item.providerId === "eonet").errorCode, "timeout");
+  console.log(`PASS hung cache I/O stays inside the deadline (${hungCacheElapsed}ms)`);
+
+  // Bug 6: the stored USGS read is inside the deadline too.
+  const hungDb = { query: never };
+  const hungDbStarted = Date.now();
+  const hungDbResponse = await within(createEventsResponse(new Request("https://local.test/api/events"), {
+    env: {},
+    usgsDb: hungDb,
+    deadlineMs: 300,
+  }), 1500, "events response with a hung stored read");
+  const hungDbElapsed = Date.now() - hungDbStarted;
+  assert.equal(hungDbResponse.status, 200);
+  const hungDbBody = await hungDbResponse.json();
+  assert.equal(hungDbBody.sourceStatus.usgs.status, "unavailable");
+  assert.ok(hungDbElapsed < 300 + 150, `hung stored read held the response for ${hungDbElapsed}ms`);
+  console.log(`PASS hung stored read stays inside the deadline (${hungDbElapsed}ms)`);
+
+  // Bug 5: provider timeouts are capped at the time left, not the full deadline.
+  // The request started 250 ms before orchestration, so every upstream fetch
+  // must abort by the request deadline even though each provider allows 12-20 s.
+  const abortedAt = [];
+  globalThis.fetch = (url, init) => hangUntilAbort(url, init).catch((error) => {
+    abortedAt.push(Date.now());
+    throw error;
+  });
+  const deadlineAt = Date.now() + 400;
+  await sleep(250);
+  const lateStart = Date.now();
+  await within(orchestrateProviders({ now: Date.now(), hours: 168, deadlineMs: 400, deadlineAt, env: {}, providerCache: { async get() { return null; }, async set() {} } }), 1500, "late-started orchestration");
+  const lateElapsed = Date.now() - lateStart;
+  assert.ok(abortedAt.length > 0, "some provider fetched upstream");
+  assert.ok(Math.max(...abortedAt) <= deadlineAt + 50, `a fetch ran ${Math.max(...abortedAt) - deadlineAt}ms past the request deadline`);
+  assert.ok(lateElapsed < 150 + 100, `orchestration used ${lateElapsed}ms of a ~150ms remainder`);
+  console.log(`PASS provider timeouts capped at the time left (${lateElapsed}ms)`);
+
+  // Bug 5 through the route: a slow stored read leaves less time for providers.
+  abortedAt.length = 0;
+  const slowDb = { async query() { await sleep(200); throw new Error("stored read failed"); } };
+  const slowStarted = Date.now();
+  const slowResponse = await within(createEventsResponse(new Request("https://local.test/api/events"), {
+    env: {},
+    usgsDb: slowDb,
+    deadlineMs: 400,
+  }), 1500, "events response with a slow stored read");
+  const slowElapsed = Date.now() - slowStarted;
+  assert.equal(slowResponse.status, 200);
+  assert.ok(slowElapsed < 400 + 150, `slow stored read plus providers took ${slowElapsed}ms`);
+  assert.ok(Math.max(...abortedAt) <= slowStarted + 400 + 50, "a provider fetch outlived the request deadline");
+  console.log(`PASS stored read and providers share one deadline (${slowElapsed}ms)`);
 } finally {
   globalThis.fetch = originalFetch;
 }

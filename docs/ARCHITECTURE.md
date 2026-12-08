@@ -29,7 +29,7 @@ The platform is intentionally modular without adding a framework or build step. 
 - `/countries` provides searchable and sortable country CII v2 score views.
 - `/diagnostics` contains detailed sanitized provider-health diagnostics.
 - The main dashboard shows compact public data status instead of detailed provider internals.
-- Provider capability metadata lives in `src/data/providers/capability-registry.js`.
+- Provider capability metadata lived in `src/data/providers/capability-registry.js` (removed 2026-12-07; only tests used it).
 - New open RSS provider groups are independently gated by environment variables and default to `configuration-required`.
 
 ## Phase 3 additions

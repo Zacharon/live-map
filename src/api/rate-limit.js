@@ -122,6 +122,24 @@ export function jsonPayloadTooLargeResponse() {
   );
 }
 
+/**
+ * The public API guard every Cloudflare entry point runs before its handler:
+ * a declared body over the limit is a JSON 413, a client over its rate limit is
+ * a JSON 429 with Retry-After. Returns null when the request may proceed.
+ * @param {Request} request
+ * @param {Record<string, unknown>} [env]
+ * @returns {Response | null}
+ */
+export function guardApiRequest(request, env = {}) {
+  const declaredLength = apiContentLength(request);
+  if (declaredLength != null && declaredLength > apiBodyLimitBytes(env)) {
+    return jsonPayloadTooLargeResponse();
+  }
+  const rateLimit = checkApiRateLimit(request, env);
+  if (!rateLimit.allowed) return jsonRateLimitResponse(rateLimit);
+  return null;
+}
+
 export function resetApiRateLimiterForTests() {
   apiBuckets.clear();
 }

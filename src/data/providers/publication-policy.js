@@ -15,7 +15,7 @@ export const DISCOVERY_PUBLICATION_POLICY = {
 };
 
 export function publicationPolicy(overrides = {}) {
-  return { ...DEFAULT_PUBLICATION_POLICY, ...(overrides || {}) };
+  return { ...DEFAULT_PUBLICATION_POLICY, ...overrides };
 }
 
 // Elements whose content is code or styling, never prose.

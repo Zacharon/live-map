@@ -6,11 +6,7 @@
  * only when --fetch is passed. Default is decoder/status only (no network).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
 
-const root = process.cwd();
-const outFile = path.join(root, "data/development-fixtures/gfs-10m-recorded-sample.json");
 const args = new Set(process.argv.slice(2));
 const wgrib2 = spawnSync("wgrib2", ["-version"], { encoding: "utf8" });
 const decoder = {

@@ -9,6 +9,8 @@ import { workspaceStorage } from "../ui/workspace-storage.js";
 export const PLACE_WATCH_STORAGE_KEY = "liveMapPlaceWatches";
 export const PLACE_WATCH_LIMIT = 10;
 export const PLACE_WATCH_RADII_KM = [25, 100, 250, 500];
+// Seen keys of reports no longer in range are kept for this many entries.
+// Keys of reports in range now are always kept, however many there are.
 const SEEN_LIMIT = 500;
 const EARTH_RADIUS_KM = 6371.0088;
 
@@ -46,9 +48,13 @@ export function validatePlaceWatch(watch = {}) {
   return { valid: errors.length === 0, errors };
 }
 
+function placeWatchId(now, lat, lon) {
+  return `place-${Number(now).toString(36)}-${Math.round(Math.abs(Number(lat) * 1000 + Number(lon) * 7)).toString(36)}`;
+}
+
 export function createPlaceWatch({ name, lat, lon, radiusKm = 100, now = Date.now() } = {}) {
   return {
-    id: `place-${now.toString(36)}-${Math.round(Math.abs(Number(lat) * 1000 + Number(lon) * 7)).toString(36)}`,
+    id: placeWatchId(now, lat, lon),
     name: String(name || "").trim().slice(0, 80),
     lat: Math.round(Number(lat) * 10000) / 10000,
     lon: Math.round(Number(lon) * 10000) / 10000,
@@ -61,6 +67,39 @@ export function createPlaceWatch({ name, lat, lon, radiusKm = 100, now = Date.no
     seenEventIds: [],
     lastAlertAt: null,
   };
+}
+
+// A stable key for "this report was already seen". Reports without an id are
+// told apart by provider, source link and time, then by title and place.
+// Never undefined, so id-less reports do not share one seen entry.
+export function placeWatchEventKey(event = {}) {
+  if (event.id !== undefined && event.id !== null && event.id !== "") return String(event.id);
+  const origin = [event.provider ?? event.sourceName ?? "", event.sourceUrl ?? event.url ?? "", event.occurredAt ?? ""];
+  if (origin.some((part) => part !== "")) return `no-id:${origin.join("|")}`;
+  const point = eventCoordinates(event);
+  return `no-id:${String(event.title ?? "")}|${point ? `${point.lat},${point.lon}` : ""}`;
+}
+
+// Stored watches come from browser storage, so any field may be malformed.
+// Returns a watch whose fields are safe to use, or null when the place itself
+// is unusable. A watch whose seen list cannot be trusted is unprimed, so its
+// next check marks what is in range as seen instead of alerting on all of it.
+// A watch with valid fields is returned unchanged.
+export function normalizePlaceWatch(watch) {
+  if (!watch || typeof watch !== "object" || Array.isArray(watch)) return null;
+  if (!validatePlaceWatch(watch).valid) return null;
+  const next = { ...watch };
+  if (typeof next.id !== "string" || !next.id) next.id = placeWatchId(finite(next.createdAt) ?? 0, next.lat, next.lon);
+  if (typeof next.enabled !== "boolean") next.enabled = true;
+  if (typeof next.primed !== "boolean") next.primed = false;
+  const seen = next.seenEventIds;
+  const seenValid = Array.isArray(seen) && seen.every((key) => typeof key === "string" && key !== "");
+  if (!seenValid) {
+    next.seenEventIds = [];
+    next.primed = false;
+  }
+  if (next.lastAlertAt !== null && !Number.isFinite(next.lastAlertAt)) next.lastAlertAt = null;
+  return next;
 }
 
 export function eventsInPlaceWatch(watch, events = []) {
@@ -79,14 +118,22 @@ export function eventsInPlaceWatch(watch, events = []) {
 
 // Returns the updated watch and the matches that are new since the last check.
 export function checkPlaceWatch(watch, events = [], now = Date.now()) {
-  if (!watch?.enabled) return { watch, newMatches: [] };
-  const matches = eventsInPlaceWatch(watch, events);
-  const seen = new Set(watch.seenEventIds || []);
-  const newMatches = watch.primed ? matches.filter((match) => !seen.has(match.event.id)) : [];
-  for (const match of matches) seen.add(match.event.id);
-  const seenEventIds = [...seen].slice(-SEEN_LIMIT);
+  const safe = normalizePlaceWatch(watch);
+  if (!safe?.enabled) return { watch: safe ?? watch, newMatches: [] };
+  const loaded = Array.isArray(events) ? events : [];
+  // Priming needs real data. Priming against nothing would leave every report
+  // that already exists to alert on the first load.
+  if (!safe.primed && loaded.length === 0) return { watch: safe, newMatches: [] };
+  const matches = eventsInPlaceWatch(safe, loaded);
+  const seen = new Set(safe.seenEventIds);
+  const currentKeys = [...new Set(matches.map((match) => placeWatchEventKey(match.event)))];
+  const newMatches = safe.primed ? matches.filter((match) => !seen.has(placeWatchEventKey(match.event))) : [];
+  // Keep every key in range now, plus a recent window of earlier ones, so a
+  // watch with more matches than the window never forgets what it alerted on.
+  const current = new Set(currentKeys);
+  const earlier = safe.seenEventIds.filter((key) => !current.has(key)).slice(-SEEN_LIMIT);
   return {
-    watch: { ...watch, primed: true, seenEventIds, lastAlertAt: newMatches.length ? now : watch.lastAlertAt },
+    watch: { ...safe, primed: true, seenEventIds: [...earlier, ...currentKeys], lastAlertAt: newMatches.length ? now : safe.lastAlertAt },
     newMatches,
   };
 }
@@ -94,7 +141,7 @@ export function checkPlaceWatch(watch, events = [], now = Date.now()) {
 export function loadPlaceWatches(storage = workspaceStorage) {
   try {
     const parsed = JSON.parse(storage.getItem(PLACE_WATCH_STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed.filter((watch) => validatePlaceWatch(watch).valid).slice(0, PLACE_WATCH_LIMIT) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizePlaceWatch).filter(Boolean).slice(0, PLACE_WATCH_LIMIT) : [];
   } catch {
     return [];
   }

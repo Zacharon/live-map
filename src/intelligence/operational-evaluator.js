@@ -277,7 +277,7 @@ export function evaluateRestriction(record) {
   };
 }
 
-function evaluateDimensions(records, { now, registry, dailyPairs, policy }) {
+function evaluateDimensions(records, { now, dailyPairs, policy }) {
   const dimensions = {};
   const diplomacyEvidence = records.filter((record) => record.evidenceKind === "diplomatic-statement" || DIPLOMACY_RE.test(textOf(record)));
   const physical = records.filter((record) => record.evidenceKind === "physical-security-report" && inInterval(record, now));
@@ -370,7 +370,7 @@ export function evaluateSupply(records = []) {
   return result;
 }
 
-export function evaluateExposure(relationships = [], records = []) {
+export function evaluateExposure(relationships = [], _records = []) {
   const chain = relationships.filter((item) => ["depends_on", "routes_via", "affects"].includes(item.extra?.edgeType || item.edgeType));
   return chain.map((item) => {
     const assertion = item.extra?.assertionClass || item.assertionClass || "heuristic";
@@ -418,7 +418,7 @@ export function evaluateDisplacement(records = []) {
   };
 }
 
-function groupPredicate(groupId, { dimensions, regime, supply, records, now, policy }) {
+function groupPredicate(groupId, { dimensions, supply, policy }) {
   const spec = policy.groups[groupId];
   if (!spec) return { id: groupId, state: "unknown", passing: false, reason: "unconfigured-predicate" };
   if (groupId === "throughput") {
@@ -490,7 +490,7 @@ function evidenceRankFor(records, registry) {
   return { value: "reported", evidenceIds: records.map((item) => item.id), reasons: ["single evidential origin"] };
 }
 
-function operationalFromDimensions(dimensions, restrictions, rank, { now, sourceStatus }) {
+function operationalFromDimensions(dimensions, restrictions, rank, { sourceStatus }) {
   const caveats = providerCaveats(sourceStatus);
   const closedNotice = restrictions.find((item) => CLOSURE_RE.test(`${item.activity || ""}`) || item.extraClosed);
   if (closedNotice) {

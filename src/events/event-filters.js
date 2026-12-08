@@ -1,5 +1,4 @@
 import { severityScore, severityBand } from "./severity.js";
-import { SEVERITIES } from "../config.js";
 import { sortEvents } from "./feed-organization.js";
 import { timestampMs } from "./value-semantics.js";
 

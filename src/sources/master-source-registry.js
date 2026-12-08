@@ -1116,7 +1116,7 @@ export function validateSourceRecord(sourceRecord) {
   if (sourceRecord.status === "live" && sourceRecord.legalReviewRequired) errors.push(`${sourceRecord.id} is live but still needs legal review`);
   if (sourceRecord.accessMode === "prohibited-or-unclear" && sourceRecord.status !== "disabled") errors.push(`${sourceRecord.id} prohibited source must be disabled`);
   if (sourceRecord.status === "link-only" && sourceRecord.implemented) errors.push(`${sourceRecord.id} link-only source cannot be implemented`);
-  if (!/^https:\/\//.test(sourceRecord.sourceUrl)) errors.push(`${sourceRecord.id} sourceUrl must be HTTPS`);
+  if (!`${sourceRecord.sourceUrl}`.startsWith("https://")) errors.push(`${sourceRecord.id} sourceUrl must be HTTPS`);
   for (const envVar of sourceRecord.environmentVariables || []) {
     if (!/^[A-Z][A-Z0-9_]+$/.test(envVar)) errors.push(`${sourceRecord.id} invalid env var ${envVar}`);
   }
@@ -1137,6 +1137,8 @@ export function validateSourceRegistry(sources = MASTER_SOURCE_REGISTRY) {
   return { valid: errors.length === 0, errors };
 }
 
+const BOOLEAN_FILTER_KEYS = ["official", "implemented", "credentialRequired", "legalReviewRequired"];
+
 export function filterSources(sources = MASTER_SOURCE_REGISTRY, filters = {}) {
   const query = String(filters.q || filters.query || "").trim().toLowerCase();
   return sources.filter((sourceRecord) => {
@@ -1147,10 +1149,11 @@ export function filterSources(sources = MASTER_SOURCE_REGISTRY, filters = {}) {
     for (const key of ["domain", "category", "accessMode", "status", "sourceTier"]) {
       if (filters[key] && sourceRecord[key] !== filters[key]) return false;
     }
-    if (filters.official === "true" && !sourceRecord.official) return false;
-    if (filters.credentialRequired === "true" && !sourceRecord.credentialRequired) return false;
-    if (filters.implemented === "true" && !sourceRecord.implemented) return false;
-    if (filters.legalReviewRequired === "false" && sourceRecord.legalReviewRequired) return false;
+    // Boolean filters take "true" or "false" and keep the sources whose field has that value.
+    for (const key of BOOLEAN_FILTER_KEYS) {
+      const wanted = filters[key];
+      if ((wanted === "true" || wanted === "false") && Boolean(sourceRecord[key]) !== (wanted === "true")) return false;
+    }
     return true;
   });
 }
