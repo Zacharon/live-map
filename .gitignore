@@ -25,3 +25,4 @@ node_modules/
 # Agent worktrees (whole extra checkouts) and browser-tool output
 .claude/worktrees/
 .playwright-mcp/
+.cache/

@@ -31,13 +31,18 @@
     "preview:public": "node scripts/preview-public-local.mjs",
     "test:working-watch": "node tests/working-watch-tests.mjs",
     "test:browser:working-watch": "node scripts/runtime-working-watch.mjs",
-    "test:forge-staging": "node tests/forge-staging-tests.mjs"
+    "test:forge-staging": "node tests/forge-staging-tests.mjs",
+    "golden": "node scripts/golden.mjs check",
+    "golden:affected": "node scripts/golden.mjs affected --run",
+    "golden:run": "node scripts/golden.mjs run",
+    "golden:relock": "node scripts/golden.mjs relock"
   },
   "dependencies": {
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
-    "@electric-sql/pglite-postgis": "^0.2.17"
+    "@electric-sql/pglite-postgis": "^0.2.17",
+    "fast-check": "4.11.0"
   }
 }
