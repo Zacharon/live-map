@@ -21,7 +21,7 @@ const api=createLocalPublicPreview({cacheFile:input,cacheOnly:true,now:()=>now,f
 const targetId=process.argv[2] ? 'usgs:us6000u1us' : 'usgs:export-regression';
 const body=await(await api.events(new Request('http://127.0.0.1/api/events?hours=168'))).json();
 for(const rows of [body.events,body.canonicalEvents,body.providerResults.find(r=>r.providerId==='usgs').events]){
- const e=rows.find(e=>e.id===targetId);assert.ok(e);assert.equal(e.freshnessScore,0);assert.equal(e.attentionScore,19);
+ const e=rows.find(row=>row.id===targetId);assert.ok(e);assert.equal(e.freshnessScore,0);assert.equal(e.attentionScore,19);
 }
 const event=body.events.find(e=>e.id===targetId);const artifact=buildEventArtifact(event,{sourceStatus:body.sourceStatus,now});
 assert.equal(artifact.evidenceRecord.id,event.id);assert.deepEqual(JSON.parse(artifactToJsonString(artifact)).evidenceRecord,artifact.evidenceRecord);assert.match(artifactToMarkdown(artifact),/Source feed clock is ahead/);

@@ -59,7 +59,7 @@ const cases = [
 for (const [input, expected] of cases) assert.equal(stripMarkup(input), expected, JSON.stringify(input));
 
 // Whatever goes in, the text that comes out cannot open markup, even unescaped.
-const opensMarkup = /<[A-Za-z\/!?]/;
+const opensMarkup = /<[A-Za-z/!?]/;
 const pieces = ["<", ">", "</", "<!--", "-->", "script", "SCRIPT", "style", "/", " ", "\n", "\t", "=", "\"", "'", "a", "<b>", "x=\">\"", "<3", "&lt;", "]]>"];
 let seed = 20261207;
 const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;

@@ -1,3 +1,5 @@
+import { sanitizeText } from "../api/request-validation.js";
+
 const COUNTRY_ROWS = [
   ["PH", "PHL", "608", "Philippines", "Philippines", "Asia", "South-Eastern Asia", ["Republic of the Philippines"], [12.8797, 121.774], [[4.5, 116.5], [21.5, 127.5]], 117300000, 300000],
   ["JP", "JPN", "392", "Japan", "Japan", "Asia", "Eastern Asia", ["Nippon"], [36.2048, 138.2529], [[24, 122], [46, 146]], 123300000, 377975],
@@ -95,6 +97,28 @@ for (const item of COUNTRIES) {
 export function countryByCode(value) {
   if (!value) return null;
   return COUNTRY_LOOKUP.get(String(value).trim().toLowerCase()) || null;
+}
+
+/** Longest echo of an unknown request kept in a warning. */
+const MAX_REQUESTED_ECHO = 64;
+
+/**
+ * @typedef {ReturnType<typeof country>} CountryRecord
+ * @typedef {{ kind: "all" } | { kind: "country", country: CountryRecord } | { kind: "unknown", requested: string }} CountryQuery
+ */
+
+/**
+ * The one resolver for a `?country=` request parameter, shared by /api/countries and
+ * /api/country-risk. It matches the whole value (ISO2, ISO3, numeric code, name, short
+ * name or alias, case-insensitive) and never truncates it, so `JPNX` is unknown, not Japan.
+ * @param {unknown} value
+ * @returns {CountryQuery}
+ */
+export function resolveCountryQuery(value) {
+  const text = sanitizeText(value, { maxLength: 200 });
+  if (!text) return { kind: "all" };
+  const match = countryByCode(text);
+  return match ? { kind: "country", country: match } : { kind: "unknown", requested: text.slice(0, MAX_REQUESTED_ECHO) };
 }
 
 export function countryForEvent(event = {}) {

@@ -18,8 +18,8 @@ export function globeEventEligible(event) {
 
 export function webglAvailable() {
   try {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    const probe = document.createElement("canvas");
+    const context = probe.getContext("webgl2") || probe.getContext("webgl");
     // Rendering and camera updates call this probe repeatedly. Release its
     // temporary context so Chromium does not evict the actual globe context.
     const available = Boolean(context);

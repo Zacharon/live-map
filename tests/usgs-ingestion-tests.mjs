@@ -87,6 +87,44 @@ try {
   const finalChanges = await (await createChangesResponse(new Request(`https://local.test/api/changes?cursor=${firstChanges.nextCursor}`), { db })).json();
   assert.equal(finalChanges.changes[0].reason, "source-withdrawal");
   assert.equal(finalChanges.hasMore, false);
+
+  // withdrawal-of-absent-record: withdrawing a record that is already absent
+  // writes no outbox row and no change (ChangeFeed.tla Collect guard).
+  const t4 = "2026-06-07T18:20:00.000Z";
+  const outboxBeforeRewithdraw = (await db.query("SELECT count(*)::int AS n FROM lm_outbox")).rows[0].n;
+  const rewithdraw = await commitUsgsFeed(db, { jobId: "usgs:5b",
+    feed: feed(feature({ updated: t4, status: "deleted", coordinates: null })), retrievedAt: t4 });
+  assert.equal(rewithdraw.newRevisionCount, 1);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM lm_outbox")).rows[0].n, outboxBeforeRewithdraw,
+    "withdrawal of an absent record wrote an outbox row");
+  assert.deepEqual(await dispatchUsgsOutbox(db, { now: t4 }), { processed: 0, surfaced: 0 });
+
+  // changes-read-timeout: a read that never answers is bounded and returns the
+  // sanitized 503, never database details.
+  const hungDb = { query: () => new Promise(() => {}) };
+  let guard;
+  const hungStarted = Date.now();
+  const hungResponse = await Promise.race([
+    createChangesResponse(new Request("https://local.test/api/changes"), { db: hungDb }),
+    new Promise((resolve) => { guard = setTimeout(() => resolve(null), 6000); }),
+  ]);
+  clearTimeout(guard);
+  assert.ok(hungResponse, "a hung /api/changes read was not bounded within 6 s");
+  assert.ok(Date.now() - hungStarted < 6000);
+  assert.equal(hungResponse.status, 503);
+  assert.deepEqual(await hungResponse.json(), { status: "unavailable", reason: "stored-read-failed", changes: [] });
+  const cancelledDb = { query: async (sql) => {
+    if (sql.startsWith("SELECT")) {
+      throw Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014", detail: "lm_change_log" });
+    }
+    return { rows: [] };
+  } };
+  const cancelled = await createChangesResponse(new Request("https://local.test/api/changes"), { db: cancelledDb });
+  assert.equal(cancelled.status, 503);
+  const cancelledText = await cancelled.text();
+  assert.deepEqual(JSON.parse(cancelledText), { status: "unavailable", reason: "stored-read-failed", changes: [] });
+  assert.doesNotMatch(cancelledText, /statement|lm_|57014/);
+
   assert.equal((await createChangesResponse(new Request("https://local.test/api/changes?cursor=broken"))).status, 400);
   assert.equal((await createChangesResponse(new Request("https://local.test/api/changes"))).status, 503);
   assert.equal((await worker.fetch(new Request("https://local.test/api/changes"), {})).status, 503);

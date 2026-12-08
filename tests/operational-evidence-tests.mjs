@@ -15,8 +15,6 @@ import {
   evaluateChokepointOperations,
   evaluateDisplacement,
   evaluateExposure,
-  evaluateRecoveryBreadth,
-  evaluateRegimeDuration,
   evaluateRestriction,
   evaluateSupply,
   evaluateThroughputRatio,

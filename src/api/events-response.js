@@ -1,5 +1,6 @@
 import { EVENT_PROVIDERS } from "../data/providers/registry.js";
-import { orchestrateProviders } from "../data/providers/orchestrator.js";
+import { EVENTS_ORCHESTRATION_DEADLINE_MS, cacheReserveMs, orchestrateProviders, settleBy } from "../data/providers/orchestrator.js";
+import { createLinkedSignal } from "../data/providers/fetch-timeout.js";
 import { DOMAIN_SOURCE_STATUS, PROVIDER_SOURCE_REGISTRY } from "../data/providers/source-registry.js";
 import { countryByCode, countryForEvent } from "../data/countries.js";
 import { RECORD_KINDS } from "../events/normalized-event.js";
@@ -108,13 +109,36 @@ function responseMode(result, runtimeMode) {
   return result.systemStatus === "operational" ? runtimeMode : `partial-${runtimeMode}`;
 }
 
+// A 204 must have a null body: `new Response("", { status: 204 })` throws in Node/undici.
 export function createEventsOptionsResponse() {
-  return new Response("", { status: 204, headers });
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "access-control-max-age": "86400",
+      "cache-control": "no-store",
+    },
+  });
 }
 
-async function storedUsgsResult(options, hours, now) {
+/**
+ * The stored read shares the request deadline: it must finish before the
+ * upstream cutoff, or it reports the stored USGS source as unavailable.
+ */
+async function storedUsgsResult(options, hours, now, cutoffAt) {
   const enabled = Boolean(options.usgsDb) || options.env?.LIVE_MAP_STORED_USGS === "true";
   if (!enabled) return null;
+  const cutoff = createLinkedSignal(undefined, cutoffAt - Date.now());
+  try {
+    return await settleBy(readStoredUsgsOnce(options, hours, now, cutoffAt), cutoff.signal, () => unavailableStoredUsgs(now));
+  } finally {
+    cutoff.clear();
+  }
+}
+
+async function readStoredUsgsOnce(options, hours, now, cutoffAt) {
   if (options.usgsDb) {
     try { return await readStoredUsgs(options.usgsDb, { hours, now }); }
     catch { return unavailableStoredUsgs(now); }
@@ -125,11 +149,12 @@ async function storedUsgsResult(options, hours, now) {
   try {
     const pg = await import("pg");
     const Client = pg.Client || pg.default.Client;
+    const timeoutMs = Math.max(1, Math.min(2000, cutoffAt - Date.now()));
     client = new Client({
       connectionString,
-      connectionTimeoutMillis: 2000,
-      query_timeout: 2000,
-      statement_timeout: 2000,
+      connectionTimeoutMillis: timeoutMs,
+      query_timeout: timeoutMs,
+      statement_timeout: timeoutMs,
     });
     await client.connect();
     return await readStoredUsgs(client, { hours, now });
@@ -152,16 +177,20 @@ export async function createEventsResponse(request, options = {}) {
   try {
     // Request configuration stays in the provider context. Mutating process.env
     // around awaited work leaks flags/credentials between concurrent requests.
+    // One deadline for the whole request, on the real clock: the stored read,
+    // store setup, provider fetches and cache I/O all spend from it.
+    const deadlineMs = Number.isFinite(options.deadlineMs) ? Math.max(1, options.deadlineMs) : EVENTS_ORCHESTRATION_DEADLINE_MS;
+    const deadlineAt = Date.now() + deadlineMs;
     const result = await (async () => {
       const { hours, filters, warnings } = parseApiParams(request);
       const generatedAt = options.now ?? Date.now();
-      const storedUsgs = await storedUsgsResult(options, hours, generatedAt);
+      const storedUsgs = await storedUsgsResult(options, hours, generatedAt, deadlineAt - cacheReserveMs(deadlineMs));
       const providerResultsOverride = [
         ...(storedUsgs ? [storedUsgs] : []),
         ...(options.providerResultsOverride || []),
       ];
       const providerResult = await orchestrateProviders({ hours, now: generatedAt, env: options.env,
-        providerResultsOverride });
+        providerResultsOverride, deadlineMs, deadlineAt });
       const canonicalEvents = applyApiFilters(providerResult.canonicalEvents, filters);
       const legacyEvents = applyApiFilters(providerResult.events, filters);
 
@@ -196,7 +225,7 @@ export async function createEventsResponse(request, options = {}) {
       ? { ...headers, "cache-control": "public, max-age=15, s-maxage=30" }
       : headers;
     return new Response(JSON.stringify(result), { status: 200, headers: responseHeaders });
-  } catch (error) {
+  } catch {
     return new Response(
       JSON.stringify({
         error: "Unable to load event feeds",

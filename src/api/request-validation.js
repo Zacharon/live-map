@@ -7,7 +7,7 @@ export const DEFAULT_HOURS = 168;
 export const MIN_HOURS = 24;
 export const MAX_HOURS = 720;
 
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
+const CONTROL_CHARS = /(?=\p{ASCII})\p{Cc}/gu;
 const TOKEN_PATTERN = /^[a-z0-9][a-z0-9_.:-]{0,79}$/i;
 const COUNTRY_PATTERN = /^[a-z]{2,3}$/i;
 

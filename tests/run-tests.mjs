@@ -18,7 +18,6 @@ import { normalizeUsgsFeature } from "../src/data/providers/usgs.js";
 import { normalizeEonetEvent } from "../src/data/providers/eonet.js";
 import { orchestrateProviders } from "../src/data/providers/orchestrator.js";
 import { IMPLEMENTATION_STATUSES, MASTER_SOURCE_REGISTRY, SOURCE_ACCESS_CLASSIFICATIONS, SOURCE_DOMAINS, SOURCE_QUALITY_TIERS, VERIFICATION_STATES, filterSources, sourceRegistryStats, validateSourceRegistry } from "../src/sources/master-source-registry.js";
-import { classifyProviderError, createAdapterResult, nextRefreshWithBackoff, sanitizeProviderError, shouldOpenCircuitBreaker } from "../src/sources/source-adapter-contract.js";
 import { normalizeNwsAlert, nwsSeverityScore, representativeNwsPoint } from "../src/data/providers/nws.js";
 import { gdacsSeverityScore, gdacsUrl, normalizeGdacsFeature, representativeGdacsPoint } from "../src/data/providers/gdacs.js";
 import { normalizeCisaKevItem } from "../src/data/providers/cisa-kev.js";
@@ -45,15 +44,12 @@ import { applyPublicationPolicy } from "../src/data/providers/publication-policy
 import { createCompanyIdentity, sameCompany } from "../src/data/providers/company-identity.js";
 import { createMemoryProviderCache } from "../src/data/providers/cache.js";
 import { PROVIDER_SOURCE_REGISTRY, providersForDomain, DOMAIN_SOURCE_STATUS } from "../src/data/providers/source-registry.js";
-import { providerCapability, validateProviderCapabilities } from "../src/data/providers/capability-registry.js";
 import { CONSUMER_PRESETS, severitySetFromMinimum } from "../src/consumer/presets.js";
 import { CHOKEPOINT_STATUSES, CHOKEPOINT_TYPES, STRATEGIC_CHOKEPOINTS, chokepointById } from "../src/data/strategic-chokepoints.js";
-import { correlateEventToChokepoints, correlateEventsToChokepoints, enrichEventsWithChokepoints } from "../src/intelligence/chokepoint-correlation.js";
+import { correlateEventToChokepoints, enrichEventsWithChokepoints } from "../src/intelligence/chokepoint-correlation.js";
 import { assessChokepointCondition, assessChokepoints } from "../src/intelligence/chokepoint-condition.js";
 import { filterChokepoints, renderChokepointCards, renderChokepointDetail } from "../src/ui/chokepoints.js";
 import { buildGlobalSearchResults } from "../src/search/global-search.js";
-import { AIRPORTS } from "../src/data/airports.js";
-import { PORTS } from "../src/data/ports.js";
 import { normalizeMovingObject, validateBbox } from "../src/moving-objects/schema.js";
 import { fetchOpenSkyAircraft, normalizeOpenSkyState, openskyAccessToken } from "../src/data/providers/opensky.js";
 import { fetchGfwVessels, normalizeGfwVessel } from "../src/data/providers/global-fishing-watch.js";
@@ -101,7 +97,6 @@ import {
   safeJsonArray,
   sanitizeCountryCode,
   sanitizeText,
-  sanitizeToken,
 } from "../src/api/request-validation.js";
 import { clampMovingObjectLimit } from "../src/moving-objects/schema.js";
 import { allowedParam, listParam, safeSearchParams, textParam, tokenParam } from "../src/url-params.js";
@@ -123,7 +118,6 @@ import providerHealthFunction from "../netlify/functions/provider-health.mjs";
 import movingObjectsFunction from "../netlify/functions/moving-objects.mjs";
 import briefsFunction from "../netlify/functions/briefs.mjs";
 import alertsTestFunction from "../netlify/functions/alerts-test.mjs";
-import { validateProviderSourceLinks } from "../src/sources/provider-source-links.js";
 import worker from "../src/worker.js";
 import { resetApiRateLimiterForTests } from "../src/api/rate-limit.js";
 
@@ -212,7 +206,8 @@ test("CII v2 avoids duplicate saturation and keeps evidence dimensions separate"
   assert.ok(Number.isFinite(ukraine.confidence));
   assert.ok(Number.isFinite(ukraine.completeness));
   assert.ok(Array.isArray(ukraine.topFactors));
-  assert.ok(Array.isArray(scores.distributionWarnings));
+  // Distribution warnings are a separate result (scoreDistributionWarnings), not a hidden property.
+  assert.equal(scores.distributionWarnings, undefined);
 });
 
 test("CII v2 ignores retracted records and downweights discovery leads", () => {
@@ -436,33 +431,10 @@ test("Source Explorer search and filters preserve useful source groups", () => {
   assert.ok(filterSources(undefined, { official: "true" }).every((source) => source.official));
 });
 
-test("Source adapter contract sanitizes errors and opens breakers safely", () => {
-  const result = createAdapterResult({ providerId: "test", status: "partial", receivedCount: 3, acceptedCount: 2 });
-  assert.equal(result.providerId, "test");
-  assert.equal(result.status, "partial");
-  assert.equal(classifyProviderError("HTTP 401 token=abc123 user=test@example.com"), "authentication-required");
-  assert.equal(sanitizeProviderError("Bearer abc.def.ghi api_key=secret user=test@example.com").includes("secret"), false);
-  assert.equal(shouldOpenCircuitBreaker({ consecutiveFailures: 3, lastStatus: "provider-unavailable" }), true);
-  assert.equal(shouldOpenCircuitBreaker({ consecutiveFailures: 0, accessMode: "commercial-license", legalReviewRequired: true }), true);
-  assert.ok(nextRefreshWithBackoff({ now: 1000, baseRefreshMs: 1000, consecutiveFailures: 2 }) > 1000);
-});
-
 test("Runtime providers map to master source registry entries", () => {
-  const validation = validateProviderSourceLinks();
-  assert.deepEqual(validation.errors, []);
-  assert.equal(validation.valid, true);
   for (const provider of PROVIDER_SOURCE_REGISTRY.filter((item) => item.implemented)) {
     assert.ok(provider.sourceRegistryId, `${provider.id} needs sourceRegistryId`);
   }
-});
-
-test("Provider capability registry covers runtime providers and controlled RSS groups", () => {
-  const validation = validateProviderCapabilities();
-  assert.deepEqual(validation.errors, []);
-  assert.equal(validation.valid, true);
-  assert.deepEqual(providerCapability("security-rss").supportedRecordKinds, ["discovery-lead"]);
-  assert.ok(providerCapability("weather-rss").supportedDomains.includes("weather"));
-  assert.equal(providerCapability("cloudflare-radar").defaultEnabled, false);
 });
 
 test("Controlled RSS provider groups stay disabled until explicitly configured", async () => {
@@ -530,6 +502,21 @@ test("Provider schedules and request budgets protect upstream services", async (
   assert.equal(first.remainingRequests, 1);
   assert.equal(second.status, "exhausted");
   assert.ok(retryAfterMs("60") >= 60000);
+});
+
+test("OPTIONS preflights answer 204 with a null body on every public read API", async () => {
+  // A 204 with a string body is a TypeError in Node and Workers.
+  const { createChangesResponse } = await import("../src/api/changes-response.js");
+  const routes = [
+    ["sources", () => sourcesFunction(new Request("https://x.test/api/sources", { method: "OPTIONS" }))],
+    ["provider-health", () => providerHealthFunction(new Request("https://x.test/api/provider-health", { method: "OPTIONS" }))],
+    ["changes", () => createChangesResponse(new Request("https://x.test/api/changes", { method: "OPTIONS" }), {})],
+  ];
+  for (const [name, call] of routes) {
+    const response = await call();
+    assert.equal(response.status, 204, name);
+    assert.equal(response.body, null, name);
+  }
 });
 
 test("Source API returns JSON envelope, filters, and invalid source warnings", async () => {

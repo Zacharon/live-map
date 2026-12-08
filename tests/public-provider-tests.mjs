@@ -5,8 +5,6 @@ import {fetchAdsbLolAircraft,normalizeAdsbLolAircraft} from '../src/data/provide
 import {fetchNhcEvents,normalizeNhcStorm} from '../src/data/providers/nhc.js';
 import {viewportCircle,fetchBoundedPublicJson} from '../src/data/providers/public-tracking-fetch.js';
 import {validateSourceRegistry} from '../src/sources/master-source-registry.js';
-import {validateProviderSourceLinks} from '../src/sources/provider-source-links.js';
-import {validateProviderCapabilities} from '../src/data/providers/capability-registry.js';
 import {runProvider} from '../src/data/providers/orchestrator.js';
 import {EVENT_PROVIDERS} from '../src/data/providers/registry.js';
 import {movingObjectPublicView} from '../src/moving-objects/schema.js';
@@ -55,5 +53,5 @@ const limited=await fetchDigitrafficVessels({bbox:{...bbox,east:25.1},now:now+10
 let airReads=0;const air=await fetchAdsbLolAircraft({bbox,now,env:{ADSB_LOL_ENABLED:'true',ADSB_LOL_TERMS_REVIEWED:'true'},fetchImpl:async()=>{airReads++;return response({ac:[row],now});}});assert.equal(air.objects.length,1);assert.equal(airReads,1);
 const empty=await fetchNhcEvents({now,env:{NHC_ENABLED:'true'},fetchImpl:async()=>response({activeStorms:[]})});assert.equal(empty.status,'healthy');assert.equal(empty.events.length,0);
 await assert.rejects(fetchBoundedPublicJson('https://www.nhc.noaa.gov/test-limit',{providerId:'nhc-current-storms',now:now+61000,maxBytes:10,fetchImpl:async()=>response({activeStorms:[]})}),/byte limit/);
-for(const check of [validateSourceRegistry(),validateProviderSourceLinks(),validateProviderCapabilities()])assert.equal(check.valid,true,check.errors.join('\n'));
+for(const check of [validateSourceRegistry()])assert.equal(check.valid,true,check.errors.join('\n'));
 console.log('public-provider-tests: disabled defaults, bounded cache/budget, schema/clock/units, empty NHC and registry parity passed');

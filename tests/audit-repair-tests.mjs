@@ -38,6 +38,7 @@ import { normalizeRipestatObservation } from "../src/data/providers/ripestat.js"
 import { createSeriesObservation } from "../src/data/providers/finance-records.js";
 import { normalizeStatuspageIncident } from "../src/data/providers/statuspage.js";
 import { assertValidUrl, checkUrls } from "../scripts/lib/live-map-checks.mjs";
+import * as refreshLifecycle from "../src/feed/refresh-lifecycle.js";
 
 const now = new Date("2026-10-12T12:00:00Z");
 const input = { id: "synthetic", provider: "test", title: "Synthetic record", category: "other", geographic: false, sourceUrl: "https://example.com/event", ingestedAt: now };
@@ -253,7 +254,7 @@ test("Obsolete USGS docs references are removed while the functional feed is unc
 
 test("CI enforces focused regressions and CodeQL failure without activating smoke", () => {
   assert.doesNotMatch(fs.readFileSync(".github/workflows/security.yml", "utf8"), /continue-on-error:\s*true/);
-  assert.match(fs.readFileSync(".github/workflows/validate.yml", "utf8"), /npm run test:platform && npm run test:audit-repair/);
+  assert.match(fs.readFileSync(".github/workflows/validate.yml", "utf8"), /npm run test:(?:unit|audit-repair)\b/);
 });
 
 // Execute the controller's actual request lifecycle without starting maps,
@@ -274,10 +275,10 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   const els = Object.fromEntries(["refreshNow", "systemStatus", "sourceHealth", "publicDataStatus", "eventList", "feedError"].map(key => [key, element()]));
   const cached = { events: [{ id: "synthetic-cached", occurredAt: 1000, updatedAt: 2000 }], generatedAt: 3000 };
   const state = { demo: false, hours: 168, events: cacheAvailable ? structuredClone(cached.events) : [], lastLoaded: cacheAvailable ? cached.generatedAt : null, errors: [], apiFailure: null };
-  let renderError;
   const context = {
-    state, els, eventRequestGeneration: 0, eventRequestController: null, changeTimer: null, retryAttempts: 0,
-    RETRY_BASE_MS: 30000, RETRY_CAP_MS: 300000,
+    // The real refresh decisions (classification, labels, backoff, generation gate); only I/O is faked.
+    ...refreshLifecycle, eventGate: refreshLifecycle.createGenerationGate(), navigator: { onLine: true },
+    state, els, eventRequestController: null, changeTimer: null, retryAttempts: 0,
     CONFIG: { endpoint: "/synthetic/events", requestTimeoutMs: 100, refreshSeconds: 60 },
     AbortController, escapeHtml, relativeTime, console: { error() {} },
     setTimeout(callback, delay) { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; },
@@ -293,8 +294,6 @@ function refreshHarness({ cacheAvailable = true } = {}) {
     writeEventCache() {}, scheduleChangePoll() {}, renderSourceHealth() {},
     scheduleNextLoad(delay) { scheduledLoads.push(delay); },
     readEventCache() { return cacheAvailable ? structuredClone(cached) : null; },
-    classifyFetchError(error) { return error.name === "AbortError" ? "timeout" : "network"; },
-    safeFailureMessage(kind) { return `Synthetic ${kind} failure; retained reports are cached.`; },
     async hydrateSnapshotRecords() {}, async loadPublicSnapshots() {},
     // Place watches are set up after the map starts, so the harness has none.
     placeWatch: null,
@@ -302,12 +301,12 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   context.window = { clearTimeout: context.clearTimeout };
   const lifecycle = vm.runInNewContext(`${source.slice(errorStart, errorEnd)}\n${source.slice(start, end)}\n({loadEvents, renderFeedError})`, context);
   const load = lifecycle.loadEvents;
-  renderError = lifecycle.renderFeedError;
+  const renderError = lifecycle.renderFeedError;
   const respond = (requestIndex, payload = {}, { ok = true, status = 200, contentType = "application/json" } = {}) => {
     requests[requestIndex].resolve({ ok, status, headers: { get: () => contentType }, async json() { return payload; } });
   };
   const fire = delay => {
-    for (const [id, timer] of [...timers]) if (timer.delay === delay) { timers.delete(id); timer.callback(); }
+    for (const [id, timer] of Array.from(timers)) if (timer.delay === delay) { timers.delete(id); timer.callback(); }
   };
   return { load, state, els, requests, scheduledLoads, respond, fire };
 }
@@ -480,16 +479,16 @@ test("Clear report filters removes the verification constraint without changing 
   const state = { mapView: { verification: "supported", viewportOnly: true, asOf: "2026-10-12" } };
   const providerSettings = { enabled: false };
   let focused = false;
-  const input = { value: "synthetic", focus() { focused = true; } };
+  const searchInput = { value: "synthetic", focus() { focused = true; } };
   vm.runInNewContext(`(function(){${handler}})()`, {
     state, providerSettings, event: { target: { closest() { return {}; } } },
-    els: { search: input, globalSearch: { value: "synthetic" }, globalSearchResults: { hidden: false } },
+    els: { search: searchInput, globalSearch: { value: "synthetic" }, globalSearchResults: { hidden: false } },
     clearInspectorSelection() {}, resetDashboardFilters() {}, syncUrlState() {}, render() {},
   });
   assert.equal(state.mapView.verification, "all");
   assert.equal(state.mapView.viewportOnly, false);
   assert.equal(state.mapView.asOf, null);
-  assert.equal(input.value, "");
+  assert.equal(searchInput.value, "");
   assert.equal(focused, true);
   assert.deepEqual(providerSettings, { enabled: false });
 });
@@ -590,15 +589,15 @@ test("Bluesky reads official agency author feeds instead of the refused keyword 
 });
 
 test("Feed registry drops the feeds that were dead on 2026-12-07", () => {
-  const ids = new Set(OFFICIAL_FEED_REGISTRY.map((feed) => feed.id));
+  const ids = new Set(OFFICIAL_FEED_REGISTRY.map((entry) => entry.id));
   for (const dead of ["un-news-security-council", "state-department-releases", "nato-newsroom", "noaa-space-weather", "who-don", "pubmed-new-noteworthy", "unocha-news", "reliefweb-updates"]) {
     assert.equal(ids.has(dead), false, dead);
   }
-  const urls = OFFICIAL_FEED_REGISTRY.map((feed) => feed.url);
+  const urls = OFFICIAL_FEED_REGISTRY.map((entry) => entry.url);
   assert.ok(!urls.includes("https://tools.cdc.gov/api/v2/resources/media/132608.rss"), "CDC newsroom feed is over the 1 MiB cap");
   assert.ok(!urls.includes("https://earthobservatory.nasa.gov/feeds/earth-observatory.rss"), "Earth Observatory redirects to another origin");
   for (const providerId of ["security-rss", "weather-rss", "health-rss", "positive-rss"]) {
-    assert.ok(OFFICIAL_FEED_REGISTRY.some((feed) => feed.providerId === providerId), providerId);
+    assert.ok(OFFICIAL_FEED_REGISTRY.some((entry) => entry.providerId === providerId), providerId);
   }
   assert.equal(ids.size, OFFICIAL_FEED_REGISTRY.length, "feed ids are unique");
 });

@@ -1,4 +1,5 @@
 import { normalizeUsgsFeature } from "../data/providers/usgs.js";
+import { materialUsgsChange, retainedUsgsEvent } from "./usgs-outbox.js";
 
 export const USGS_SCOPE = "global-summary";
 const MAX_FEATURES = 1000;
@@ -161,11 +162,22 @@ export async function commitUsgsFeed(db, { jobId, feed, retrievedAt, processedAt
             prepared.retrievedAt, event.longitude, event.latitude, JSON.stringify(event)],
         );
       }
-      if (!record.withdrawn || previousRevisionId != null) {
+      // The value visible before this commit: null when the record was never
+      // current, was withdrawn, or retention redacted its current revision.
+      const previousEvent = previousRevisionId == null ? null : retainedUsgsEvent((await db.query(
+        "SELECT event_json FROM lm_observation_revisions WHERE revision_id = $1", [previousRevisionId],
+      )).rows[0]?.event_json);
+      // Withdrawing a record that is already absent writes nothing (ChangeFeed.tla Collect).
+      if (!record.withdrawn || previousEvent) {
+        const kind = record.withdrawn ? "withdrawn" : previousRevisionId == null ? "created" : "corrected";
+        // Materiality is decided here, while both values are visible: retention may
+        // redact the previous revision before dispatch. An immaterial row is kept
+        // for audit, closed at commit, and never reaches the change log.
+        const immaterial = materialUsgsChange(previousEvent, event, kind) === null;
         await db.query(
-          `INSERT INTO lm_outbox (source_id, source_record_id, revision_id, previous_revision_id, change_kind)
-           VALUES ('usgs', $1, $2, $3, $4)`,
-          [record.id, revisionId, previousRevisionId, record.withdrawn ? "withdrawn" : previousRevisionId == null ? "created" : "corrected"],
+          `INSERT INTO lm_outbox (source_id, source_record_id, revision_id, previous_revision_id, change_kind, dispatched_at)
+           VALUES ('usgs', $1, $2, $3, $4, $5)`,
+          [record.id, revisionId, previousRevisionId, kind, immaterial ? processedIso : null],
         );
       }
       promotedCount += 1;

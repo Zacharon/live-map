@@ -12,7 +12,7 @@ export function canonicalizeObservationUrl(value = "") {
     if (!safe) return "";
     const url = new URL(safe);
     url.hash = "";
-    for (const key of [...url.searchParams.keys()]) {
+    for (const key of Array.from(url.searchParams.keys())) {
       if (key.startsWith("utm_") || TRACKING_PARAMS.has(key.toLowerCase())) url.searchParams.delete(key);
     }
     return url.href.replace(/\/$/, "");
