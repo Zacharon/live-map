@@ -1,0 +1,249 @@
+{
+  "$comment": "Golden user paths: the flows that must always work. Each path lists its entry points, the state it changes, the files that own it, one end-to-end test, its other tests and its formal model. `npm run golden` checks this file; `npm run golden:affected` runs only the paths a change touches. Read docs/adr/ before changing an owner file.",
+  "core": [
+    "package.json",
+    "package-lock.json",
+    "netlify.toml",
+    "golden/**",
+    "tests/golden/lib/**",
+    "scripts/golden*.mjs",
+    ".github/workflows/**",
+    "netlify/functions/lib/**",
+    "src/events/normalized-event.js",
+    "src/events/event-normalizer.js"
+  ],
+  "paths": [
+    {
+      "id": "events-api",
+      "name": "Events feed API",
+      "entry": [
+        "GET /api/events",
+        "GET /.netlify/functions/events",
+        "Worker GET /api/events"
+      ],
+      "state": "Per-instance provider caches, last-success map, request budgets, rate-limit buckets.",
+      "owners": [
+        "netlify/functions/events.mjs",
+        "functions/api/events.js",
+        "src/worker.js",
+        "src/api/events-response.js",
+        "src/api/request-validation.js",
+        "src/api/rate-limit.js",
+        "src/data/providers/**"
+      ],
+      "e2e": "tests/golden/events-api.e2e.mjs",
+      "tests": [
+        "tests/events-deadline-tests.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/golden/events-api.model.mjs",
+        "models": [
+          "src/data/providers/orchestrator.js",
+          "src/api/events-response.js"
+        ]
+      }
+    },
+    {
+      "id": "change-feed",
+      "name": "Stored USGS ingestion and change feed",
+      "entry": [
+        "USGS collection job",
+        "Worker queue consumer",
+        "GET /api/changes",
+        "/api/events in stored mode"
+      ],
+      "state": "Postgres lm_* tables: observations, revisions, events_current, outbox, change_log, change_feed_state (epoch, floor, high).",
+      "owners": [
+        "src/ingestion/**",
+        "src/api/changes-response.js",
+        "netlify/functions/changes.mjs",
+        "functions/api/changes.js",
+        "db/migrations/**",
+        "scripts/run-usgs-collection.mjs",
+        "scripts/run-usgs-retention.mjs",
+        "scripts/apply-db-migrations.mjs"
+      ],
+      "e2e": "tests/golden/change-feed.e2e.mjs",
+      "tests": [
+        "tests/usgs-ingestion-tests.mjs",
+        "tests/usgs-recovery-tests.mjs"
+      ],
+      "model": {
+        "kind": "tla",
+        "file": "golden/specs/ChangeFeed.tla",
+        "models": [
+          "src/ingestion/usgs-pipeline.js",
+          "src/ingestion/usgs-outbox.js",
+          "src/ingestion/usgs-retention.js",
+          "src/ingestion/usgs-read-model.js",
+          "src/ingestion/change-cursor.js",
+          "src/api/changes-response.js",
+          "db/migrations/001_usgs_evidence.sql",
+          "db/migrations/002_usgs_recovery.sql"
+        ]
+      }
+    },
+    {
+      "id": "map-feed",
+      "name": "Map and report feed",
+      "entry": [
+        "/ (index.html)",
+        "/globe (globe.html)"
+      ],
+      "state": "Browser: state.js singleton, localStorage (last events, preset, mode, drawers, saved views, change awareness), URL parameters.",
+      "owners": [
+        "index.html",
+        "globe.html",
+        "app.js",
+        "src/app-controller.js",
+        "src/feed/**",
+        "src/state.js",
+        "src/url-params.js",
+        "src/map/**",
+        "src/ui/**",
+        "src/artifacts/**",
+        "src/events/**",
+        "src/search/**"
+      ],
+      "e2e": "tests/golden/map-feed.e2e.mjs",
+      "tests": [
+        "tests/audit-repair-tests.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/golden/map-feed.model.mjs",
+        "models": [
+          "src/feed/refresh-lifecycle.js"
+        ]
+      }
+    },
+    {
+      "id": "sources",
+      "name": "Source registry, Source Explorer and diagnostics",
+      "entry": [
+        "GET /api/sources",
+        "/sources",
+        "GET /api/provider-health",
+        "/diagnostics"
+      ],
+      "state": "Read-only registries; per-instance provider health.",
+      "owners": [
+        "source-explorer.html",
+        "diagnostics.html",
+        "src/source-explorer-app.js",
+        "src/diagnostics-app.js",
+        "src/sources/**",
+        "src/api/sources-response.js",
+        "src/api/provider-health-response.js",
+        "netlify/functions/sources.mjs",
+        "netlify/functions/provider-health.mjs",
+        "src/data/providers/source-registry.js",
+        "src/data/providers/registry.js",
+        "src/data/providers/feed-registry.js",
+        "src/data/providers/statuspage-registry.js"
+      ],
+      "e2e": "tests/golden/sources.e2e.mjs",
+      "tests": [
+        "scripts/source-explorer-smoke-test.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/golden/sources.model.mjs",
+        "models": [
+          "src/sources/master-source-registry.js"
+        ]
+      }
+    },
+    {
+      "id": "country-risk",
+      "name": "Country risk",
+      "entry": [
+        "GET /api/countries",
+        "GET /api/country-risk",
+        "/countries"
+      ],
+      "state": "None stored; scores are recomputed from the current events on each request.",
+      "owners": [
+        "countries.html",
+        "src/countries-app.js",
+        "src/risk/**",
+        "src/data/countries.js",
+        "netlify/functions/countries.mjs",
+        "netlify/functions/country-risk.mjs"
+      ],
+      "e2e": "tests/golden/country-risk.e2e.mjs",
+      "tests": [
+        "tests/unknown-severity-tests.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/golden/country-risk.model.mjs",
+        "models": [
+          "src/risk/country-risk.js"
+        ]
+      }
+    },
+    {
+      "id": "moving-objects",
+      "name": "Aircraft and vessels in view",
+      "entry": [
+        "GET /api/moving-objects"
+      ],
+      "state": "Per-instance route cache, request coordinator window, per-provider last attempt.",
+      "owners": [
+        "netlify/functions/moving-objects.mjs",
+        "src/moving-objects/**",
+        "src/data/providers/opensky.js",
+        "src/data/providers/adsb-lol.js",
+        "src/data/providers/aishub.js",
+        "src/data/providers/digitraffic.js",
+        "src/data/providers/global-fishing-watch.js",
+        "src/data/providers/public-tracking-fetch.js",
+        "src/data/providers/provider-activation.js"
+      ],
+      "e2e": "tests/golden/moving-objects.e2e.mjs",
+      "tests": [
+        "tests/foundation-tests.mjs",
+        "tests/public-provider-tests.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/golden/moving-objects.model.mjs",
+        "models": [
+          "src/moving-objects/request-coordinator.js",
+          "src/data/providers/public-tracking-fetch.js"
+        ]
+      }
+    },
+    {
+      "id": "place-watch",
+      "name": "Watch a place and the story feed",
+      "entry": [
+        "Watch a place form",
+        "Open reports tab"
+      ],
+      "state": "Browser localStorage liveMapPlaceWatches; Notification permission.",
+      "owners": [
+        "index.html",
+        "globe.html",
+        "src/alerts/**",
+        "src/ui/place-watch-controller.js",
+        "src/ui/place-watch-panel.js",
+        "src/ui/latest-intelligence.js",
+        "src/intelligence/story-feed.js"
+      ],
+      "e2e": "tests/golden/place-watch.e2e.mjs",
+      "tests": [
+        "tests/story-feed-place-watch-tests.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/golden/place-watch.model.mjs",
+        "models": [
+          "src/alerts/place-watch.js"
+        ]
+      }
+    }
+  ]
+}
