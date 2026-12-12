@@ -214,3 +214,35 @@ html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh
   #marketsDialog {padding:16px}
   .map-workspace #marketsDialog :is(button,select,input,summary) {min-height:44px}
 }
+
+/* Keep a city reference visible on the coarse offline map. */
+.map-workspace .leaflet-tooltip.city-reference {
+  background:#102535;color:#f4fafc;border:1px solid #8edcca;
+  font-size:14px;font-weight:600;padding:6px 10px;box-shadow:0 2px 12px #0004;
+}
+.map-workspace .leaflet-tooltip.city-reference::before {border-top-color:#8edcca}
+.map-workspace #eventDrawer:has(#localDesk[open]) :is(.feed-controls,.event-search) {display:none}
+.map-workspace #eventDrawer #localDesk[open] {max-height:min(68dvh,calc(100dvh - 232px));scrollbar-width:thin}
+@media(max-width:700px) {
+  .map-workspace #eventDrawer #localDesk[open] {max-height:45dvh}
+}
+
+/* Give the rate chart its own column, even without an imported file. */
+#marketsDialog .market-split {grid-template-columns:minmax(0,1fr);gap:8px}
+#marketsDialog [data-published-rates] h3 {margin-block:0}
+#marketsDialog [data-published-rates] p {margin-block:6px}
+#marketsDialog :is([data-watchlist],[data-published-list],[data-published-chart],[data-price-chart]) {min-width:0;max-width:100%}
+#marketsDialog [data-published-chart]:not(:empty) {padding:12px;background:var(--glass);border:1px solid var(--glass-edge);border-radius:8px}
+@media(min-width:960px) {
+  #marketsDialog .market-split > section:first-child, #marketsDialog [data-published-rates] {
+    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;align-items:start
+  }
+  #marketsDialog .market-split > section:first-child > :is(h3,p,details) {grid-column:1}
+  #marketsDialog .market-split > section:first-child > label {grid-column:2;grid-row:1/3;margin:0}
+  #marketsDialog .market-split > section:first-child > output {grid-column:2;grid-row:3}
+  #marketsDialog .market-split > section:first-child > select {grid-column:1/-1}
+  #marketsDialog [data-watchlist], #marketsDialog [data-published-list] {grid-column:1}
+  #marketsDialog :is([data-price-chart],[data-published-chart]) {grid-column:2}
+  #marketsDialog [data-published-rates] > :is(h3,p) {grid-column:1/-1}
+  #marketsDialog [data-published-rates]:has([data-published-chart]:empty) [data-published-list] {grid-column:1/-1}
+}

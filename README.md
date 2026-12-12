@@ -32,7 +32,7 @@ Open the [2D map](http://127.0.0.1:8766/?demo=foundation) or the [3D globe](http
 - **Air and Sea** depend on the configured providers and visible area. A last known position records a report. Missing updates cannot tell us why a contact disappeared.
 - **Space** calculates estimates using SGP4. Search a [self-hosted catalog](docs/SPACE_EXPLORER.md), import your own JSON or CSV elements, or explore the historical example.
 - **[Local](docs/LOCAL_REPORTS.md)** shows weather alerts and reports in view. Seattle fire dispatches and Chicago crime reports have separate, dated citywide totals.
-- **[Markets](docs/MARKETS_EXPLORER.md)** lets you search loaded reports, plot published ECB reference rates and compare closing prices from your CSV. Imported prices stay in the tab. There is no live quote feed.
+- **[Markets](docs/MARKETS_EXPLORER.md)** lets you search loaded reports, plot published ECB reference rates and compare closing prices from your CSV. Imported prices stay in the tab. There is no live quote feed. [See the ECB rates screen](docs/images/markets.png).
 - **[Source Explorer](docs/PROVIDER_SETUP.md)** lets you filter sources by cost and key requirements. Configure any required keys on your own server.
 
 Use the map for research. For emergency, travel or financial decisions, consult the relevant authorities and original information.

@@ -575,6 +575,7 @@ export function bootLiveMap() {
   const localHost=document.getElementById('localReports');
   let localSelection=null;
   let localPresenter;
+  let cityReference;
   let localLoading=false;
   localPanel.addEventListener('toggle',()=>render());
 
@@ -583,6 +584,13 @@ export function bootLiveMap() {
     const box=activeViewport().bbox;
     const area=localScope(scoped ? localSelection || 'here' : null,box,events);
     localSelection=area.city;
+    const center=cityCenters[area.city];
+    if (center && state.mapMode==='2d' && localPanel.open) {
+      cityReference ??= window.L.tooltip({permanent:true,direction:'top',className:'city-reference'});
+      const label=area.city==='seattle' ? 'Seattle' : 'Chicago';
+      cityReference.setLatLng([center.lat,center.lon]).setContent(label+' · city center');
+      if (!mapController.map.hasLayer(cityReference)) cityReference.addTo(mapController.map);
+    } else cityReference?.remove();
     for(const button of localPanel.querySelectorAll('[data-city]')) {
       button.setAttribute('aria-pressed',String(button.dataset.city===area.city));
     }
@@ -1590,14 +1598,15 @@ export function bootLiveMap() {
     const cityButton=event.target.closest('[data-city]');
     if(cityButton || event.target.closest('[data-local-clear]')) {
       const city=cityButton?.dataset.city;
+      const zoom=state.mapMode==='2d' && state.mapView.basemap==='local-earth' ? 6 : 9;
       if(Object.hasOwn(cityCenters,city)) {
         const {lat,lon}=cityCenters[city];
-        mapController.map.setView([lat,lon],9,{animate:false});
-        if(state.mapMode!=='2d') getGlobeHandle()?.applyView?.({lat,lon,zoom:9},{animate:false});
+        mapController.map.setView([lat,lon],zoom,{animate:false});
+        if(state.mapMode!=='2d') getGlobeHandle()?.applyView?.({lat,lon,zoom},{animate:false});
       }
       localSelection=city || null;
       state.mapView.viewportOnly=Boolean(city);
-      if (Object.hasOwn(cityCenters,city)) Object.assign(state.mapView,cityCenters[city],{zoom:9});
+      if (Object.hasOwn(cityCenters,city)) Object.assign(state.mapView,cityCenters[city],{zoom});
       state.listPage=0;
       syncUrlState();
       render();

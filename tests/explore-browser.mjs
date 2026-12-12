@@ -52,6 +52,7 @@ test('a visitor can explore Space, replay a contact, compare prices, switch citi
   await page.waitFor("location.search.includes('scope=viewport')");
   await page.waitFor("document.querySelector('[data-city=seattle]').getAttribute('aria-pressed')==='true'");
   await page.waitFor("document.querySelector('[data-local-history=seattle] .local-bars')");
+  assert.match(await page.evaluate("document.querySelector('.city-reference').textContent"),/Seattle/);
   await page.click('[data-city=chicago]');
   await page.waitFor("document.querySelector('[data-city=chicago]').getAttribute('aria-pressed')==='true'");
   assert.equal(await page.evaluate("document.querySelector('[data-city=seattle]').getAttribute('aria-pressed')"),'false');
@@ -59,6 +60,7 @@ test('a visitor can explore Space, replay a contact, compare prices, switch citi
   assert.equal(await page.evaluate("document.querySelectorAll('#localReports .local-bars').length"),0);
   await page.click('[data-local-clear]');
   await page.waitFor("!location.search.includes('scope=viewport')");
+  assert.equal(await page.evaluate("document.querySelectorAll('.city-reference').length"),0);
   await page.size(390,844,true);
   await page.click('[data-phone-sheet=more]');
   await page.click('#moreSheet [data-space-lens]');
