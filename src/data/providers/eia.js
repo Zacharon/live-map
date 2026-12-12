@@ -1,37 +1,47 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 import { EIA_DATASETS } from "./finance-commodity-config.js";
-import { createSeriesObservation, numericChange } from "./finance-records.js";
+import { createSeriesObservation, numericChange, observationNumber } from "./finance-records.js";
 
 export const EIA_BASE_URL = "https://api.eia.gov/v2";
 
-function numeric(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+function seriesFacets(dataset) {
+  return dataset.facets || { series: dataset.seriesId };
+}
+
+function matchesDataset(dataset, row) {
+  return row && Object.entries(seriesFacets(dataset)).every(([key, value]) => row[key] === value);
+}
+
+function comparable(dataset, record, previous) {
+  if (!matchesDataset(dataset, record) || !matchesDataset(dataset, previous)) return false;
+  const start = Date.parse(previous.period || previous.date);
+  const end = Date.parse(record.period || record.date);
+  return start < end && (record.units || record["value-units"]) === (previous.units || previous["value-units"]);
 }
 
 export function classifyEiaRecord(dataset, record, previousRecord = null) {
-  const value = numeric(record?.value);
-  const previousValue = numeric(previousRecord?.value);
+  const value = observationNumber(record?.value);
+  const previousValue = comparable(dataset, record, previousRecord) ? observationNumber(previousRecord.value) : null;
   const { change, changePercent } = numericChange(value, previousValue);
   const materialByAbs = Number.isFinite(change) && Number.isFinite(dataset.materialChange) && Math.abs(change) >= dataset.materialChange;
   const materialByPct = Number.isFinite(changePercent) && Number.isFinite(dataset.materialPercentChange) && Math.abs(changePercent) >= dataset.materialPercentChange;
-  const revised = record?.updated && previousRecord?.updated && record.updated !== previousRecord.updated;
+  // Different publication dates across periods do not establish a revision.
   const material = materialByAbs || materialByPct;
   return {
     datasetId: dataset.id,
     seriesId: record?.series || dataset.seriesId,
     commodity: dataset.commodity,
-    type: material ? dataset.type : revised ? "production-level-revised" : "official-energy-observation",
+    type: material ? dataset.type : "official-energy-observation",
     period: record?.period || record?.date,
     value,
     previousValue,
     change,
     changePercent,
-    units: record?.units || dataset.units,
+    units: record?.units || record?.["value-units"] || dataset.units,
     publishedAt: record?.updated || record?.period || record?.date,
-    revisedAt: revised ? record.updated : null,
+    revisedAt: null,
     sourceUrl: `https://www.eia.gov/opendata/browser/${dataset.route}`,
-    material: Boolean(revised || material),
+    material,
   };
 }
 
@@ -72,7 +82,7 @@ export function normalizeEiaRecord(dataset, record, previousRecord = null, now =
     startedAt: signal.period || null,
     updatedAt: signal.revisedAt || signal.publishedAt || null,
     ingestedAt: now,
-    severity: signal.type === "production-level-revised" ? 45 : 58,
+    severity: 58,
     confidence: 90,
     status: "monitoring",
     sourceName: "U.S. Energy Information Administration",
@@ -119,11 +129,15 @@ export async function fetchEiaEvents(context = {}) {
   const rejected = [];
   const observations = [];
   for (const dataset of (context.eiaDatasets || EIA_DATASETS).slice(0, 10)) {
-    const params = new URLSearchParams({ api_key: apiKey, frequency: dataset.frequency, "data[0]": "value", sort: "period", direction: "desc", length: "2" });
+    const params = new URLSearchParams({
+      api_key: apiKey, frequency: dataset.frequency, "data[0]": "value",
+      "sort[0][column]": "period", "sort[0][direction]": "desc", length: "2",
+    });
+    for (const [key, value] of Object.entries(seriesFacets(dataset))) params.set(`facets[${key}][]`, value);
     const payload = await context.fetchJson(`${EIA_BASE_URL}/${dataset.route}?${params}`, "EIA API");
     const [latest, previous] = payload.response?.data || [];
-    if (!latest) {
-      rejected.push({ id: dataset.id, errors: ["missing EIA record"] });
+    if (!matchesDataset(dataset, latest) || !Number.isFinite(Date.parse(latest.period || latest.date))) {
+      rejected.push({ id: dataset.id, errors: ["Missing or mismatched EIA observation"] });
       continue;
     }
     const result = normalizeEiaRecord(dataset, latest, previous, now);

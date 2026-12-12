@@ -1,22 +1,16 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 import { FRED_SERIES_ALLOWLIST } from "./finance-commodity-config.js";
-import { createSeriesObservation, numericChange } from "./finance-records.js";
+import { createSeriesObservation, numericChange, observationNumber } from "./finance-records.js";
 
 export const FRED_BASE_URL = "https://api.stlouisfed.org/fred";
 
-function parseFredNumber(value) {
-  if (value === "." || value === null || value === undefined) return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
 export function classifyFredObservation(seriesConfig, observation, previousObservation = null, metadata = {}) {
-  const value = parseFredNumber(observation?.value);
-  const previousValue = parseFredNumber(previousObservation?.value);
+  const value = observationNumber(observation?.value);
+  const previousValue = observationNumber(previousObservation?.value);
   const { change, changePercent } = numericChange(value, previousValue);
   const materialByAbs = Number.isFinite(change) && Number.isFinite(seriesConfig.materialChange) && Math.abs(change) >= seriesConfig.materialChange;
   const materialByPct = Number.isFinite(changePercent) && Number.isFinite(seriesConfig.materialPercentChange) && Math.abs(changePercent) >= seriesConfig.materialPercentChange;
-  const revised = observation?.realtime_start && observation?.realtime_end && observation.realtime_start !== observation.realtime_end;
+  const revised = value !== null && observation?.realtime_start && observation?.realtime_end && observation.realtime_start !== observation.realtime_end;
   const eventType = revised ? "macro-revision" : materialByAbs || materialByPct ? "macro-threshold-crossing" : "macro-observation";
   return {
     seriesId: seriesConfig.id,
