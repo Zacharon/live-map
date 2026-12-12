@@ -156,19 +156,21 @@
         <p id="localCount" aria-live="polite"></p>
         <button type="button" data-local-clear>Show all areas</button>
         <button type="button" data-local-watch>Watch this area</button>
-        <h3>Official sources</h3>
+        <section id="localReports" aria-label="Area summary"></section>
+        <details class="local-publishers"><summary>Official sources</summary>
         <p>Open the publisher for current information. These feeds are separate from the reports on this map.</p>
         <a href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer">US weather radar ↗</a>
         <a href="https://data.seattle.gov/Public-Safety/Seattle-Real-Time-Fire-911-Calls/kzjm-xkqj" target="_blank" rel="noopener noreferrer">Seattle fire calls ↗</a>
         <a href="https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2" target="_blank" rel="noopener noreferrer">Chicago crime reports ↗</a>
+        </details>
       </details>
       <section id="orbitDesk" class="desk-panel" aria-label="Satellite orbit" hidden>
         <strong>Satellite ground track</strong>
-        <p>Calculated from orbital elements, ±45 minutes around their epoch. Positions are estimates.</p>
+        <p>Estimated positions from orbital elements, ±45 minutes around the selected time.</p>
         <select aria-label="Satellite"><option>ISS · historical example · June 2019</option></select>
         <input type="range" min="0" max="90" step="1" value="45" aria-label="Time along orbit" />
         <output></output>
-        <details><summary>Load orbital elements</summary><label>Local OMM JSON · 100 objects max<input type="file" accept=".json,application/json" /></label>
+        <details><summary>Load orbital elements</summary><label>Local OMM JSON or CSV · 100 objects max<input type="file" accept=".json,.csv,application/json,text/csv" /></label>
         <a href="https://github.com/shashwatak/satellite-js" target="_blank" rel="noopener noreferrer">Example elements &amp; SGP4 model</a></details>
       </section>
       <details class="source-options"><summary>Sources &amp; changes</summary><section id="watchOperator" class="watch-operator" aria-label="Find reports and track source revisions"></section></details>

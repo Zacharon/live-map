@@ -138,3 +138,79 @@ html.light .map-workspace [data-sensor=normal] .earth-relief {filter:none}
  .map-workspace #moreSheet .workspace-presets button {display:block;min-height:44px;margin:0;min-width:0;width:100%;border-radius:6px}
  .map-workspace #moreSheet .workspace-presets span {display:none}
 }
+
+/* Local summaries stay with the selected viewport. */
+.map-workspace #localDesk .local-actions button[aria-pressed="true"] {
+  color: var(--chart-ink);
+  border-color: var(--hud);
+  box-shadow: inset 0 -2px var(--hud);
+}
+.map-workspace #localCount { margin: 10px 0; font-variant-numeric: tabular-nums; }
+.map-workspace #localDesk :is(h3,h4) { margin: 14px 0 5px; font-size: 15px; }
+.map-workspace #localReports { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.map-workspace #localReports:not(:empty) { margin-block: 12px 6px; border-top: 1px solid var(--glass-edge); }
+.map-workspace #localReports :is(ul,ol) { padding-left: 1.25rem; }
+.map-workspace #localReports :is(li, p) { margin-block: 6px; }
+.map-workspace #localReports table { width: 100%; border-collapse: collapse; text-align: left; }
+.map-workspace #localReports :is(td,th) { padding: 5px 3px; border-bottom: 1px solid var(--glass-edge); }
+.map-workspace #localDesk .local-publishers { margin-block: 10px 4px; }
+.map-workspace #localDesk .local-publishers summary { cursor: pointer; padding: 6px 0; }
+@media (max-width:700px) {
+  .map-workspace #localDesk :is(button,summary) { min-height: 44px; }
+}
+
+/* Keep time controls visible next to the object they describe. */
+.map-workspace #eventDrawer #orbitDesk:not([hidden]) {
+  max-height: min(68dvh,calc(100dvh - 242px));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  overflow-wrap:anywhere;
+}
+.map-workspace #orbitDesk [aria-label="Orbital time"] { display:flex;flex-wrap:wrap;align-items:center;gap:6px; }
+.map-workspace #orbitDesk [data-orbit-time] { flex:1 1 205px;min-width:0; }
+.map-workspace #orbitDesk :is([data-orbit-epoch],[data-orbit-now]) {
+  color:var(--chart-ink);background:var(--glass);border:1px solid var(--glass-edge);
+  padding:6px 12px;border-radius:6px;min-height:36px;
+}
+.map-workspace #orbitDesk [data-orbit-epoch][aria-pressed="true"] {border-color:var(--hud);color:var(--hud)}
+.map-workspace #orbitDesk [data-orbit-elements] {font-variant-numeric:tabular-nums}
+.map-workspace #orbitDesk [data-orbit-coverage] {font-size:13px;color:var(--chart-ink-soft);padding-block:8px;border-top:1px solid var(--glass-edge)}
+.map-workspace #orbitDesk [data-orbit-age="fresh"] {color:var(--hud)}
+.map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh"]) {color:#ffc575}
+html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh"]) {color:#834408}
+@media(max-width:700px) {
+  .map-workspace #eventDrawer #orbitDesk:not([hidden]) {max-height:45dvh}
+  .map-workspace #orbitDesk :is(button,select,input:not([type=range])) {min-height:44px}
+}
+
+.map-workspace #localReports .local-block {border-top:1px solid var(--glass-edge);margin-top:12px}
+.map-workspace #localReports :is(.local-meta,.local-area,.local-synthetic) {display:block}
+.map-workspace #localReports :is(.local-meta,.local-note,.local-caveats,.local-empty) {font-size:13px;color:var(--chart-ink-soft)}
+.map-workspace #localReports .local-warning {border-inline-start:3px solid #d89338;padding:4px 10px}
+.map-workspace #localReports .local-notice {border:1px solid var(--glass-edge);padding:10px}
+.map-workspace #localReports a {display:inline}
+.map-workspace #localReports .local-counts {list-style:none;padding:0}
+.map-workspace #localReports .local-counts li {display:flex;justify-content:space-between;gap:12px}
+.map-workspace #localReports .local-bars {color:var(--chart-sounding);display:block}
+.map-workspace #localReports .local-total strong {font-size:22px}
+.map-workspace #localReports summary {padding-block:6px;cursor:pointer}
+.map-workspace #localReports :is(th,td):last-child {text-align:right}
+
+/* The two tables scroll independently on narrow screens. */
+#marketsDialog .market-split > section:last-child {grid-column:1/-1}
+#marketsDialog .market-split h3 {margin:0 0 8px}
+#marketsDialog [data-report-filters] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:end;gap:0 14px}
+#marketsDialog [data-report-count] {grid-column:1/-1;margin:0 0 12px}
+#marketsDialog :is(input,select) {box-sizing:border-box;min-width:0;max-width:100%;min-height:36px}
+#marketsDialog [data-published-chart] svg {display:block;color:var(--chart-sounding);width:100%}
+#marketsDialog .mkt-table {font-size:13px;border-collapse:collapse}
+#marketsDialog .mkt-table :is(td,th) {border-bottom:1px solid var(--glass-edge);padding:6px 4px;vertical-align:top}
+#marketsDialog .mkt-table td {white-space:nowrap}
+.map-workspace #marketsDialog .mkt-table button {padding:5px 7px}
+.map-workspace #marketsDialog .mkt-table button[aria-pressed="true"] {border-color:var(--hud);color:var(--hud)}
+.map-workspace #marketsDialog button:hover {border-color:var(--hud)}
+@media(max-width:700px) {
+  #marketsDialog {padding:16px}
+  .map-workspace #marketsDialog :is(button,select,input,summary) {min-height:44px}
+}

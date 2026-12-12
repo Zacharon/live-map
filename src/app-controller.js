@@ -11,7 +11,8 @@ import { normalizeVerificationStatus } from './events/event-quality.js';
 import { workspaceStorage } from './ui/workspace-storage.js';
 import { nearbyContacts, renderContactRoster, renderContactDetail } from './map/contact-roster.js';
 import { CONFIG, CATEGORIES, SEVERITIES } from "./config.js";
-import { selectMapEvents, selectMovingObjects, inViewport, wrapLongitude } from './map/attention-policy.js';
+import {cityCenters,localScope,mappedInArea} from './ui/local-scope.js';
+import { selectMapEvents, selectMovingObjects, wrapLongitude } from './map/attention-policy.js';
 import { validateMapView } from './map/view-state.js';
 import { validateBbox } from './moving-objects/schema.js';
 import { getDashboard } from "./data/dashboards.js";
@@ -529,7 +530,7 @@ export function bootLiveMap() {
     const viewport = activeViewport();
     const statuses=buildChangeStatusMap(computeChangeSummary(state.events,loadSnapshotWithMeta().snapshot));
     return filterWatchEvents(filteredEvents(byCountry.filter(standardEventVisible), filters, state.hours, state.sort, workspaceWindowEnd(state)).filter(event =>
-      (!state.mapView.viewportOnly || inViewport(event.lat,event.lon,viewport.bbox)) &&
+      (!state.mapView.viewportOnly || mappedInArea(event,viewport.bbox)) &&
       (state.mapView.verification !== 'supported' || ['corroborated', 'primary-confirmed'].includes(normalizeVerificationStatus(event.verification?.state ?? event.verificationStatus)))),state,statuses);
   }
 
@@ -568,6 +569,43 @@ export function bootLiveMap() {
     syncUrlState();
     if (zoom) mapController.selectCountry(country);
     render();
+  }
+
+  const localPanel=document.getElementById('localDesk');
+  const localHost=document.getElementById('localReports');
+  let localSelection=null;
+  let localPresenter;
+  let localLoading=false;
+  localPanel.addEventListener('toggle',()=>render());
+
+  function renderLocal(events,scoped) {
+    localPanel.hidden=!scoped && !localPanel.open;
+    const box=activeViewport().bbox;
+    const area=localScope(scoped ? localSelection || 'here' : null,box,events);
+    localSelection=area.city;
+    for(const button of localPanel.querySelectorAll('[data-city]')) {
+      button.setAttribute('aria-pressed',String(button.dataset.city===area.city));
+    }
+    const localNav=document.querySelector('[data-local-nav]');
+    localNav?.setAttribute('aria-expanded',String(localPanel.open));
+    localPanel.querySelector('[data-local-clear]').disabled=!scoped;
+    document.getElementById('localCount').textContent=!scoped ? 'Viewing all areas'
+      : !box ? 'Map bounds unavailable. Move the map to try again.'
+      : area.events.length+' matching mapped report'+(area.events.length===1?'':'s')+' in view · '+(state.demo?'demo':'loaded window');
+    if (!localPanel.open) return;
+    if (localPresenter) {
+      localPresenter({...area,demo:state.demo});
+    } else if (!localLoading) {
+      localLoading=true;
+      localHost.textContent='Loading area summary…';
+      import('./local/local-reports.js').then(({createLocalReports})=>{
+        localHost.replaceChildren();
+        localPresenter=createLocalReports(localHost);
+        render();
+      }).catch(()=>{
+        localHost.textContent='Area summary unavailable. Open Official sources below to check coverage.';
+      });
+    }
   }
 
   const openMarkets = createMarkets(document.getElementById('marketsDialog'),state);
@@ -792,10 +830,7 @@ export function bootLiveMap() {
     const intelligence = buildChokepointIntelligence();
     const events = currentEvents(intelligence.events);
     const scoped=state.mapView.viewportOnly;
-    const local=document.getElementById('localDesk');
-    local.hidden=!scoped && !local.open;
-    document.getElementById('localCount').textContent=scoped?events.length+' matching mapped report'+(events.length===1?'':'s')+' in view · '+(state.demo?'demo':'loaded window'):'Viewing all areas';
-    local.querySelector('[data-local-clear]').disabled=!scoped;
+    renderLocal(events,scoped);
     document.getElementById('streetDetail').hidden=state.demo || state.mapMode!=='2d' ||
       state.mapView.basemap!=='local-earth' || mapController.map.getZoom()<6;
     document.getElementById('demoSwitch').textContent=state.demo?'Exit demo':'Try demo';
@@ -1052,7 +1087,8 @@ export function bootLiveMap() {
     document.body.dataset.liveMapChokepoint = state.selectedChokepointId || "";
     document.body.dataset.liveMapDataMode = state.demo ? "mixed" : (state.dataMode || "public");
     if (els.dataMode) els.dataMode.value = state.demo ? "mixed" : (state.dataMode || "public");
-    if (els.refreshNow) els.refreshNow.textContent = state.demo ? "Reload demo" : state.apiStatus === "loading" ? "Refreshing reports…" : "Refresh reports";
+    if (els.refreshNow) els.refreshNow.textContent = state.demo ? "Reload demo" : state.apiStatus === "loading"
+      ? "Refreshing reports…" : state.refreshFeedback || "Refresh reports";
     if (!showWorkbench && state.activeArea==='explore') {
       if (state.spaceLens) els.dashboardTitle.textContent='Space';
       else if (state.tracking.aircraft || state.tracking.vessels) els.dashboardTitle.textContent='Nearby traffic';
@@ -1238,7 +1274,7 @@ export function bootLiveMap() {
   function renderNav() {
     const items = [["explore","Map"],["local","Local"],["chokepoints","Passages"],["latest-intelligence","News"],["investigate","Evidence"],["markets","Markets"],["sources","Sources"]];
     els.dashboardNav.innerHTML = items.map(([id, label]) => {
-      if (id === "local") return '<button class="dashboard-tab" data-local-nav type="button">Local</button>';
+      if (id === "local") return '<button class="dashboard-tab" data-local-nav aria-controls="localDesk" type="button">Local</button>';
       if (id === "markets") return '<button class="dashboard-tab" data-markets type="button">Markets</button>';
       if (id === "sources") return `<a class="dashboard-tab" href="/sources" data-sources-link>${label}</a>`;
       if (id === "diagnostics") return `<a class="dashboard-tab" href="/diagnostics">${label}</a>`;
@@ -1347,6 +1383,7 @@ export function bootLiveMap() {
       // Keep demo reports separate from historical public extracts.
       return;
     }
+    state.refreshFeedback = null;
     const generation = eventGate.start();
     eventRequestController?.abort();
     state.apiStatus='loading';
@@ -1430,9 +1467,13 @@ export function bootLiveMap() {
         els.refreshNow.disabled = false;
         if (manual) {
           // A completed attempt is not necessarily a successful retrieval.
-          els.refreshNow.textContent = outcomeLabel(outcome);
+          // View changes and late layer renders must preserve the result until expiry.
+          state.refreshFeedback = outcomeLabel(outcome);
+          els.refreshNow.textContent = state.refreshFeedback;
           setTimeout(() => {
-            if (eventGate.isCurrent(generation) && state.apiStatus !== "loading" && !state.demo) els.refreshNow.textContent = "Refresh reports";
+            if (!eventGate.isCurrent(generation)) return;
+            state.refreshFeedback = null;
+            if (state.apiStatus !== "loading" && !state.demo) els.refreshNow.textContent = "Refresh reports";
           }, 1200);
         }
       }
@@ -1526,9 +1567,19 @@ export function bootLiveMap() {
       return;
     }
     if (event.target.closest('[data-local-nav]')) {
+      if (state.selectedEventId) clearInspectorSelection();
+      if (investigation.open) {
+        investigation.open=false;
+        state.selectedEvidenceId=null;
+        syncInvestigationUrl();
+      }
+      if (state.activeArea!=='explore') setActiveArea('explore');
+      state.mapView.orbital=false;
+      document.getElementById('contactsPanel').open=false;
+      document.getElementById('placeWatchPanel').open=false;
       state.rightDrawerOpen=true;
       state.mobilePane='feed';
-      const localPanel=document.getElementById('localDesk');
+      syncUrlState();
       localPanel.hidden=false;
       localPanel.open=true;
       render();
@@ -1538,12 +1589,14 @@ export function bootLiveMap() {
     const cityButton=event.target.closest('[data-city]');
     if(cityButton || event.target.closest('[data-local-clear]')) {
       const city=cityButton?.dataset.city;
-      if(city==='chicago' || city==='seattle') {
-        const [lat,lon]=city==='chicago'?[41.88,-87.63]:[47.606,-122.332];
+      if(Object.hasOwn(cityCenters,city)) {
+        const {lat,lon}=cityCenters[city];
         mapController.map.setView([lat,lon],9,{animate:false});
         if(state.mapMode!=='2d') getGlobeHandle()?.applyView?.({lat,lon,zoom:9},{animate:false});
       }
+      localSelection=city || null;
       state.mapView.viewportOnly=Boolean(city);
+      if (Object.hasOwn(cityCenters,city)) Object.assign(state.mapView,cityCenters[city],{zoom:9});
       state.listPage=0;
       syncUrlState();
       render();
@@ -1670,6 +1723,7 @@ export function bootLiveMap() {
     }
     const area = event.target.closest("[data-area]");
     if (area) {
+      localPanel.open=false;
       investigation.open = false; state.selectedEvidenceId = null;
       syncInvestigationUrl();
       setActiveArea(area.dataset.area);
