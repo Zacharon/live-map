@@ -19,6 +19,40 @@ export function renderContactRoster(objects, selectedId, returnAvailable) {
     ${objects.length ? objects.map(object => `<button type="button" class="contact-row" data-contact-id="${escapeHtml(object.id)}" aria-pressed="${object.id===selectedId}"><span>${object.objectType==='aircraft'?'✈':'▴'} ${escapeHtml(object.displayName)}</span><small>${Math.round(object.distanceKm)} km · ${object.stale?'Delayed':'Observed'}</small></button>`).join('') : '<p class="contact-empty">No available contacts nearby. Enable aircraft or vessels and zoom to local scale.</p>'}`;
 }
 
+// The camera can move between pointer down and click. Keep each contact's actual
+// button, including when the distance changes, so clicks and focus survive.
+export function updateContactRoster(root, objects, selectedId, returnAvailable) {
+  const markup = renderContactRoster(objects, selectedId, returnAvailable);
+  if (root.dataset.renderedMarkup === markup) return;
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const rows = new Map([...root.querySelectorAll('[data-contact-id]')].map(row => [row.dataset.contactId, row]));
+  let next = root.firstElementChild;
+  // Moving nodes into root mutates the template's live HTMLCollection.
+  const children = Array.from(template.content.children);
+  for (const fresh of children) {
+    const row = rows.get(fresh.dataset.contactId);
+    let node = fresh;
+    if (row) {
+      row.setAttribute('aria-pressed', fresh.getAttribute('aria-pressed'));
+      for (const tag of ['span','small']) {
+        const label = row.querySelector(tag);
+        const text = fresh.querySelector(tag).textContent;
+        if (label.textContent !== text) label.textContent = text;
+      }
+      node = row;
+    } else if (next?.outerHTML === fresh.outerHTML) node = next;
+    if (node !== next) root.insertBefore(node, next);
+    next = node.nextElementSibling;
+  }
+  while (next) {
+    const stale = next;
+    next = next.nextElementSibling;
+    stale.remove();
+  }
+  root.dataset.renderedMarkup = markup;
+}
+
 export function renderContactDetail(object, history = object, cursor = null, playing = false) {
   if (!object) return '';
   const sourceUrl = safeSourceUrl(object.sourceUrl);

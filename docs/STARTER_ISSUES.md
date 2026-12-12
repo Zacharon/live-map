@@ -10,13 +10,13 @@ Each section is a self-contained issue draft for the **good first issue** label.
 
 **Done** The disclosure can be opened with the keyboard. Missing values still say unknown or not supplied. Try Air on a narrow screen. Run `node tests/contact-history-tests.mjs`.
 
-## 2. Make the orbit slider announce its UTC time
+## 2. Test the orbit slider’s accessible UTC time
 
-**Why** A screen reader currently gets a step number without the corresponding clock time.
+**Why** The slider already exposes UTC through `aria-valuetext`. A regression could leave screen reader users with a step number or the time from a previous selection.
 
-**Start** In [orbit-desk.js](../src/map/orbit-desk.js), use the existing calculated timestamp to set the slider's accessible value text in the draw function.
+**Start** Use the existing fake desk in [portal-orbit-tests.mjs](../tests/portal-orbit-tests.mjs). Change the slider value and dispatch its input event. Compare its accessible text with the UTC time shown in the output.
 
-**Done** Arrow keys update the announced UTC time at the start, middle and end of the orbit. Do not change the calculation. Run `node --test tests/explore-desks-tests.mjs`.
+**Done** Cover the first, middle and last steps of the historical ISS example. The test should catch a timestamp that stays fixed as the slider moves. Run `node --test tests/portal-orbit-tests.mjs`.
 
 ## 3. Add a copyable example for the CSV header
 
@@ -32,7 +32,7 @@ Each section is a self-contained issue draft for the **good first issue** label.
 
 **Start** In [finance-dashboard.js](../src/dashboards/finance-dashboard.js), add instrument and observation counts to the local file status. The parsed map already exposes each series.
 
-**Done** Counts work for one and two instruments, including a shared symbol on two venues. Removing a file or choosing an invalid file clears the counts. Run `node --test tests/explore-desks-tests.mjs`.
+**Done** Counts work for one and two instruments, including a shared symbol on two venues. Removing a file or choosing an invalid file clears the counts. Run `node --test tests/portal-finance-tests.mjs tests/explore-desks-tests.mjs`.
 
 ## 5. Explain how to stop watching a place
 
