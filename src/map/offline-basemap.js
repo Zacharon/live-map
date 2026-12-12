@@ -3,7 +3,7 @@
  * Coordinates are coarse Natural Earth–style continent outlines (public-domain geography).
  */
 
-export const OFFLINE_BASEMAP_CREDIT = "Offline basemap — simplified geography";
+export const OFFLINE_BASEMAP_CREDIT = "Offline basemap — simplified geography · Natural Earth II";
 
 const LAND = [
   [[-168, 65], [-141, 70], [-130, 55], [-125, 49], [-95, 49], [-83, 44], [-74, 45], [-67, 45], [-80, 25], [-97, 26], [-105, 22], [-117, 32], [-125, 38], [-124, 48], [-135, 57], [-166, 54], [-168, 65]],
@@ -66,7 +66,44 @@ export function addOfflineDarkLayer(map, L) {
       fillOpacity: 1,
     },
   });
-  const group = L.layerGroup([grid, land]);
+  // The bundled TMS atlas is geographic, Leaflet is Web Mercator.
+  // Reproject each scan line instead of stretching latitude at the poles.
+  const group = L.layerGroup([land, grid]);
+  const atlas = document.createElement('canvas');
+  atlas.width = 2048;
+  atlas.height = 1024;
+  const ctx = atlas.getContext('2d');
+  const tiles = Array.from({length:32}, (_,i) => {
+    const x=i%8, y=Math.floor(i/8);
+    const image=new Image();
+    image.src='./vendor/cesium/Assets/Textures/NaturalEarthII/2/'+x+'/'+(3-y)+'.jpg';
+    return image.decode().then(()=>ctx.drawImage(image,x*256,y*256));
+  });
+  Promise.all(tiles).then(()=>{
+    if (!map.hasLayer(group)) return;
+    const layer = L.gridLayer({pane:'offline-dark',className:'earth-relief',noWrap:false});
+    layer.createTile = ({x,y,z}) => {
+      const tile = document.createElement('canvas');
+      tile.width=256;
+      tile.height=256;
+      const draw = tile.getContext('2d');
+      const width=atlas.width/(2**z);
+      const row = j => {
+        const mercator = Math.PI*(1-2*(y+j/256)/(2**z));
+        return atlas.height*(.5-Math.atan(Math.sinh(mercator))/Math.PI);
+      };
+      for(let j=0;j<256;j++) {
+        draw.drawImage(atlas,x*width,row(j),width,row(j+1)-row(j),0,j,256,1);
+      }
+      return tile;
+    };
+    group.removeLayer(land);
+    group.addLayer(layer);
+    grid.bringToFront();
+  }).catch(()=>{
+    // The small vector chart is still usable if a local tile fails to decode.
+    pane.classList.add('atlas-missing');
+  });
   group.addTo(map);
   map.attributionControl?.addAttribution(OFFLINE_BASEMAP_CREDIT);
   return group;

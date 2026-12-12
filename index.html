@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="Live Map is a source-transparent public-information map. It is not emergency dispatch or operational guidance." />
-  <title>Live Map — Watch workspace</title>
+  <title>Live Map — Explore public reports</title>
   <link rel="canonical" href="/" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta property="og:title" content="Live Map — public event map" />
@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="chart-tokens.css" />
   <link rel="stylesheet" href="chart.css" />
   <link rel="stylesheet" href="sensor.css" />
+  <link rel="stylesheet" href="explore.css" />
 </head>
 <body class="map-workspace">
   <div class="app-shell">
@@ -55,7 +56,7 @@
     <nav class="workspace-presets" aria-label="Map presets"><span class="preset-label">Explore</span><button data-preset="explore">Overview</button><button data-preset="conflicts">Conflict</button><button data-preset="disasters">Hazards</button><button data-preset="weather">Weather</button><button data-preset="ships">Sea</button><button data-preset="flights">Air</button><button type="button" data-space-lens>Space</button><span class="preset-spacer"></span><button type="button" data-open-drawer="left">Filters & layers</button></nav>
     <section class="workspace-scope" aria-label="Workspace scope and source coverage">
       <div id="workspaceSummary" class="workspace-summary" aria-live="polite"></div>
-      <div class="scope-controls"><details id="timeBrowser" class="time-browser"><summary><span class="wide-label">Browse time</span><span class="narrow-label">Time</span></summary><div><label for="asOfInput">Window ends at (UTC)</label><input id="asOfInput" type="datetime-local"/><p>Filters the loaded reports by occurrence. Undated reports stay available. No historical source is fetched.</p><button type="button" id="applyTime">Apply window</button><button type="button" id="availableTime">Latest available</button></div></details><select id="timeWindow" aria-label="Time window"><option value="24">24-hour window</option><option value="72">3-day window</option><option value="168" selected>7-day window</option><option value="720">30-day window</option></select><select id="mapMode" aria-label="Map mode"><option value="2d" selected>2D map</option><option value="3d">3D globe</option><option value="auto">Auto</option></select></div>
+      <div class="scope-controls"><button id="demoSwitch" type="button">Try demo</button><details id="timeBrowser" class="time-browser"><summary><span class="wide-label">Browse time</span><span class="narrow-label">Time</span></summary><div><label for="asOfInput">Window ends at (UTC)</label><input id="asOfInput" type="datetime-local"/><p>Filters the loaded reports by occurrence. Undated reports stay available. No historical source is fetched.</p><button type="button" id="applyTime">Apply window</button><button type="button" id="availableTime">Latest available</button></div></details><select id="timeWindow" aria-label="Time window"><option value="24">24-hour window</option><option value="72">3-day window</option><option value="168" selected>7-day window</option><option value="720">30-day window</option></select><select id="mapMode" aria-label="Map mode"><option value="2d" selected>2D map</option><option value="3d">3D globe</option><option value="auto">Auto</option></select></div>
     </section>
     <nav class="mobile-views" aria-label="Workspace view"><button type="button" data-mobile-pane="map" aria-pressed="true">Map</button><button type="button" data-mobile-pane="feed" aria-pressed="false">Reports</button><button type="button" data-phone-sheet="filters" data-open-drawer="left" aria-controls="filterDrawer" aria-expanded="false">Filters</button><button type="button" data-phone-sheet="more" aria-controls="moreSheet" aria-expanded="false">More</button></nav>
     <div class="phone-backdrop" aria-hidden="true"></div>
@@ -83,7 +84,7 @@
         <label><input id="graphToggle" type="checkbox" /> Relationship graph (bounded, selected neighborhood)</label>
         <label><input id="densityToggle" type="checkbox" /> SYNTHETIC FORMAT FIXTURE — NOT SOURCE MEASUREMENTS (density overlay)</label>
         <label><input id="activityToggle" type="checkbox" /> SYNTHETIC FORMAT FIXTURE — NOT SOURCE MEASUREMENTS (dated activity overlay)</label>
-        <label><input id="orbitalToggle" type="checkbox" /> Orbital module proof — not on-globe satellites</label>
+        <label><input id="orbitalToggle" type="checkbox" /> Satellite track · estimated positions</label>
         <p id="overlayStatus" class="panel-help" role="status">Pins stay independent of Auto. Spatial clusters are not corroborated incidents. Missing coordinates are not zero.</p>
       </section>
       <section data-view-section="domains"><div class="section-title"><span>Domains</span><button id="clearDomains">All</button></div><div id="domainFilters" class="filter-list"></div></section>
@@ -105,11 +106,12 @@
       <div class="sensor-frame" aria-hidden="true"></div>
       <div class="sensor-modes" role="group" aria-label="Map view mode"><button type="button" data-sensor-mode="normal" aria-pressed="true">Normal</button><button type="button" data-sensor-mode="night" aria-pressed="false">Night vision</button><button type="button" data-sensor-mode="thermal" aria-pressed="false">Thermal</button><button type="button" data-sensor-mode="crt" aria-pressed="false">Scanlines</button></div>
       <div id="globeStage" class="globe-stage" hidden></div>
+      <button type="button" id="priceStrip" data-markets hidden></button>
       <div class="map-toolbar">
         <button id="fitWorld">World</button><button id="fitEvents">Fit events</button>
         <button id="refreshNow">Refresh reports</button>
       </div>
-      <div class="map-context"><span class="context-kicker">SPATIAL VIEW</span><strong id="mapScale">World</strong><span id="mapCount">Loading reports…</span><span id="watchModeChip" class="watch-mode-chip" data-watch-mode="historical">Historical public extract</span><details><summary>What this map leaves out</summary><p id="attentionNote"></p><p>Unreported areas are coverage gaps, not an indication of safety.</p></details></div>
+      <div class="map-context"><span class="context-kicker">SPATIAL VIEW</span><strong id="mapScale">World</strong><span id="mapCount">Loading reports…</span><button type="button" id="streetDetail" data-basemap-switch="street" hidden>Use street tiles for detail</button><span id="watchModeChip" class="watch-mode-chip" data-watch-mode="historical">Historical public extract</span><details><summary>What this map leaves out</summary><p id="attentionNote"></p><p>Unreported areas are coverage gaps, not an indication of safety.</p></details></div>
       <details class="map-legend-disclosure"><summary>Map key</summary><div id="mapLegend" class="legend"></div><p>Each dot is a report location. Zoom in to see more. The selected report has a ring.</p></details>
       <details id="lensGuide" class="lens-guide" hidden><summary id="lensGuideTitle">Layer guide</summary><div id="lensGuideContent"></div></details>
       <div id="mapHealth" class="map-health" hidden></div>
@@ -145,8 +147,30 @@
         </div>
       </div>
       <section class="search-wrap event-search"><label for="search">Search events, countries, or sources</label><input id="search" type="search" placeholder="Japan, M6.2, wildfire…" /></section>
-      <section id="watchOperator" class="watch-operator" aria-label="Find reports and track source revisions"></section>
-      <details id="contactsPanel" class="contacts-panel"><summary>Aircraft & vessel contacts</summary><section id="contactDetail" aria-label="Selected contact" hidden></section><div id="contactRoster"></div></details>
+      <details id="localDesk" class="source-options" hidden>
+        <summary>Local reports</summary>
+        <p>Choose a city or use the current view. Only loaded reports with mapped locations are included. Missing coverage is possible.</p>
+        <div class="local-actions"><button data-city="seattle" type="button">Seattle</button><button data-city="chicago" type="button">Chicago</button><button data-city="here" type="button">This area</button></div>
+        <p id="localCount" aria-live="polite"></p>
+        <button type="button" data-local-clear>Show all areas</button>
+        <button type="button" data-local-watch>Watch this area</button>
+        <h3>Official sources</h3>
+        <p>Open the publisher for current information. These feeds are separate from the reports on this map.</p>
+        <a href="https://radar.weather.gov/" target="_blank" rel="noopener noreferrer">US weather radar ↗</a>
+        <a href="https://data.seattle.gov/Public-Safety/Seattle-Real-Time-Fire-911-Calls/kzjm-xkqj" target="_blank" rel="noopener noreferrer">Seattle fire calls ↗</a>
+        <a href="https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2" target="_blank" rel="noopener noreferrer">Chicago crime reports ↗</a>
+      </details>
+      <section id="orbitDesk" class="desk-panel" aria-label="Satellite orbit" hidden>
+        <strong>Satellite ground track</strong>
+        <p>Calculated from orbital elements, ±45 minutes around their epoch. Positions are estimates.</p>
+        <select aria-label="Satellite"><option>ISS · historical example · June 2019</option></select>
+        <input type="range" min="0" max="90" step="1" value="45" aria-label="Time along orbit" />
+        <output></output>
+        <details><summary>Load orbital elements</summary><label>Local OMM JSON · 100 objects max<input type="file" accept=".json,application/json" /></label>
+        <a href="https://github.com/shashwatak/satellite-js" target="_blank" rel="noopener noreferrer">Example elements &amp; SGP4 model</a></details>
+      </section>
+      <details class="source-options"><summary>Sources &amp; changes</summary><section id="watchOperator" class="watch-operator" aria-label="Find reports and track source revisions"></section></details>
+      <details id="contactsPanel" class="contacts-panel"><summary>Aircraft & vessel contacts</summary><p id="contactStatus" class="panel-help"></p><section id="contactDetail" aria-label="Selected contact" hidden></section><div id="contactRoster"></div></details>
       <details id="placeWatchPanel" class="place-watch-panel"><summary>Watch a place <span id="placeWatchBadge" class="place-watch-badge" hidden></span></summary>
         <p class="panel-help">Get an alert when a mapped report appears near a place. Alerts arrive only while Live Map is open, and your places are saved only in this browser.</p>
         <form id="placeWatchForm" class="place-watch-form" novalidate>
@@ -178,6 +202,19 @@
         <button type="button" data-onboarding-preset="country">Compare country risk</button>
       </div>
       <button type="button" data-onboarding-skip>Skip</button>
+    </div>
+  </dialog>
+  <dialog id="marketsDialog" aria-labelledby="marketTitle">
+    <form method="dialog"><button aria-label="Close markets">Close</button></form>
+    <h2 id="marketTitle">Markets</h2>
+    <div class="market-split">
+      <section><h3>Watchlist</h3><p>Explore your daily closes. No live quotes. Your file stays in this tab.</p>
+        <details><summary>CSV format</summary><p>Use the header below and one observation per row. Dates use YYYY-MM-DD. Include the venue and currency for each symbol. Up to 5,000 rows and 50 instruments.</p><code>date,symbol,venue,currency,close</code></details>
+        <label>Open a CSV file<input type="file" accept=".csv,text/csv"/></label><output aria-live="polite"></output>
+        <select aria-label="Watchlist ticker" hidden></select><div data-price-chart></div>
+        <button data-remove-closes hidden>Remove prices</button>
+      </section>
+      <section><p data-market-mode></p><div data-financial-events></div><a href="/sources">Explore sources →</a></section>
     </div>
   </dialog>
   <script src="vendor/leaflet/leaflet.js"></script>

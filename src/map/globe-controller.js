@@ -229,6 +229,8 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
   }
   globeHandle.setEvents?.(options.visibleEvents, options.selectedEventId, options.selectedEvent);
   globeHandle.setGraph?.(options.graph);
+  globeHandle.setTraffic?.(options.contacts,options.selectedContact);
+  options.refreshOrbit?.();
   globeHandle.setChokepoints?.(options.chokepoints, options.assessments, options.selectedChokepointId);
   return { ...publishRenderer(serial, "cesium"), band, webgl, eventCount: events.length, createCount };
 }

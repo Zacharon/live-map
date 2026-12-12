@@ -1,3 +1,4 @@
+import {segments} from '../moving-objects/contact-history.js';
 /**
  * Lazy CesiumJS adapter. No ion account, no default demo token, no paid terrain.
  * Local Natural Earth II when vendored; otherwise ellipsoid + Leaflet fallback.
@@ -296,6 +297,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     scene.skyAtmosphere.brightnessShift = styleName === "night" ? -0.08 : 0;
     scene.skyAtmosphere.saturationShift = styleName === "night" ? -0.1 : 0;
   }
+  if (scene.skyBox) scene.skyBox.show = false;
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   scene.globe.translucency.enabled = false;
@@ -626,6 +628,55 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     if (changed) viewer.scene.requestRender();
   }
 
+  const traffic = new Map();
+  const trails = [];
+  const satellites = [];
+  const cartesian = p => Cesium.Cartesian3.fromDegrees(p.longitude,p.latitude,Math.max(10,p.altitude || 0));
+  function addTrack(bucket,track,color) {
+    for (const arc of segments(track)) {
+      if (arc.length>1) bucket.push(viewer.entities.add({polyline:{positions:arc.map(cartesian),width:2,material:color}}));
+    }
+  }
+  function setTraffic(objects=[],selected) {
+    const keep = new Set();
+    for (const obj of objects) {
+      const id = 'contact:'+obj.id;
+      keep.add(id);
+      const active = obj.id===selected?.id;
+      const signature = [obj.latitude,obj.longitude,obj.altitude,obj.stale,active].join('/');
+      const old = traffic.get(id);
+      if (old?.signature===signature) continue;
+      if (old) viewer.entities.remove(old.entity);
+      const color = obj.stale ? '#aab6c5' : active ? '#ffc15a' : obj.objectType==='aircraft' ? '#80f3e4' : '#72baff';
+      const entity = viewer.entities.add({
+        id, position:cartesian(obj),name:obj.displayName,
+        label:{text:obj.objectType==='aircraft'?'✈':'▲',font:active?'24px sans-serif':'18px sans-serif',
+          fillColor:Cesium.Color.fromCssColorString(color),outlineWidth:3,outlineColor:Cesium.Color.BLACK,style:Cesium.LabelStyle.FILL_AND_OUTLINE},
+      });
+      traffic.set(id,{entity,signature});
+    }
+    for (const [id,row] of traffic) if (!keep.has(id)) {
+      viewer.entities.remove(row.entity);
+      traffic.delete(id);
+    }
+    clearList(trails);
+    if (selected) addTrack(trails,selected.observedTrack,Cesium.Color.ORANGE);
+    viewer.scene.requestRender();
+  }
+  let currentTrack;
+  function setOrbit(track,index) {
+    if (currentTrack!==track) {
+      clearList(satellites);
+      currentTrack=track;
+      if (track) {
+        satellites.push(viewer.entities.add({position:cartesian(track[index]),point:{pixelSize:11,color:Cesium.Color.CYAN,outlineWidth:2,outlineColor:Cesium.Color.WHITE}}));
+        addTrack(satellites,track,Cesium.Color.CYAN);
+      }
+    }
+    if (track) satellites[0].position=cartesian(track[index]);
+    viewer.scene.requestRender();
+  }
+
   function setGraph(graph = {}) {
     clearList(graphEntities);
     const byId = new Map((graph.nodes || []).map((node) => [node.id, node]));
@@ -732,6 +783,8 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     resetNorth,
     viewGlobal,
     setGraph,
+    setTraffic,
+    setOrbit,
     setEvents,
     focusSelection,
     setChokepoints,
@@ -746,6 +799,8 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
       viewer.camera.changed.removeEventListener(scheduleLabels);
       viewer.scene.globe.tileLoadProgressEvent.removeEventListener(onTileProgress);
       handler.destroy();
+      setTraffic([]);
+      setOrbit(null);
       clearList(graphEntities);
       clearList(chokepointEntities);
       eventSource.entities.removeAll();

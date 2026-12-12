@@ -1,3 +1,4 @@
+import { speedLabel } from '../moving-objects/contact-history.js';
 import { distanceKm } from '../events/event-deduplication.js';
 import { inViewport } from './attention-policy.js';
 import { escapeHtml, safeSourceUrl } from '../events/event-normalizer.js';
@@ -18,7 +19,7 @@ export function renderContactRoster(objects, selectedId, returnAvailable) {
     ${objects.length ? objects.map(object => `<button type="button" class="contact-row" data-contact-id="${escapeHtml(object.id)}" aria-pressed="${object.id===selectedId}"><span>${object.objectType==='aircraft'?'✈':'▴'} ${escapeHtml(object.displayName)}</span><small>${Math.round(object.distanceKm)} km · ${object.stale?'Delayed':'Observed'}</small></button>`).join('') : '<p class="contact-empty">No available contacts nearby. Enable aircraft or vessels and zoom to local scale.</p>'}`;
 }
 
-export function renderContactDetail(object) {
+export function renderContactDetail(object, history = object, cursor = null, playing = false) {
   if (!object) return '';
   const sourceUrl = safeSourceUrl(object.sourceUrl);
   const timestamp = new Date(object.observedAt);
@@ -26,8 +27,14 @@ export function renderContactDetail(object) {
   const provenance=object.providerMetadata?.public || object.providerMetadata || {};
   const license=safeSourceUrl(provenance.licenseUrl);
   return `<div class="contact-heading"><strong>${escapeHtml(object.displayName)}</strong><button type="button" data-contact-close aria-label="Close contact">×</button></div>
-    <p>${escapeHtml(object.objectType)} · ${object.stale?'Delayed position':'Observed position'}</p>
-    <dl><dt>Position observed</dt><dd>${Number.isFinite(timestamp.getTime())?escapeHtml(timestamp.toISOString()):'Not supplied'}</dd><dt>Heading</dt><dd>${Number.isFinite(object.heading)?Math.round(object.heading)+'°':'Not supplied'}</dd><dt>Observed track</dt><dd>${object.observedTrack?.length || 1} samples · no predicted movement</dd></dl>
+    <p>${escapeHtml(object.objectType)} · ${object.replay?'Replay':object.gap?'Last known position':object.stale?'Delayed position':'Observed position'}</p>
+    ${object.gap ? '<p class="gap-note">'+escapeHtml(object.gap)+'. Cause unknown.</p>' : ''}
+    <dl><dt>Position observed</dt><dd>${Number.isFinite(timestamp.getTime())?escapeHtml(timestamp.toISOString()):'Not supplied'}</dd><dt>Last contact</dt><dd>${Number.isFinite(object.lastContactAt)?escapeHtml(new Date(object.lastContactAt).toISOString()):'Not supplied'}</dd>
+      <dt>Coordinates</dt><dd>${Number.isFinite(object.latitude)&&Number.isFinite(object.longitude)?object.latitude.toFixed(4)+', '+object.longitude.toFixed(4):'Unknown'}</dd>
+      <dt>Speed</dt><dd>${speedLabel(object)}${object.speed===0?' · Zero speed reported':''}</dd>
+      <dt>Altitude</dt><dd>${Number.isFinite(object.altitude)?Math.round(object.altitude)+' m':'Unknown'}</dd>
+      <dt>Heading</dt><dd>${Number.isFinite(object.heading)?Math.round(object.heading)+'°':'Not supplied'}</dd><dt>Observed track</dt><dd>${object.observedTrack?.length || 1} samples · no predicted movement</dd></dl>
+    ${history.observedTrack?.length>1 ? '<div class="track-controls"><button data-step="-1" aria-label="Previous sample">←</button><button data-track-play>'+(playing?'Pause':'Play')+'</button><button data-step="1" aria-label="Next sample">→</button><button data-track-end>Latest</button></div><div class="track-list">'+history.observedTrack.map((point,i)=>'<button data-sample="'+i+'" aria-pressed="'+(i===(cursor??history.observedTrack.length-1))+'"><time>'+new Date(point.observedAt).toISOString().slice(11,19)+' UTC</time> '+speedLabel({...history,...point})+'</button>').reverse().join('')+'</div>' : ''}
     <p>${sourceUrl?`<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(object.sourceName || 'Source')}</a>`:escapeHtml(object.sourceName || 'Source not supplied')}</p>
     ${license ? `<p><a href="${escapeHtml(license)}" target="_blank" rel="noopener noreferrer">${escapeHtml(provenance.licenseId || "Data license")}</a> · ${escapeHtml(provenance.attribution || object.sourceName || "")}</p>` : ""}
     ${provenance.coverage ? `<p>${escapeHtml(provenance.coverage)}</p>` : ""}

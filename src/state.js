@@ -55,7 +55,11 @@ export const state = {
   },
   movingObjects: [],
   movingObjectStatus: {},
-  selectedMovingObjectId: tokenParam(params, "aircraft", "", { maxLength: 80 }) || tokenParam(params, "vessel", "", { maxLength: 80 }) || null,
+  selectedMovingObjectId: ['aircraft','vessel'].map(key=>{
+    const id=tokenParam(params,key,'',{maxLength:80});
+    return id ? key+':'+id : null;
+  }).find(Boolean) || null,
+
   dashboard: dashboardFromUrl(),
   events: [],
   categoriesByDashboard: new Map(),
@@ -155,15 +159,11 @@ export function syncUrlState() {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   });
-  if (state.tracking.aircraft) url.searchParams.set("tracking", "aircraft");
-  else if (state.tracking.vessels) url.searchParams.set("tracking", "vessels");
-  else url.searchParams.delete("tracking");
+  url.searchParams.delete("aircraft");
+  url.searchParams.delete("vessel");
   if (state.selectedMovingObjectId) {
     const key = state.selectedMovingObjectId.startsWith("vessel:") ? "vessel" : "aircraft";
     url.searchParams.set(key, state.selectedMovingObjectId.replace(/^aircraft:|^vessel:/, ""));
-  } else {
-    url.searchParams.delete("aircraft");
-    url.searchParams.delete("vessel");
   }
   writeMapView(url.searchParams, { ...state.mapView, ...state.tracking });
   if (state.demo) url.searchParams.set('demo', 'foundation');

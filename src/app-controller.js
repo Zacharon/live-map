@@ -1,3 +1,6 @@
+import {createMarkets} from './dashboards/finance-dashboard.js';
+import {createOrbitDesk} from './map/orbit-desk.js';
+import {contactState, atSample, GAP_MS, trackingSummary} from './moving-objects/contact-history.js';
 import { placeWatchEventKey } from "./alerts/place-watch.js";
 import { classifyFetchError, createGenerationGate, failureMessage, isWarning, outcomeLabel, retryDelayMs, statusLabel, successOutcome } from './feed/refresh-lifecycle.js';
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
@@ -153,9 +156,9 @@ function renderList(els, events) {
   const markup = groups.map((group) => {
     const collapsed = state.collapsedGroups.has(group.id);
     const warning = group.stats.providerWarning ? '<span class="group-warning">provider warning</span>' : "";
-    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} reports, ${group.stats.highCount} high, ${group.stats.newCount} new, updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
+    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.highCount} high, ${group.stats.newCount} new, updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
   }).join("");
-  updateFeedMarkup(els.eventList, markup + `<div class="list-pagination"><button data-list-page="prev" ${state.listPage===0?'disabled':''}>Previous</button><span>${state.listPage+1} / ${pageCount} · ${events.length} records</span><button data-list-page="next" ${state.listPage===pageCount-1?'disabled':''}>Next</button></div>`);
+  updateFeedMarkup(els.eventList, markup + `<div class="list-pagination"><button data-list-page="prev" ${state.listPage===0?'disabled':''}>Previous</button><span>${state.listPage+1} / ${pageCount} · ${events.length} ${events.length===1?"record":"records"}</span><button data-list-page="next" ${state.listPage===pageCount-1?'disabled':''}>Next</button></div>`);
 }
 
 function renderFilters(els) {
@@ -295,7 +298,7 @@ function applyPreset(presetId, renderAfter = true) {
   const preset = presetById(presetId);
   const previousHours = state.hours;
   state.selectedPreset = preset.id;
-  state.spaceLens = false;
+  state.spaceLens = state.mapView.orbital = false;
   state.dashboard = preset.dashboard;
   state.activeArea = preset.activeArea || "explore";
   state.selectedChokepointId = preset.chokepointId || null;
@@ -343,11 +346,7 @@ function renderPresetList() {
 
 function renderTrackingStatus() {
   if(state.demo) return 'Synthetic aircraft and vessel observations. Local scale only; dim positions are stale. No provider requests.';
-  const statuses = state.movingObjectStatus || {};
-  const describe=(key,label,type)=>{const s=statuses[key];if(!s)return `${label}: configuration not confirmed`;if(s.ok)return `${label}: ${state.movingObjects.filter(o=>o.objectType===type).length} observations in view`;return `${label}: ${String(s.status || 'unavailable').replaceAll('-',' ')}`;};
-  const aircraft = describe('opensky','Aircraft','aircraft');
-  const vessels = describe('global-fishing-watch','Vessels','vessel');
-  if (state.tracking.aircraft || state.tracking.vessels) return `${aircraft}. ${vessels}.`;
+  if (state.tracking.aircraft || state.tracking.vessels) return trackingSummary(state.movingObjectStatus,state.movingObjects,state.tracking);
   return "Zoom in to view aircraft or vessel activity.";
 }
 
@@ -499,6 +498,7 @@ export function bootLiveMap() {
     mode: startupQuery.get('case') === AVIATION_CASE_ID ? 'aviation' : startupQuery.get("case") === "synthetic-hormuz-2026-06" ? "synthetic" : "genuine",
     selectionNotice: null,
   };
+  if(state.demo || !new URLSearchParams(window.location.search).has("basemap")) state.mapView.basemap="local-earth";
   const mapController = createMapController({ view: { ...state.mapView, basemap: state.mapView.basemap || "street" }, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
   // A first visit has no camera in the address: show the whole world once the panels are laid out.
   if (!new URLSearchParams(window.location.search).has("lat") && state.mapMode === "2d") window.setTimeout(() => mapController.fitWorld(), 250);
@@ -570,24 +570,105 @@ export function bootLiveMap() {
     render();
   }
 
+  const openMarkets = createMarkets(document.getElementById('marketsDialog'),state);
+  const demoTime = Date.now();
+  const orbitDesk = createOrbitDesk(mapController.map,getGlobeHandle);
   let contactReturnView = null;
+  let contact = null;
+  let cursor = null;
+  let playTimer = null;
+  let expiryTimer = null;
+  function pauseTrack() {
+    window.clearInterval(playTimer);
+    playTimer = null;
+  }
+  function closeContact() {
+    pauseTrack();
+    window.clearTimeout(expiryTimer);
+    contact = null;
+    cursor = null;
+    state.selectedMovingObjectId = null;
+    contactReturnView = null;
+  }
+  function updateContact(reason) {
+    const type = contact?.objectType;
+    if (type && !(type === 'aircraft' ? state.tracking.aircraft : state.tracking.vessels)) {
+      closeContact();
+      return;
+    }
+    const next = contactState(contact, state.movingObjects, state.selectedMovingObjectId, Date.now(), reason);
+    if (!next && contact) { closeContact(); return; }
+    contact = next;
+    if (!contact) return;
+    if (!type) document.getElementById('contactsPanel').open=true;
+    window.clearTimeout(expiryTimer);
+    expiryTimer = window.setTimeout(() => {
+      closeContact();
+      render();
+    }, Math.max(1,contact.observedAt + 3600000 - Date.now()));
+  }
+  function centerContact(point) {
+    const zoom = activeViewport().zoom;
+    mapController.map.setView([point.latitude,point.longitude], zoom,{animate:false});
+    if (state.mapMode !== '2d') getGlobeHandle()?.applyView?.({lat:point.latitude,lon:point.longitude,zoom},{animate:false});
+  }
   function inspectContact(object) {
-    if (!contactReturnView) contactReturnView = { center:mapController.map.getCenter(), zoom:mapController.map.getZoom() };
+    if (object.gap || object.replay) return;
+    if (!contactReturnView) contactReturnView = {...state.mapView};
+    pauseTrack();
+    cursor = null;
+    contact = null;
     state.selectedMovingObjectId = object.id;
+    updateContact();
     state.rightDrawerOpen = true;
-    document.getElementById('contactsPanel').open = true;
-    mapController.map.setView([object.latitude,object.longitude], mapController.map.getZoom());
+    state.mobilePane = 'feed';
+    const panel = document.getElementById('contactsPanel');
+    panel.open = true;
+    centerContact(object);
     render();
-    document.getElementById('contactsPanel').scrollTop = 0;
+    panel.scrollTop = 0;
+    panel.scrollIntoView({block:'nearest'});
+  }
+  function seekTrack(index) {
+    cursor = Math.min(Math.max(index,0),contact.observedTrack.length-1);
+    movingAbort?.abort();
+    movingRequest++;
+    centerContact(atSample(contact,cursor));
+    render();
   }
   document.getElementById('contactsPanel').addEventListener('click', event => {
     const row = event.target.closest('[data-contact-id]');
-    if(row) { const object=state.movingObjects.find(item=>item.id===row.dataset.contactId); if(object) inspectContact(object); }
-    if(event.target.closest('[data-contact-close]')) { state.selectedMovingObjectId=null; render(); }
+    if(row) { const object=state.movingObjects.find(item=>item.id===row.dataset.contactId); if(object) inspectContact(object); return; }
+    if(event.target.closest('[data-contact-close]')) { closeContact();render();scheduleMovingRefresh();return; }
     if(event.target.closest('[data-contact-return]') && contactReturnView) {
-      const previous=contactReturnView;contactReturnView=null;state.selectedMovingObjectId=null;
-      mapController.map.setView(previous.center,previous.zoom);render();
+      const previous=contactReturnView;
+      closeContact();
+      mapController.map.setView([previous.lat,previous.lon],previous.zoom);
+      if(state.mapMode!=='2d') getGlobeHandle()?.applyView?.(previous);
+      render();
+      scheduleMovingRefresh();
+      return;
     }
+    const button = event.target.closest('button');
+    if (!contact || !button) return;
+    const last = contact.observedTrack.length-1;
+    const playing = Boolean(playTimer);
+    pauseTrack();
+    if (button.hasAttribute('data-track-end')) { cursor = null; centerContact(contact);render();loadMovingObjects();scheduleMovingRefresh(); }
+    else if (button.hasAttribute('data-track-play')) {
+      if (!playing) {
+        playTimer = window.setInterval(()=>{
+          if (document.hidden || cursor >= last || contact.observedTrack[cursor+1].observedAt-contact.observedTrack[cursor].observedAt > GAP_MS) {
+            pauseTrack();
+            render();
+            return;
+          }
+          seekTrack(cursor+1);
+        },1100);
+        seekTrack(cursor == null || cursor===last ? 0 : cursor);
+      } else render();
+    } else if (button.dataset.step) seekTrack((cursor??last)+Number(button.dataset.step));
+    else if (button.dataset.sample) seekTrack(Number(button.dataset.sample));
   });
 
   async function hydrateSnapshotRecords() {
@@ -705,9 +786,19 @@ export function bootLiveMap() {
       return;
     }
     const renderStarted=performance.now();
+    state.spaceLens=Boolean(state.mapView.orbital);
+    orbitDesk(state.spaceLens);
     try {
     const intelligence = buildChokepointIntelligence();
     const events = currentEvents(intelligence.events);
+    const scoped=state.mapView.viewportOnly;
+    const local=document.getElementById('localDesk');
+    local.hidden=!scoped && !local.open;
+    document.getElementById('localCount').textContent=scoped?events.length+' matching mapped report'+(events.length===1?'':'s')+' in view · '+(state.demo?'demo':'loaded window'):'Viewing all areas';
+    local.querySelector('[data-local-clear]').disabled=!scoped;
+    document.getElementById('streetDetail').hidden=state.demo || state.mapMode!=='2d' ||
+      state.mapView.basemap!=='local-earth' || mapController.map.getZoom()<6;
+    document.getElementById('demoSwitch').textContent=state.demo?'Exit demo':'Try demo';
     updateCountDebug(events);
     const riskScores = derivedRisk || (derivedRisk=computeCountryRiskScores(state.events));
     const correlations = state.interfaceMode==='advanced' && ['finance','commodity'].includes(state.dashboard) ? correlateEventsToMarkets(state.events, EXCHANGES) : [];
@@ -732,7 +823,7 @@ export function bootLiveMap() {
     const presentation = selectMapEvents(events,{zoom:viewport.zoom,bbox:viewport.bbox,selectedId:state.selectedEventId});
     state.visibleMapEvents = presentation.displayed.length;
     document.getElementById('mapScale').textContent = presentation.band;
-    document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : `Showing ${presentation.displayed.length} of ${presentation.eligible} mapped reports`;
+    document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : `Showing ${presentation.displayed.length} of ${presentation.eligible} mapped ${presentation.eligible===1?"report":"reports"}`;
     renderWorkspaceSummary(document.getElementById('workspaceSummary'), { state, events, band: presentation.band });
     document.getElementById('attentionNote').textContent = `${presentation.hiddenByScale} hidden until closer zoom; ${presentation.hiddenByBudget} hidden by the ${presentation.budget}-marker limit. ${events.length} records available in the list. ${presentation.explanation}`;
     const markerStats = renderMarkers(mapController.markerLayer, presentation.displayed, (event) => {
@@ -751,7 +842,9 @@ export function bootLiveMap() {
     mapController.renderCountryRisk(riskScores, state.ciiVisible);
     mapController.renderCountryBoundaries(state.selectedCountryIso3 ? COUNTRIES.filter(c=>c.iso3===state.selectedCountryIso3) : [], riskScores, state.selectedCountryIso3, (country) => selectCountry(country.iso3, false));
     mapController.renderChokepoints(state.mapView.chokepoints || state.activeArea==='chokepoints' ? STRATEGIC_CHOKEPOINTS : [], intelligence.assessments, state.selectedChokepointId, (chokepoint) => openChokepointInspector(chokepoint));
-    mapController.renderMovingObjects(state.movingObjects, inspectContact, state.selectedMovingObjectId);
+    const selectedContact = atSample(contact,cursor);
+    const visibleContacts = selectedContact ? [selectedContact,...state.movingObjects.filter(o=>o.id!==selectedContact.id)] : state.movingObjects;
+    mapController.renderMovingObjects(visibleContacts, inspectContact, state.selectedMovingObjectId);
     mapController.renderStoryPlaces(
       state.activeArea === "latest-intelligence" ? storyPlaceSummary(buildStoryFeed(state.storylines, state.observations)) : [],
       (place) => selectStoryPlace(place.iso3),
@@ -760,10 +853,16 @@ export function bootLiveMap() {
     placeWatch?.refresh();
     const center = mapController.map.getCenter();
     document.getElementById('contactRoster').innerHTML = renderContactRoster(nearbyContacts(state.movingObjects, {lat:center.lat,lon:center.lng}, mapController.currentBbox()), state.selectedMovingObjectId, Boolean(contactReturnView));
-    const selectedContact = state.movingObjects.find(object => object.id===state.selectedMovingObjectId);
+    document.getElementById('contactStatus').textContent = activeViewport().zoom < 7 ? 'Zoom in for nearby contacts. Coverage varies.' : renderTrackingStatus();
     const contactDetail = document.getElementById('contactDetail');
     contactDetail.hidden = !selectedContact;
-    contactDetail.innerHTML = renderContactDetail(selectedContact);
+    const detailMarkup = renderContactDetail(selectedContact,contact,cursor,Boolean(playTimer));
+    if (contactDetail.dataset.markup !== detailMarkup) {
+      const focused = [...contactDetail.querySelectorAll('button')].indexOf(document.activeElement);
+      contactDetail.innerHTML = detailMarkup;
+      contactDetail.dataset.markup = detailMarkup;
+      if(focused>=0) contactDetail.querySelectorAll('button')[focused]?.focus({preventScroll:true});
+    }
     mapController.renderReferencePoints({ airports: state.tracking.airports ? AIRPORTS : [], ports: state.tracking.ports ? PORTS : [] });
     const sharedView = { ...state.mapView };
     const graphRecords = (intelligence.records || []).filter((record) => record.recordKind !== "relationship");
@@ -799,9 +898,16 @@ export function bootLiveMap() {
         syncUrlState();
         // Leaflet remains the shared viewport for feed attention and the 2D return path.
         mapController.map.setView([view.lat, view.lon], view.zoom, { animate: false, reset: true });
+        refreshViewport();
       },
       onViewportChange() { if (state.mapMode !== "2d") render(); },
+      contacts:visibleContacts, selectedContact, refreshOrbit:()=>orbitDesk(Boolean(state.mapView.orbital)),
       onSelectId(id) {
+        if(id.startsWith('contact:')) {
+          const foundContact = visibleContacts.find(item=>item.id===id.slice(8));
+          if (foundContact && !foundContact.gap && cursor==null) inspectContact(foundContact);
+          return;
+        }
         if (id.startsWith("event:")) {
           const event = events.find((item) => String(item.id) === id.slice(6));
           if (event) openEventInspector(event);
@@ -947,6 +1053,11 @@ export function bootLiveMap() {
     document.body.dataset.liveMapDataMode = state.demo ? "mixed" : (state.dataMode || "public");
     if (els.dataMode) els.dataMode.value = state.demo ? "mixed" : (state.dataMode || "public");
     if (els.refreshNow) els.refreshNow.textContent = state.demo ? "Reload demo" : state.apiStatus === "loading" ? "Refreshing reports…" : "Refresh reports";
+    if (!showWorkbench && state.activeArea==='explore') {
+      if (state.spaceLens) els.dashboardTitle.textContent='Space';
+      else if (state.tracking.aircraft || state.tracking.vessels) els.dashboardTitle.textContent='Nearby traffic';
+      else if (scoped) els.dashboardTitle.textContent='Local reports';
+    }
     if (els.baseMap && state.mapView.basemap) els.baseMap.value = state.mapView.basemap;
     } catch (error) {
       console.error(error);
@@ -1125,8 +1236,10 @@ export function bootLiveMap() {
   }
 
   function renderNav() {
-    const items = [["explore", "Watch"], ["chokepoints", "Passages"], ["latest-intelligence", "Open reports"], ["investigate", "Evidence ledger"]];
+    const items = [["explore","Map"],["local","Local"],["chokepoints","Passages"],["latest-intelligence","News"],["investigate","Evidence"],["markets","Markets"],["sources","Sources"]];
     els.dashboardNav.innerHTML = items.map(([id, label]) => {
+      if (id === "local") return '<button class="dashboard-tab" data-local-nav type="button">Local</button>';
+      if (id === "markets") return '<button class="dashboard-tab" data-markets type="button">Markets</button>';
       if (id === "sources") return `<a class="dashboard-tab" href="/sources" data-sources-link>${label}</a>`;
       if (id === "diagnostics") return `<a class="dashboard-tab" href="/diagnostics">${label}</a>`;
       if (id === "countries") return `<a class="dashboard-tab ${state.activeArea === id ? "active" : ""}" href="/countries">${label}</a>`;
@@ -1179,9 +1292,9 @@ export function bootLiveMap() {
     refreshTimer = window.setTimeout(() => loadEvents(false), delayMs);
   }
 
-  function scheduleChangePoll(cursor, delayMs = 30000) {
+  function scheduleChangePoll(nextCursor, delayMs = 30000) {
     if (changeTimer) window.clearTimeout(changeTimer);
-    changeCursor = cursor || null;
+    changeCursor = nextCursor || null;
     if (changeCursor) changeTimer = window.setTimeout(pollChanges, delayMs);
   }
 
@@ -1231,7 +1344,7 @@ export function bootLiveMap() {
       els.systemStatus.textContent = 'Synthetic demo';
       els.sourceHealth.textContent = 'Synthetic test scenarios. No live provider requests.';
       render();
-      loadPublicSnapshots().catch(() => {});
+      // Keep demo reports separate from historical public extracts.
       return;
     }
     const generation = eventGate.start();
@@ -1328,42 +1441,51 @@ export function bootLiveMap() {
 
   let movingAbort = null, movingRequest = 0;
   async function loadMovingObjects() {
+    if (contact && !(contact.objectType==='aircraft'?state.tracking.aircraft:state.tracking.vessels)) closeContact();
+    if (cursor!=null) return;
     const requestId = ++movingRequest;
     movingAbort?.abort();
     if (!state.tracking.aircraft && !state.tracking.vessels) {
       state.movingObjects = [];
       state.movingObjectStatus = {};
+      closeContact();
       render();
       return;
     }
-    const bbox = mapController.currentBbox();
+    const {bbox,zoom} = activeViewport();
+    if (!bbox || document.hidden || zoom<7) {
+      state.movingObjects=[];
+      updateContact('Outside local view');
+      render();
+      return;
+    }
     const bounded = { ...bbox, west:wrapLongitude(bbox.west),east:wrapLongitude(bbox.east) };
-    if (document.hidden || mapController.map.getZoom()<7 || !validateBbox([bounded.south,bounded.west,bounded.north,bounded.east].join(',')).valid) { state.movingObjects=[]; render(); return; }
+    if (!validateBbox([bounded.south,bounded.west,bounded.north,bounded.east].join(',')).valid) { state.movingObjects=[]; updateContact('Outside supported view'); render(); return; }
     if (state.demo) {
       const { foundationObjects } = await import('./data/foundation-demo.js');
       if(requestId!==movingRequest) return;
-      const demoObjects=foundationObjects(Date.now(),state.stressDemo?2000:40).map(o=>({...o,observedTrack:[3,2,1,0].map(n=>({latitude:o.latitude-n*.01,longitude:o.longitude-n*.02,observedAt:o.observedAt-n*60000}))}));
+      const demoObjects=foundationObjects(demoTime,state.stressDemo?2000:40).map((o,i)=>({...o,id:o.objectType+':'+o.id,latitude:o.latitude+.13*Math.sin(i),longitude:o.longitude+.45*Math.cos(i),providerId:'demo',providerMetadata:{speedUnit:'m/s'},observedTrack:[5,4,3,2,1,0].map(n=>({latitude:o.latitude+.13*Math.sin(i)-n*.038,longitude:o.longitude+.45*Math.cos(i)-n*.092,observedAt:o.observedAt-n*60000,speed:o.speed+n,heading:70,altitude:o.altitude}))}));
       state.movingInputCount=demoObjects.length; state.movingObjects = selectMovingObjects(demoObjects,{bbox,...state.tracking});
-      state.movingObjectStatus = { demo: { status:'synthetic-demo' } }; render(); return;
+      state.movingObjectStatus = { demo: { status:'synthetic-demo' } }; updateContact();render(); return;
     }
     movingAbort = new AbortController();
     const type = state.tracking.aircraft && state.tracking.vessels ? "all" : state.tracking.aircraft ? "aircraft" : "vessel";
     try {
       const response = await fetch(`/api/moving-objects?type=${type}&bbox=${encodeURIComponent([bounded.south,bounded.west,bounded.north,bounded.east].join(','))}&limit=500`, { signal:movingAbort.signal });
-      if (!response.ok) throw new Error('Tracking unavailable');
+      if (!response.ok && response.status!==502) throw new Error('Tracking unavailable');
       const body = await response.json();
       if(requestId!==movingRequest) return;
       const incoming=Array.isArray(body.data?.data) ? body.data.data : Array.isArray(body.data) ? body.data : [];
-      const incomingIds=new Set(incoming.map(o=>o.id));
+      const incomingIds = new Set(incoming.map(o=>o.id));
       state.movingObjects = selectMovingObjects([...state.movingObjects.filter(o=>incomingIds.has(o.id)),...incoming],{bbox,...state.tracking});
       state.movingObjectStatus = body.data?.providerStatus || body.sourceStatus || {};
+      const source = state.movingObjectStatus[contact?.providerId];
+      updateContact(!response.ok || source?.ok===false?'Source unavailable':body.data?.truncated?'Result limit reached':'No newer report');
     } catch {
       if(requestId!==movingRequest) return;
       state.movingObjects = [];
-      state.movingObjectStatus = {
-        opensky: { ok: false, status: "provider-unavailable", message: "Aircraft data is temporarily delayed." },
-        "global-fishing-watch": { ok: false, status: "provider-unavailable", message: "Vessel activity is temporarily delayed." },
-      };
+      state.movingObjectStatus = {};
+      updateContact('Source unavailable');
     }
     render();
   }
@@ -1371,7 +1493,7 @@ export function bootLiveMap() {
   let movingRefreshTimer = null;
   function scheduleMovingRefresh(delay = 30000) {
     if (movingRefreshTimer) window.clearTimeout(movingRefreshTimer);
-    if(document.hidden || (!state.tracking.aircraft && !state.tracking.vessels) || mapController.map.getZoom()<7) return;
+    if(cursor!=null || document.hidden || (!state.tracking.aircraft && !state.tracking.vessels) || activeViewport().zoom<7) return;
     movingRefreshTimer = window.setTimeout(async () => {
       await loadMovingObjects();
       scheduleMovingRefresh(document.hidden ? delay * 4 : delay);
@@ -1387,7 +1509,7 @@ export function bootLiveMap() {
   if (els.timeWindow) els.timeWindow.value = String(state.hours);
   els.search.value = dashboardFilters().query;
   if (els.globalSearch) els.globalSearch.value = dashboardFilters().query;
-  window.addEventListener("live-map-render-request", () => { renderNav(); renderFeedControls(); renderChokepointControls(); render(); loadMovingObjects(); });
+  window.addEventListener("live-map-render-request", () => { renderNav(); renderFeedControls(); renderChokepointControls(); render(); loadMovingObjects();scheduleMovingRefresh(); });
   document.addEventListener("click", (event) => {
     if (event.target.closest("a")) return;
     const watchSource=event.target.closest('[data-watch-source]'),watchChanges=event.target.closest('[data-watch-changes]');
@@ -1403,11 +1525,51 @@ export function bootLiveMap() {
       if (state.mobilePane === 'feed') els.search.focus({preventScroll:true});
       return;
     }
+    if (event.target.closest('[data-local-nav]')) {
+      state.rightDrawerOpen=true;
+      state.mobilePane='feed';
+      const localPanel=document.getElementById('localDesk');
+      localPanel.hidden=false;
+      localPanel.open=true;
+      render();
+      localPanel.querySelector('summary').focus();
+      return;
+    }
+    const cityButton=event.target.closest('[data-city]');
+    if(cityButton || event.target.closest('[data-local-clear]')) {
+      const city=cityButton?.dataset.city;
+      if(city==='chicago' || city==='seattle') {
+        const [lat,lon]=city==='chicago'?[41.88,-87.63]:[47.606,-122.332];
+        mapController.map.setView([lat,lon],9,{animate:false});
+        if(state.mapMode!=='2d') getGlobeHandle()?.applyView?.({lat,lon,zoom:9},{animate:false});
+      }
+      state.mapView.viewportOnly=Boolean(city);
+      state.listPage=0;
+      syncUrlState();
+      render();
+      return;
+    }
+    if(event.target.closest('[data-local-watch]')) {
+      document.getElementById('localDesk').open=false;
+      const watch=document.getElementById('placeWatchPanel');
+      watch.open=true;
+      watch.querySelector('input').focus();
+      return;
+    }
+    if(event.target.closest('[data-markets]')) { openMarkets();return; }
+    if(event.target.closest('#demoSwitch')) {
+      els.dataMode.value=state.demo?'public':'mixed';
+      els.dataMode.dispatchEvent(new Event('change'));
+      return;
+    }
     if (event.target.closest('[data-space-lens]')) {
-      state.spaceLens = !state.spaceLens;
+      document.getElementById('localDesk').open=false;
+      state.spaceLens = state.mapView.orbital = !state.mapView.orbital;
+      if (state.spaceLens) { state.rightDrawerOpen=true; state.mobilePane='feed'; }
+      syncUrlState();
       event.target.closest('[data-space-lens]').setAttribute('aria-pressed',String(state.spaceLens));
       render();
-      document.getElementById('lensGuide').open = state.spaceLens;
+      if (state.spaceLens) document.querySelector('#orbitDesk select').focus();
       return;
     }
     if (event.target.closest('[data-open-contacts]')) {
@@ -1537,6 +1699,18 @@ export function bootLiveMap() {
     const preset = event.target.closest("[data-preset]");
     if (preset) {
       if (state.selectedEventId) clearInspectorSelection();
+      closeContact();
+      document.getElementById('localDesk').open=false;
+      state.mapView.viewportOnly=false;
+      if (['ships','flights'].includes(preset.dataset.preset)) {
+        state.rightDrawerOpen = true;
+        state.mobilePane = 'feed';
+        if (state.demo && activeViewport().zoom < 7) {
+          mapController.map.setView([25.45,56.15],8,{animate:false});
+          getGlobeHandle()?.applyView?.({lat:25.45,lon:56.15,zoom:8},{animate:false});
+          Object.assign(state.mapView,{lat:25.45,lon:56.15,zoom:8});
+        }
+      }
       const windowChanged = applyPreset(preset.dataset.preset);
       document.getElementById('contactsPanel').open = ['ships','flights'].includes(preset.dataset.preset);
       document.getElementById('lensGuide').open = preset.dataset.preset === 'weather';
@@ -1784,7 +1958,7 @@ export function bootLiveMap() {
     const basemapSwitch = event.target.closest("[data-basemap-switch]");
     if (basemapSwitch) {
       els.baseMap.value = basemapSwitch.dataset.basemapSwitch;
-      mapController.switchBase(basemapSwitch.dataset.basemapSwitch);
+      els.baseMap.dispatchEvent(new Event('change'));
     }
   });
 
@@ -1944,6 +2118,7 @@ export function bootLiveMap() {
   els.fitEvents.addEventListener("click", () => mapController.fitEvents(currentEvents()));
   els.baseMap.addEventListener("change", (event) => { state.mapView.basemap=event.target.value; mapController.switchBase(event.target.value); syncUrlState(); });
   els.dataMode?.addEventListener("change", (event) => {
+    closeContact();state.movingObjects=[];
     const next = event.target.value;
     const url = new URL(window.location.href);
     if (next === "public") {
@@ -1977,12 +2152,14 @@ export function bootLiveMap() {
   });
   els.aircraftToggle?.addEventListener("change", (event) => {
     state.tracking.aircraft = event.target.checked;
+    scheduleMovingRefresh();
     syncUrlState();
     loadMovingObjects();
     scheduleMovingRefresh();
   });
   els.vesselToggle?.addEventListener("change", (event) => {
     state.tracking.vessels = event.target.checked;
+    scheduleMovingRefresh();
     syncUrlState();
     loadMovingObjects();
     scheduleMovingRefresh();
@@ -2041,9 +2218,6 @@ export function bootLiveMap() {
     if (state.selectedChokepointId === SYNTHETIC_CHOKEPOINT_ID) state.mapView.chokepoints = true;
     state.mapView.basemap = "local-earth";
     state.dataMode = "mixed";
-    mapController.switchBase("local-earth");
-  } else if (state.mapView.basemap === "dark" || state.mapView.basemap === "local-earth") {
-    mapController.switchBase(state.mapView.basemap);
   }
   loadEvents().then(() => {
     if (state.selectedChokepointId) {
@@ -2059,6 +2233,10 @@ export function bootLiveMap() {
     scheduleMovingRefresh();
   });
   let viewportTimer;
+  function refreshViewport() {
+    movingRequest++; movingAbort?.abort(); clearTimeout(viewportTimer);
+    viewportTimer=setTimeout(()=>{render();loadMovingObjects();scheduleMovingRefresh();},200);
+  }
   placeWatch = setupPlaceWatch({
     mapController,
     getEvents: () => state.events,
@@ -2071,10 +2249,9 @@ export function bootLiveMap() {
   mapController.map.on('moveend',()=>{
     if (document.getElementById('map').hidden) return;
     const center=mapController.map.getCenter(); Object.assign(state.mapView,{lat:center.lat,lon:center.lng,zoom:mapController.map.getZoom()}); syncUrlState();
-    movingRequest++; movingAbort?.abort(); clearTimeout(viewportTimer);
-    viewportTimer=setTimeout(()=>{render();loadMovingObjects();scheduleMovingRefresh();},200);
+    refreshViewport();
   });
-  for(const [id,key] of [['viewportOnly','viewportOnly'],['chokepointsToggle','chokepoints'],['graphToggle','graph'],['densityToggle','density'],['activityToggle','activity'],['orbitalToggle','orbital'],['recordedWindToggle','weather']]) document.getElementById(id)?.addEventListener('change',e=>{state.mapView[key]=e.target.checked;state.listPage=0;syncUrlState();render();});
+  for(const [id,key] of [['viewportOnly','viewportOnly'],['chokepointsToggle','chokepoints'],['graphToggle','graph'],['densityToggle','density'],['activityToggle','activity'],['orbitalToggle','orbital'],['recordedWindToggle','weather']]) document.getElementById(id)?.addEventListener('change',e=>{state.mapView[key]=e.target.checked;if(key==='orbital'){state.spaceLens=e.target.checked;state.rightDrawerOpen=true;}state.listPage=0;syncUrlState();render();});
   document.getElementById('verificationFilter').addEventListener('change',e=>{state.mapView.verification=e.target.value;state.listPage=0;syncUrlState();render();});
   document.getElementById('layerSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();els.layerFilters.querySelectorAll('button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q));});
   document.getElementById('demoBanner').hidden=!state.demo;
