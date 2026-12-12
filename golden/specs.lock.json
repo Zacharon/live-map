@@ -17,7 +17,7 @@
     "src/feed/refresh-lifecycle.js": "1932644665bb6c0d44220b6d0c068354c03261429e44da9b905177a04181d389"
   },
   "sources": {
-    "src/sources/master-source-registry.js": "9e5a3a1d25c198bdbf33c1ea2d05ef442ce244f44f50b7bfd0fb647b35bb000c"
+    "src/sources/master-source-registry.js": "a3b7f9779c24706caf97f51b2cdefcc1dc77fae414cb3afe21ac990eee2c3f36"
   },
   "country-risk": {
     "src/risk/country-risk.js": "36b71815dc38684ad00d65c8423891df6800ad4062be209160e1034227e23f22"
