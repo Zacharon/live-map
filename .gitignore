@@ -26,3 +26,7 @@ node_modules/
 .claude/worktrees/
 .playwright-mcp/
 .cache/
+
+# Operator-managed orbital data stays local.
+/data/orbits/civil-catalog.json
+/data/orbits/civil-catalog.json.tmp
