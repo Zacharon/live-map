@@ -59,6 +59,9 @@ test('EIA requests one series, verifies returned identifiers and prevents unrela
     const unrelated = await load(dataset,[{...current,series:'OTHER'}]);
     assert.equal(unrelated.observations.length,0);
     assert.equal(unrelated.rejected.length,1);
+    const anonymous = await load(dataset,[{period:current.period,value:'470000'}, {period:prior.period,value:'400000'}]);
+    assert.equal(anonymous.observations.length,0);
+    assert.equal(anonymous.events.length,0);
   }
 });
 

@@ -13,10 +13,16 @@ function matchesDataset(dataset, row) {
 }
 
 function comparable(dataset, record, previous) {
-  if (!matchesDataset(dataset, record) || !matchesDataset(dataset, previous)) return false;
-  const start = Date.parse(previous.period || previous.date);
-  const end = Date.parse(record.period || record.date);
-  return start < end && (record.units || record["value-units"]) === (previous.units || previous["value-units"]);
+  if (!record || !previous) return false;
+  if ((record.units || record["value-units"]) !== (previous.units || previous["value-units"])) return false;
+  // Direct callers can supply an ordered pair for a single known dataset
+  // without per-row identifiers or dates. Never infer a date for those rows.
+  const fields = Object.keys(seriesFacets(dataset));
+  const implicit = !dataset.facets && fields.every(key => record[key] == null && previous[key] == null);
+  if (!implicit && !(matchesDataset(dataset, record) && matchesDataset(dataset, previous))) return false;
+  const start = previous.period || previous.date;
+  const end = record.period || record.date;
+  return (!start && !end) || Date.parse(start) < Date.parse(end);
 }
 
 export function classifyEiaRecord(dataset, record, previousRecord = null) {
@@ -140,7 +146,9 @@ export async function fetchEiaEvents(context = {}) {
       rejected.push({ id: dataset.id, errors: ["Missing or mismatched EIA observation"] });
       continue;
     }
-    const result = normalizeEiaRecord(dataset, latest, previous, now);
+    // Network data must always identify both rows. The dated latest row also
+    // requires a strictly earlier date on the prior row for a comparison.
+    const result = normalizeEiaRecord(dataset, latest, matchesDataset(dataset, previous) ? previous : null, now);
     observations.push(result.observation);
     const state = await context.providerStateStore?.get?.("eia", dataset.id);
     if (state?.lastDatasetUpdate === latest.updated && state?.lastObservationValue === String(latest.value) && !result.event) continue;
