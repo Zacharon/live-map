@@ -31,7 +31,8 @@
 - Master OSINT source registry: governed source directory in `src/sources/master-source-registry.js`.
 - Source Explorer: `/sources` and `/api/sources` for browsing access classification, status, licensing, review dates, limitations, and implementation state.
 - Exchange registry: static registry of 92 global stock exchanges for Phase 1 UI and adapter work.
-- Market cards: development fixtures only. They do not claim live prices.
+- The [Markets explorer](MARKETS_EXPLORER.md) includes a dated copy of [ECB euro reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) for seven currencies from September 14 through December 11, 2026. Source: ECB statistics, retrieved December 12, 2026. Live Map calculates the changes. The live connector remains planned.
+- Watchlist prices come from a local CSV and stay in the tab. Market cards elsewhere use development fixtures.
 - Layer catalog: source-transparent list of live, planned, disabled, credentialed, and partially available layers.
 
 ## Credentialed future sources
