@@ -10,6 +10,7 @@ export const PUBLIC_DOCS = Object.freeze([
   "docs/CII_V2_METHODOLOGY.md", // countries page, Methodology link
   "docs/DATA_SOURCES.md", // fixture market cards, source link
   "docs/MASTER_SOURCE_REGISTRY.md", // Source Explorer, Registry docs link
+  "docs/PROVIDER_SETUP.md", // Source Explorer, Setup guide link
   "docs/SOURCE_ACCESS_CLASSIFICATIONS.md", // Source Explorer, Access classes link
   "docs/floorplan.html", // README, Standalone HTML file link
 ]);

@@ -24,7 +24,7 @@
     </header>
 
     <main class="source-workspace">
-      <div class="page-head"><div><h1>Source Explorer</h1><p>Every source Live Map tracks: whether it is connected, how it can be used, and what limits apply.</p></div><div class="page-head-links"><a href="/docs/MASTER_SOURCE_REGISTRY.md">Registry docs</a><a href="/docs/SOURCE_ACCESS_CLASSIFICATIONS.md">Access classes</a></div></div>
+      <div class="page-head"><div><h1>Source Explorer</h1><p>Every source Live Map tracks: whether it is connected, how it can be used, and what limits apply.</p></div><div class="page-head-links"><a href="/docs/PROVIDER_SETUP.md">Setup guide</a><a href="/docs/MASTER_SOURCE_REGISTRY.md">Registry docs</a><a href="/docs/SOURCE_ACCESS_CLASSIFICATIONS.md">Access classes</a></div></div>
       <section class="source-controls" aria-label="Source filters">
         <div class="source-status-row">
           <div id="sourceExplorerStatus" class="source-load-status" role="status" aria-live="polite"><strong>Loading source registry…</strong></div>
@@ -34,8 +34,11 @@
           <label for="sourceSearch">Search</label>
           <input id="sourceSearch" type="search" placeholder="NOAA, ACLED, aviation, RSS…" />
         </div>
+        <div id="quickPicks" class="quick-picks" role="group" aria-label="Find free and bring-your-own-key sources"></div>
         <details id="sourceFilters" class="filter-disclosure" open><summary>Filters</summary>
         <div class="source-filter-grid">
+          <label for="keyFilter">Key<select id="keyFilter"></select></label>
+          <label for="priceFilter">Price<select id="priceFilter"></select></label>
           <label for="domainFilter">Domain<select id="domainFilter"></select></label>
           <label for="accessFilter">Access<select id="accessFilter"></select></label>
           <label for="statusFilter">Status<select id="statusFilter"></select></label>

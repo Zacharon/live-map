@@ -141,6 +141,112 @@ body.source-explorer-page {
   gap: 10px;
 }
 
+/* Eight filters here; countries.html shares the base grid and keeps its own count. */
+#sourceFilters .source-filter-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 920px) {
+  #sourceFilters .source-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-picks button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--chart-rule-strong);
+  border-radius: var(--radius);
+  background: var(--chart-sheet);
+  color: var(--chart-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quick-picks button span {
+  font-family: var(--font-data);
+  font-weight: 400;
+}
+
+.quick-picks button[aria-pressed="true"] {
+  background: var(--chart-ink);
+  border-color: var(--chart-ink);
+  color: var(--chart-sheet);
+}
+
+.quick-picks button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.source-card-setup {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.setup-panel {
+  margin: 14px 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.setup-panel h3,
+.setup-panel h4 {
+  margin: 0 0 8px;
+}
+
+.setup-panel h4 {
+  margin-top: 12px;
+}
+
+.setup-facts {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.setup-facts dt {
+  color: var(--chart-ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.setup-facts dd {
+  margin: 0;
+}
+
+.setup-variables,
+.setup-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.setup-docs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--chart-sounding);
+  font-weight: 700;
+}
+
+.setup-variables code {
+  display: block;
+  font-family: var(--font-data);
+}
+
 .source-summary {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -384,6 +490,7 @@ body.source-explorer-page {
   .source-filter-grid,
   .source-summary,
   .source-detail-grid,
+  .setup-facts,
   .about-grid,
   .about-status-list dl {
     grid-template-columns: 1fr;
