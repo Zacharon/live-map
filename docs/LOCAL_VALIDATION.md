@@ -3,7 +3,7 @@
 For deterministic local validation without outbound provider requests:
 
 ```powershell
-node --test tests/live-map-smoke-validation.test.mjs tests/live-map-smoke-deadline.test.mjs
+node --test tests/live-map-smoke-validation-tests.mjs tests/live-map-smoke-deadline-tests.mjs
 node tests/foundation-tests.mjs
 node tests/operational-evidence-tests.mjs
 node tests/semantic-globe-weather-tests.mjs
