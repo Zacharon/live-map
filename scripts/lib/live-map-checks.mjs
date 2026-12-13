@@ -1,4 +1,5 @@
 import { safeSourceUrl } from "../../src/sources/source-url.js";
+import { validCoordinates } from "../../src/events/value-semantics.js";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
@@ -218,26 +219,28 @@ export function validateSourceStatus(sourceStatus, reporter, label, requireHealt
 
 export function validateCoordinates(events, reporter, label) {
   const invalid = [];
+  let pairs = 0;
   for (const event of events || []) {
-    const lat = Number(event.lat ?? event.latitude);
-    const lon = Number(event.lon ?? event.longitude);
     if (event?.geographic === false) continue;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      invalid.push(event.id || event.title || "unknown event");
+    pairs++;
+    if (!validCoordinates(event?.lat ?? event?.latitude, event?.lon ?? event?.longitude)) {
+      invalid.push(event?.id || event?.title || "unknown event");
     }
   }
   if (invalid.length) {
     reporter.fail(`${label} coordinates`, invalid.slice(0, 10).join("; "));
   } else {
-    reporter.pass(`${label} coordinates`, `${(events || []).length} valid coordinate pairs`);
+    reporter.pass(`${label} coordinates`, `${pairs} valid coordinate pairs`);
   }
 }
 
 export function validateAttribution(events, reporter, label) {
   const missing = [];
   for (const event of events || []) {
-    if (!(event.sourceName || event.source || event.providerName) || !assertValidUrl(event.sourceUrl || event.providerUrl)) {
-      missing.push(event.id || event.title || "unknown event");
+    const hasName = [event?.sourceName, event?.source, event?.providerName]
+      .some(name => typeof name === "string" && name.trim().length > 0);
+    if (!hasName || !assertValidUrl(event.sourceUrl || event.providerUrl)) {
+      missing.push(event?.id || event?.title || "unknown event");
     }
   }
   if (missing.length) {
@@ -305,13 +308,8 @@ function isTimeout(error) {
 }
 
 export async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timeout);
-  }
+  // fetch resolves at headers. Keep the deadline alive through body consumption.
+  return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 export async function loadLocalEventPayload(root) {
