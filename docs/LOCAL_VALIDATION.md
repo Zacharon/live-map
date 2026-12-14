@@ -3,6 +3,7 @@
 For deterministic local validation without outbound provider requests:
 
 ```powershell
+node --test tests/live-map-smoke-validation.test.mjs tests/live-map-smoke-deadline.test.mjs
 node tests/foundation-tests.mjs
 node tests/operational-evidence-tests.mjs
 node tests/semantic-globe-weather-tests.mjs
@@ -13,6 +14,8 @@ node --import ./tests/offline-network.mjs scripts/source-explorer-smoke-test.mjs
 ```
 
 The explicit test preload stubs USGS/EONET/NWS and returns unavailable for other upstreams. Offline validation skips source-URL reachability and reports that omission. It is not production smoke evidence.
+
+Smoke validation requires finite, in-range coordinates or numeric strings unless an event explicitly sets `geographic: false`. Zero is valid. Every event needs a nonblank source label and a valid source URL, including events in partial feeds. The HTTP deadline covers both headers and response body reads.
 
 Live Map expects Node.js 20 or newer and npm. The dependency-free syntax and platform checks can run without installation, but CI Validate also checks the committed manifest and lockfile with:
 
