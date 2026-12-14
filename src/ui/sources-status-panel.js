@@ -19,12 +19,13 @@ function names(items) {
 export function emptyDomainMessage(domainId, events, filtersActive, sourceStatus = {}) {
   const domainRecords = events.filter((event) => event.domain === domainId);
   if (domainRecords.some((event) => (event.recordKind || "event") === "event")) return "";
-  // Only unlocated leads (headlines with no coordinates) are loaded for this
-  // domain. Say why the map is empty instead of blaming the filters.
+  // Only leads or observations (for conflict: UN and IAEA headlines with no
+  // coordinates) are loaded for this domain. Say why the map is empty instead
+  // of blaming the filters.
   const status = domainSourceStatus(domainId);
   if (domainRecords.length) {
     const count = domainRecords.length;
-    const leads = `${count} ${count === 1 ? "headline" : "headlines"} in this domain ${count === 1 ? "has" : "have"} no location, so ${count === 1 ? "it is" : "they are"} listed as ${count === 1 ? "a lead" : "leads"}, not mapped reports.`;
+    const leads = `${count} ${count === 1 ? "record" : "records"} in this domain ${count === 1 ? "is a lead or observation" : "are leads or observations"}, not located event reports, so this view does not map ${count === 1 ? "it" : "them"}.`;
     return status.status === "live" ? leads : `${status.message} ${leads}`;
   }
   const providers = providersForDomain(domainId);

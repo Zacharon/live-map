@@ -88,7 +88,7 @@ test("Conflict view explains an empty map when only unlocated headlines are load
   ];
   const message = emptyDomainMessage("conflict-security", leads, true);
   assert.match(message, /No live source of located conflict events is connected/);
-  assert.match(message, /2 headlines in this domain have no location/);
+  assert.match(message, /2 records in this domain are leads or observations, not located event reports/);
   assert.match(emptyDomainMessage("conflict-security", [], true), /No live source of located conflict events/);
   assert.equal(emptyDomainMessage("conflict-security", [{ domain: "conflict-security", recordKind: "event" }], true), "");
 });

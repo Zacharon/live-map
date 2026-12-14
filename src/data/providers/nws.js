@@ -28,7 +28,7 @@ const PRODUCT_TIER_CAP = {
   statement: 30,
 };
 
-// A cancelled, expired or past alert no longer describes an active hazard.
+// A cancelled or past alert no longer describes an active hazard.
 const INACTIVE_CAP = 20;
 
 export function nwsProductTier(eventName = "") {
