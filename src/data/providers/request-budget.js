@@ -28,17 +28,22 @@ export function retryAfterMs(value) {
 
 export function createMemoryRequestBudgetStore() {
   return {
-    async get(providerId, allowedRequests) {
+    get(providerId, allowedRequests) {
       const existing = memoryBudgets.get(providerId);
       if (!existing || new Date(existing.resetsAt).getTime() <= Date.now()) {
         const fresh = createBudgetState(providerId, allowedRequests);
         memoryBudgets.set(providerId, fresh);
         return fresh;
       }
+      if (existing.retryAt && existing.retryAt <= Date.now()) {
+        existing.status = existing.remainingRequests > 0 ? "ok" : "exhausted";
+        delete existing.retryAt;
+      }
       return existing;
     },
     async recordRequest(providerId, allowedRequests) {
-      const budget = await this.get(providerId, allowedRequests);
+      const budget = this.get(providerId, allowedRequests);
+      if (budget.status !== "ok" || budget.usedRequests >= allowedRequests) return { ...budget, granted: false };
       const usedRequests = budget.usedRequests + 1;
       const next = {
         ...budget,
@@ -48,16 +53,17 @@ export function createMemoryRequestBudgetStore() {
         status: usedRequests >= budget.allowedRequests ? "exhausted" : "ok",
       };
       memoryBudgets.set(providerId, next);
-      return next;
+      return { ...next, granted: true };
     },
     async setRateLimited(providerId, allowedRequests, retryAfter = null) {
-      const budget = await this.get(providerId, allowedRequests);
-      const next = { ...budget, status: "rate-limited", retryAfterMs: retryAfterMs(retryAfter) };
+      const budget = this.get(providerId, allowedRequests);
+      const delay = Math.max(60000, retryAfterMs(retryAfter) || 300000);
+      const next = { ...budget, status: "rate-limited", retryAfterMs: delay, retryAt: Math.max(budget.retryAt || 0, Date.now() + delay) };
       memoryBudgets.set(providerId, next);
       return next;
     },
     async setDisabled(providerId, allowedRequests, reason) {
-      const budget = await this.get(providerId, allowedRequests);
+      const budget = this.get(providerId, allowedRequests);
       const next = { ...budget, status: "disabled", reason };
       memoryBudgets.set(providerId, next);
       return next;

@@ -728,6 +728,10 @@ export function bootLiveMap() {
     document.getElementById('contactsPanel').hidden=!(state.tracking.aircraft||state.tracking.vessels);
     operator.hidden=investigation.open||['chokepoints','latest-intelligence'].includes(state.activeArea);
     updateFeedMarkup(operator,renderWatchOperator(state,changeSummary));
+    const reportTools = document.getElementById('reportTools');
+    if (reportTools && reportTools.getAttribute('aria-expanded') === 'false') {
+      reportTools.textContent = state.watchSource || state.watchChangeFilter !== 'all' ? 'Filtered · Edit' : 'Sort & filter';
+    }
     const viewport = activeViewport();
     const presentation = selectMapEvents(events,{zoom:viewport.zoom,bbox:viewport.bbox,selectedId:state.selectedEventId});
     state.visibleMapEvents = presentation.displayed.length;
@@ -1025,7 +1029,7 @@ export function bootLiveMap() {
 
   let inspectorReturnView = null;
   let inspectorReturnId = null;
-  let inspectorReturnScroll = 0;
+  let inspectorReturnScroll = 0, inspectorDrawerScroll = 0;
   let inspectorReturnPane = 'feed';
   function clearInspectorSelection({ closeDrawer = false } = {}) {
     const hadInspector = Boolean(state.selectedEventId || inspectorReturnView);
@@ -1049,6 +1053,7 @@ export function bootLiveMap() {
     syncUrlState();
     render();
     els.eventList.scrollTop = inspectorReturnScroll;
+    els.eventDrawer.scrollTop = inspectorDrawerScroll;
     if (inspectorReturnId && !closeDrawer) els.eventList.querySelector(`[data-event-detail="${CSS.escape(inspectorReturnId)}"]`)?.focus({ preventScroll: true });
     inspectorReturnId = null;
   }
@@ -1058,6 +1063,7 @@ export function bootLiveMap() {
     if (!state.selectedEventId) {
       inspectorReturnView = { ...state.mapView };
       inspectorReturnScroll = els.eventList.scrollTop;
+      inspectorDrawerScroll = els.eventDrawer.scrollTop;
       inspectorReturnId = eventRecord.id;
       inspectorReturnPane = state.mobilePane === 'map' ? 'map' : 'feed';
     }
@@ -1089,6 +1095,10 @@ export function bootLiveMap() {
       mapController.map.flyTo([eventRecord.lat, eventRecord.lon], Math.max(mapController.map.getZoom(), 5));
     } else if (canFly) {
       getGlobeHandle()?.applyView?.(state.mapView);
+    }
+    if (!openModal) {
+      els.eventDrawer.scrollTop = 0;
+      els.eventDetailDrawer.scrollTop = 0;
     }
     if (!openModal) els.eventDetailDrawer.querySelector('.inspector-back')?.focus({ preventScroll: true });
   }
@@ -1393,6 +1403,13 @@ export function bootLiveMap() {
     const watchSource=event.target.closest('[data-watch-source]'),watchChanges=event.target.closest('[data-watch-changes]');
     if(watchSource||watchChanges){if(watchSource)state.watchSource=watchSource.dataset.watchSource;else state.watchChangeFilter=watchChanges.dataset.watchChanges;state.listPage=0;syncUrlState();render();return;}
     if(event.target.closest('[data-watch-reset]')){clearInspectorSelection();state.mobilePane='feed';state.rightDrawerOpen=true;state.watchSource='';state.watchChangeFilter='all';state.selectedCountryIso3=null;state.mapView.viewportOnly=false;state.mapView.asOf=null;state.mapView.verification='all';resetDashboardFilters();els.search.value='';els.globalSearch.value='';els.globalSearchResults.hidden=true;state.listPage=0;syncUrlState();render();els.search.focus();return;}
+    const tools = event.target.closest('#reportTools');
+    if (tools) {
+      const expanded = tools.getAttribute('aria-expanded') !== 'true';
+      tools.setAttribute('aria-expanded', String(expanded));
+      tools.textContent = expanded ? 'Done' : state.watchSource || state.watchChangeFilter !== 'all' ? 'Filtered · Edit' : 'Sort & filter';
+      return;
+    }
     const mobileButton = event.target.closest('[data-mobile-pane]');
     if (mobileButton) {
       if (state.selectedEventId) clearInspectorSelection();
@@ -1400,7 +1417,7 @@ export function bootLiveMap() {
       state.rightDrawerOpen = true;
       render();
       mapController.invalidateMapSize();
-      if (state.mobilePane === 'feed') els.search.focus({preventScroll:true});
+      if (state.mobilePane === 'feed') document.getElementById('reportTools')?.focus({preventScroll:true});
       return;
     }
     if (event.target.closest('[data-space-lens]')) {
@@ -1427,7 +1444,7 @@ export function bootLiveMap() {
       return;
     }
     const page = event.target.closest('[data-list-page]');
-    if(page) { state.listPage = Math.max(0,state.listPage + (page.dataset.listPage==='next'?1:-1)); render(); els.eventList.scrollTop=0; return; }
+    if(page) { state.listPage = Math.max(0,state.listPage + (page.dataset.listPage==='next'?1:-1)); render(); els.eventList.scrollTop=0; els.eventDrawer.scrollTop=0; return; }
     const investigateNav = event.target.closest("[data-investigate-nav]");
     if (investigateNav) {
       openInvestigation();

@@ -238,7 +238,7 @@ export const EVENT_PROVIDERS = [
     id: "weather-rss",
     name: "Official Weather and Hazard RSS Feeds",
     description: "Allowlisted NOAA weather, hurricane, storm, and space-weather public feeds.",
-    homepageUrl: "https://www.noaa.gov/",
+    homepageUrl: "https://www.weather.gov/rss/",
     attribution: "NOAA and original official weather publishers",
     enabled: true,
     categories: ["storm", "flood", "other"],

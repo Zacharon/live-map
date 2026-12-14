@@ -141,7 +141,7 @@ export async function fetchReliefWebEvents(context) {
   const linked = createLinkedSignal(context.signal, timeoutMs);
   let data;
   try {
-    const response = await fetch(`${RELIEFWEB_BASE_URL}/reports`, {
+    const response = await (context.fetchImpl || fetch)(`${RELIEFWEB_BASE_URL}/reports`, {
       method: "POST",
       signal: linked.signal,
       headers: { "content-type": "application/json", accept: "application/json" },

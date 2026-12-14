@@ -1,7 +1,7 @@
 {
   "events-api": {
-    "src/data/providers/orchestrator.js": "16b1ac5aba8f5052c756e43b66b3f760ace8fca5e333d543c4c5fa5a6215c7d7",
-    "src/api/events-response.js": "91b169d3047b799cf3e4887b0bcc151b8c22479e4dbff4f68ae554d44d1cf488"
+    "src/data/providers/orchestrator.js": "1b917ff467f07b064f642dbaa372e5ff3156564ef51832d9c8cd3fb2f014bcd3",
+    "src/api/events-response.js": "29804c31f9e0d6e269deb3852c0de4ab62584fd2e6984c837f76fac9611e2d1d"
   },
   "change-feed": {
     "src/ingestion/usgs-pipeline.js": "6d310a18dda5f1d58a3132a0f40c486e4fe5682716ab2ae71514e22fed213512",
@@ -17,16 +17,20 @@
     "src/feed/refresh-lifecycle.js": "1932644665bb6c0d44220b6d0c068354c03261429e44da9b905177a04181d389"
   },
   "sources": {
-    "src/sources/master-source-registry.js": "9e5a3a1d25c198bdbf33c1ea2d05ef442ce244f44f50b7bfd0fb647b35bb000c"
+    "src/sources/master-source-registry.js": "34bd461f2329ff9f1c6ec16ebc12764005945eff31fb91bb2779089ebc6828d3"
   },
   "country-risk": {
     "src/risk/country-risk.js": "36b71815dc38684ad00d65c8423891df6800ad4062be209160e1034227e23f22"
   },
   "moving-objects": {
     "src/moving-objects/request-coordinator.js": "2958857bed0dd7485ccac1bfdeba25439478a48fbe065fc636c892c14234362d",
-    "src/data/providers/public-tracking-fetch.js": "a8ebd0a63ae71008e3904b71d8c0dc0c065c31fe588d1464e09458efc92de877"
+    "src/data/providers/public-tracking-fetch.js": "4be6b9e8d681dc36030d753ccef4d9db02a146a0819b438737f8d5a04079f32d"
   },
   "place-watch": {
     "src/alerts/place-watch.js": "d6addcce36f290b3a503fb95ffd2993fa1270da03375694eba42d60d38113716"
+  },
+  "impact-globe": {
+    "src/lib/feeds/index.js": "fc72068d31390980129187fc53f5b68fd3521c3cec169986dd9594770f953efa",
+    "src/lib/impact-engine/index.js": "b9a1dae36120595eaba861a7361c179e52307f1e7ccb40b659e73d105a163a0f"
   }
 }

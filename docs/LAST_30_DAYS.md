@@ -1,3 +1,15 @@
+## 2026-12-13 - Local Impact Globe investigations
+
+Added [coverage, public briefings, location comparison, incident history and adaptive rendering](IMPACT_INSIGHTS.md). New checks in tests/impact-insights.mjs and tests/impact-insights-browser.mjs exercise report timing, public visit fingerprints, alert geometry, layer controls, timeline revisions, shared intervals and device quality. These additions are local. Public endpoints and provider budgets are unchanged.
+
+## 2026-12-13 - Public globe release and Watch improvements
+
+The reviewed guest globe is published at /impact on the existing site. The [Watch and regional map changes](IMPACT_RELEASE.md) shipped in Netlify deploy `6b1e9f7704f32c18d16e9b89`. The subsequent motion rendering changes, Incidents only filter, date-line tracking fix and orbital response attribution remain local. Added browser checks for opening, scrolling and returning from reports on narrow screens, and for regional search and camera filtering. The local preview uses bundled geography without changing its content policy.
+
+## 2026-12-13 - Local Personal Impact Globe candidate
+
+Tools links to an additive static globe with WebGL instancing, replay, evidence, a local vault, paired proposals and four clearly labeled scenarios. The original Watch and Cesium pages remain. [Usage and constraints](IMPACT_GLOBE.md). No hosted activation, account connection or deployment.
+
 ## 2026-12-07 - Golden-path checks and regression fixes (branch audit/golden-paths-20261207)
 
 Seven golden paths (events API, change feed, map feed, sources, country risk, moving objects, place watch) are listed in `golden/paths.json`, each with one end-to-end test through the real entry point (real handlers and pages in headless Edge or Chrome, seeded PGlite for the change feed, upstream network stubbed), its other tests, and a model. The change feed has a TLA+ spec (`golden/specs/ChangeFeed.tla`) with two broken configs that must fail; the others have fast-check property tests. `golden/specs.lock.json` pins every modelled file; `node scripts/golden.mjs affected` follows the import graph, so a docs change runs nothing and a shared helper runs every path that uses it. Planted bugs (a stale-response gate, an expired cursor accepted at the floor) each fail the proofs by themselves.
@@ -363,3 +375,7 @@ Extended the reviewed maritime/selection candidate into a running local Reports 
 # 2026-10-12 — bounded repository audit repair candidate
 
 Separate branch `fix/audit-20261012-live-map` repairs source URL safety, nullable zero/unknown confidence and source clocks with ingestion kept separate, obsolete USGS documentation references, and enforceable local/CI regressions. CodeQL's unchanged supported job now fails on analysis errors. Existing main/canonical installations and release/hosted/provider gates remain separate. See [candidate editing guide](AUDIT_REPAIR_2026-10-12.md). Independent review and hosted CI are tracked in the external repair receipt, not assumed from local tests.
+
+### Impact Globe follow-up · 2026-12-13
+
+Added guest profiles, local create and restore, managed OAuth routes for an optional hosted account, public source status, dated headline search and a local MCP stdio connector. Updated the weather RSS directory to the NOAA NWS RSS Library. See [release requirements](IMPACT_RELEASE.md). No rollout performed.

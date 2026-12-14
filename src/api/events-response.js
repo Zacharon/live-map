@@ -189,7 +189,7 @@ export async function createEventsResponse(request, options = {}) {
         ...(storedUsgs ? [storedUsgs] : []),
         ...(options.providerResultsOverride || []),
       ];
-      const providerResult = await orchestrateProviders({ hours, now: generatedAt, env: options.env,
+      const providerResult = await orchestrateProviders({ useSchedule: options.refreshMode === "scheduled", hours, now: generatedAt, env: options.env,
         providerResultsOverride, deadlineMs, deadlineAt });
       const canonicalEvents = applyApiFilters(providerResult.canonicalEvents, filters);
       const legacyEvents = applyApiFilters(providerResult.events, filters);

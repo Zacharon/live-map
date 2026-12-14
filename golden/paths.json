@@ -244,6 +244,44 @@
           "src/alerts/place-watch.js"
         ]
       }
+    },
+    {
+      "id": "impact-globe",
+      "name": "Personal Impact Globe",
+      "entry": [
+        "/impact.html",
+        "GET /api/impact-feeds",
+        "Loopback /api/ingest/personal-context"
+      ],
+      "state": "Public replay in memory, encrypted local IndexedDB profile, expiring encrypted proposals on loopback.",
+      "owners": [
+        "impact.html",
+        "impact.css",
+        "src/impact.js",
+        "src/map/impact-*.js",
+        "src/lib/feeds/**",
+        "src/lib/impact-engine/**",
+        "src/lib/plugins/**",
+        "src/ui/impact-vault.js",
+        "netlify/functions/impact-feeds.mjs",
+        "scripts/preview-public-local.mjs",
+        "scripts/impact-local.mjs",
+        "scripts/context-inbox.mjs",
+        "scripts/propose-context.mjs"
+      ],
+      "e2e": "tests/impact-browser.mjs",
+      "tests": [
+        "tests/impact-tests.mjs",
+        "tests/impact-regression.mjs"
+      ],
+      "model": {
+        "kind": "property",
+        "file": "tests/impact-model.mjs",
+        "models": [
+          "src/lib/feeds/index.js",
+          "src/lib/impact-engine/index.js"
+        ]
+      }
     }
   ]
 }

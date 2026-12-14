@@ -1,5 +1,11 @@
 Live Map — Intelligence Platform Foundation
 
+[Source types, card fields and refresh limits](docs/IMPACT_SOURCES.md) · [Public search and preview](docs/IMPACT_RELEASE.md)
+
+[Personal Impact Globe](docs/IMPACT_GLOBE.md) combines public reports, private local watches and four simulated incidents. Run `node scripts/preview-public-local.mjs 8796 --impact` after installing dependencies, then open [the local globe](http://127.0.0.1:8796/impact.html).
+
+[Open public-only mode](http://127.0.0.1:8796/impact.html?public=1) · [Keyword search, guest profiles, optional OAuth and MCP setup](docs/IMPACT_RELEASE.md)
+
 <!-- public-floorplan:start -->
 ## Explore the architecture
 

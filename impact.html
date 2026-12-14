@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Live Map · Impact Globe</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/impact.css" />
+    <script type="module" src="/src/impact.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/index.html" class="brand" title="Return to the original Watch map"
+        ><svg
+          width="31"
+          height="31"
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <circle cx="16" cy="16" r="13" />
+          <ellipse cx="16" cy="16" rx="6" ry="13" transform="rotate(30 16 16)" />
+          <path d="M3 12Q16 22 29 20M7 6Q14 13 29 14" />
+          <circle cx="22" cy="12" r="3" fill="currentColor" /></svg
+        >Live Map</a
+      >
+      <nav>
+        <button id="global" aria-pressed="true">Global Situation</button
+        ><button id="mine" aria-pressed="false">What's Affecting Me <span id="badge"></span></button>
+      </nav>
+      <div class="actions">
+        <select id="power" aria-label="Render mode">
+          <option value="auto">Auto</option>
+          <option value="full">Full</option>
+          <option value="low">Low Power</option>
+          <option value="flat">2D</option></select
+        ><button id="profile">My profile</button>
+      </div>
+    </header>
+    <main>
+      <section id="stage" aria-label="Interactive globe">
+        <canvas id="terrain"></canvas><canvas id="earth"></canvas
+        ><canvas
+          id="overlay"
+          tabindex="0"
+          aria-label="Drag to orbit, scroll to zoom. Use Explore to search all reports."
+        ></canvas>
+        <div class="maphead">
+          <span id="health" role="status">Starting public feeds</span
+          ><button id="refresh" title="Refresh feeds" aria-label="Refresh feeds">↻</button>
+        </div>
+        <button id="exitCoverage" hidden>Back to markers</button><button hidden id="explore">Explore</button>
+        <div class="zoom">
+          <button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button
+          ><button id="reset" aria-label="Reset camera">◎</button>
+        </div>
+        <div class="credit">Natural Earth · approximate boundaries <span id="engine"></span></div>
+        <div id="assetLink" hidden></div>
+      </section>
+      <aside id="controls">
+        <div class="row">
+          <h2>Layers</h2>
+          <button class="small" id="all">Show all</button>
+        </div>
+        <button id="incidentsOnly" type="button" aria-pressed="false" aria-describedby="focusHelp">
+          Incidents only
+        </button>
+        <p id="focusHelp" hidden>
+          Hide aircraft, vessels, satellites and fixed passages. Alerts stay visible on enabled layers.
+        </p>
+        <div id="layers"></div>
+        <button type="button" class="small" id="watchCenter">Watch map center</button>
+        <p id="centerNote"></p>
+        <details id="refine">
+          <summary>Filter event types</summary>
+          <div id="kinds"></div>
+        </details>
+        <details id="coverage">
+          <summary>Tracking &amp; orbits</summary>
+          <label
+            >Local air &amp; sea view<select id="area">
+              <option value="">Choose a region</option>
+              <option value="view-air">Aircraft near map center</option>
+              <option value="view-sea">Ships near map center</option>
+              <option value="mao">Manaus · aviation</option>
+              <option value="bel">Belém · aviation</option>
+              <option value="hel">Helsinki · regional AIS</option>
+              <option value="nyc">New York · aviation</option>
+              <option value="lon">London · aviation</option>
+            </select></label
+          >
+          <label
+            >Orbital group<select id="orbit">
+              <option value="satnogs">SatNOGS · public catalog</option>
+              <option value="stations">CelesTrak · stations</option>
+              <option value="weather">Weather</option>
+              <option value="gps-ops">GPS</option>
+              <option value="starlink">Starlink</option>
+              <option value="">Off</option>
+            </select></label
+          >
+          <p>
+            Regional reports only.
+            <a href="https://www.adsb.lol/docs/open-data/api/" target="_blank" rel="noreferrer"
+              >ADSB.lol contributors &middot; ODbL</a
+            >
+            and
+            <a href="https://www.digitraffic.fi/en/marine-traffic/" target="_blank" rel="noreferrer"
+              >Fintraffic &middot; CC BY 4.0</a
+            >. Filtered and normalized.
+          </p>
+          <button id="scanRegion" class="small">Update selected area</button>
+          <p>
+            Choose tracking to send a rounded region to the public provider. Panning alone keeps your view
+            private.
+          </p>
+          <p id="tracking" role="status"></p>
+          <p id="clockNote"></p>
+          <p>
+            Orbit estimates from
+            <a href="https://db.satnogs.org/about/" target="_blank" rel="noreferrer">SatNOGS DB</a> ·
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer"
+              >CC BY-SA 4.0</a
+            >. Filtered elements, positions calculated locally.
+          </p>
+          <p id="space"></p>
+        </details>
+        <div id="sandbox">
+          <div class="row divider">
+            <h2>Simulate</h2>
+            <span class="micro">SANDBOX</span>
+          </div>
+          <div id="scenarios">
+            <button data-case="jfk"><b>01</b> JFK ground stop</button>
+            <button data-case="principal"><b>02</b> Principal freeze</button>
+            <button data-case="quake"><b>03</b> Family earthquake</button>
+            <button data-case="hormuz"><b>04</b> Hormuz disruption</button>
+          </div>
+          <p>Try a sample profile. No account needed.</p>
+          <button id="demo" class="small">Open offline sample</button>
+        </div>
+        <section id="publicInfo" hidden>
+          <div class="row divider"><h2>Public reports</h2></div>
+          <p id="publicCount" role="status"></p>
+          <p>No simulations or sample events. Missing coverage stays marked.</p>
+          <button id="sourceInfo">View sources</button>
+          <button id="openHistory">Search by keyword</button>
+          <p><a href="/index.html?data=public">Open Watch map ↗</a></p>
+        </section>
+      </aside>
+      <aside id="drawer">
+        <div class="row">
+          <h2 id="title">Situation feed</h2>
+          <button id="close" aria-label="Close panel">×</button>
+        </div>
+        <div id="insightTabs" role="group" aria-label="Situation views">
+          <button data-view="feed" aria-pressed="true">Feed</button>
+          <button data-view="coverage" aria-pressed="false">Coverage</button>
+          <button data-view="briefing" aria-pressed="false">Briefing</button>
+          <button data-view="compare" aria-pressed="false">Compare</button>
+        </div>
+        <section id="insights" hidden>
+          <div class="windowPicker">
+            <label for="analysisWindow">Report window</label
+            ><select id="analysisWindow">
+              <option value="1">1 hour</option>
+              <option value="6">6 hours</option>
+              <option selected value="24">24 hours</option>
+            </select>
+          </div>
+          <div id="coveragePane" hidden>
+            <div class="windowPicker">
+              <label for="gridSize">Cell size</label
+              ><select id="gridSize">
+                <option value="4">4° · World</option>
+                <option value="1">1° · Region</option>
+                <option value="0.25">0.25° · Local</option>
+              </select>
+            </div>
+            <div class="heatLegend" aria-label="Reported points per cell">
+              <span>1 point</span><span>2–5</span><span>6+</span><span>Stale only</span
+              ><span>Alert area</span>
+            </div>
+            <p>
+              Color counts observations on enabled layers. Blank areas have unknown coverage. Orbit estimates
+              and fixed references are excluded.
+            </p>
+            <p id="observedRegion" hidden></p>
+            <div id="coverageStats"></div>
+            <div class="row">
+              <h3 id="areaLabel">Map center</h3>
+              <button id="centerCell" class="small">Use center</button>
+            </div>
+            <p>Tap a cell or choose a reported area below.</p>
+            <div id="cellDetails"></div>
+          </div>
+          <div id="briefingPane" hidden></div>
+          <div id="comparePane" hidden>
+            <div class="row">
+              <input
+                id="compareQuery"
+                type="search"
+                aria-label="Find location to compare"
+                placeholder="City or airport"
+                maxlength="100"
+              /><button id="compareCenter" class="small">+ Center</button>
+            </div>
+            <div id="compareOptions"></div>
+            <div id="zoneChoices"></div>
+            <select id="intervalSelect" aria-label="Shared comparison interval" hidden></select>
+            <div id="comparisons"></div>
+          </div>
+        </section>
+        <div id="storySearch" hidden>
+          <label for="keywords" class="micro">SEARCH PUBLIC HISTORY</label>
+          <div class="row">
+            <input type="search" id="keywords" placeholder="Event, place, source or ID" maxlength="100" />
+            <select id="dateRange" aria-label="Publication window">
+              <option value="7">7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="0" selected>All dates</option>
+            </select>
+          </div>
+          <div class="row">
+            <select id="topic" aria-label="Source type">
+              <option value="">All sources</option></select
+            ><button class="small" id="browse">Browse</button
+            ><button class="small" id="clearTopic">Clear</button>
+          </div>
+          <label class="linkedOnly"><input type="checkbox" id="linked" /> Multiple reports only</label>
+        </div>
+        <div id="context"></div>
+        <div id="find">
+          <input
+            id="search"
+            type="search"
+            placeholder="Place, airport, report or callsign"
+            aria-label="Search entities"
+          /><button class="small" id="table">Table</button>
+        </div>
+        <div id="mapFilter">
+          <select id="viewScope" aria-label="Situation feed coverage">
+            <option value="auto">Follow zoom</option>
+            <option value="screen">On screen</option>
+            <option value="all">Worldwide</option>
+          </select>
+          <label><input id="mappedOnly" type="checkbox" /> Located only</label>
+        </div>
+        <details id="reportFilters">
+          <summary id="reportFilterLabel">Sort &amp; filter</summary>
+          <div class="row">
+            <select id="feedOrder" aria-label="Sort reports">
+              <option value="default">Default order</option>
+              <option value="time">Newest first</option>
+              <option value="distance">Near center</option>
+            </select>
+            <select id="feedSource" aria-label="Report source">
+              <option value="">All sources</option>
+            </select>
+          </div>
+          <div class="row">
+            <select id="feedChanges" aria-label="Changes since marked read">
+              <option value="">All reports</option>
+              <option value="new" disabled>New</option>
+              <option value="updated" disabled>Revised</option>
+            </select>
+            <button id="markRead" type="button" class="small">Track changes</button>
+            <button id="clearFeed" type="button" class="small">Reset</button>
+          </div>
+          <p id="readNote">Compare public incident reports in this tab. Moving positions are excluded.</p>
+        </details>
+        <div id="scopeNote" class="micro" aria-live="polite"></div>
+        <div id="list"></div>
+      </aside>
+      <div id="banner" hidden><strong id="scenarioTitle"></strong><button id="clear">Clear ×</button></div>
+      <footer>
+        <div class="row">
+          <button id="play" aria-label="Play replay">▶</button
+          ><select id="speed" aria-label="Playback speed">
+            <option>1×</option>
+            <option>10×</option>
+            <option selected>60×</option>
+          </select>
+        </div>
+        <div class="timeline">
+          <div class="row"><span id="time"></span><span id="history"></span></div>
+          <input
+            type="range"
+            min="-86400"
+            max="0"
+            value="0"
+            step="1"
+            id="scrub"
+            aria-label="Time position in last 24 hours"
+          />
+        </div>
+        <button id="now">Latest</button>
+      </footer>
+    </main>
+    <div class="mobile">
+      <button id="layersBtn">Layers</button><button id="simBtn">Simulate</button
+      ><button id="reportsBtn">Explore</button>
+    </div>
+    <dialog id="sourcesPanel" aria-labelledby="sourcesTitle">
+      <div class="row">
+        <h1 id="sourcesTitle">Data sources</h1>
+        <button id="closeSources" aria-label="Close data sources">×</button>
+      </div>
+      <p id="coverageNote"></p>
+      <select id="captures" aria-label="Source check snapshot">
+        <option value="">Latest checks</option>
+      </select>
+      <div id="sourceList"></div>
+      <p><a href="/sources">Browse the full Live Map source directory ↗</a></p>
+    </dialog>
+    <dialog id="vault" aria-labelledby="vaultTitle">
+      <div class="row">
+        <h1 id="vaultTitle">My profile</h1>
+        <button id="dismiss" aria-label="Close settings">×</button>
+      </div>
+      <section id="account" hidden>
+        <p>
+          Use a temporary profile until you reload or close this tab. Sign in to save places, flights and
+          dependencies across devices.
+        </p>
+        <p>
+          Saving sends those details to Live Map for encrypted storage. Never enter account numbers, balances
+          or access keys.
+        </p>
+        <div id="signInOptions"></div>
+        <button id="guest" class="primary">Use a temporary profile</button>
+      </section>
+      <form id="unlock" hidden>
+        <div class="micro">PRIVATE · THIS BROWSER</div>
+        <p id="profileHelp"></p>
+        <label id="nameField"
+          >Profile name
+          <input
+            id="profileName"
+            maxlength="40"
+            required
+            autocomplete="off"
+            placeholder="Choose a nickname"
+          />
+        </label>
+        <label
+          >Passphrase
+          <input
+            id="pass"
+            type="password"
+            minlength="12"
+            required
+            autocomplete="current-password"
+            placeholder="At least 12 characters"
+          />
+        </label>
+        <label id="confirmField"
+          >Confirm passphrase
+          <input
+            id="confirmPass"
+            type="password"
+            required
+            minlength="12"
+            autocomplete="new-password"
+            placeholder="Repeat your passphrase"
+          />
+        </label>
+        <button class="primary" id="submitProfile">Create profile</button>
+        <label id="restoreField" hidden
+          >Restore an encrypted Live Map backup
+          <input id="restoreFile" type="file" accept=".livemap" />
+        </label>
+        <button id="guestLocal" type="button">Use a temporary profile</button>
+        <button id="switchProfile" type="button">Restore from backup</button>
+        <p>Keep your passphrase safe. It cannot be reset. Your profile stays here unless you export it.</p>
+      </form>
+      <section id="settings" hidden>
+        <p>Use labels only. Never enter account numbers or balances.</p>
+        <div class="row profileActions">
+          <button id="viewImpact" class="primary">View my impact</button
+          ><button id="backup">Export backup</button>
+        </div>
+        <p id="backupHelp">Encrypted backup includes your saved provider keys. Store it privately.</p>
+        <div class="row"><span id="revision"></span><button id="lock">Lock &amp; hide</button></div>
+        <div id="assets"></div>
+        <details open>
+          <summary>Watch a location</summary>
+          <form data-add="zones">
+            <input required name="name" placeholder="City or place" aria-label="City or place" />
+            <div class="fields">
+              <input
+                required
+                name="lat"
+                type="number"
+                step="any"
+                placeholder="Latitude"
+                aria-label="Latitude"
+              /><input
+                required
+                name="lon"
+                type="number"
+                step="any"
+                placeholder="Longitude"
+                aria-label="Longitude"
+              /><input required name="radius" type="number" placeholder="Radius km" aria-label="Radius km" />
+            </div>
+            <button>Save zone</button>
+          </form>
+        </details>
+        <details>
+          <summary>Flight or layover</summary>
+          <form data-add="flights">
+            <div class="fields">
+              <input required name="name" placeholder="Flight" aria-label="Flight" /><input
+                required
+                name="from"
+                maxlength="3"
+                placeholder="From IATA"
+                aria-label="From IATA"
+              /><input required name="to" maxlength="3" placeholder="To IATA" aria-label="To IATA" />
+            </div>
+            <label>Depart (local)<input required type="datetime-local" name="start" /></label
+            ><label>Arrive (local)<input required type="datetime-local" name="end" /></label>
+            <p>
+              Enter one leg at a time. Routes available for JFK, LAX, LHR, CDG, HND and DXB. Other airports
+              match codes only.
+            </p>
+            <button>Save flight</button>
+          </form>
+          <form id="look">
+            <label>Look ahead in hours<input id="hours" type="number" min="1" max="168" required /></label
+            ><button>Update window</button>
+          </form>
+        </details>
+        <details>
+          <summary>Institution, vendor or holding</summary>
+          <form data-add="dependencies">
+            <input
+              required
+              name="name"
+              placeholder="Asset label, e.g. Retirement"
+              aria-label="Asset label"
+            /><input
+              required
+              name="entity"
+              placeholder="Name to watch, e.g. Principal"
+              aria-label="Name to watch"
+            /><button>Save dependency</button>
+          </form>
+        </details>
+        <details>
+          <summary>Import places, calendar or profile</summary>
+          <button id="importWatches">Review saved Watch places</button>
+          <p>
+            Copy places from the Watch map in this browser. The original unencrypted watches stay where they
+            are.
+          </p>
+          <p>JSON or .ics with UTC times and a summary like AA123 JFK-LAX. Review additions before saving.</p>
+          <input id="upload" aria-label="Choose JSON or ICS" type="file" accept=".json,.ics" />
+          <div id="bridge">
+            <button id="pair">Pair local connector</button><output id="code"></output
+            ><button id="receive" hidden>Review inbox</button>
+          </div>
+          <pre id="proposed"></pre>
+          <button hidden id="accept">Save additions</button><button id="cancel" hidden>Discard</button>
+        </details>
+        <details>
+          <summary>Provider keys</summary>
+          <p>
+            Encrypted locally. Only FIRMS supports an explicit, one-time local request. Other keys are storage
+            only.
+          </p>
+          <form id="byok">
+            <select aria-label="Provider" id="provider">
+              <option>FIRMS</option>
+              <option>FlightAware</option>
+              <option>MarineTraffic</option>
+              <option>Spire</option>
+              <option>OpenAI</option>
+              <option>Anthropic</option>
+            </select>
+            <input
+              id="key"
+              required
+              type="password"
+              autocomplete="off"
+              placeholder="Your key"
+              aria-label="Provider key"
+            /><button>Save key</button>
+          </form>
+          <div id="keys"></div>
+          <button id="useKey" hidden>Request FIRMS via localhost</button>
+        </details>
+      </section>
+      <p id="message" role="status"></p>
+    </dialog>
+  </body>
+</html>

@@ -93,6 +93,18 @@ export function nwsSeverityScore(properties = {}) {
   return clamp(base + urgency + certainty, 0, 100);
 }
 
+// NWS CAP eventMotionDescription. Use the first reported vertex as the
+// direction glyph anchor, never as a replacement for alert geometry.
+export function stormMotion(value){
+  if(typeof value!=="string")return null;
+  const [time,kind,direction,speed,points]=value.split("...");
+  if(!Number.isFinite(Date.parse(time))||!kind||!/^\d{3}DEG$/.test(direction)||!/^\d{1,3}KT$/.test(speed)||!points)return null;
+  const [lat,lon]=points.trim().split(/\s+/)[0].split(",");
+  const degrees=parseInt(direction,10),knots=parseInt(speed,10);
+  if(!lat||!lon||!(Math.abs(Number(lat))<=90)||!(Math.abs(Number(lon))<=180)||degrees>=360||knots>200)return null;
+  return {point:[Number(lon),Number(lat)],heading:(degrees+180)%360,knots,time};
+}
+
 export function normalizeNwsAlert(feature, now = new Date()) {
   const properties = feature?.properties || {};
   const geometry = feature?.geometry || null;
@@ -142,6 +154,7 @@ export function normalizeNwsAlert(feature, now = new Date()) {
     tags: ["NOAA", "NWS", eventName, properties.severity, properties.urgency, properties.certainty].filter(Boolean),
     metadata: {
       originalCategory: "NWS active alert",
+      motion: stormMotion(properties.parameters?.eventMotionDescription?.[0]),
       verificationStatus: "primary-confirmed",
       coordinateMethod: point.method,
       severityReason: `NWS severity ${properties.severity || "Unknown"}, urgency ${properties.urgency || "Unknown"}, certainty ${properties.certainty || "Unknown"}.`,

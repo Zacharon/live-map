@@ -15,15 +15,17 @@ function enabled(context, providerId) {
 }
 
 export function normalizeOpenSignal(record = {}, provider = {}, now = new Date()) {
-  const url = record.url || record.uri || record.link || `https://${provider.id}.invalid/${encodeURIComponent(record.id || "unknown")}`;
+  const wiki = provider.id === "wikimedia" && typeof record.title === "string" ? "https://en.wikipedia.org/wiki/" + encodeURIComponent(record.title.replaceAll(" ", "_")) : null;
+  const story = provider.id === "hacker-news" && /^\d+$/.test(record.objectID) ? "https://news.ycombinator.com/item?id=" + record.objectID : null;
+  const url = wiki || record.url || record.uri || record.link || story;
   return createSourceObservation({
     provider: provider.id,
     observationType: provider.observationType || "social",
-    externalId: record.id || record.uri || record.url,
+    externalId: record.id || record.objectID || record.rcid || record.uri || record.url,
     url,
     title: record.title || record.text || record.content || "Untitled signal",
     excerpt: record.description || record.summary || record.text || record.content || "",
-    publishedAt: record.publishedAt || record.created_at || record.createdAt || record.time,
+    publishedAt: record.publishedAt || record.created_at || record.createdAt || record.timestamp || record.time,
     sourceOrganizationId: record.sourceOrganizationId || record.channelId || record.author?.did || record.account?.acct || record.by || provider.id,
     sourceOrganizationName: record.sourceOrganizationName || record.channelTitle || record.author?.displayName || record.account?.display_name || record.by || provider.name,
     publisher: record.publisher || record.channelTitle || record.author?.handle || record.account?.acct || record.by || provider.name,

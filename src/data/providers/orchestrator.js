@@ -126,7 +126,7 @@ export async function fetchJsonWithTimeout(url, sourceName, options = {}) {
     if (options.signal?.aborted) throw abortError(`${sourceName} timed out.`);
     const linked = createLinkedSignal(options.signal, timeoutMs);
     try {
-      const response = await fetch(url, {
+      const response = await (options.fetchImpl || fetch)(url, {
         signal: linked.signal,
         headers: {
           accept: "application/json",
@@ -138,7 +138,7 @@ export async function fetchJsonWithTimeout(url, sourceName, options = {}) {
       return await response.json();
     } catch (error) {
       lastError = error?.name === "AbortError" ? abortError(`${sourceName} timed out.`) : error;
-      if (lastError.name === "AbortError" || options.signal?.aborted || attempt >= attempts) break;
+      if (/returned 429|budget paused/.test(lastError.message) || lastError.name === "AbortError" || options.signal?.aborted || attempt >= attempts) break;
       await sleep(300 * attempt + Math.round(Math.random() * 150));
     } finally {
       linked.clear();
@@ -207,6 +207,41 @@ function deadlineResult(provider, now) {
   };
 }
 
+// A runtime shares one read per provider and upstream window. The raw
+// orchestrator remains available to collectors that own their own schedule.
+const scheduled = new WeakMap();
+function scheduledRead(provider, context) {
+  const { env, hours } = context;
+  let cache = scheduled.get(env);
+  if (!cache) { cache = new Map(); scheduled.set(env, cache); }
+  const key = provider.id + (["eonet", "gdacs", "reliefweb"].includes(provider.id) ? ":" + hours : "");
+  if (!providerActivation(provider, env).allowed) {
+    cache.delete(key);
+    return runProvider(provider, context);
+  }
+  const entry = cache.get(key);
+  if (entry?.pending) return entry.pending;
+  if (entry?.next > Date.now()) return Promise.resolve({ ...entry.value, cached: true, requestAttempted: false });
+  const schedule = scheduleForProvider(provider.id);
+  const pending = runProvider(provider, context).then(result => {
+    if (!result.requestAttempted && result.requestBudget?.granted !== false) {
+      cache.delete(key);
+      return result;
+    }
+    const failures = result.stale || result.status === "unavailable" ? (entry?.failures || 0) + 1 : 0;
+    const pace = Math.ceil(86400000 * (result.attempts || 1) / schedule.dailyRequestBudget);
+    const next = Math.max(Date.now() + Math.max(schedule.refreshIntervalMs, pace,
+      failures ? Math.min(3600000, schedule.retryIntervalMs * 2 ** Math.min(failures - 1, 5)) : 0),
+      result.requestBudget?.retryAt || 0);
+    const value = { ...result, nextScheduledRefreshAt: new Date(next).toISOString() };
+    cache.set(key, { next, value, failures });
+    return value;
+  }, error => { cache.delete(key); throw error; });
+  if (cache.size >= 96 && !entry) cache.delete(cache.keys().next().value);
+  cache.set(key, { pending });
+  return pending;
+}
+
 export async function runProvider(provider, context) {
   const started = Date.now();
   const fetchedAt = new Date(started).toISOString();
@@ -232,12 +267,19 @@ export async function runProvider(provider, context) {
   const schedule = scheduleForProvider(provider.id);
   const budgetStore = context.requestBudgetStore || null;
   let requestBudget = null;
-  // Charged once the adapter has tried upstream; adapters that make no request
-  // (requestAttempted: false) are not charged.
-  const chargeBudget = async () => {
-    if (!budgetStore) return;
-    const charged = budgetStore.recordRequest(provider.id, schedule.dailyRequestBudget);
-    requestBudget = await settleBy(charged, context.signal, () => requestBudget);
+  let attempts = 0;
+  const fetchImpl = async (url, init) => {
+    if (context.signal?.aborted) throw abortError("Request expired");
+    if (budgetStore) {
+      requestBudget = await budgetStore.recordRequest(provider.id, schedule.dailyRequestBudget);
+      if (requestBudget?.granted === false) throw new Error("Provider request budget paused");
+    }
+    attempts++;
+    const response = await (context.fetchImpl || fetch)(url, init);
+    if (response.status === 429 && budgetStore?.setRateLimited) {
+      requestBudget = await budgetStore.setRateLimited(provider.id, schedule.dailyRequestBudget, response.headers?.get("retry-after"));
+    }
+    return response;
   };
   try {
     requestBudget = budgetStore ? await budgetStore.get(provider.id, schedule.dailyRequestBudget) : null;
@@ -246,15 +288,16 @@ export async function runProvider(provider, context) {
       provider,
       schedule,
       requestBudget,
+      fetchImpl,
       fetchJson: (url, sourceName) =>
         fetchJsonWithTimeout(url, sourceName, {
+          fetchImpl,
           timeoutMs: Math.min(provider.timeoutMs || schedule.requestTimeoutMs || 12000, context.deadlineMs || provider.timeoutMs || schedule.requestTimeoutMs || 12000),
           userAgent: providerUserAgent(provider, context),
           attempts: provider.fetchAttempts || schedule.maximumRetries,
           signal: context.signal,
         }),
     });
-    if (result.requestAttempted !== false) await chargeBudget();
     const events = result.events || [];
     const adapterStatus = result.status || (result.rejected?.length ? "degraded" : "healthy");
     const normalizedStatus = adapterStatus === "ok" ? "healthy" : adapterStatus;
@@ -299,12 +342,12 @@ export async function runProvider(provider, context) {
       }, {}),
       nextScheduledRefreshAt: schedule.refreshIntervalMs ? new Date(Date.now() + schedule.refreshIntervalMs).toISOString() : null,
       stateStorageMode: context.providerStateStore?.mode || "memory",
-      requestAttempted: result.requestAttempted !== false,
+      attempts,
+      requestAttempted: attempts > 0,
       cached: false,
       stale: false,
     };
   } catch (error) {
-    await chargeBudget().catch(() => {});
     const cached = await lastGoodRecords(provider, context);
     return {
       providerId: provider.id,
@@ -318,7 +361,8 @@ export async function runProvider(provider, context) {
       cached: Boolean(cached),
       stale: Boolean(cached),
       requestBudget,
-      requestAttempted: true,
+      attempts,
+      requestAttempted: attempts > 0,
       errorCode: error.name === "AbortError" ? "timeout" : String(error.message || "").includes("429") ? "rate_limited" : "provider_error",
       errorMessage: error.message || "Provider unavailable",
     };
@@ -353,7 +397,7 @@ export async function orchestrateProviders(options = {}) {
       const timeLeft = Math.max(1, fetchCutoffAt - Date.now());
       const providerBudget = Math.max(1, Math.min(provider.timeoutMs || schedule.requestTimeoutMs || timeLeft, timeLeft));
       const linked = createLinkedSignal(deadline.signal, providerBudget);
-      const run = runProvider(provider, {
+      const run = (options.useSchedule ? scheduledRead : runProvider)(provider, {
         now,
         hours,
         env,

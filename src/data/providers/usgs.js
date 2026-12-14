@@ -61,6 +61,7 @@ export function normalizeUsgsFeature(feature, now = new Date()) {
       originalCategory: "earthquake",
       magnitude: Number.isFinite(magnitude) ? magnitude : null,
       depthKm: Number.isFinite(depthKm) ? depthKm : null,
+      intensity: finiteNumber(properties.mmi),
       tsunami: Boolean(properties.tsunami),
       feltReports: properties.felt ?? null,
       verificationStatus: reviewed ? "primary-confirmed" : "single-source",

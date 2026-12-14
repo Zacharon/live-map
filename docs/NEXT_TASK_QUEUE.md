@@ -1,3 +1,7 @@
+## 2026-12-13 - Impact Globe acceptance
+
+Review the additional golden path, provider rights before any hosted satellite redistribution, and physical-device behavior. Check the six-airport coverage, calendar formats and regional tracking limits with users. Keep paid adapters and remote account linking off pending explicit approval. [Candidate scope](IMPACT_GLOBE.md).
+
 ## 2026-12-07 - Golden paths: review the lock, then do the refactor cuts (branch audit/golden-paths-20261207)
 
 The golden-path bundle is under review. Owner actions:
@@ -297,3 +301,7 @@ Before enabling any new social/video provider, document official access, terms, 
 1. Review the running actual-public-data Reports workflow and independent evidence in WORKING_WATCH_LOCAL.md; accept or adjust the exact cumulative candidate after fresh canonical hash reconciliation.
 2. Coordinate with the existing hosting/live-feed owner before canonical integration. Preserve inherited dirty work and immutable 16/41-path deliveries.
 3. After explicit approval, use WORKING_WATCH_HOSTED_PLAN.md for a draft on the existing site. Resolve actual hosted source coverage, Cesium policy and durable-ingestion/recovery gates before publication; keep paid source budget zero.
+
+### Website sign-in and news verification
+
+Review public headline aggregation and provider terms. Keep guest access until a dedicated Supabase project, individual provider clients, account key custody and per-user hosted checks are complete. Verify the live NOAA link after an approved release.

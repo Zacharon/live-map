@@ -827,3 +827,42 @@ body.source-explorer-page::before{display:none}
   .story-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .story-place.chart-btn,.place-watch-actions .chart-btn,.place-watch-form button,.story-reports summary,.place-watch-panel summary{min-height:44px}
 }
+
+/* Let reports own the available screen. Controls and cards share one scroll
+   surface so expanding a watch, filters or the keyboard cannot crush the list. */
+#reportTools { display:none }
+@media(max-width:900px){
+  .map-workspace #eventDrawer:not(:has(.event-detail-drawer-host:not([hidden]))) {
+    overflow-y:auto; overscroll-behavior:contain; overflow-anchor:none;
+  }
+  #eventDrawer > :not(.event-detail-drawer-host) { flex:none; min-width:0; max-width:100% }
+  #eventDrawer #eventList { overflow:visible; height:auto; max-height:none; padding-bottom:32px }
+  #eventDrawer #reportTools { display:block; flex:none; padding:4px 9px; min-height:44px; color:var(--chart-sounding); background:var(--chart-sheet); border:1px solid var(--chart-rule-strong); border-radius:var(--radius); font-weight:700 }
+  #eventDrawer:has(#reportTools[aria-expanded=false]) :is(#watchOperator,#reportOptions),
+  #eventDrawer:has(.event-detail-drawer-host:not([hidden])) .panel-head { display:none }
+  #eventDrawer .watch-change-controls { flex-wrap:wrap }
+  #eventDrawer .watch-source-tabs { overscroll-behavior-inline:contain }
+  #eventDrawer .inspector-back { position:sticky; top:0; z-index:4; width:100%; background:var(--chart-sheet); border-bottom:1px solid var(--chart-rule) }
+  #eventDrawer :is(.v2-event-detail,.event-card,.panel-head-main > div) { min-width:0; overflow-wrap:anywhere }
+  #eventDrawer .event-detail-drawer-host { overscroll-behavior:contain; scroll-padding-top:48px }
+  #eventDrawer .event-search input { font-size:16px }
+}
+@media(max-width:700px),(max-width:900px) and (max-height:600px){
+  .map-workspace[data-mobile-view=feed] #eventDrawer { height:calc(100dvh - 56px - var(--shell-bar)); border-radius:0 }
+  .map-workspace[data-mobile-view=detail] #eventDrawer { height:calc(100dvh - 56px - var(--shell-bar)); border-radius:0 }
+  .map-workspace[data-mobile-view=detail] .map-stage { bottom:var(--shell-bar) }
+}
+
+@media(max-width:359px){
+ .map-workspace #systemStatus{left:49px;max-width:76px;white-space:nowrap;font-size:11px;gap:3px}
+ .map-workspace .global-search input{padding-left:26px;background-position:6px center}
+ #eventDrawer .feed-controls-primary{flex-wrap:wrap}
+ #eventDrawer .feed-controls-primary select{flex-basis:100%}
+}
+
+@media(max-width:700px){
+ #eventDrawer .standard-source-row { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; row-gap:0; }
+ #eventDrawer .standard-source-row span { overflow-wrap:anywhere }
+ #eventDrawer .standard-source-row .mini-source-link { min-height:44px; justify-self:start; margin:0 }
+ #eventDrawer .standard-source-row .event-detail-button { justify-self:end }
+}

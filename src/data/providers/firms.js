@@ -20,7 +20,7 @@ export function firmsAreaUrl(mapKey, source = FIRMS_SOURCE, dayRange = FIRMS_DAY
   return `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/${source}/world/${dayRange}`;
 }
 
-function parseCsv(text = "") {
+export function parseCsv(text = "") {
   const lines = String(text)
     .trim()
     .split(/\r?\n/)
@@ -187,7 +187,7 @@ export async function fetchFirmsEvents(context) {
   const linked = createLinkedSignal(context.signal, timeoutMs);
   let text;
   try {
-    const response = await fetch(url, {
+    const response = await (context.fetchImpl || fetch)(url, {
       signal: linked.signal,
       headers: {
         accept: "text/csv,text/plain,*/*",

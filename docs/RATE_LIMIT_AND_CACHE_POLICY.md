@@ -15,7 +15,9 @@ Cloudflare Worker `/api/*` routes and Netlify compatibility functions use a ligh
 
 This is best-effort per Worker isolate or Netlify function instance. It is intentionally Free-compatible and does not claim globally consistent enforcement across the Cloudflare edge or Netlify runtime. If the project later adopts Cloudflare-native Rate Limiting bindings or WAF rate limiting rules, keep those controls optional and documented rather than required defaults.
 
-There are currently no first-party auth or login API routes. No auth-specific 5-attempts-per-15-minutes limiter was added because there is no auth route to protect. If an auth endpoint is introduced, it must add a stricter max 5 attempts per 15 minutes per IP/client key before merge.
+Optional impact account login and callback requests use the stricter five-attempt / 15-minute handler budget. See the [impact release guide](IMPACT_RELEASE.md) for the managed identity setup.
+
+The globe shares scheduled provider requests per warm runtime. Each event adapter reserves budget before a network call, including explicit retries and RSS redirects. Throttling pauses further attempts. Published source counts and budgets are local diagnostics. They do not measure external account credits or coordinate separate instances. Supplemental publishers use independent TTLs and conditional requests. See the [source and card guide](IMPACT_SOURCES.md).
 
 Provider adapters should use:
 
@@ -37,3 +39,4 @@ ReliefWeb, CISA KEV, and NVD use explicit provider schedules and request budgets
 
 SEC EDGAR, FRED, and EIA also use explicit schedules. SEC defaults to 5-minute active-window polling with a compliant contact and CIK allowlist, FRED defaults to 60-minute polling for allowlisted series, and EIA defaults to 60-minute dataset polling. None of these providers should re-fetch unchanged data or fan out browser-side requests.
 
+The local Impact Globe schedules one chosen region only while visible at live time. Air reads wait 200 seconds and sea reads 65 seconds. The ADSB.lol adapter reserves a slot before fetching, including on failure, with a cap of 450 attempts in a rolling 24-hour period per process. A new region shares the provider cooldown. A 429 or 503 respects Retry-After. These limits do not coordinate separate machines, instances or process restarts. Leave shared metered credentials disabled without a central budget. See [source guide](IMPACT_SOURCES.md).

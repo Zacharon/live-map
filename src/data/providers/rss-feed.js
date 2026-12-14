@@ -107,7 +107,7 @@ async function fetchTextWithSafety(url, options = {}) {
     if (options.signal?.aborted) throw abortError("Feed fetch timed out.");
     const linked = createLinkedSignal(options.signal, options.timeoutMs || 12000);
     try {
-      const response = await fetch(current, {
+      const response = await (options.fetchImpl || fetch)(current, {
         signal: linked.signal,
         redirect: "manual",
         headers: {
@@ -204,6 +204,7 @@ export async function fetchOfficialFeedEvents(context = {}) {
   const timeoutMs = Math.min(context.provider?.timeoutMs || context.schedule?.requestTimeoutMs || 12000, context.deadlineMs || context.provider?.timeoutMs || context.schedule?.requestTimeoutMs || 12000);
   const feedResults = await Promise.allSettled(selectedFeeds.map(async (feed) => {
     const xml = await fetchTextWithSafety(feed.url, {
+      fetchImpl: context.fetchImpl,
       timeoutMs,
       userAgent: context.provider?.userAgent,
       signal: context.signal,

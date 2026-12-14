@@ -394,7 +394,7 @@ const structuredSources = [
     rssAvailable: true,
     commercialUse: "metadata permitted with source attribution",
     redistribution: "metadata and source links only",
-    sourceUrl: "https://www.noaa.gov/",
+    sourceUrl: "https://www.weather.gov/rss/",
     docsUrl: "https://www.weather.gov/documentation/services-web-api",
     termsUrl: "https://www.weather.gov/disclaimer",
     credentialRequired: true,

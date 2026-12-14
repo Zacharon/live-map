@@ -215,7 +215,7 @@ export const PROVIDER_SOURCE_REGISTRY = [
     licensingStatus: "metadata-only-with-source-attribution",
     refreshInterval: "15 minutes when WEATHER_RSS_ENABLED=true",
     geographicCoverage: "Feed-specific NOAA and open weather products.",
-    sourceUrl: "https://www.noaa.gov/",
+    sourceUrl: "https://www.weather.gov/rss/",
     documentationUrl: "https://www.weather.gov/documentation/services-web-api",
     attribution: "NOAA and original official weather publishers",
     limitations: "RSS items are feed metadata and should not replace official emergency instructions.",

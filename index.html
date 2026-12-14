@@ -36,6 +36,7 @@
           <summary>Tools</summary>
           <div>
             <label class="mode-toggle"><span>Advanced tools</span><input id="advancedMode" type="checkbox" /></label>
+            <a href="/impact.html">Personal Impact Globe</a>
             <a id="sourcesLink" href="/sources" data-sources-link>Source Explorer</a>
             <a href="/diagnostics">Diagnostics</a>
             <a href="/countries">Country scores</a>
@@ -130,9 +131,10 @@
       <div class="panel-head">
         <div class="panel-head-main">
           <div><span id="dashboardEyebrow" class="eyebrow">IN FOCUS</span><h1 id="dashboardTitle">Developments</h1></div>
+          <button id="reportTools" type="button" aria-expanded="false" aria-controls="reportOptions watchOperator">Sort &amp; filter</button>
           <button class="drawer-close feed-hide-btn" type="button" data-close-drawer="right" aria-label="Close report panel">Close</button>
         </div>
-        <div class="feed-controls" role="group" aria-label="Feed controls">
+        <div id="reportOptions" class="feed-controls" role="group" aria-label="Feed controls">
           <div class="feed-controls-primary">
             <select id="sortOrder" aria-label="Sort events"></select>
             <select id="cardMode" aria-label="Card density"><option value="compact">Compact</option><option value="expanded">Expanded</option></select>

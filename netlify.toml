@@ -206,3 +206,20 @@
   for = "/app.js"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+[[redirects]]
+  from = "/api/impact-feeds"
+  to = "/.netlify/functions/impact-feeds"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/impact*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+
+[[redirects]]
+  from = "/api/impact-account"
+  to = "/.netlify/functions/impact-account"
+  status = 200
+  force = true
