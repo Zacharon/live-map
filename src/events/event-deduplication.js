@@ -34,6 +34,9 @@ export function arePotentialDuplicates(a, b) {
   if (!validCoordinates(a.latitude ?? a.lat, a.longitude ?? a.lon) || !validCoordinates(b.latitude ?? b.lat, b.longitude ?? b.lon)) return false;
   if (timestampMs(a.startedAt) === null || timestampMs(b.startedAt) === null) return false;
   if (a.category !== b.category) return false;
+  // One provider naming two different products (an NWS Gale Warning and a
+  // Storm Warning from one office) describes two records, not one.
+  if (a.provider === b.provider && a.subtype && b.subtype && a.subtype !== b.subtype) return false;
   const leftTime = timestampMs(a.startedAt);
   const rightTime = timestampMs(b.startedAt);
   if (leftTime === null || rightTime === null) return false;

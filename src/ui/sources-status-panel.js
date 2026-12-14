@@ -17,13 +17,25 @@ function names(items) {
 }
 
 export function emptyDomainMessage(domainId, events, filtersActive, sourceStatus = {}) {
-  if (events.some((event) => event.domain === domainId)) return "";
+  const domainRecords = events.filter((event) => event.domain === domainId);
+  if (domainRecords.some((event) => (event.recordKind || "event") === "event")) return "";
+  // Only unlocated leads (headlines with no coordinates) are loaded for this
+  // domain. Say why the map is empty instead of blaming the filters.
+  const status = domainSourceStatus(domainId);
+  if (domainRecords.length) {
+    const count = domainRecords.length;
+    const leads = `${count} ${count === 1 ? "headline" : "headlines"} in this domain ${count === 1 ? "has" : "have"} no location, so ${count === 1 ? "it is" : "they are"} listed as ${count === 1 ? "a lead" : "leads"}, not mapped reports.`;
+    return status.status === "live" ? leads : `${status.message} ${leads}`;
+  }
   const providers = providersForDomain(domainId);
   const buckets = providerBuckets(providers, sourceStatus);
   const sourceRecords = filterSources(MASTER_SOURCE_REGISTRY, { domain: domainId });
   const implemented = sourceRecords.filter((source) => source.implemented);
   const credentialed = sourceRecords.filter((source) => source.credentialRequired || source.status === "authentication-required");
   const planned = sourceRecords.filter((source) => source.status === "planned");
+  // Nothing at all loaded for a domain without a live source: the filters are
+  // not the reason, the missing source is.
+  if (filtersActive && status.status !== "live") return status.message;
   if (filtersActive) return "Filtered out by current settings.";
   if (buckets.degraded.length) return "Provider temporarily unavailable.";
   if (!implemented.length && credentialed.length) return "Provider requires credentials.";
