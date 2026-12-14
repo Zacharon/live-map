@@ -1,20 +1,29 @@
-Live Map — Intelligence Platform Foundation
+# Live Map
 
-<!-- public-floorplan:start -->
-## Explore the architecture
+Live Map is a public world map of earthquakes, natural hazards, official weather alerts and other public reports. Every record links to its original source and carries its provider, report time and freshness. It runs on free public feeds and needs no paid API.
 
-[**Open the interactive Floorplan**](https://zacharon.github.io/Zacharon/floorplans/live-map.html) · [Standalone HTML file](docs/floorplan.html)
+**Live demo:** https://liveworldmap.netlify.app/
 
-A map of this repository’s public source at `a0783fc5`. Selected-entry overview; shows representative public files and package boundaries, not an exhaustive dependency or route inventory.
-<!-- public-floorplan:end -->
+![Live Map overview: world map with earthquake, hazard and weather markers beside a severity-sorted report list](docs/images/live-map-overview.png)
 
-Local redesign (2026-09-09): zoom-aware map workspace with source details, composable controls and explicitly synthetic transport/wind demos. 2026-09-15 adds the operational evidence model, chokepoint inspector (L01–L11), 2D/3D/Auto globe boundary, and overlay pins. Run `node scripts/preview-foundation.mjs` and open `http://127.0.0.1:8766/?demo=foundation`. Chokepoint scenario: `http://127.0.0.1:8766/?demo=foundation&view=chokepoints&chokepoint=strait-of-hormuz`. This is local-only and does not run provider APIs. Read `docs/ZOOM_AWARE_MAP_FOUNDATION.md` and `docs/EVIDENCE_SEMANTIC_GLOBE.md`. Deployed behavior has not changed.
+_Overview on 2026-12-14: a build of this repository reading the same public feeds as the live demo._
 
-Live Map is a map-first global event dashboard deployed at:
+## What it shows
 
-https://liveworldmap.netlify.app/
+- Earthquakes from the USGS Earthquake Hazards Program, with magnitude, depth and review status.
+- Natural hazards from NASA EONET and GDACS (cyclones, floods, volcanoes, wildfires, droughts).
+- NOAA/NWS active weather alerts, United States only. Severity follows the alert's CAP severity (Extreme, Severe, Moderate, Minor), capped by product tier: Warning > Watch > Advisory > Statement.
+- CISA Known Exploited Vulnerabilities, listed without a map location.
+- UN and IAEA security headlines from an official RSS allowlist, listed as unlocated leads.
+- Source health for every provider at [/diagnostics](https://liveworldmap.netlify.app/diagnostics) and coverage notes at [/sources](https://liveworldmap.netlify.app/sources).
 
-It is evolving into a modular intelligence, risk, finance, infrastructure, and OSINT platform. Phase 1 preserves the working Netlify deployment while adding dashboard architecture, transparent source registries, prototype risk scoring, automated validation, and safe scaffolding for credentialed providers.
+## What it does not show
+
+- Located conflict events. No free, licensed source of geocoded conflict events is connected: ACLED needs a license review, and the GDELT discovery adapter is built but off until reviewed. The Conflict view says this instead of showing an empty list.
+- Weather alerts outside the United States, apart from GDACS cyclone and flood alerts. US alerts are often the largest share of reports.
+- Complete coverage, emergency guidance, territorial control or targeting detail.
+
+## Project background
 
 Live Map is a near-real-time public-information aggregator. It is not an emergency dispatch, evacuation, military, navigation, legal, compliance, credit, travel, or financial-rating system.
 
@@ -302,6 +311,18 @@ Netlify
 Trigger a new deployment after changing environment variables.
 
 Local development
+
+Local redesign preview (2026-09-09): zoom-aware map workspace with source details, composable controls and explicitly synthetic transport/wind demos. 2026-09-15 adds the operational evidence model, chokepoint inspector (L01–L11), 2D/3D/Auto globe boundary, and overlay pins. Run `node scripts/preview-foundation.mjs` and open `http://127.0.0.1:8766/?demo=foundation`. Chokepoint scenario: `http://127.0.0.1:8766/?demo=foundation&view=chokepoints&chokepoint=strait-of-hormuz`. This is local-only and does not run provider APIs. Read `docs/ZOOM_AWARE_MAP_FOUNDATION.md` and `docs/EVIDENCE_SEMANTIC_GLOBE.md`. Deployed behavior has not changed.
+
+Architecture floorplan:
+
+<!-- public-floorplan:start -->
+### Explore the architecture
+
+[**Open the interactive Floorplan**](https://zacharon.github.io/Zacharon/floorplans/live-map.html) · [Standalone HTML file](docs/floorplan.html)
+
+A map of this repository’s public source at `a0783fc5`. Selected-entry overview; shows representative public files and package boundaries, not an exhaustive dependency or route inventory.
+<!-- public-floorplan:end -->
 
 Node.js 20 or newer is recommended.
 

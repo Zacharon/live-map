@@ -17,13 +17,26 @@ function names(items) {
 }
 
 export function emptyDomainMessage(domainId, events, filtersActive, sourceStatus = {}) {
-  if (events.some((event) => event.domain === domainId)) return "";
+  const domainRecords = events.filter((event) => event.domain === domainId);
+  if (domainRecords.some((event) => (event.recordKind || "event") === "event")) return "";
+  // Only leads or observations (for conflict: UN and IAEA headlines with no
+  // coordinates) are loaded for this domain. Say why the map is empty instead
+  // of blaming the filters.
+  const status = domainSourceStatus(domainId);
+  if (domainRecords.length) {
+    const count = domainRecords.length;
+    const leads = `${count} ${count === 1 ? "record" : "records"} in this domain ${count === 1 ? "is a lead or observation" : "are leads or observations"}, not located event reports, so this view does not map ${count === 1 ? "it" : "them"}.`;
+    return status.status === "live" ? leads : `${status.message} ${leads}`;
+  }
   const providers = providersForDomain(domainId);
   const buckets = providerBuckets(providers, sourceStatus);
   const sourceRecords = filterSources(MASTER_SOURCE_REGISTRY, { domain: domainId });
   const implemented = sourceRecords.filter((source) => source.implemented);
   const credentialed = sourceRecords.filter((source) => source.credentialRequired || source.status === "authentication-required");
   const planned = sourceRecords.filter((source) => source.status === "planned");
+  // Nothing at all loaded for a domain without a live source: the filters are
+  // not the reason, the missing source is.
+  if (filtersActive && status.status !== "live") return status.message;
   if (filtersActive) return "Filtered out by current settings.";
   if (buckets.degraded.length) return "Provider temporarily unavailable.";
   if (!implemented.length && credentialed.length) return "Provider requires credentials.";

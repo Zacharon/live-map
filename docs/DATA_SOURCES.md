@@ -4,11 +4,15 @@
 
 - USGS Earthquake Hazards Program: public earthquake GeoJSON feeds.
 - NASA EONET: public natural hazard event feed. Provider availability can be intermittent.
-- NOAA/NWS Alerts: public U.S. weather alert API.
+- NOAA/NWS Alerts: public U.S. weather alert API. The CAP `severity` field sets the band: Extreme is critical, Severe high, Moderate medium and Minor low. `urgency` and `certainty` order alerts inside a band. The product tier then caps the score: Warning > Watch > Advisory > Statement, so watches top out at high, advisories at medium and statements at low. Cancelled and past alerts score low. Different NWS products from one office are never merged into one record (`src/data/providers/nws.js`, `tests/nws-severity-tests.mjs`).
 - GDACS: public global disaster RSS feeds for earthquakes, tropical cyclones, floods, volcanoes, and drought.
 - CISA Known Exploited Vulnerabilities: official non-geographic technology/cyber feed.
 - Official RSS/Atom allowlist: metadata-only feed items from approved official feeds. These are discovery leads unless independently promoted.
 - Official Statuspage incidents: active user-impacting service incidents from approved public status pages.
+
+## Conflict coverage
+
+No live source of located conflict events is connected, so the Conflict view maps nothing. ACLED needs a license review, and GDELT discovery is built but stays off until reviewed. UN and IAEA security headlines from the official RSS allowlist load as unlocated discovery leads, and the Conflict view says so instead of showing a blank list.
 
 ## Configuration-required or enrichment sources
 
