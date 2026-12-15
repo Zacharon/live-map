@@ -15,8 +15,73 @@ view. It has three parts, each with its own evidence:
    area shows no city totals. The desk says so and does not estimate them.
 
 Code: `src/local/local-reports.js` (`createLocalReports(root)` returns the presenter the
-desk calls with `{city, events, demo}`), and `src/local/city-aggregates.js` (generated).
-Tests: `node --test tests/portal-local-tests.mjs`.
+desk calls with `{city, events, demo}`), `src/local/area-model.js` (what is in view, as
+data), `src/local/area-view.js` and `src/local/area-format.js` (markup and helpers), and
+`src/local/city-aggregates.js` (generated). Styles: `local-view.css`.
+Tests: `node --test tests/portal-local-tests.mjs tests/reference-local-tests.mjs`.
+
+## The desk
+
+A tab strip filters the desk. All four panels stay in the page and only the open one is
+shown, so changing city or tab never drops the evidence behind a panel.
+
+| Tab | Shows |
+|---|---|
+| **In view** (opens first) | Every current loaded report with a mapped place in the view, most severe first and then newest, up to eight rows. Then counts by subject, a short delayed city-context card and a data-freshness list. |
+| **Weather** | The NWS alerts in view that are still in force, up to five, with the expired and unmapped counts. |
+| **News** | Loaded reports the provider itself labelled news or a discovery lead (GDELT, the major-news domain). Wording is never used to guess. They are pointers to a publisher, not confirmed incidents. |
+| **City totals** | The dated city-wide historic record below, for Seattle and Chicago. |
+
+Each row shows what the report carries and nothing else:
+
+- a **severity icon and word**. The icon shape differs by level (octagon, triangle,
+  diamond, circle, dashed circle), so colour is never the only cue. NWS words (Extreme,
+  Severe, Moderate, Minor) keep their NWS meaning. A report with no severity, and every
+  discovery lead, shows **Not rated**. It is never shown as Low.
+- the title, its subject, an *Approximate place* mark when the report placed itself by
+  centroid, and the area named in the report (or "Area not named in the report")
+- the report time and age, plus *until* for a weather alert (or "Report time not given")
+- the source, as a link that passed the shared URL check. A demo row says
+  "Synthetic, no source".
+
+Empty states say what was and was not searched. None of them is an all-clear. No row,
+count or incident is ever made up to fill a list.
+
+**City context** (the card on *In view* and the top of *City totals*) is marked
+*Aggregate only*, *Delayed* and *Historic, not live*. Its figure is the whole city's
+count, not the reports in view, and it shows no call, address or location.
+
+The City of Chicago's required notice sits outside the tab panel, so it is on screen on
+every tab while Chicago is selected.
+
+## Inspecting a report
+
+Choosing a row, with a click, touch, Enter or Space, dispatches a bubbling, composed
+`CustomEvent` named `live-map-local-inspect` from the `#localReports` host. Its
+`detail` is `{ id }`, the report's `id`. The desk does not open an inspector itself. The
+page listens and decides:
+
+```js
+document.getElementById('localReports')
+  .addEventListener('live-map-local-inspect', (event) => openInspector(event.detail.id));
+```
+
+The row stays marked `aria-current="true"`. The presenter also has `update.setActive(id)`
+(or `null` to clear), `update.setTab(name)` and `update.destroy()`. A report with no `id`
+is listed without a button.
+
+Keyboard: the tab strip is a roving-tabindex tablist (Left and Right, Home, End).
+
+## Look
+
+`local-view.css` is linked after every other sheet. Every selector begins with
+`#localReports`, so nothing else on the page changes. Dark is the default
+(`#070d15` night, slate rules, bright cyan `#28e5e1`); `html.light` switches to the light
+theme. Magenta `#ff3689` marks only what is active, the open tab and the report being
+inspected, and keyboard focus. Text stays at 12px or more and keeps 4.5:1 contrast in
+both themes. Rows reflow by the desk's own width, which is designed around a right
+inspector about 365px wide. `tests/reference-local-tests.mjs` checks the palette,
+contrast, scoping and the touch, reduced-motion and forced-colours rules.
 
 ## Sources and terms
 

@@ -40,11 +40,32 @@ export function segments(points = []) {
   return lines;
 }
 
-export function speedLabel(record) {
+export function speedInKnots(record) {
   const meta = record.providerMetadata?.public || record.providerMetadata;
   const unit = meta?.sogUnit || meta?.speedUnit || (record.providerId === 'opensky' ? 'm/s' : null);
-  if (!Number.isFinite(record.speed) || record.speed < 0 || !['m/s','knots','kn'].includes(unit)) return 'Unknown';
-  const knots = unit === 'm/s' ? record.speed / (1852/3600) : record.speed;
+  if (!Number.isFinite(record.speed) || record.speed < 0 || !['m/s','knots','kn'].includes(unit)) return null;
+  return unit === 'm/s' ? record.speed / (1852/3600) : record.speed;
+}
+
+// One color per observed leg, using the speed reported at its endpoint.
+// Each scale is local to the selected track. Gray means no reported speed.
+export function speedScale(record) {
+  const read = point => speedInKnots({...record,speed:point.speed});
+  const values = (record.observedTrack || []).map(read).filter(Number.isFinite);
+  const min = values.length ? Math.min(...values) : null;
+  const max = values.length ? Math.max(...values) : null;
+  const colors = ['#60ddff','#5ea3ff','#9e88ff','#ea77c9','#ff7770'];
+  function color(point) {
+    const value = read(point);
+    if (value === null || min === null) return '#adb9c5';
+    return colors[Math.round((value-min)/(max-min || 1)*(colors.length-1))];
+  }
+  return {min,max,colors,color};
+}
+
+export function speedLabel(record) {
+  const knots = speedInKnots(record);
+  if (knots === null) return 'Unknown';
   return (knots > 0 && knots < 0.05 ? '<0.1' : String(Number(knots.toFixed(1)))) + ' kn';
 }
 

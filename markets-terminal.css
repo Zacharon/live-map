@@ -1,0 +1,307 @@
+/* Markets research terminal. Loaded after explore.css. Every rule is scoped to the enhanced
+   dialog (#marketsDialog[data-terminal]), so the rest of the site is untouched.
+   Colours: near-black surfaces, slate rules, near-white text, aqua for data, magenta for
+   selection and keyboard focus only. Numbers use tabular figures. */
+
+#marketsDialog[data-terminal] {
+  --mt-bg:#070d15; --mt-panel:#0a121d; --mt-raise:#0f1a28; --mt-hover:#13233a;
+  --mt-rule:#1b2735; --mt-rule-strong:#2f4052;
+  --mt-ink:#edf2f7; --mt-soft:#a9b8c8; --mt-faint:#7d8ea2;
+  --mt-aqua:#28e5e1; --mt-sel:#ff3689; --mt-on-sel:#ffffff; --mt-on-aqua:#03181a;
+  --mt-up:#28e5e1; --mt-down:#ff7d5c; --mt-warn:#f4b84a;
+  --mt-area-up:rgba(40,229,225,.13); --mt-area-down:rgba(255,125,92,.12);
+  --mt-mono:"Overpass Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --mt-head:"Overpass","Atkinson Hyperlegible",system-ui,sans-serif;
+  color-scheme:dark;
+  box-sizing:border-box;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;inset:0;
+  padding:0;border:0;border-radius:0;overflow:hidden;
+  background:var(--mt-bg);color:var(--mt-ink);
+  font:13px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+html.light #marketsDialog[data-terminal] {
+  --mt-bg:var(--chart-paper,#edf3f3); --mt-panel:var(--chart-sheet,#fafcfb); --mt-raise:#eef4f5; --mt-hover:var(--chart-shoal,#d3e6ea);
+  --mt-rule:var(--chart-rule,#b7c9ce); --mt-rule-strong:var(--chart-rule-strong,#64808d);
+  --mt-ink:var(--chart-ink,#12304a); --mt-soft:var(--chart-ink-soft,#445d6e); --mt-faint:#506a78;
+  --mt-aqua:#086d72; --mt-sel:var(--chart-overprint,#a1125e); --mt-on-aqua:#ffffff;
+  --mt-up:#06686b; --mt-down:#a8361a; --mt-warn:#865000;
+  --mt-area-up:rgba(8,109,114,.10); --mt-area-down:rgba(168,54,26,.09);
+  color-scheme:light;
+}
+#marketsDialog[data-terminal] *, #marketsDialog[data-terminal] *::before, #marketsDialog[data-terminal] *::after {box-sizing:border-box}
+#marketsDialog[data-terminal]::backdrop {background:#000d}
+#marketsDialog[data-terminal] .mkt-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+
+/* Frame: bar on top, instruments left, selected instrument centre, reports below it, sources right. */
+#marketsDialog[data-terminal] .mkt-term {
+  display:grid;height:100dvh;gap:1px;background:var(--mt-rule);
+  grid-template-columns:minmax(320px,25rem) minmax(0,1fr) minmax(270px,22rem);
+  grid-template-rows:auto minmax(0,1fr) minmax(0,31%);
+  grid-template-areas:"bar bar bar" "rail stage side" "rail reports side";
+}
+#marketsDialog[data-terminal] :is(section,article) {margin:0;border-top:0;padding-block:0;line-height:inherit;overflow-wrap:anywhere}
+#marketsDialog[data-terminal] a {color:var(--mt-aqua)}
+#marketsDialog[data-terminal] a:hover {text-decoration-thickness:2px}
+#marketsDialog[data-terminal] :focus-visible {outline:2px solid var(--mt-sel);outline-offset:1px}
+#marketsDialog[data-terminal] summary {cursor:pointer;color:var(--mt-soft);font-size:12px;padding:4px 0}
+#marketsDialog[data-terminal] small {color:var(--mt-faint)}
+
+/* Controls */
+#marketsDialog[data-terminal] .mkt-term button {
+  background:var(--mt-raise);color:var(--mt-ink);border:1px solid var(--mt-rule-strong);border-radius:3px;
+  padding:4px 9px;min-height:30px;font:inherit;cursor:pointer;
+}
+#marketsDialog[data-terminal] .mkt-term button:hover {border-color:var(--mt-aqua);background:var(--mt-hover)}
+#marketsDialog[data-terminal] .mkt-term button:disabled {opacity:.42;cursor:not-allowed;border-color:var(--mt-rule)}
+#marketsDialog[data-terminal] .mkt-term :is(input,select) {
+  background:var(--mt-bg);color:var(--mt-ink);border:1px solid var(--mt-rule-strong);border-radius:3px;
+  min-height:32px;padding:4px 8px;font:inherit;min-width:0;max-width:100%;
+}
+#marketsDialog[data-terminal] .mkt-term label {font:600 10.5px/1.3 var(--mt-head);letter-spacing:.08em;text-transform:uppercase;color:var(--mt-faint);margin:0}
+#marketsDialog[data-terminal] .mkt-term label > :is(input,select) {display:block;width:100%;margin-top:4px;text-transform:none;letter-spacing:0;font:13px "Atkinson Hyperlegible",system-ui,sans-serif}
+#marketsDialog[data-terminal] .mkt-term input[type=file] {border-style:dashed;padding:6px;font-size:12px;color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-term input[type=file]::file-selector-button {
+  background:var(--mt-raise);color:var(--mt-ink);border:1px solid var(--mt-rule-strong);border-radius:3px;padding:4px 10px;margin-right:10px;font:inherit;cursor:pointer;
+}
+
+/* Bar */
+#marketsDialog[data-terminal] .mkt-bar {
+  grid-area:bar;display:flex;align-items:center;gap:8px 14px;min-width:0;padding:6px 12px;background:var(--mt-panel);
+  border-bottom:1px solid var(--mt-rule-strong);
+}
+#marketsDialog[data-terminal] .mkt-brand h2 {margin:0;font:700 15px/1 var(--mt-head);letter-spacing:.16em;text-transform:uppercase;color:var(--mt-ink);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-chips {display:flex;gap:6px;margin:0;flex-wrap:wrap}
+#marketsDialog[data-terminal] .mkt-chip {
+  font:600 10.5px/1 var(--mt-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+  padding:5px 7px;border:1px solid var(--mt-rule-strong);border-radius:3px;color:var(--mt-soft);
+}
+#marketsDialog[data-terminal] .mkt-chip[data-kind=snapshot] {color:var(--mt-aqua);border-color:var(--mt-aqua)}
+#marketsDialog[data-terminal] .mkt-tape {flex:1 1 300px;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;border-left:1px solid var(--mt-rule)}
+#marketsDialog[data-terminal] .mkt-term .mkt-tick {
+  display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap;flex:none;
+  background:transparent;border:0;border-right:1px solid var(--mt-rule);border-radius:0;padding:5px 12px;min-height:32px;
+  font:600 12px/1 var(--mt-mono);
+}
+#marketsDialog[data-terminal] .mkt-term .mkt-tick[aria-pressed=true] {box-shadow:inset 0 -2px 0 var(--mt-sel);background:var(--mt-raise)}
+#marketsDialog[data-terminal] .mkt-close {margin-left:auto}
+#marketsDialog[data-terminal] .mkt-close form {float:none;margin:0}
+
+/* Direction colours. Signs and arrows carry the same meaning without colour. */
+#marketsDialog[data-terminal] [data-dir=up] {--mt-dir:var(--mt-up)}
+#marketsDialog[data-terminal] [data-dir=down] {--mt-dir:var(--mt-down)}
+#marketsDialog[data-terminal] [data-dir=flat], #marketsDialog[data-terminal] [data-dir=unknown] {--mt-dir:var(--mt-soft)}
+#marketsDialog[data-terminal] :is(.mkt-num,.mkt-chg,dd span)[data-dir] {color:var(--mt-dir)}
+
+/* Panels */
+#marketsDialog[data-terminal] .mkt-rail {grid-area:rail;display:flex;flex-direction:column;gap:1px;min-width:0;overflow:auto;background:var(--mt-rule);container:rail/inline-size}
+#marketsDialog[data-terminal] .mkt-panel {background:var(--mt-panel);padding:10px 12px;min-width:0}
+#marketsDialog[data-terminal] .mkt-rail > .mkt-panel:last-child {flex:1}
+#marketsDialog[data-terminal] :is(.mkt-h,.mkt-rail section > h3) {
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;padding-bottom:7px;
+  border-bottom:1px solid var(--mt-rule);font:700 11px/1.2 var(--mt-head);letter-spacing:.12em;text-transform:uppercase;color:var(--mt-soft);
+}
+#marketsDialog[data-terminal] .mkt-h small {font:600 10.5px var(--mt-mono);letter-spacing:.02em;text-transform:none}
+#marketsDialog[data-terminal] :is(.mkt-note,.mkt-rail section > p) {margin:0 0 8px;color:var(--mt-faint);font-size:12px}
+#marketsDialog[data-terminal] .mkt-rail section > details {margin:0 0 6px;font-size:12px;color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-rail section > details code {font-family:var(--mt-mono);color:var(--mt-ink);overflow-wrap:anywhere}
+#marketsDialog[data-terminal] .mkt-rail section > :is(label,output) {display:block;width:100%;margin:6px 0}
+#marketsDialog[data-terminal] .mkt-rail output {font:12px var(--mt-mono);color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-rail select:not([hidden]) {display:block;width:100%;margin:6px 0}
+#marketsDialog[data-terminal] [data-remove-closes]:not([hidden]) {margin-top:8px}
+
+/* Instrument tables */
+#marketsDialog[data-terminal] .mkt-scroll {overflow-x:auto;max-width:100%}
+#marketsDialog[data-terminal] .mkt-table {width:100%;border-collapse:collapse;font:12.5px/1.25 var(--mt-mono);font-variant-numeric:tabular-nums}
+#marketsDialog[data-terminal] .mkt-table :is(td,th) {border-bottom:1px solid var(--mt-rule);padding:5px 4px;vertical-align:middle;text-align:left}
+#marketsDialog[data-terminal] .mkt-table thead th {
+  position:sticky;top:0;z-index:1;background:var(--mt-panel);border-bottom-color:var(--mt-rule-strong);
+  font:600 10.5px/1.2 var(--mt-head);letter-spacing:.08em;text-transform:uppercase;color:var(--mt-faint);padding-block:2px;
+}
+#marketsDialog[data-terminal] .mkt-term .mkt-table thead button {background:transparent;border:0;padding:4px 0;min-height:26px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
+#marketsDialog[data-terminal] .mkt-term .mkt-table thead button:hover {color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-table :is(.mkt-c-close,.mkt-c-percent) {text-align:right}
+#marketsDialog[data-terminal] .mkt-table .mkt-c-trend {width:72px;padding-right:0}
+#marketsDialog[data-terminal] .mkt-table tbody .mkt-c-percent {color:var(--mt-dir);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-c-percent br:first-of-type {display:none}
+#marketsDialog[data-terminal] .mkt-c-percent .mkt-pct {margin-left:6px}
+#marketsDialog[data-terminal] .mkt-c-percent small {font-size:10.5px}
+#marketsDialog[data-terminal] .mkt-table th[scope=row] small {font-size:10.5px}
+#marketsDialog[data-terminal] .mkt-term .mkt-table [data-mkt-open] {
+  background:transparent;border:0;padding:3px 0;min-height:26px;font:600 13px/1.1 var(--mt-mono);color:var(--mt-ink);text-align:left;
+}
+#marketsDialog[data-terminal] .mkt-term .mkt-table [data-mkt-remove] {border-color:transparent;background:transparent;padding:0 6px;min-height:24px;color:var(--mt-faint)}
+#marketsDialog[data-terminal] .mkt-term .mkt-table [data-mkt-remove]:hover {color:var(--mt-down);border-color:var(--mt-down)}
+#marketsDialog[data-terminal] .mkt-table tbody tr:hover {background:var(--mt-raise)}
+#marketsDialog[data-terminal] .mkt-table tbody tr:has([data-mkt-open][aria-pressed=true]) {background:color-mix(in srgb,var(--mt-sel) 11%,transparent)}
+#marketsDialog[data-terminal] .mkt-table tbody tr:has([data-mkt-open][aria-pressed=true]) th {box-shadow:inset 3px 0 0 var(--mt-sel)}
+#marketsDialog[data-terminal] .mkt-term .mkt-table [data-mkt-open][aria-pressed=true] {color:var(--mt-sel)}
+#marketsDialog[data-terminal] th[scope=row] {padding-left:8px}
+/* Only the list that drives the chart shows the magenta selection. */
+#marketsDialog[data-terminal][data-active=file] [data-published-list] tr:has([aria-pressed=true]),
+#marketsDialog[data-terminal][data-active=ecb] [data-watchlist] tr:has([aria-pressed=true]) {background:transparent}
+#marketsDialog[data-terminal][data-active=file] [data-published-list] tr:has([aria-pressed=true]) th,
+#marketsDialog[data-terminal][data-active=ecb] [data-watchlist] tr:has([aria-pressed=true]) th {box-shadow:inset 3px 0 0 var(--mt-rule-strong)}
+#marketsDialog[data-terminal][data-active=file] .mkt-term [data-published-list] [aria-pressed=true],
+#marketsDialog[data-terminal][data-active=ecb] .mkt-term [data-watchlist] [aria-pressed=true] {color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-spark {display:block;width:64px;height:22px;overflow:visible}
+#marketsDialog[data-terminal] .mkt-spark polyline {fill:none;stroke:var(--mt-dir);stroke-width:1.5;stroke-linejoin:round}
+@container rail (max-width:400px) {
+  #marketsDialog[data-terminal] .mkt-c-date {display:none}
+}
+@container rail (max-width:340px) {
+  #marketsDialog[data-terminal] .mkt-c-percent .mkt-abs {display:none}
+  #marketsDialog[data-terminal] .mkt-c-percent .mkt-pct {margin-left:0}
+}
+
+/* Selected instrument */
+#marketsDialog[data-terminal] .mkt-stage {grid-area:stage;display:flex;flex-direction:column;min-width:0;overflow:auto;padding:12px 16px;background:var(--mt-panel);container:stage/inline-size}
+#marketsDialog[data-terminal] .mkt-stage > :is([data-published-chart],[data-price-chart]) {
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;max-width:100%;padding:0;background:none;border:0;border-radius:0;grid-column:auto;
+}
+#marketsDialog[data-terminal] .mkt-stage > :empty {display:none}
+#marketsDialog[data-terminal][data-active=file] .mkt-stage > [data-published-chart],
+#marketsDialog[data-terminal][data-active=ecb] .mkt-stage > [data-price-chart] {display:none}
+#marketsDialog[data-terminal] .mkt-inst {display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+#marketsDialog[data-terminal] .mkt-inst-head {display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap}
+#marketsDialog[data-terminal] .mkt-inst-id {min-width:0}
+#marketsDialog[data-terminal] .mkt-sym {margin:0;font:800 26px/1.05 var(--mt-head);letter-spacing:.02em;color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-inst-id p {margin:4px 0 0;color:var(--mt-soft);font-size:12px}
+#marketsDialog[data-terminal] .mkt-inst-id strong {font:600 12px var(--mt-mono);color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-badges {display:flex;flex-wrap:wrap;gap:6px;margin:0}
+#marketsDialog[data-terminal] .mkt-badge {font:600 10.5px/1 var(--mt-mono);letter-spacing:.05em;text-transform:uppercase;padding:5px 7px;border:1px solid var(--mt-rule-strong);border-radius:3px;color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-badge[data-kind=snapshot] {color:var(--mt-aqua);border-color:var(--mt-aqua)}
+#marketsDialog[data-terminal] .mkt-badge[data-kind=file] {color:var(--mt-warn);border-color:var(--mt-warn)}
+#marketsDialog[data-terminal] .mkt-badge[data-age=stale] {color:var(--mt-warn);border-color:var(--mt-warn)}
+#marketsDialog[data-terminal] .mkt-quote {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin:10px 0 10px}
+#marketsDialog[data-terminal] .mkt-last {font:600 38px/1 var(--mt-mono);letter-spacing:-.01em;color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-chg {font:600 17px/1.1 var(--mt-mono)}
+#marketsDialog[data-terminal] .mkt-quote small {font:12px var(--mt-mono)}
+#marketsDialog[data-terminal] .mkt-stats {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr));margin:0 0 10px;
+  background:var(--mt-bg);border-top:1px solid var(--mt-rule);border-left:1px solid var(--mt-rule);
+}
+#marketsDialog[data-terminal] .mkt-stats > div {padding:6px 9px;min-width:0;border-right:1px solid var(--mt-rule);border-bottom:1px solid var(--mt-rule)}
+#marketsDialog[data-terminal] .mkt-stats dt {font:600 10px/1.2 var(--mt-head);letter-spacing:.1em;text-transform:uppercase;color:var(--mt-faint)}
+#marketsDialog[data-terminal] .mkt-stats dd {margin:3px 0 0;font:600 13px/1.25 var(--mt-mono);color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-stats dd small {display:block;font-weight:400;font-size:10.5px}
+#marketsDialog[data-terminal] .mkt-chart-bar {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 6px}
+#marketsDialog[data-terminal] .mkt-ranges {display:inline-flex;flex-wrap:wrap;border:1px solid var(--mt-rule-strong);border-radius:3px;overflow:hidden}
+#marketsDialog[data-terminal] .mkt-term .mkt-ranges button {border:0;border-right:1px solid var(--mt-rule);border-radius:0;background:transparent;padding:4px 11px;min-height:28px;font:600 11.5px/1 var(--mt-mono)}
+#marketsDialog[data-terminal] .mkt-term .mkt-ranges button:last-child {border-right:0}
+#marketsDialog[data-terminal] .mkt-term .mkt-ranges button[aria-pressed=true] {background:var(--mt-sel);color:var(--mt-on-sel)}
+#marketsDialog[data-terminal] .mkt-readout {flex:1 1 440px;min-width:0;margin:0;text-align:right;font:12px/1.3 var(--mt-mono);color:var(--mt-soft);overflow-wrap:normal}
+
+/* Plot: SVG for lines, HTML for labels so they stay legible at any width. */
+#marketsDialog[data-terminal] .mkt-plot {
+  position:relative;display:grid;flex:1 1 260px;min-height:210px;
+  grid-template-columns:minmax(0,1fr) 68px;grid-template-rows:minmax(170px,1fr) 24px;
+  background:var(--mt-bg);border:1px solid var(--mt-rule);touch-action:pan-y;
+}
+#marketsDialog[data-terminal] .mkt-plot:focus-visible {outline:2px solid var(--mt-sel);outline-offset:2px}
+#marketsDialog[data-terminal] .mkt-plot-area {position:relative;grid-area:1/1;min-width:0;cursor:crosshair;margin:10px 0 0}
+#marketsDialog[data-terminal] .mkt-plot-area svg {position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;color:inherit}
+#marketsDialog[data-terminal] .mkt-grid {stroke:var(--mt-rule);stroke-width:1}
+#marketsDialog[data-terminal] .mkt-line {fill:none;stroke:var(--mt-dir);stroke-width:1.8;stroke-linejoin:round}
+#marketsDialog[data-terminal] .mkt-area {fill:var(--mt-area-up)}
+#marketsDialog[data-terminal] .mkt-plot[data-dir=down] .mkt-area {fill:var(--mt-area-down)}
+#marketsDialog[data-terminal] .mkt-cross {stroke:var(--mt-sel);stroke-width:1;stroke-dasharray:3 3}
+#marketsDialog[data-terminal] .mkt-dot {
+  position:absolute;left:calc(var(--x) * 100%);top:calc(var(--y) * 100%);width:9px;height:9px;margin:-4.5px 0 0 -4.5px;
+  border-radius:50%;background:var(--mt-sel);box-shadow:0 0 0 2px var(--mt-bg);pointer-events:none;
+}
+#marketsDialog[data-terminal] .mkt-tip {
+  position:absolute;top:4px;left:calc(var(--x) * 100%);transform:translateX(8px);pointer-events:none;white-space:nowrap;
+  padding:3px 7px;border:1px solid var(--mt-sel);border-radius:2px;background:var(--mt-raise);color:var(--mt-ink);font:600 11.5px/1.2 var(--mt-mono);
+}
+#marketsDialog[data-terminal] .mkt-tip[data-flip=true] {transform:translateX(calc(-100% - 8px))}
+#marketsDialog[data-terminal] .mkt-yaxis {position:relative;grid-area:1/2;margin-top:10px;border-left:1px solid var(--mt-rule-strong)}
+#marketsDialog[data-terminal] .mkt-yl {position:absolute;left:7px;top:calc(var(--f) * 100%);transform:translateY(-50%);font:11px/1 var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-ytag {
+  position:absolute;left:0;right:0;top:calc(var(--f) * 100%);transform:translateY(-50%);z-index:1;
+  padding:3px 5px;background:var(--mt-dir);color:var(--mt-on-aqua);font:600 11px/1 var(--mt-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#marketsDialog[data-terminal] .mkt-plot[data-dir=down] .mkt-ytag {color:#1a0700}
+html.light #marketsDialog[data-terminal] .mkt-plot .mkt-ytag {color:#fff}
+#marketsDialog[data-terminal] .mkt-xaxis {position:relative;grid-area:2/1;border-top:1px solid var(--mt-rule-strong)}
+#marketsDialog[data-terminal] .mkt-xl {position:absolute;top:6px;left:calc(var(--f) * 100%);transform:translateX(-50%);font:11px/1 var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-xl[data-edge=start] {transform:none}
+#marketsDialog[data-terminal] .mkt-xl[data-edge=end] {transform:translateX(-100%)}
+#marketsDialog[data-terminal] .mkt-one {margin:12px 0;padding:24px;border:1px dashed var(--mt-rule-strong);color:var(--mt-soft);font-family:var(--mt-mono)}
+#marketsDialog[data-terminal] .mkt-caption {margin:6px 0 2px;font:11.5px/1.3 var(--mt-mono);color:var(--mt-faint)}
+#marketsDialog[data-terminal] .mkt-values table {width:100%;max-width:320px;font:12px var(--mt-mono);border-collapse:collapse}
+#marketsDialog[data-terminal] .mkt-values :is(td,th) {padding:3px 6px;border-bottom:1px solid var(--mt-rule);text-align:left}
+#marketsDialog[data-terminal] .mkt-values[open] {max-height:260px;overflow:auto}
+@container stage (max-width:560px) {
+  #marketsDialog[data-terminal] .mkt-xl-minor {display:none}
+  #marketsDialog[data-terminal] .mkt-readout {text-align:left}
+}
+
+/* Filings and reports */
+#marketsDialog[data-terminal] .mkt-reports {grid-area:reports;min-width:0;overflow:auto;background:var(--mt-panel)}
+#marketsDialog[data-terminal] .mkt-reports > section {padding:10px 16px}
+#marketsDialog[data-terminal] [data-market-mode] {margin:0 0 6px;font:11.5px var(--mt-mono);color:var(--mt-faint)}
+#marketsDialog[data-terminal] [data-report-filters] {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end;gap:8px 12px;margin:0 0 6px}
+#marketsDialog[data-terminal] [data-report-count] {grid-column:auto;margin:0;font:11.5px var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
+#marketsDialog[data-terminal] [data-report-list] > p {color:var(--mt-soft);margin:8px 0}
+#marketsDialog[data-terminal] [data-report-list] article {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:6px 0;border-bottom:1px solid var(--mt-rule);
+}
+#marketsDialog[data-terminal] [data-report-list] article:hover {background:var(--mt-raise)}
+#marketsDialog[data-terminal] [data-report-list] article > strong {grid-column:1;font-weight:600}
+#marketsDialog[data-terminal] [data-report-list] article > p {margin:0}
+#marketsDialog[data-terminal] [data-report-list] article > p:first-of-type {grid-column:2;grid-row:1;text-align:right;font:11.5px var(--mt-mono);color:var(--mt-faint)}
+#marketsDialog[data-terminal] [data-report-list] article > p:nth-of-type(2) {grid-column:1/-1;font:11.5px var(--mt-mono);color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-reports a[href="/sources"] {display:inline-block;margin-top:8px}
+
+/* Sources and status */
+#marketsDialog[data-terminal] .mkt-side {grid-area:side;min-width:0;overflow:auto;background:var(--mt-panel)}
+#marketsDialog[data-terminal] .mkt-providers {list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+#marketsDialog[data-terminal] .mkt-providers li {padding:6px 8px 6px 10px;border:1px solid var(--mt-rule);border-left:3px solid var(--mt-faint);background:var(--mt-bg)}
+#marketsDialog[data-terminal] .mkt-providers li[data-state=recent] {border-left-color:var(--mt-aqua)}
+#marketsDialog[data-terminal] .mkt-providers li[data-state=file] {border-left-color:var(--mt-warn)}
+#marketsDialog[data-terminal] .mkt-providers li[data-state=stale] {border-left-color:var(--mt-warn)}
+#marketsDialog[data-terminal] .mkt-providers strong {display:block;font:700 12px var(--mt-head);letter-spacing:.04em}
+#marketsDialog[data-terminal] .mkt-providers span {display:block;font-size:12px;color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-providers li[data-state=stale] span:first-of-type {color:var(--mt-warn)}
+#marketsDialog[data-terminal] .market-status {display:grid;gap:1px;background:var(--mt-rule);border:1px solid var(--mt-rule);margin:0 0 6px}
+#marketsDialog[data-terminal] .market-status span {display:block;width:auto;margin:0;padding:5px 8px;background:var(--mt-bg);font:12px var(--mt-mono);color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-side details {font-size:12px;color:var(--mt-soft);margin:4px 0}
+#marketsDialog[data-terminal] .mkt-side details :is(h4,p,ul) {margin:6px 0}
+#marketsDialog[data-terminal] .mkt-side h4 {font:700 11px var(--mt-head);letter-spacing:.08em;text-transform:uppercase;color:var(--mt-ink)}
+
+/* Tablet: two columns, the dialog scrolls. */
+@media (max-width:1180px) {
+  #marketsDialog[data-terminal] {overflow:hidden auto}
+  #marketsDialog[data-terminal] .mkt-term {
+    height:auto;min-height:100dvh;
+    grid-template-columns:minmax(290px,22rem) minmax(0,1fr);
+    grid-template-rows:auto minmax(560px,calc(100dvh - 56px)) auto auto;
+    grid-template-areas:"bar bar" "rail stage" "reports reports" "side side";
+  }
+}
+/* Phone: one column, selected instrument first, bar stays reachable. */
+@media (max-width:719px) {
+  #marketsDialog[data-terminal] .mkt-term {
+    grid-template-columns:minmax(0,1fr);grid-template-rows:none;
+    grid-template-areas:"bar" "stage" "rail" "reports" "side";
+  }
+  #marketsDialog[data-terminal] .mkt-bar {position:sticky;top:0;z-index:3;padding:6px 10px}
+  #marketsDialog[data-terminal] .mkt-tape {display:none}
+  #marketsDialog[data-terminal] .mkt-chips {order:3;flex-basis:100%}
+  #marketsDialog[data-terminal] :is(.mkt-rail,.mkt-stage,.mkt-reports,.mkt-side) {overflow:visible}
+  #marketsDialog[data-terminal] .mkt-stage {padding:10px 12px}
+  #marketsDialog[data-terminal] .mkt-reports > section {padding:10px 12px}
+  #marketsDialog[data-terminal] .mkt-sym {font-size:22px}
+  #marketsDialog[data-terminal] .mkt-last {font-size:31px}
+  #marketsDialog[data-terminal] .mkt-chg {font-size:15px}
+  #marketsDialog[data-terminal] .mkt-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #marketsDialog[data-terminal] .mkt-plot {min-height:240px;flex-basis:240px;grid-template-columns:minmax(0,1fr) 58px}
+  #marketsDialog[data-terminal] [data-report-filters] {grid-template-columns:minmax(0,1fr)}
+  #marketsDialog[data-terminal] [data-report-list] article {grid-template-columns:minmax(0,1fr)}
+  #marketsDialog[data-terminal] [data-report-list] article > p:first-of-type {grid-column:1;grid-row:auto;text-align:left}
+  #marketsDialog[data-terminal] .mkt-term :is(button,select,input,summary) {min-height:44px}
+  #marketsDialog[data-terminal] .mkt-term .mkt-table [data-mkt-open] {min-height:40px}
+  #marketsDialog[data-terminal] .mkt-term .mkt-ranges button {min-height:40px;padding-inline:12px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #marketsDialog[data-terminal] .mkt-dot {transition:left .06s linear,top .06s linear}
+}

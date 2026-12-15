@@ -6,6 +6,7 @@ import {segments} from '../moving-objects/contact-history.js';
  * same-origin assets, so it needs no CSP origin beyond 'self', data: and blob:.
  */
 
+import { createCelestialScene } from "./celestial-scene.js";
 import { BORDER_CREDIT, GLOBE_STYLES, GLOBE_TILE_LOADING, NATURAL_EARTH_BORDERS_URL, borderLines, clusterSpec, flightDuration, globeStyleFor, graticuleLines, markerSpec, naturalEarthIiTilePaths, naturalEarthTileKey } from "./globe-style.js";
 
 export const CESIUM_VERSION = "1.145.0";
@@ -301,6 +302,8 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   scene.globe.translucency.enabled = false;
+  // Smooths orbit arcs and label edges; a single cheap full-screen pass.
+  if (scene.postProcessStages?.fxaa) scene.postProcessStages.fxaa.enabled = true;
 
   // Static reference layers: polylines with no id, so picks fall through to events.
   const referenceLines = scene.primitives.add(new Cesium.PolylineCollection());
@@ -352,9 +355,19 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   viewer.dataSources.add(selectionSource);
   let eventCreateCount = 0;
   let selectedEventLocation = null;
+  // Atlas labels, orbit arc, spacecraft, follow camera. Ending a follow hands the view back to the app.
+  const celestial = createCelestialScene(Cesium, viewer, container, {
+    onFollowEnd: () => { if (alive) options.onViewChange?.(currentTarget()); },
+  });
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
   handler.setInputAction((click) => {
     const picked = viewer.scene.pick(click.position);
+    if (celestial.selectPeer(picked)) return;
+    if (celestial.isSpacecraft(picked)) {
+      container.dataset.globeLastPick = "orbit:spacecraft";
+      celestial.setFollow(true, "spacecraft");
+      return;
+    }
     if (Array.isArray(picked?.id)) {
       // Cluster badge: zoom toward its members instead of selecting one arbitrarily.
       const positions = picked.id.map((entity) => entity.position?.getValue?.(viewer.clock.currentTime)).filter(Boolean);
@@ -390,6 +403,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     const lat = Number(view.lat);
     const lon = Number(view.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    if (celestial.isFollowing()) celestial.setFollow(false, "view");
     viewer.camera.cancelFlight();
     const from = lastTarget;
     lastTarget = { lat, lon, zoom: view.zoom };
@@ -630,7 +644,6 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
 
   const traffic = new Map();
   const trails = [];
-  const satellites = [];
   const cartesian = p => Cesium.Cartesian3.fromDegrees(p.longitude,p.latitude,Math.max(10,p.altitude || 0));
   function addTrack(bucket,track,color) {
     for (const arc of segments(track)) {
@@ -663,18 +676,9 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     if (selected) addTrack(trails,selected.observedTrack,Cesium.Color.ORANGE);
     viewer.scene.requestRender();
   }
-  let currentTrack;
-  function setOrbit(track,index) {
-    if (currentTrack!==track) {
-      clearList(satellites);
-      currentTrack=track;
-      if (track) {
-        satellites.push(viewer.entities.add({position:cartesian(track[index]),point:{pixelSize:11,color:Cesium.Color.CYAN,outlineWidth:2,outlineColor:Cesium.Color.WHITE}}));
-        addTrack(satellites,track,Cesium.Color.CYAN);
-      }
-    }
-    if (track) satellites[0].position=cartesian(track[index]);
-    viewer.scene.requestRender();
+  /** Estimated orbit from the Space desk. `cursor` may be fractional during playback. */
+  function setOrbit(track, cursor = 0, meta = {}) {
+    celestial.setOrbit(track, cursor, meta);
   }
 
   function setGraph(graph = {}) {
@@ -718,7 +722,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   let preservedResizeView = null;
 
   const onCameraMoveEnd = () => {
-    if (programmedFlight || resizing || viewer.canvas.clientWidth !== stableCanvasWidth) return;
+    if (programmedFlight || resizing || celestial.isFollowing() || viewer.canvas.clientWidth !== stableCanvasWidth) return;
     const view = currentTarget();
     updateChokepointLabels();
     options.onViewChange?.(view);
@@ -730,7 +734,9 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     if (labelTimer != null) return;
     labelTimer = setTimeout(() => {
       labelTimer = null;
-      if (alive) updateChokepointLabels();
+      if (!alive) return;
+      updateChokepointLabels();
+      celestial.updateGeoLabels();
     }, 120);
   };
   // requestRenderMode does not redraw when a mesh is refined after its image
@@ -771,6 +777,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   resizeObserver?.observe(container);
 
   viewer.resize();
+  celestial.updateGeoLabels();
   viewer.scene.requestRender();
 
   return {
@@ -785,6 +792,10 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     setGraph,
     setTraffic,
     setOrbit,
+    setOrbitFollow: (on) => celestial.setFollow(on, "control"),
+    orbitFollowing: () => celestial.isFollowing(),
+    frameOrbit: () => celestial.frameOrbit(),
+    setGeoLabels: (on) => celestial.setLabels(on),
     setEvents,
     focusSelection,
     setChokepoints,
@@ -800,7 +811,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
       viewer.scene.globe.tileLoadProgressEvent.removeEventListener(onTileProgress);
       handler.destroy();
       setTraffic([]);
-      setOrbit(null);
+      celestial.destroy();
       clearList(graphEntities);
       clearList(chokepointEntities);
       eventSource.entities.removeAll();

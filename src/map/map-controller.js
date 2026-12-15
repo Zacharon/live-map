@@ -1,4 +1,4 @@
-import { segments as contactSegments } from '../moving-objects/contact-history.js';
+import { segments as contactSegments, speedScale } from '../moving-objects/contact-history.js';
 import { getGlobeHandle } from "./globe-controller.js";
 import { stabilizeScreenRotation } from './contact-orientation.js';
 import { escapeHtml } from '../events/event-normalizer.js';
@@ -317,7 +317,7 @@ export function createMapController(options = {}) {
     const retainedIds=new Set(objects.map(object=>object.id));
     for(const id of contactRotations.keys()) if(!retainedIds.has(id)) contactRotations.delete(id);
     objects.filter(object => inViewport(object.latitude,object.longitude,currentBbox())).slice(0,500).reverse().forEach((object) => {
-      const color = object.objectType === "aircraft" ? "#7dd3fc" : "#38e0a3";
+      const color = object.objectType === "aircraft" ? "#ffcf47" : "#26e3db";
       const rotation=stabilizeScreenRotation(contactRotations.get(object.id),Number.isFinite(object.heading)?object.heading*Math.PI/180:null);
       if(rotation!==null) contactRotations.set(object.id,rotation);
       const symbol=object.objectType==='aircraft' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2 8 8 5v3l-8-2v5l3 2v1l-5-1-5 1v-1l3-2v-5l-8 2v-3l8-5z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l7 11-2 10H7L5 12z"/></svg>';
@@ -325,12 +325,27 @@ export function createMapController(options = {}) {
         pane:'of-moving',title:object.displayName,alt:`${object.objectType}: ${object.displayName}, ${object.stale?'stale':'observed'} position`,
         icon:L.divIcon({className:'moving-symbol'+(object.id===selectedId?' selected':''),html:`<span class="${object.stale?'stale':''}" style="color:${color};transform:rotate(${(rotation??0)*180/Math.PI}deg)">${symbol}</span>`,iconSize:[20,20],iconAnchor:[10,10]}),
       });
-      marker.bindTooltip(`<strong>${escapeHtml(object.displayName)}</strong><br>${escapeHtml(object.objectType)} · ${object.stale ? 'Stale position' : 'Observed position'}<br>${escapeHtml(new Date(object.observedAt).toISOString())}`);
+      if (object.id !== selectedId) marker.bindTooltip(`<strong>${escapeHtml(object.displayName)}</strong><br>${escapeHtml(object.objectType)} · ${object.stale ? 'Stale position' : 'Observed position'}<br>${escapeHtml(new Date(object.observedAt).toISOString())}`);
       marker.on("click", () => onSelect?.(object));
+      if (object.id === selectedId) marker.bindTooltip(escapeHtml(object.displayName), {
+        permanent:true, direction:'top', offset:[0,-12], className:'contact-tag',
+      });
       marker.addTo(movingObjectLayer);
       if(object.id===selectedId && object.observedTrack?.length>1) {
-        for(const line of contactSegments(object.observedTrack)) {
-          if(line.length>1) L.polyline(line.map(point=>[point.latitude,point.longitude]),{pane:'of-moving',color,weight:2,dashArray:'4 4'}).addTo(movingObjectLayer);
+        const scale = speedScale(object);
+        for (const line of contactSegments(object.observedTrack)) {
+          line.forEach((point,index)=>{
+            const xy = [point.latitude,point.longitude];
+            const tint = scale.color(point);
+            if (index) {
+              const prev = line[index-1];
+              L.polyline([[prev.latitude,prev.longitude],xy],{
+                pane:'of-moving',color:tint,weight:3,opacity:.92,interactive:false,
+              }).addTo(movingObjectLayer);
+            }
+            L.circleMarker(xy,{pane:'of-moving',radius:3,weight:1,color:'#081624',
+              fillOpacity:1,fillColor:tint,interactive:false}).addTo(movingObjectLayer);
+          });
         }
       }
     });

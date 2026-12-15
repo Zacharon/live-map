@@ -26,14 +26,38 @@ export function groundTrack(sat, centerMs = satEpochMs(sat)) {
   const half = (TRACK_STEPS - 1) / 2;
   return Array.from({length: TRACK_STEPS}, (_, i) => {
     const date = new Date(centerMs + (i - half) * TRACK_STEP_MS);
-    const position = propagate(sat, date)?.position;
-    if (!position) throw new Error('No orbital solution');
-    const point = eciToGeodetic(position, gstime(date));
-    const latitude = degreesLat(point.latitude);
-    const longitude = degreesLong(point.longitude);
-    if (![latitude, longitude, point.height].every(Number.isFinite) || point.height < 0) throw new Error('Invalid position');
-    return {latitude, longitude, altitude: point.height * 1000, observedAt: date.getTime()};
+    return positionAt(sat,date);
   });
+}
+
+function positionAt(sat,date) {
+  const position = propagate(sat, date)?.position;
+  if (!position) throw new Error('No orbital solution');
+  const point = eciToGeodetic(position, gstime(date));
+  const latitude = degreesLat(point.latitude);
+  const longitude = degreesLong(point.longitude);
+  if (![latitude, longitude, point.height].every(Number.isFinite) || point.height < 0) throw new Error('Invalid position');
+  return {latitude, longitude, altitude: point.height * 1000, observedAt: date.getTime()};
+}
+
+// Only the validated civil snapshot is eligible for a fleet view. A bad
+// solution or an out-of-range epoch cannot remove the other estimates.
+export function catalogPositions(rows, instant, skipId) {
+  if (!Number.isFinite(instant)) return [];
+  const date = new Date(instant);
+  const fixes = [];
+  for (const row of rows) {
+    if (String(row.NORAD_CAT_ID) === String(skipId)) continue;
+    try {
+      const age = elementAge(row.EPOCH,instant).state;
+      if (age === 'refused') continue;
+      const sat = json2satrec(validateOmm(row));
+      fixes.push({...positionAt(sat,date),age,id:String(row.NORAD_CAT_ID),name:row.OBJECT_NAME});
+    } catch {
+      // Keep a failed object out of the position set.
+    }
+  }
+  return fixes;
 }
 
 // Local OMM JSON or CSV, bounded and validated row by row.

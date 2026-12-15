@@ -12,7 +12,10 @@
 
 1. Choose **Hazards**. Open a report with **Inspect**. Compare its event time and source, then return to the map.
 2. Choose **Space** on the globe. Move the time slider to see the calculated position change. The orbit has its own clock.
-3. Choose **Air** or **Sea** in the demo. Pick a nearby contact and press **Play** to step through its recorded samples. **Latest** returns to the newest sample. [See the contact replay screen](docs/images/contact-replay.png).
+3. Choose **Aircraft** or **Vessels** in the demo. Pick a nearby contact and press **Play** to step through its recorded samples. **Latest** returns to the newest sample. [See the contact replay screen](docs/images/contact-replay.png).
+
+4. Select **EUR/JPY** in the bottom row. Compare the seven currency pairs in the FX performance table and open another chart. The published date identifies the saved ECB data.
+5. Open **Local** and switch between mapped reports, weather, news and historical city totals. Select a report to open its source details. [See Local](docs/images/local.png).
 
 On a phone, use **Reports** for the list and **More** for additional views. Under **Watch a place**, save an area to check against loaded reports in this browser. Watch areas are private to that browser.
 
@@ -30,7 +33,7 @@ Open the [2D map](http://127.0.0.1:8766/?demo=foundation) or the [3D globe](http
 
 - **Reports** can arrive late or change. Open **Sources** to see coverage and check the original publisher. A blank area can mean there is no coverage.
 - **Air and Sea** depend on the configured providers and visible area. A last known position records a report. Missing updates cannot tell us why a contact disappeared.
-- **Space** calculates estimates using SGP4. Search a [self-hosted catalog](docs/SPACE_EXPLORER.md), import your own JSON or CSV elements, or explore the historical example.
+- **Space** calculates estimates using SGP4. Search a [self-hosted catalog](docs/SPACE_EXPLORER.md), compare satellite positions at one time, import your own JSON or CSV elements, or explore the historical example.
 - **[Local](docs/LOCAL_REPORTS.md)** shows weather alerts and reports in view. Seattle fire dispatches and Chicago crime reports have separate, dated citywide totals.
 - **[Markets](docs/MARKETS_EXPLORER.md)** lets you search loaded reports, plot published ECB reference rates and compare closing prices from your CSV. Imported prices stay in the tab. There is no live quote feed. [See the ECB rates screen](docs/images/markets.png).
 - **[Source Explorer](docs/PROVIDER_SETUP.md)** lets you filter sources by cost and key requirements. Configure any required keys on your own server.

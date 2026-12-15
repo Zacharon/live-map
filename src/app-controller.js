@@ -1,3 +1,5 @@
+import {places, placeResults} from './map/context-geography.js';
+import {createTerminal, searchRates} from './ui/terminal-controls.js';
 import {createMarkets} from './dashboards/finance-dashboard.js';
 import {createOrbitDesk} from './map/orbit-desk.js';
 import {contactState, atSample, GAP_MS, trackingSummary} from './moving-objects/contact-history.js';
@@ -616,6 +618,13 @@ export function bootLiveMap() {
     }
   }
 
+  localHost.addEventListener('live-map-local-inspect', event => {
+    const found = currentEvents().find(item => item.id === event.detail?.id);
+    if (found) {
+      localPanel.open = false;
+      openEventInspector(found);
+    }
+  });
   const openMarkets = createMarkets(document.getElementById('marketsDialog'),state);
   const demoTime = Date.now();
   const orbitDesk = createOrbitDesk(mapController.map,getGlobeHandle);
@@ -624,6 +633,41 @@ export function bootLiveMap() {
   let cursor = null;
   let playTimer = null;
   let expiryTimer = null;
+  let followContact = true;
+  let playSpeed = 1;
+
+  function openRate(currency) {
+    openMarkets();
+    window.dispatchEvent(new CustomEvent('live-map-select-rate',{detail:{currency}}));
+  }
+  function browse(time) {
+    clearInspectorSelection();
+    state.mapView.asOf = time == null ? null : new Date(time).toISOString();
+    state.listPage = 0;
+    document.getElementById('asOfInput').value = state.mapView.asOf?.slice(0,16) || '';
+    syncUrlState();
+    render();
+  }
+  const updateTerminal = createTerminal({
+    openRate, browse,
+    seek(index) {
+      if (!contact) return;
+      pauseTrack();
+      seekTrack(index);
+    },
+    speed(value) {
+      playSpeed = value;
+      if (playTimer) {
+        pauseTrack();
+        document.querySelector('[data-track-play]')?.click();
+      }
+    },
+    follow() {
+      followContact = !followContact;
+      if (followContact && contact) centerContact(atSample(contact,cursor));
+      render();
+    },
+  });
   function pauseTrack() {
     window.clearInterval(playTimer);
     playTimer = null;
@@ -679,7 +723,7 @@ export function bootLiveMap() {
     cursor = Math.min(Math.max(index,0),contact.observedTrack.length-1);
     movingAbort?.abort();
     movingRequest++;
-    centerContact(atSample(contact,cursor));
+    if (followContact) centerContact(atSample(contact,cursor));
     render();
   }
   document.getElementById('contactsPanel').addEventListener('click', event => {
@@ -710,7 +754,7 @@ export function bootLiveMap() {
             return;
           }
           seekTrack(cursor+1);
-        },1100);
+        },1100/playSpeed);
         seekTrack(cursor == null || cursor===last ? 0 : cursor);
       } else render();
     } else if (button.dataset.step) seekTrack((cursor??last)+Number(button.dataset.step));
@@ -885,6 +929,7 @@ export function bootLiveMap() {
     mapController.renderCountryRisk(riskScores, state.ciiVisible);
     mapController.renderCountryBoundaries(state.selectedCountryIso3 ? COUNTRIES.filter(c=>c.iso3===state.selectedCountryIso3) : [], riskScores, state.selectedCountryIso3, (country) => selectCountry(country.iso3, false));
     mapController.renderChokepoints(state.mapView.chokepoints || state.activeArea==='chokepoints' ? STRATEGIC_CHOKEPOINTS : [], intelligence.assessments, state.selectedChokepointId, (chokepoint) => openChokepointInspector(chokepoint));
+    updateTerminal({state,events,contact,cursor,playing:Boolean(playTimer),following:followContact});
     const selectedContact = atSample(contact,cursor);
     const visibleContacts = selectedContact ? [selectedContact,...state.movingObjects.filter(o=>o.id!==selectedContact.id)] : state.movingObjects;
     mapController.renderMovingObjects(visibleContacts, inspectContact, state.selectedMovingObjectId);
@@ -2083,16 +2128,32 @@ export function bootLiveMap() {
     renderChokepointControls();
     render();
   });
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+    const shortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k';
+    if (!shortcut && (event.key !== '/' || event.target.closest('input,textarea,select,[contenteditable]'))) return;
+    if (!els.globalSearch?.getClientRects().length) return;
+    event.preventDefault();
+    els.globalSearch.select();
+  });
+  let gazetteer = [];
+  els.globalSearch?.addEventListener('focus', async () => {
+    gazetteer = await places();
+    if (els.globalSearch.value && document.activeElement === els.globalSearch && !els.globalSearchResults.hidden) {
+      els.globalSearch.dispatchEvent(new Event('input'));
+    }
+  },{once:true});
   els.globalSearch?.addEventListener("input", (event) => {
     const query = event.target.value;
     const results = buildGlobalSearchResults(query, currentEvents(), state.movingObjects);
+    results.unshift(...searchRates(query),...placeResults(gazetteer,query));
     const grouped = groupSearchResults(results);
     els.globalSearchResults.hidden = !query.trim();
     els.globalSearchResults.innerHTML = Object.entries(grouped).map(([group, items]) => `<section><strong>${escapeHtml(group)}</strong>${items.map((item, index) => `<button type="button" data-search-result="${escapeHtml(group)}:${index}"><span>${escapeHtml(item.label)}</span><small>${escapeHtml(item.description || "")}</small></button>`).join("")}</section>`).join("");
     if(query.trim()&&!results.length)els.globalSearchResults.innerHTML='<p class="search-no-results" role="status">No matches in this view. Try another place or clear report filters.</p><button type="button" data-watch-reset>Clear report filters</button>';
     els.globalSearchResults._results = grouped;
   });
-  els.globalSearch?.addEventListener('keydown',event=>{if(event.key==='ArrowDown'){event.preventDefault();els.globalSearchResults.querySelector('button')?.focus();}if(event.key==='Escape'){els.globalSearchResults.hidden=true;event.stopPropagation();}});
+  els.globalSearch?.addEventListener('keydown',event=>{if(event.key==='Enter' && !els.globalSearchResults.hidden){event.preventDefault();els.globalSearchResults.querySelector('[data-search-result]')?.click();}if(event.key==='ArrowDown'){event.preventDefault();els.globalSearchResults.querySelector('button')?.focus();}if(event.key==='Escape'){els.globalSearchResults.hidden=true;event.stopPropagation();}});
   els.globalSearchResults?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-search-result]");
     if (!button) return;
@@ -2100,10 +2161,19 @@ export function bootLiveMap() {
     const item = els.globalSearchResults._results?.[group]?.[Number(indexText)];
     if (!item) return;
     const payload = item.payload;
+    if (payload.action === 'city') {
+      const view = {lat:payload.latitude,lon:payload.longitude,zoom:9};
+      mapController.map.setView([view.lat,view.lon],view.zoom,{animate:false});
+      if (state.mapMode !== '2d') getGlobeHandle()?.applyView?.(view);
+    }
     if (payload.action === "country") selectCountry(payload.iso3);
     if (["airport", "port"].includes(payload.action)) mapController.map.setView([payload.latitude, payload.longitude], 8);
     if(payload.action==='event'){const found=currentEvents().find(e=>e.id===payload.id);if(found)openEventInspector(found);}
-    if (payload.action === "moving-object") mapController.map.setView([payload.latitude, payload.longitude], 8);
+    if (payload.action === "moving-object") {
+      const found = state.movingObjects.find(object => object.id === payload.id);
+      if (found) inspectContact(found);
+    }
+    if (payload.action === 'rate') openRate(payload.currency);
     if (payload.action === "chokepoint") openChokepointInspector(chokepointById(payload.id));
     if (payload.action === "case") {
       investigation.mode = payload.id === "synthetic-hormuz-2026-06" ? "synthetic" : "genuine";
@@ -2122,18 +2192,13 @@ export function bootLiveMap() {
     const end = input.value ? Date.parse(`${input.value}Z`) : NaN;
     if (!Number.isFinite(end)) { input.setCustomValidity('Choose a valid UTC date and time.'); input.reportValidity(); return; }
     input.setCustomValidity('');
-    clearInspectorSelection();
-    state.mapView.asOf = new Date(end).toISOString(); state.listPage = 0;
-    syncUrlState(); render();
+    browse(end);
     document.getElementById('timeBrowser').open = false;
     document.querySelector('#timeBrowser>summary').focus();
   });
   document.getElementById('asOfInput')?.addEventListener('input', event => event.target.setCustomValidity(''));
   document.getElementById('availableTime')?.addEventListener('click', () => {
-    clearInspectorSelection();
-    state.mapView.asOf = null; state.listPage = 0;
-    syncUrlState(); render();
-    document.getElementById('asOfInput').value = '';
+    browse(null);
     document.getElementById('timeBrowser').open = false;
     document.querySelector('#timeBrowser>summary').focus();
   });

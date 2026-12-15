@@ -1,4 +1,5 @@
-import { speedLabel } from '../moving-objects/contact-history.js';
+import {contactCharts} from '../ui/terminal-controls.js';
+import { speedLabel, speedScale } from '../moving-objects/contact-history.js';
 import { distanceKm } from '../events/event-deduplication.js';
 import { inViewport } from './attention-policy.js';
 import { escapeHtml, safeSourceUrl } from '../events/event-normalizer.js';
@@ -56,6 +57,11 @@ export function updateContactRoster(root, objects, selectedId, returnAvailable) 
 export function renderContactDetail(object, history = object, cursor = null, playing = false) {
   if (!object) return '';
   const sourceUrl = safeSourceUrl(object.sourceUrl);
+  const scale = speedScale(object);
+  const key = object.observedTrack?.length > 1 && scale.min !== null ?
+    '<div class="track-scale">2D track · reported speed (kn)<div style="background:'+
+      (scale.min === scale.max ? scale.colors[0] : 'linear-gradient(to right,'+scale.colors.join(',')+')')+
+      '"></div><span>'+scale.min.toFixed(1)+'</span><span>'+scale.max.toFixed(1)+'</span><small>Gray · unknown</small></div>' : '';
   const timestamp = new Date(object.observedAt);
   // Server public view flattens this metadata; local/demo normalizers can nest it.
   const provenance=object.providerMetadata?.public || object.providerMetadata || {};
@@ -68,6 +74,7 @@ export function renderContactDetail(object, history = object, cursor = null, pla
       <dt>Speed</dt><dd>${speedLabel(object)}${object.speed===0?' · Zero speed reported':''}</dd>
       <dt>Altitude</dt><dd>${Number.isFinite(object.altitude)?Math.round(object.altitude)+' m':'Unknown'}</dd>
       <dt>Heading</dt><dd>${Number.isFinite(object.heading)?Math.round(object.heading)+'°':'Not supplied'}</dd><dt>Observed track</dt><dd>${object.observedTrack?.length || 1} samples · no predicted movement</dd></dl>
+    ${key}${contactCharts(history)}
     ${history.observedTrack?.length>1 ? '<div class="track-controls"><button data-step="-1" aria-label="Previous sample">←</button><button data-track-play>'+(playing?'Pause':'Play')+'</button><button data-step="1" aria-label="Next sample">→</button><button data-track-end>Latest</button></div><div class="track-list">'+history.observedTrack.map((point,i)=>'<button data-sample="'+i+'" aria-pressed="'+(i===(cursor??history.observedTrack.length-1))+'"><time>'+new Date(point.observedAt).toISOString().slice(11,19)+' UTC</time> '+speedLabel({...history,...point})+'</button>').reverse().join('')+'</div>' : ''}
     <p>${sourceUrl?`<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(object.sourceName || 'Source')}</a>`:escapeHtml(object.sourceName || 'Source not supplied')}</p>
     ${license ? `<p><a href="${escapeHtml(license)}" target="_blank" rel="noopener noreferrer">${escapeHtml(provenance.licenseId || "Data license")}</a> · ${escapeHtml(provenance.attribution || object.sourceName || "")}</p>` : ""}

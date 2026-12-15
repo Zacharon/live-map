@@ -3,6 +3,8 @@
  * Coordinates are coarse Natural Earth–style continent outlines (public-domain geography).
  */
 
+import {addMapContext} from './context-geography.js';
+
 export const OFFLINE_BASEMAP_CREDIT = "Offline basemap — simplified geography · Natural Earth II";
 
 const LAND = [
@@ -105,6 +107,7 @@ export function addOfflineDarkLayer(map, L) {
     pane.classList.add('atlas-missing');
   });
   group.addTo(map);
+  addMapContext(group,map,L);
   map.attributionControl?.addAttribution(OFFLINE_BASEMAP_CREDIT);
   return group;
 }
