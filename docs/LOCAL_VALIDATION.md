@@ -3,6 +3,7 @@
 For deterministic local validation without outbound provider requests:
 
 ```powershell
+node --test tests/live-map-smoke-validation.test.mjs tests/live-map-smoke-deadline.test.mjs
 node tests/foundation-tests.mjs
 node tests/operational-evidence-tests.mjs
 node tests/semantic-globe-weather-tests.mjs
@@ -13,6 +14,8 @@ node --import ./tests/offline-network.mjs scripts/source-explorer-smoke-test.mjs
 ```
 
 The explicit test preload stubs USGS/EONET/NWS and returns unavailable for other upstreams. Offline validation skips source-URL reachability and reports that omission. It is not production smoke evidence.
+
+Smoke validation requires finite, in-range coordinates or numeric strings unless an event explicitly sets `geographic: false`. Zero is valid. Every event needs a nonblank source label and a valid source URL, including events in partial feeds. The HTTP deadline covers both headers and response body reads.
 
 Live Map expects Node.js 20 or newer and npm. The dependency-free syntax and platform checks can run without installation, but CI Validate also checks the committed manifest and lockfile with:
 
@@ -95,7 +98,7 @@ npm run check
 npm run security:scan
 ```
 
-Use Node 22 or newer for `npm run test:unit` and the golden-path browser tests. The Validate, golden and Forge staging jobs use Node 22. To run the change-feed proof locally, install Java 17 and save the [TLC 1.8.0 jar](https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar) as `.cache/tla2tools-1.8.0.jar` or set `TLA_TOOLS_JAR` to its absolute path. The runner verifies its SHA-256 before launching Java. Other workflows still exercise the Node 20 runtime. CI remains the authoritative environment, but local agents should first try the PATH repair above before reporting that local validation is unavailable.
+Use Node 22 or newer for `npm run test:unit` and the golden-path browser tests. The Validate, golden and Forge staging jobs use Node 22. To run the change-feed proof locally, install Java 17 and save the [TLC 1.7.4 jar](https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar) as `.cache/tla2tools-1.7.4.jar` or set `TLA_TOOLS_JAR` to its absolute path. The runner verifies its SHA-256 before launching Java. Other workflows still exercise the Node 20 runtime. CI remains the authoritative environment, but local agents should first try the PATH repair above before reporting that local validation is unavailable.
 # Open News and Social Validation
 
 Run `npm run test:platform` to exercise observation URL normalization, source independence, deterministic storyline grouping, and metadata-only social normalizers. Keep provider feature flags unset during ordinary validation so no external social/video polling occurs.

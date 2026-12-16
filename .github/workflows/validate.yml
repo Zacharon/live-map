@@ -81,8 +81,8 @@ jobs:
       - name: Download pinned TLC release
         run: >-
           curl --fail --silent --show-error --location --max-time 60 --create-dirs
-          --output .cache/tla2tools-1.8.0.jar
-          https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+          --output .cache/tla2tools-1.7.4.jar
+          https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
 
       - name: Golden registry and drift lock
         run: npm run golden

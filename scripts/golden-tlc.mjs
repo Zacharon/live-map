@@ -9,8 +9,10 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const TLA_VERSION = "1.8.0";
-const TLA_SHA256 = "28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b";
+// Pinned to the stable 1.7.4 release: the v1.8.0 asset is a rolling development
+// build that upstream replaces in place, which breaks a pinned checksum.
+const TLA_VERSION = "1.7.4";
+const TLA_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const TLA_URL = `https://github.com/tlaplus/tlaplus/releases/download/v${TLA_VERSION}/tla2tools.jar`;
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -34,7 +36,7 @@ function runTlc(spec, cfg) {
   const metadir = mkdtempSync(path.join(os.tmpdir(), "live-map-tlc-"));
   const result = spawnSync("java", [
     "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
-    "-workers", "auto", "-cleanup", "-noGenerateSpecTE", "-metadir", metadir, "-config", cfg, spec,
+    "-workers", "auto", "-cleanup", "-metadir", metadir, "-config", cfg, spec,
   ], { cwd: specsDir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   rmSync(metadir, { recursive: true, force: true });
   const output = `${result.stdout}${result.stderr}`;
