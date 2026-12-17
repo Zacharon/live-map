@@ -119,3 +119,18 @@ test('compact reports never invent values', () => {
   assert.equal(report.sourceUrl, null);
   assert.equal(report.severity, 'unknown');
 });
+
+test('weather, satellites and hiding use their own commands, and a long layer list still reaches the planner', async () => {
+  const { commands, toggled } = page({ withLayers: false });
+  const calls = [];
+  const names = Array.from({ length: 40 }, (_, index) => ({ id: `layer-number-${index}`, name: `A layer with a fairly long name ${index}`, group: 'Earth', on: false, status: 'off' }));
+  commands.register({ name: 'layers.list', title: 'Layers', description: 'List', effect: 'read', run: () => [...names, { id: 'military-bases', name: 'Military bases', group: 'Security', on: false, status: 'off' }] });
+  commands.register({ name: 'layers.set', title: 'Set', description: 'Set', effect: 'view', input: { type: 'object', properties: { id: { type: 'string' }, on: { type: 'boolean' } } }, run: input => { toggled.push([input.id, input.on]); } });
+  for (const name of ['weather.show', 'weather.hide', 'layers.clear']) commands.register({ name, title: name, description: name, effect: 'view', input: { type: 'object', properties: { layers: { type: 'array', items: { type: 'string' } } } }, run: input => { calls.push([name, input.layers]); } });
+
+  assert.match((await run(commands, 'show radar and military bases near Germany')).answer, /Turned on: military bases .*weather radar/);
+  assert.match((await run(commands, 'hide military bases')).answer, /Turned off: military bases/);
+  assert.deepEqual(toggled, [['military-bases', true], ['military-bases', false]]);
+  assert.match((await run(commands, 'clear all layers')).answer, /every added layer off/);
+  assert.deepEqual(calls, [['weather.show', ['radar']], ['layers.clear', undefined], ['weather.hide', undefined]]);
+});

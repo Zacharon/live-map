@@ -120,16 +120,18 @@ export function mountAgent({ map, host, getState, commands, announce = () => {},
   renderStatus();
   say('agent', 'Ask about what is on the map. Built-in mode works with no key; answers cite the reports loaded in this page.');
 
+  let opener = null;
   function toggle() { if (dock.hidden) open(); else close(); }
 
   function open() {
+    opener = document.activeElement;
     dock.hidden = false; launcher.setAttribute('aria-expanded', 'true');
     input.focus();
     if (prefs.mode !== 'builtin') refreshModeStatus();
   }
   function close() {
     dock.hidden = true; launcher.setAttribute('aria-expanded', 'false');
-    launcher.focus();
+    (opener?.isConnected && opener !== document.body ? opener : launcher).focus();
   }
 
   function renderStatus(extra = '') {

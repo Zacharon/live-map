@@ -99,10 +99,10 @@ function reply(data, status = 200, { errors = [], headers = {} } = {}) {
 
 const refuse = (status, code, message, extra = {}) => reply({ error: code, ...extra }, status, { errors: [message] });
 
-// Netlify passes the edge-observed address as context.ip and x-nf-client-connection-ip.
+// Only the platform-reported address (Netlify context.ip) counts. Request headers can be set by a caller.
 // X-Forwarded-For is client-controlled and is not used.
-function callerIp(request, context) {
-  return String(context?.ip || request.headers.get('x-nf-client-connection-ip') || '').trim();
+function callerIp(context) {
+  return String(context?.ip || '').trim();
 }
 
 function originAllowed(request, env) {
@@ -225,7 +225,7 @@ function providerRequest(config, env, host, payload) {
  */
 export async function createAgentResponse(request, env = {}, { fetchImpl = globalThis.fetch, now = () => Date.now(), context } = {}) {
   const config = agentConfig(env);
-  const isOwner = list(env.AGENT_OWNER_IPS).includes(callerIp(request, context));
+  const isOwner = list(env.AGENT_OWNER_IPS).includes(callerIp(context));
   if (request.method === 'GET') {
     // Setup screen: names of missing variables and the limits, nothing secret.
     return reply({ enabled: config.enabled, provider: config.provider, model: config.enabled ? config.model : null, missing: config.missing, ownerAccess: config.enabled ? isOwner : false, limits: config.limits });

@@ -16,13 +16,14 @@ const LAYERS = [
   ['data centres', /\bdata ?cent(?:er|re)s?\b/, ['data cent', 'datacent']],
   ['military bases', /\bmilitary(?: bases?| sites?)?\b|\bbases\b/, ['military']],
   ['railways', /\brail(?:ways?|roads?)?\b/, ['rail']],
-  ['satellites', /\bsatellites?\b|\borbits?\b/, ['satellite', 'orbit']],
-  ['weather radar', /\bradar\b|\brain\b|\bprecipitation\b/, ['radar', 'precip']],
-  ['wind', /\bwinds?\b/, ['wind']],
+  ['satellites', /\bsatellites?\b|\borbits?\b/, ['satellite', 'orbit'], { show: ['space.catalog.show', {}], hide: ['space.catalog.hide', {}] }],
+  ['weather radar', /\bradar\b|\brain\b|\bprecipitation\b/, ['radar', 'precip'], { show: ['weather.show', { layers: ['radar'] }], hide: ['weather.hide', { layers: ['radar'] }] }],
+  ['wind', /\bwinds?\b/, ['wind'], { show: ['weather.show', { layers: ['wind'] }], hide: ['weather.hide', { layers: ['wind'] }] }],
   ['cameras', /\bcameras?\b|\bwebcams?\b/, ['camera']],
   ['fires', /\bfires?\b|\bwildfires?\b/, ['fire']],
 ];
 
+const HIDE = /\b(?:hide|turn off|switch off|remove|clear)\b/;
 const HERE = /\b(?:here|this area|this region|in view|on screen|visible|around me|this view)\b/;
 const MOVE = /\b(?:go to|fly to|zoom (?:in )?(?:to|on)|move (?:the map )?to|take me to|centre on|center on|show me|show|focus on|near|around|over|in)\b/;
 
@@ -30,6 +31,7 @@ export const HELP = [
   'I run on this page with no key. I can:',
   '- move the map: "go to the Taiwan Strait"',
   '- turn on layers: "show cables and nuclear plants near Taiwan"',
+  '- turn them off: "hide radar", "clear all layers"',
   '- report changes: "what changed in the last day here"',
   '- brief you: "brief me on this area" (add "as sceptic" to test the reports)',
   '- search: "find reports about earthquake", "open report <id>"',
@@ -74,12 +76,14 @@ export function parseRequest(raw) {
   const open = String(raw).match(/\b(?:open|look up|details (?:of|for)|show) report(?: id)? ([A-Za-z0-9][A-Za-z0-9_.:-]{0,179})/i);
   if (open) intents.push({ kind: 'open', id: open[1] });
 
-  const layers = LAYERS.filter(([, pattern]) => pattern.test(text)).map(([label, , keys]) => ({ label, keys }));
+  const layers = LAYERS.filter(([, pattern]) => pattern.test(text)).map(([label, , keys, own]) => ({ label, keys, own }));
+  const hide = HIDE.test(text);
+  if (hide && /\b(?:all|every|the)? ?(?:layers?|overlays?|everything)\b/.test(text) && !layers.length) intents.push({ kind: 'clear' });
   const place = findPlace(text);
   const here = HERE.test(text);
   if (place && (MOVE.test(text) || layers.length)) intents.push({ kind: 'move', place });
-  if (layers.length && /\b(?:show|turn on|add|display|enable|switch on|with|map)\b/.test(text)) intents.push({ kind: 'layers', layers });
-  else if (layers.length && intents.some(item => item.kind === 'move')) intents.push({ kind: 'layers', layers });
+  if (layers.length && (hide || /\b(?:show|turn on|add|display|enable|switch on|with|map)\b/.test(text))) intents.push({ kind: 'layers', layers, hide });
+  else if (layers.length && intents.some(item => item.kind === 'move')) intents.push({ kind: 'layers', layers, hide });
 
   const scoped = here || intents.some(item => item.kind === 'move');
   if (/\bwhat(?:'s| has| is)? (?:changed|new)\b|\bchanges?\b|\blatest\b|\brecent\b|\bsince yesterday\b|\btoday\b|\b(?:last|past) (?:\d+ )?(?:hour|day|week|h)/.test(text)) {
@@ -112,6 +116,7 @@ function batchesFor(parsed, tools, role) {
     if (moveTool) batches.push(() => [{ name: moveTool.name, input: fit(moveTool, { lat: move.place.lat, lon: move.place.lon, lng: move.place.lon, zoom: move.place.zoom, label: move.place.name }) }]);
     else notes.push(`No map-move command is registered on this page, so I could not move to ${move.place.name}.`);
   }
+  if (intent('clear')) batches.push(() => ['layers.clear', 'weather.hide', 'space.catalog.hide'].filter(name => byName(tools, name)).map(name => ({ name, input: {} })));
   const layers = intent('layers');
   if (layers) {
     if (!toggleTool) notes.push(`No layer command is registered on this page, so I could not show ${layers.layers.map(item => item.label).join(' or ')}.`);
@@ -121,8 +126,10 @@ function batchesFor(parsed, tools, role) {
         const listed = results.find(item => item.name === listTool?.name)?.data;
         const options = layerOptions(listed, toggleTool);
         return layers.layers.map(layer => {
+          const own = layer.own?.[layers.hide ? 'hide' : 'show'];
+          if (own && byName(tools, own[0])) return { name: own[0], input: own[1], label: layer.label };
           const match = options.find(option => layer.keys.some(key => option.text.includes(key)));
-          return match ? { name: toggleTool.name, input: fit(toggleTool, { id: match.id, layer: match.id, on: true, visible: true, enabled: true }), label: layer.label } : null;
+          return match ? { name: toggleTool.name, input: fit(toggleTool, { id: match.id, layer: match.id, on: !layers.hide, visible: !layers.hide, enabled: !layers.hide }), label: layer.label } : null;
         }).filter(Boolean);
       });
     }
@@ -180,8 +187,9 @@ function compose(parsed, results, notes, role) {
     const place = parsed.intents.find(item => item.kind === 'move')?.place;
     lines.push(`Moved the map to ${cleanText(place?.name || move.input?.label || `${move.input?.lat}, ${move.input?.lon}`, 80)} (an approximate centre for navigation).`);
   }
-  const toggled = results.filter(item => item.ok && /^(?:overlays|layers)\.(?:toggle|set|show|enable|on)$/.test(item.name));
-  if (toggled.length) lines.push(`Turned on: ${toggled.map(item => `${item.label || ''} (${cleanText(item.input?.id || item.input?.layer, 60)})`.trim()).join(', ')}. Each layer shows its own publisher and date in the layer panel.`);
+  const toggled = results.filter(item => item.ok && /^(?:(?:overlays|layers)\.(?:toggle|set|show|enable|on)|(?:weather|space\.catalog)\.(?:show|hide))$/.test(item.name) && item.label);
+  if (toggled.length) lines.push(`Turned ${parsed.intents.some(item => item.kind === 'layers' && item.hide) ? 'off' : 'on'}: ${toggled.map(item => `${item.label || ''} (${cleanText(item.input?.id || item.input?.layer || item.name, 60)})`.trim()).join(', ')}. Each layer shows its own publisher and date in the layer panel.`);
+  if (parsed.intents.some(item => item.kind === 'clear') && ok('layers.clear').length) lines.push('Turned every added layer off.');
   const layers = parsed.intents.find(item => item.kind === 'layers');
   if (layers && ok('overlays.list').length + ok('layers.list').length && toggled.length < layers.layers.length) {
     const missing = layers.layers.filter(layer => !toggled.some(item => item.label === layer.label)).map(layer => layer.label);

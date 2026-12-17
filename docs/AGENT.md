@@ -57,7 +57,7 @@ All of these must hold, or POST fails closed with 503 or 403 and nothing is sent
 | Name | Meaning |
 | --- | --- |
 | `AGENT_SERVER_ENABLED` | `true` to switch on |
-| `AGENT_OWNER_IPS` | Comma list of owner IP addresses. The route compares Netlify's `context.ip` (or `x-nf-client-connection-ip`); `X-Forwarded-For` is ignored. |
+| `AGENT_OWNER_IPS` | Comma list of owner IP addresses. The route compares Netlify's `context.ip`. Request headers are ignored. |
 | `AGENT_PROVIDER` | `anthropic` (default) or `openai-compatible` |
 | `ANTHROPIC_API_KEY` | Anthropic key (Anthropic provider) |
 | `AGENT_OPENAI_API_KEY`, `AGENT_MODEL` | Key and model (OpenAI-compatible provider) |

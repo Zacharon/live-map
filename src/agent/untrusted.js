@@ -69,7 +69,7 @@ export function cleanData(value, { maxString = 400, maxItems = 50, depth = 0, pa
 }
 
 // What a model receives for a tool result. The wrapper is plain JSON so every provider format can carry it.
-export function wrapToolResult(name, outcome, maxChars = 3000) {
+export function wrapToolResult(name, outcome, maxChars = 6000) {
   const flags = [];
   const payload = outcome.ok
     ? { command: name, ok: true, untrusted: true, note: UNTRUSTED_NOTE, data: cleanData(outcome.result, { flags }) }
