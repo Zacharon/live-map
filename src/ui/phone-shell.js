@@ -4,7 +4,7 @@
 // and map buttons, moved (not copied) from their desktop places and moved back when the window widens.
 // The pattern follows God's Eye View's phone shell (MIT, see vendor/gods-eye-view); no upstream code is copied.
 export const PHONE_QUERY = '(max-width:700px), (max-width:900px) and (max-height:600px)';
-const MOVED = ['#dashboardNav', '.workspace-scope', '.map-context', '.map-legend-disclosure', '.map-toolbar', '.floating-controls'];
+const MOVED = ['#dashboardNav', '.workspace-presets', '.workspace-scope', '.map-context', '.map-legend-disclosure', '.map-toolbar', '.floating-controls', '#timeDock', '#rateRail'];
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), summary';
 
 export function initPhoneShell(doc = document, view = window) {
@@ -73,6 +73,8 @@ export function initPhoneShell(doc = document, view = window) {
     if (target.matches('[data-open-drawer=left]')) { setMore(false); showMap(); return; }
     if (target.matches('[data-mobile-pane], [data-open-drawer=right]')) { setMore(false); if (filtersOpen()) closeFilters(); return; }
     // An action in More (a section tab, World, Locate, Reset) closes the sheet so its result shows on the map.
+    if (target.closest('[data-map-tool], [data-overlay], #timeDock')) return;
+    if (target.matches('button[data-tool][aria-controls=toolDesk], [data-agent-open]')) showMap();
     if (sheet.contains(target) && target.matches('button')) setMore(false);
   }, true);
 

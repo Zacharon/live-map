@@ -1,0 +1,219 @@
+[
+ {
+  "camera_id": "229",
+  "location_name": " BEN WHITE BLVD SVRD / LAMAR BLVD SVRD",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003370",
+  "signal_eng_area": "SOUTH",
+  "council_district": "5",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "2439",
+  "primary_st": " BEN WHITE BLVD SVRD",
+  "cross_st_block": "4401",
+  "cross_st": " LAMAR BLVD SVRD",
+  "coa_intersection_id": "5150689",
+  "modified_date": "2026-03-24T15:31:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/229.jpg",
+  "funding": "None Identified",
+  "id": "582a419d5e304c982be5c424",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.796661,
+    30.233683
+   ]
+  }
+ },
+ {
+  "camera_id": "232",
+  "location_name": " DUVAL RD / JOLLYVILLE RD",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003440",
+  "signal_eng_area": "NORTHWEST",
+  "council_district": "10",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "5600",
+  "primary_st": " DUVAL RD",
+  "cross_st_block": "11616",
+  "cross_st": " JOLLYVILLE RD",
+  "coa_intersection_id": "5155327",
+  "modified_date": "2023-11-10T19:35:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/232.jpg",
+  "funding": "None Identified",
+  "id": "582a419d5e304c982be5c41e",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.750038,
+    30.417286
+   ]
+  }
+ },
+ {
+  "camera_id": "233",
+  "location_name": "FM 969 RD / DECKER LN",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003460",
+  "signal_eng_area": "NORTHEAST",
+  "council_district": "1",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "8600",
+  "primary_st": "FM 969 RD",
+  "cross_st_block": "5200",
+  "cross_st": " DECKER LN",
+  "coa_intersection_id": "5167104",
+  "modified_date": "2025-11-21T16:22:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/233.jpg",
+  "funding": "None Identified",
+  "id": "582a419d5e304c982be5c41c",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.637276,
+    30.276794
+   ]
+  }
+ },
+ {
+  "camera_id": "234",
+  "location_name": "US 290 HWY / WILLIAM CANNON DR",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Advidia",
+  "atd_location_id": "LOC16-003480",
+  "signal_eng_area": "SOUTH",
+  "council_district": "8",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "6322",
+  "primary_st": "US 290 HWY",
+  "cross_st_block": "6400",
+  "cross_st": " WILLIAM CANNON DR",
+  "coa_intersection_id": "5144899",
+  "modified_date": "2022-10-10T17:11:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/234.jpg",
+  "funding": "None Identified",
+  "id": "582a419d5e304c982be5c41a",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.86483,
+    30.234057
+   ]
+  }
+ },
+ {
+  "camera_id": "236",
+  "location_name": "SH 71  / 290 HWY",
+  "camera_status": "TURNED_ON",
+  "turn_on_date": "2019-09-04T05:00:00.000Z",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003495",
+  "signal_eng_area": "SOUTH",
+  "council_district": "8",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "6901",
+  "primary_st": "SH 71 ",
+  "cross_st_block": "6851",
+  "cross_st": "US 290 HWY",
+  "coa_intersection_id": "5144363",
+  "modified_date": "2022-10-10T17:11:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/236.jpg",
+  "funding": "None Identified",
+  "id": "582a419d5e304c982be5c416",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.874703,
+    30.233343
+   ]
+  }
+ },
+ {
+  "camera_id": "237",
+  "location_name": " ANDERSON LN SVRD / NORTHCREST BLVD",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003530",
+  "signal_eng_area": "NORTHEAST",
+  "council_district": "4",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "100",
+  "primary_st": " ANDERSON LN SVRD",
+  "cross_st_block": "7816",
+  "cross_st": " NORTHCREST BLVD",
+  "coa_intersection_id": "5161328",
+  "modified_date": "2023-06-19T23:52:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/237.jpg",
+  "funding": "None Identified",
+  "id": "582a419d5e304c982be5c414",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.705383,
+    30.3437
+   ]
+  }
+ },
+ {
+  "camera_id": "238",
+  "location_name": " LAKE AUSTIN BLVD / REDBUD TRL",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003690",
+  "signal_eng_area": "CENTRAL",
+  "council_district": "10",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "3600",
+  "primary_st": " LAKE AUSTIN BLVD",
+  "cross_st_block": "3101",
+  "cross_st": " REDBUD TRL",
+  "coa_intersection_id": "5151762",
+  "modified_date": "2023-07-13T16:17:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/238.jpg",
+  "funding": "None Identified",
+  "id": "582a419c5e304c982be5c412",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.783066,
+    30.291592
+   ]
+  }
+ },
+ {
+  "camera_id": "239",
+  "location_name": " 35TH ST / EXPOSITION BLVD",
+  "camera_status": "TURNED_ON",
+  "camera_mfg": "Wisenet",
+  "atd_location_id": "LOC16-003715",
+  "signal_eng_area": "CENTRAL",
+  "council_district": "10",
+  "jurisdiction_label": "AUSTIN FULL PURPOSE",
+  "location_type": "ROADWAY",
+  "primary_st_block": "2700",
+  "primary_st": " 35TH ST",
+  "cross_st_block": "3400",
+  "cross_st": " EXPOSITION BLVD",
+  "coa_intersection_id": "5154071",
+  "modified_date": "2023-07-13T17:38:00.000Z",
+  "screenshot_address": "https://cctv.austinmobility.io/image/239.jpg",
+  "funding": "None Identified",
+  "id": "582a419c5e304c982be5c410",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.762703,
+    30.310499
+   ]
+  }
+ }
+]

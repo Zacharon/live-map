@@ -1,0 +1,434 @@
+[
+ {
+  "incident_id": "P2600375678",
+  "start_time": "2026-12-16T05:49:17.000",
+  "end_time": "2026-12-16T06:32:48.000",
+  "priority": "1",
+  "initial_type": "ANIMAL RESCUE",
+  "close_type": "ANIMAL RESCUE",
+  "address": "11800 BLK  NEBEL ST",
+  "city": "ROCKVILLE",
+  "state": "MD",
+  "zip": "20852",
+  "longitude": "0",
+  "latitude": "0",
+  "police_district_number": "2D",
+  "sector": "D1",
+  "pra": "187",
+  "calltime_callroute": "161",
+  "calltime_dispatch": "2253",
+  "calltime_cleared": "2610",
+  "callroute_dispatch": "2092",
+  "disposition_desc": "OTHERMISCELLANEOUS",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375671",
+  "start_time": "2026-12-16T05:31:00.000",
+  "end_time": "2026-12-16T05:47:43.000",
+  "priority": "2",
+  "initial_type": "ASSIST OTHER AGENCY",
+  "close_type": "ASSIST OTHER AGENCY",
+  "address": "3900 BLK  BROADHEATH CIR",
+  "city": "BURTONSVILLE",
+  "state": "MD",
+  "zip": "20866",
+  "longitude": "-76.93",
+  "latitude": "39.10293",
+  "police_district_number": "3D",
+  "sector": "I2",
+  "pra": "381",
+  "calltime_callroute": "201",
+  "calltime_dispatch": "293",
+  "calltime_cleared": "1003",
+  "callroute_dispatch": "92",
+  "disposition_desc": "LARCNYFRMAUTOOVR$200",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -76.93,
+    39.1029
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375666",
+  "start_time": "2026-12-16T05:27:48.000",
+  "end_time": "2026-12-16T05:57:37.000",
+  "priority": "4",
+  "initial_type": "THEFTT - TRS THEFT/LARCENY - TELEPHONE REPORTING UNIT",
+  "close_type": "THEFTT - TRS THEFT/LARCENY - TELEPHONE REPORTING UNIT",
+  "address": "12400 BLK  CARTERS GROVE PL",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20904",
+  "longitude": "-76.9711",
+  "latitude": "39.05999",
+  "police_district_number": "3D",
+  "sector": "I1",
+  "pra": "147",
+  "calltime_callroute": "65",
+  "calltime_dispatch": "749",
+  "calltime_cleared": "1789",
+  "callroute_dispatch": "683",
+  "disposition_desc": "LARCNYFRMAUTOOVR$200",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -76.9711,
+    39.06
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375661",
+  "start_time": "2026-12-16T05:24:03.000",
+  "end_time": "2026-12-16T05:33:02.000",
+  "priority": "2",
+  "initial_type": "ASSIST OTHER AGENCY",
+  "close_type": "ASSIST OTHER AGENCY",
+  "address": "1500 BLK  FOREST GLEN RD",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20910",
+  "longitude": "-77.0329",
+  "latitude": "39.01613",
+  "police_district_number": "3D",
+  "sector": "G2",
+  "pra": "169",
+  "calltime_callroute": "0",
+  "calltime_dispatch": "23",
+  "calltime_arrive": "310",
+  "calltime_cleared": "539",
+  "callroute_dispatch": "23",
+  "dispatch_arrive": "287",
+  "arrive_cleared": "228",
+  "disposition_desc": "ILLPERSON",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.0329,
+    39.0161
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375662",
+  "start_time": "2026-12-16T05:19:05.000",
+  "end_time": "2026-12-16T05:37:17.000",
+  "priority": "4",
+  "initial_type": "MISC-ADMIN (DOCUMENT, LOST OR FOUND PROPERTY, MESSAGES,",
+  "close_type": "MISC-ADMIN (DOCUMENT, LOST OR FOUND PROPERTY, MESSAGES,",
+  "address": "9600 BLK  GEORGIA AVE",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20910",
+  "longitude": "-77.0416",
+  "latitude": "39.0123",
+  "police_district_number": "3D",
+  "sector": "G2",
+  "pra": "175",
+  "calltime_callroute": "326",
+  "calltime_dispatch": "879",
+  "calltime_arrive": "1009",
+  "calltime_cleared": "1092",
+  "callroute_dispatch": "553",
+  "dispatch_arrive": "129",
+  "arrive_cleared": "82",
+  "disposition_desc": "SUSPICIOUSSIT/PRSON/VEH",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.0416,
+    39.0123
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375656",
+  "start_time": "2026-12-16T05:10:49.000",
+  "end_time": "2026-12-16T05:58:47.000",
+  "priority": "4",
+  "initial_type": "THEFT/LARCENY FROM AUTO - OCCURRED EARLIER",
+  "close_type": "THEFT/LARCENY FROM AUTO - OCCURRED EARLIER",
+  "address": "13400 BLK  WALNUTWOOD LN",
+  "city": "GERMANTOWN",
+  "state": "MD",
+  "zip": "20874",
+  "longitude": "-77.2789",
+  "latitude": "39.18564",
+  "police_district_number": "5D",
+  "sector": "N1",
+  "pra": "465",
+  "calltime_callroute": "127",
+  "calltime_dispatch": "487",
+  "calltime_arrive": "776",
+  "calltime_cleared": "2878",
+  "callroute_dispatch": "359",
+  "dispatch_arrive": "289",
+  "arrive_cleared": "2101",
+  "disposition_desc": "AUTOTHEFT-PASSENGERVEH",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.2789,
+    39.1856
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375652",
+  "start_time": "2026-12-16T04:56:40.000",
+  "end_time": "2026-12-16T05:09:06.000",
+  "priority": "1",
+  "initial_type": "SUSPICIOUS CIRC, PERSONS, VEHICLE",
+  "close_type": "SUSPICIOUS CIRC, PERSONS, VEHICLE",
+  "address": "11500 BLK  FEBRUARY CIR",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20904",
+  "longitude": "-76.9764",
+  "latitude": "39.0471",
+  "police_district_number": "3D",
+  "sector": "I1",
+  "pra": "145",
+  "calltime_callroute": "79",
+  "calltime_dispatch": "104",
+  "calltime_arrive": "435",
+  "calltime_cleared": "746",
+  "callroute_dispatch": "24",
+  "dispatch_arrive": "331",
+  "arrive_cleared": "311",
+  "disposition_desc": "SUSPICIOUSSIT/PRSON/VEH",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -76.9764,
+    39.0471
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375642",
+  "start_time": "2026-12-16T04:31:39.000",
+  "end_time": "2026-12-16T04:58:49.000",
+  "priority": "0",
+  "initial_type": "DOMESTIC DISTURBANCE/VIOLENCE",
+  "close_type": "DOMESTIC DISTURBANCE/VIOLENCE",
+  "address": "8500 BLK  16TH ST",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20910",
+  "longitude": "0",
+  "latitude": "0",
+  "police_district_number": "2D",
+  "sector": "D1",
+  "pra": "517",
+  "calltime_callroute": "77",
+  "calltime_dispatch": "104",
+  "calltime_arrive": "797",
+  "calltime_cleared": "1630",
+  "callroute_dispatch": "27",
+  "dispatch_arrive": "693",
+  "arrive_cleared": "832",
+  "disposition_desc": "FAMILYTROUBLE",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375636",
+  "start_time": "2026-12-16T04:15:48.000",
+  "end_time": "2026-12-16T04:40:39.000",
+  "priority": "4",
+  "initial_type": "STLVEHT - TRS STOLEN VEHICLE - TELEPHONE REPORTING UNIT",
+  "close_type": "STLVEHT - TRS STOLEN VEHICLE - TELEPHONE REPORTING UNIT",
+  "address": "10400 BLK  MONTROSE AVE",
+  "city": "BETHESDA",
+  "state": "MD",
+  "zip": "20814",
+  "longitude": "-77.1008",
+  "latitude": "39.02585",
+  "police_district_number": "2D",
+  "sector": "D1",
+  "pra": "185",
+  "calltime_callroute": "80",
+  "calltime_cleared": "1491",
+  "disposition_desc": "OTHERMISCELLANEOUS",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.1008,
+    39.0258
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375634",
+  "start_time": "2026-12-16T04:11:57.000",
+  "end_time": "2026-12-16T04:15:22.000",
+  "priority": "1",
+  "initial_type": "ALARMRB - ALARM COMMERCIAL BURGLARY/INTRUSION",
+  "close_type": "ALARMRB - ALARM COMMERCIAL BURGLARY/INTRUSION",
+  "address": "100 BLK  KENTLANDS BLVD",
+  "city": "GAITHERSBURG",
+  "state": "MD",
+  "zip": "20878",
+  "longitude": "-77.2315",
+  "latitude": "39.12367",
+  "police_district_number": "6D",
+  "sector": "P2",
+  "pra": "450",
+  "calltime_callroute": "113",
+  "calltime_dispatch": "178",
+  "calltime_cleared": "205",
+  "callroute_dispatch": "64",
+  "disposition_desc": "ALARMCOMM-UNKCAUSE",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.2315,
+    39.1237
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375623",
+  "start_time": "2026-12-16T03:48:23.000",
+  "end_time": "2026-12-16T04:11:11.000",
+  "priority": "2",
+  "initial_type": "THEFT/LARCENY",
+  "close_type": "THEFT/LARCENY",
+  "address": "9300 BLK  AVENEL RD",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20903",
+  "longitude": "-76.9805",
+  "latitude": "39.00813",
+  "police_district_number": "3D",
+  "sector": "I3",
+  "pra": "136",
+  "calltime_callroute": "90",
+  "calltime_dispatch": "111",
+  "calltime_arrive": "461",
+  "calltime_cleared": "1368",
+  "callroute_dispatch": "20",
+  "dispatch_arrive": "350",
+  "arrive_cleared": "906",
+  "disposition_desc": "SUSPICIOUSSIT/PRSON/VEH",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -76.9805,
+    39.0081
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375615",
+  "start_time": "2026-12-16T03:30:21.000",
+  "end_time": "2026-12-16T03:41:01.000",
+  "priority": "1",
+  "initial_type": "SUSPICIOUS CIRC, PERSONS, VEHICLE",
+  "close_type": "SUSPICIOUS CIRC, PERSONS, VEHICLE",
+  "address": "8200 BLK  16TH ST",
+  "city": "SILVER SPRING",
+  "state": "MD",
+  "zip": "20910",
+  "longitude": "0",
+  "latitude": "0",
+  "police_district_number": "3D",
+  "sector": "G1",
+  "pra": "089",
+  "calltime_callroute": "192",
+  "calltime_dispatch": "251",
+  "calltime_arrive": "359",
+  "calltime_cleared": "639",
+  "callroute_dispatch": "59",
+  "dispatch_arrive": "108",
+  "arrive_cleared": "279",
+  "disposition_desc": "SUSPICIOUSSIT/PRSON/VEH",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375606",
+  "start_time": "2026-12-16T03:18:05.000",
+  "end_time": "2026-12-16T03:54:17.000",
+  "priority": "1",
+  "initial_type": "ALARMRB - RESIDENTIAL BURGLARY/INTRUSION",
+  "close_type": "ALARMRB - RESIDENTIAL BURGLARY/INTRUSION",
+  "address": "5400 BLK  ALTA VISTA RD",
+  "city": "BETHESDA",
+  "state": "MD",
+  "zip": "20814",
+  "longitude": "-77.1076",
+  "latitude": "39.01061",
+  "police_district_number": "2D",
+  "sector": "E1",
+  "pra": "071",
+  "calltime_callroute": "87",
+  "calltime_dispatch": "137",
+  "calltime_arrive": "1344",
+  "calltime_cleared": "2171",
+  "callroute_dispatch": "49",
+  "dispatch_arrive": "1206",
+  "arrive_cleared": "827",
+  "disposition_desc": "ALARMRESID-UNKNOWNCAUS",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.1076,
+    39.0106
+   ]
+  }
+ },
+ {
+  "incident_id": "P2600375599",
+  "cr_number": "260055116",
+  "start_time": "2026-12-16T03:02:14.000",
+  "end_time": "2026-12-16T04:57:55.000",
+  "priority": "2",
+  "initial_type": "THEFT/LARCENY",
+  "close_type": "THEFT/LARCENY",
+  "address": "11900 BLK  PARKLAWN PL",
+  "city": "ROCKVILLE",
+  "state": "MD",
+  "zip": "20852",
+  "longitude": "-77.1024",
+  "latitude": "39.0508",
+  "police_district_number": "2D",
+  "sector": "D1",
+  "pra": "523",
+  "calltime_callroute": "181",
+  "calltime_dispatch": "208",
+  "calltime_arrive": "328",
+  "calltime_cleared": "6941",
+  "callroute_dispatch": "27",
+  "dispatch_arrive": "119",
+  "arrive_cleared": "6612",
+  "disposition_desc": "AUTOTHEFT-OTHERVEHICLE",
+  "geolocation": {
+   "type": "Point",
+   "coordinates": [
+    -77.1024,
+    39.0508
+   ]
+  }
+ }
+]

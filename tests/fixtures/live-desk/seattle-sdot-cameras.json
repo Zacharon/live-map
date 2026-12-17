@@ -1,0 +1,134 @@
+{
+ "Features": [
+  {
+   "PointCoordinate": [
+    47.526783365445,
+    -122.392755787503
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0112",
+     "Description": "Fauntleroy Way SW & SW Cloverdale St",
+     "ImageUrl": "Fauntleroy_SW_Cloverdale_NS.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.6686786935195,
+    -122.387576485923
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0322",
+     "Description": "24th Ave NW & NW Market St",
+     "ImageUrl": "24_NW_Market_EW.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.5611064685211,
+    -122.38677811046
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0038",
+     "Description": "42nd Ave SW & SW Alaska St",
+     "ImageUrl": "42_SW_Alaska.jpg",
+     "Type": "sdot"
+    },
+    {
+     "Id": "CMR-0093",
+     "Description": "California Ave SW & SW Alaska St",
+     "ImageUrl": "California_SW_Alaska_NS.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.5756262519552,
+    -122.386760647909
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0252",
+     "Description": "California Ave SW & SW Hanford St",
+     "ImageUrl": "California_SW_Hanford_NS.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.5811953428481,
+    -122.386545754984
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0251",
+     "Description": "California Ave SW & SW Admiral Way",
+     "ImageUrl": "California_SW_Admiral_NS.jpg",
+     "Type": "sdot"
+    },
+    {
+     "Id": "CMR-0250",
+     "Description": "41st Ave SW & SW Admiral Way ",
+     "ImageUrl": "41_SW_Admiral.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.5611250678466,
+    -122.38148149011
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0113",
+     "Description": "Fauntleroy Way SW & SW Alaska St",
+     "ImageUrl": "Fauntleroy_SW_Alaska_NS.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.5174878695499,
+    -122.376884588643
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0325",
+     "Description": "35th Ave SW & SW Barton St",
+     "ImageUrl": "35_SW_Barton_EW.jpg",
+     "Type": "sdot"
+    },
+    {
+     "Id": "CMR-0324",
+     "Description": "35th Ave SW & SW Roxbury St",
+     "ImageUrl": "35_SW_Roxbury_EW.jpg",
+     "Type": "sdot"
+    }
+   ]
+  },
+  {
+   "PointCoordinate": [
+    47.6906091088433,
+    -122.376806120068
+   ],
+   "Cameras": [
+    {
+     "Id": "CMR-0008",
+     "Description": "15th Ave NW & NW 85th St",
+     "ImageUrl": "15_NW_85.jpg",
+     "Type": "sdot"
+    }
+   ]
+  }
+ ]
+}

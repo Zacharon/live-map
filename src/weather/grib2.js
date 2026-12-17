@@ -1,0 +1,268 @@
+// Minimal GRIB2 reader for NOAA GFS 10 m U/V on a regular lat/lon grid.
+// Written from the WMO FM 92 GRIB edition 2 manual (sections 0-8, grid template 3.0,
+// product template 4.0, data templates 5.0 simple packing and 5.3 complex packing with
+// spatial differencing). No third-party code. Anything outside that scope throws, so an
+// unexpected file fails loudly instead of decoding to wrong numbers.
+
+class BitReader {
+  constructor(bytes, byteOffset) {
+    this.bytes = bytes;
+    this.pos = byteOffset * 8;
+  }
+  read(bits) {
+    if (bits === 0) return 0;
+    let value = 0;
+    for (let i = 0; i < bits; i += 1) {
+      const byte = this.bytes[this.pos >> 3];
+      if (byte === undefined) throw new Error("GRIB2 data section ended early");
+      value = value * 2 + ((byte >> (7 - (this.pos & 7))) & 1);
+      this.pos += 1;
+    }
+    return value;
+  }
+  align() {
+    this.pos = Math.ceil(this.pos / 8) * 8;
+  }
+}
+
+function u8(b, o) { return b[o]; }
+function u16(b, o) { return b[o] * 256 + b[o + 1]; }
+function u32(b, o) { return ((b[o] * 256 + b[o + 1]) * 256 + b[o + 2]) * 256 + b[o + 3]; }
+/** GRIB2 signed integers are sign-and-magnitude, not two's complement. */
+function signMag(value, bits) {
+  const sign = 2 ** (bits - 1);
+  return value >= sign ? -(value - sign) : value;
+}
+function s16(b, o) { return signMag(u16(b, o), 16); }
+function s32(b, o) { return signMag(u32(b, o), 32); }
+function f32(b, o) { return new DataView(b.buffer, b.byteOffset + o, 4).getFloat32(0, false); }
+
+function readGrid(b, o) {
+  const template = u16(b, o + 12);
+  if (template !== 0) throw new Error(`GRIB2 grid template 3.${template} is not supported (only 3.0 lat/lon)`);
+  const ni = u32(b, o + 30);
+  const nj = u32(b, o + 34);
+  const basicAngle = u32(b, o + 38);
+  const subdivisions = u32(b, o + 42);
+  const unit = basicAngle === 0 || basicAngle === 0xffffffff ? 1e-6 : basicAngle / subdivisions;
+  return {
+    ni,
+    nj,
+    la1: s32(b, o + 46) * unit,
+    lo1: s32(b, o + 50) * unit,
+    la2: s32(b, o + 55) * unit,
+    lo2: s32(b, o + 59) * unit,
+    di: u32(b, o + 63) * unit,
+    dj: u32(b, o + 67) * unit,
+    scanMode: u8(b, o + 71),
+  };
+}
+
+const TIME_UNIT_HOURS = { 0: 1 / 60, 1: 1, 2: 24, 10: 3, 11: 6, 12: 12 };
+
+function readProduct(b, o) {
+  const template = u16(b, o + 7);
+  if (template !== 0) throw new Error(`GRIB2 product template 4.${template} is not supported (only 4.0)`);
+  const unitHours = TIME_UNIT_HOURS[u8(b, o + 17)];
+  if (unitHours === undefined) throw new Error("GRIB2 forecast time unit is not supported");
+  const surfaceScale = signMag(u8(b, o + 23), 8);
+  return {
+    category: u8(b, o + 9),
+    number: u8(b, o + 10),
+    forecastHours: s32(b, o + 18) * unitHours,
+    surfaceType: u8(b, o + 22),
+    surfaceValue: s32(b, o + 24) / 10 ** surfaceScale,
+  };
+}
+
+function readRepresentation(b, o) {
+  const template = u16(b, o + 9);
+  const base = {
+    template,
+    points: u32(b, o + 5),
+    reference: f32(b, o + 11),
+    binaryScale: s16(b, o + 15),
+    decimalScale: s16(b, o + 17),
+    bits: u8(b, o + 19),
+  };
+  if (template === 0) return base;
+  if (template !== 3 && template !== 2) throw new Error(`GRIB2 data template 5.${template} is not supported`);
+  return {
+    ...base,
+    splitting: u8(b, o + 21),
+    missingManagement: u8(b, o + 22),
+    groups: u32(b, o + 31),
+    widthReference: u8(b, o + 35),
+    widthBits: u8(b, o + 36),
+    lengthReference: u32(b, o + 37),
+    lengthIncrement: u8(b, o + 41),
+    lastLength: u32(b, o + 42),
+    lengthBits: u8(b, o + 46),
+    order: template === 3 ? u8(b, o + 47) : 0,
+    extraOctets: template === 3 ? u8(b, o + 48) : 0,
+  };
+}
+
+function unpackSimple(rep, b, o) {
+  const reader = new BitReader(b, o);
+  const out = new Float64Array(rep.points);
+  const scale = 2 ** rep.binaryScale;
+  const dec = 10 ** -rep.decimalScale;
+  for (let i = 0; i < rep.points; i += 1) out[i] = (rep.reference + reader.read(rep.bits) * scale) * dec;
+  return out;
+}
+
+function unpackComplex(rep, b, o) {
+  if (rep.missingManagement !== 0) throw new Error("GRIB2 complex packing with missing values is not supported");
+  const reader = new BitReader(b, o);
+  const n = rep.extraOctets;
+  const initial = [];
+  let minimum = 0;
+  if (rep.order > 0) {
+    for (let k = 0; k < rep.order; k += 1) initial.push(signMag(reader.read(n * 8), n * 8));
+    minimum = signMag(reader.read(n * 8), n * 8);
+  }
+  const ng = rep.groups;
+  const refs = new Float64Array(ng);
+  for (let g = 0; g < ng; g += 1) refs[g] = reader.read(rep.bits);
+  reader.align();
+  const widths = new Float64Array(ng);
+  for (let g = 0; g < ng; g += 1) widths[g] = rep.widthReference + reader.read(rep.widthBits);
+  reader.align();
+  const lengths = new Float64Array(ng);
+  for (let g = 0; g < ng; g += 1) lengths[g] = rep.lengthReference + reader.read(rep.lengthBits) * rep.lengthIncrement;
+  reader.align();
+  if (ng > 0) lengths[ng - 1] = rep.lastLength;
+  const total = lengths.reduce((sum, value) => sum + value, 0);
+  if (total !== rep.points) throw new Error(`GRIB2 group lengths sum to ${total}, expected ${rep.points}`);
+  const raw = new Float64Array(rep.points);
+  let index = 0;
+  for (let g = 0; g < ng; g += 1) {
+    for (let k = 0; k < lengths[g]; k += 1) raw[index++] = refs[g] + reader.read(widths[g]);
+  }
+  // Undo spatial differencing. The first `order` values are placeholders for the initial values.
+  if (rep.order === 1) {
+    raw[0] = initial[0];
+    for (let i = 1; i < raw.length; i += 1) raw[i] = raw[i] + minimum + raw[i - 1];
+  } else if (rep.order === 2) {
+    raw[0] = initial[0];
+    raw[1] = initial[1];
+    for (let i = 2; i < raw.length; i += 1) raw[i] = raw[i] + minimum + 2 * raw[i - 1] - raw[i - 2];
+  } else if (rep.order !== 0) {
+    throw new Error(`GRIB2 spatial differencing order ${rep.order} is not supported`);
+  }
+  const scale = 2 ** rep.binaryScale;
+  const dec = 10 ** -rep.decimalScale;
+  for (let i = 0; i < raw.length; i += 1) raw[i] = (rep.reference + raw[i] * scale) * dec;
+  return raw;
+}
+
+/** Decode every message in a GRIB2 byte buffer. */
+export function decodeGrib2(input) {
+  const b = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const messages = [];
+  let p = 0;
+  while (p + 16 <= b.length) {
+    if (b[p] !== 0x47 || b[p + 1] !== 0x52 || b[p + 2] !== 0x49 || b[p + 3] !== 0x42) throw new Error("Not a GRIB message");
+    if (b[p + 7] !== 2) throw new Error(`GRIB edition ${b[p + 7]} is not supported`);
+    const hi = u32(b, p + 8);
+    const total = hi * 2 ** 32 + u32(b, p + 12);
+    if (total < 16 || p + total > b.length) throw new Error("GRIB2 message is truncated");
+    const end = p + total;
+    let q = p + 16;
+    const message = { discipline: b[p + 6] };
+    let grid = null;
+    let rep = null;
+    let bitmap = 255;
+    while (q < end - 4) {
+      const length = u32(b, q);
+      const section = b[q + 4];
+      if (length < 5 || q + length > end) throw new Error("GRIB2 section length is invalid");
+      if (section === 1) {
+        message.referenceTime = Date.UTC(u16(b, q + 12), b[q + 14] - 1, b[q + 15], b[q + 16], b[q + 17], b[q + 18]);
+      } else if (section === 3) {
+        grid = readGrid(b, q);
+      } else if (section === 4) {
+        Object.assign(message, readProduct(b, q));
+      } else if (section === 5) {
+        rep = readRepresentation(b, q);
+      } else if (section === 6) {
+        bitmap = b[q + 5];
+        if (bitmap !== 255) throw new Error("GRIB2 bitmaps are not supported");
+      } else if (section === 7) {
+        if (!grid || !rep) throw new Error("GRIB2 data section before grid or representation");
+        const values = rep.template === 0 ? unpackSimple(rep, b, q + 5) : unpackComplex(rep, b, q + 5);
+        if (values.length !== grid.ni * grid.nj) throw new Error("GRIB2 value count does not match the grid");
+        messages.push({ ...message, grid, values, packing: `5.${rep.template}` });
+      }
+      q += length;
+    }
+    p = end;
+  }
+  return messages;
+}
+
+/** GFS parameter ids (discipline 0, category 2): 2 = UGRD, 3 = VGRD. Surface 103 = height above ground. */
+export function isWind10m(message, component) {
+  return message.discipline === 0 && message.category === 2 && message.number === (component === "u" ? 2 : 3) && message.surfaceType === 103 && message.surfaceValue === 10;
+}
+
+/**
+ * Build the compact field wind-field.js validates: lats run north to south, lons 0..360 east,
+ * u/v row-major by latitude. `step` keeps every nth grid point.
+ */
+export function windFieldFromGrib(messages, { step = 1, retrievedAt = Date.now(), source = "" } = {}) {
+  const u = messages.find((m) => isWind10m(m, "u"));
+  const v = messages.find((m) => isWind10m(m, "v"));
+  if (!u || !v) throw new Error("GRIB2 file has no 10 m UGRD/VGRD pair");
+  const g = u.grid;
+  if (g.ni !== v.grid.ni || g.nj !== v.grid.nj || u.referenceTime !== v.referenceTime || u.forecastHours !== v.forecastHours) throw new Error("U and V grids do not match");
+  // Scan mode bit 1 (0x80) set means i runs westward; bit 2 (0x40) set means j runs northward; bit 3 (0x20) column-major.
+  if (g.scanMode & 0xa0) throw new Error(`GRIB2 scanning mode ${g.scanMode} is not supported`);
+  const northward = (g.scanMode & 0x40) !== 0;
+  const lats = [];
+  const rows = [];
+  for (let j = 0; j < g.nj; j += step) {
+    const row = northward ? g.nj - 1 - j : j;
+    rows.push(row);
+    lats.push(round(northward ? g.la1 + row * g.dj : g.la1 - row * g.dj, 3));
+  }
+  const lons = [];
+  const cols = [];
+  for (let i = 0; i < g.ni; i += step) {
+    cols.push(i);
+    lons.push(round(((g.lo1 + i * g.di) % 360 + 360) % 360, 3));
+  }
+  const uu = [];
+  const vv = [];
+  for (const row of rows) {
+    for (const col of cols) {
+      const idx = row * g.ni + col;
+      uu.push(round(u.values[idx], 1));
+      vv.push(round(v.values[idx], 1));
+    }
+  }
+  const runTime = new Date(u.referenceTime).toISOString().replace(".000Z", "Z");
+  const validTime = new Date(u.referenceTime + u.forecastHours * 3_600_000).toISOString().replace(".000Z", "Z");
+  return {
+    model: "NOAA GFS 1.0 deg",
+    runTime,
+    validTime,
+    forecastLeadHours: u.forecastHours,
+    level: "10 m above ground",
+    units: "m/s",
+    gridResolution: `${round(g.di * step, 3)} deg global`,
+    retrievedAt: new Date(retrievedAt).toISOString(),
+    synthetic: false,
+    cache: "recorded-gfs",
+    live: true,
+    source,
+    attribution: "NOAA NCEP GFS model output. US public domain. Model wind, not observations.",
+    grid: { lats, lons, u: uu, v: vv },
+  };
+}
+
+function round(value, digits) {
+  const f = 10 ** digits;
+  return Math.round(value * f) / f;
+}

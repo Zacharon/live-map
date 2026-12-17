@@ -1,139 +1,32 @@
-# Live Map Roadmap
+# Twelve weeks of Live Map
 
-Live Map is a $0-cost, public-data-only open-source project. The short-term mission is not a broad intelligence platform. It is to make one live public-data map work, make it reliable, make it easy to contribute to, and then add domains one at a time.
+This is the proposed sequence after the first public preview. Each week has a demonstration someone outside the project can repeat. The targets below are goals. No user counts, partner agreements or launch dates are implied.
 
-## Cost-Free Architecture
+**First milestone** — A new visitor can locate a relevant report, find the publisher and explain how recent it is within a minute. The local branch includes a globe, contact replay, a self-hosted satellite catalog, two city summaries, source setup filters and a watchlist with dated ECB reference rates. Hosted availability is checked separately.
 
-- GitHub public repo for code, issues, docs, pull requests, and Actions checks.
-- Cloudflare Workers Static Assets for the live frontend and Worker API routes.
-- Public APIs and official feeds only. No paid provider requirements for the core app.
-- No database at first. Use runtime fetches, bounded requests, and short cache headers.
-- Optional GitHub Pages can be used later for docs or status pages only.
+| Week | Work | Public evidence to publish |
+| --- | --- | --- |
+| 1 | Make the first minute clear. Test search, map navigation and report inspection with five first-time users. | A short demo and anonymized counts of successful tasks, including where people got stuck. Target four of five unassisted. |
+| 2 | Simplify phone navigation and keyboard access. Invite contributors to take [five starter tasks](docs/STARTER_ISSUES.md). | Phone and desktop walkthroughs plus keyboard steps from search to original source. |
+| 3 | Show coverage, age and refresh limits consistently for public feeds. Test the [setup guide](docs/PROVIDER_SETUP.md) on a clean self-hosted installation. | Examples for fresh, partial, delayed, unavailable and unconfigured sources. A failed fetch must never look like zero reports. |
+| 4 | Verify air and sea tracks against permitted observations. Keep provider identity through different views. | A reproducible example distinguishing a stationary report, missing samples, a delayed reply and recovery. |
+| 5 | Extend UTC playback and camera controls. Test long gaps, near-pole positions, map changes and motion reduction. | One replay in both renderers with equivalent timestamps and no connecting line across missing observations. |
+| 6 | Review redistribution of civil orbit data, verify search and evaluate dated imagery. | Verified reference positions, credits and explicit element age. Keep local import when a source cannot be used. |
+| 7 | Connect regional weather alerts to an attributed, time-indexed radar layer. | One supported region and one outside coverage. Prove frame timestamps before describing radar as current. |
+| 8 | Test the existing Seattle and Chicago summaries with residents. Check whether readers distinguish citywide totals from the current map area. | A privacy and correction review for each feed. Publish aggregates only. Clearly distinguish calls, reports and confirmed outcomes. |
+| 9 | Improve news grouping, corrections, saved places and source-linked investigations. | A corrected story updates the original timeline without repeating an alert. Export retains publisher, time and caveats. |
+| 10 | Verify report search and filing history with configured feeds. Test the watchlist against published closing prices. Add optional quotes only with confirmed display rights and budgets. | A dated filing and price series with currency, venue and delay visible. No inferred causal or investment claim. |
+| 11 | Test optional durable history and private alerts under retention and cost limits. Evaluate Forge using the staging contract. | Restore and delete a test watch, verify opt-out and publish which services are actually connected. Keep the no-account path. |
+| 12 | Repeat onboarding with a new cohort. Check accessibility, reliability and contribution friction before a release decision. | Publish outcomes with denominators, external contributions, outstanding gaps, release checks and a rollback procedure. |
 
-## Phase 0: Make It Load
+## How to help
 
-Goal: the site opens and `/api/events` returns JSON.
+- Try the [demo](README.md#run-the-demo) without reading the walkthrough. Tell us which label or control you looked for first.
+- Pick a [starter task](docs/STARTER_ISSUES.md) and attach a short before/after description to your pull request.
+- Suggest a public data source with a sample, attribution, geographic scope, update frequency and terms. A public URL alone is insufficient to establish redistribution rights.
 
-Ship only:
+We will report unique volunteer testers, successful tasks, returning testers and outside contributions separately. Exclude maintainers, automated checks and repeat attempts from first-time results. Do not collect private watch locations, contact IDs or API keys.
 
-- `/`
-- `/api/events`
-- A clear degraded-state banner when event data is missing or partial.
-- No fake live claims.
-- No broken dashboard tabs.
+## Dependencies
 
-Done when:
-
-- `https://live-map.zacharyfavaron.workers.dev/` loads the frontend.
-- `https://live-map.zacharyfavaron.workers.dev/api/events?hours=168` returns JSON.
-- The map shows at least USGS earthquakes or a clean empty/degraded state.
-
-## Phase 1: Reliable Public Event Feed
-
-Goal: one dependable normalized feed from public sources.
-
-Use only:
-
-- USGS Earthquakes
-- NASA EONET
-- NWS alerts
-- GDACS when available without keys
-
-Done when:
-
-- Events include title, source, time, severity, domain, coordinates, and source links.
-- Provider failures produce degraded status instead of breaking the app.
-- Source attribution is visible in the UI.
-
-## Phase 2: Source Health And Trust UI
-
-Goal: make data freshness and provider reliability visible.
-
-Ship:
-
-- `/api/sources`
-- `/api/provider-health`
-- Provider status panel
-- Last updated time
-- Source attribution
-- Fallback and degraded labels
-
-Done when:
-
-- Users can see which providers are live, degraded, disabled, or config-gated.
-- The frontend never implies unavailable data is live.
-
-## Phase 3: Open-Source Contributor Foundation
-
-Goal: make the project safe and approachable for outside contributors and agents.
-
-Ship:
-
-- `CONTRIBUTING.md`
-- Provider contribution guide
-- Data-source request issue form
-- Good first issue labels
-- Architecture diagram
-- Local development instructions
-
-Done when:
-
-- Contributors can run checks locally without production credentials.
-- New provider requests include terms, licensing, attribution, and safety notes.
-
-## Phase 4: Public-Data Domains
-
-Goal: add domains only when each one has free, public, terms-safe sources.
-
-Candidate domains:
-
-- Natural hazards: USGS, EONET, NWS, GDACS
-- Weather alerts: NWS, Meteoalarm later if terms allow
-- Cyber: CISA KEV, NVD
-- Infrastructure: Statuspage feeds, RIPEstat, Cloudflare Radar later if terms allow
-- Markets and economics: FRED, SEC EDGAR, EIA
-- News discovery: GDELT and curated official RSS allowlists
-- Humanitarian: ReliefWeb
-
-Avoid by default:
-
-- Paid ADS-B and maritime feeds
-- Dark web monitoring
-- Telegram scraping
-- X scraping
-- Commercial sanctions datasets
-- Any provider that requires paid keys for the core app
-
-## Phase 5: Cautious Conflict And Security Layers
-
-Goal: show sourced public reports without overclaiming.
-
-Start with:
-
-- Conflict-related event reports
-- Source-linked incidents
-- Country-level risk indicators
-- Manual or curated layers with clear provenance
-
-Do not ship:
-
-- Real-time territorial-control claims
-- Front-line maps
-- Military targeting detail
-- Unsourced claims
-
-## Phase 6: Optional AI Summaries
-
-Goal: summarize stable, source-linked public data without adding required costs.
-
-Ship only after the data pipeline is reliable:
-
-- Daily public-data summaries
-- Source-linked event briefs
-- No emergency advice
-- No unsourced conclusions
-- Optional bring-your-own-key or local-only AI paths later
-# Open News and Social Signal Fusion v1
-
-- Completed: source observations, deterministic storylines, source-independence guardrails, RSS/Atom/JSON Feed support, and configuration-gated open social/video provider boundaries.
-- Next: reviewed watchlist configuration and provider-specific activation only after terms, attribution, quota, and retention review.
+Provider activation, paid infrastructure, accounts, background messaging and deployment have separate decisions. Unavailable data stays unavailable. Optional AI summaries must retain direct evidence and show their limitations. Core map and report workflows must work without a model or paid subscription.

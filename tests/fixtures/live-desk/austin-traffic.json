@@ -1,0 +1,254 @@
+[
+ {
+  "traffic_report_id": "1373EA12BAAA638B59CA93994D65CC541259C1BB_1797448976_traffic_incident",
+  "published_date": "2026-12-16T19:22:56.000Z",
+  "issue_reported": "AUTO/ PED",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.685949,
+    30.456455
+   ]
+  },
+  "latitude": "30.456455",
+  "longitude": "-97.685949",
+  "address": "3400 Shoreline Dr",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:25:14.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "FC0FF22E3F5EDAA79C4879C9A35A0B4ACC9F283C_1797448730_traffic_incident",
+  "published_date": "2026-12-16T19:18:50.000Z",
+  "issue_reported": "Crash Urgent",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.785277,
+    30.172951
+   ]
+  },
+  "latitude": "30.172951",
+  "longitude": "-97.785277",
+  "address": "Ralph Ablanedo Dr / S Congress Ave",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:45:19.000Z",
+  "agency": "AUSTIN PD           "
+ },
+ {
+  "traffic_report_id": "DE7086705D37E33FB281DE6BCCAC20E203C576BE_1797448599_traffic_incident",
+  "published_date": "2026-12-16T19:16:39.000Z",
+  "issue_reported": "Crash Urgent",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.725589,
+    30.327157
+   ]
+  },
+  "latitude": "30.327157",
+  "longitude": "-97.725589",
+  "address": "5712-5816 N Lamar Blvd",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:20:15.000Z",
+  "agency": "AUSTIN PD           "
+ },
+ {
+  "traffic_report_id": "A2E937136E57163ED6E6A73EB864E4F3F613EA67_1797448350_traffic_incident",
+  "published_date": "2026-12-16T19:12:30.000Z",
+  "issue_reported": "Crash Urgent",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.859758,
+    30.156656
+   ]
+  },
+  "latitude": "30.156656",
+  "longitude": "-97.859758",
+  "address": "12000-12013 BRODIE LN",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:30:26.000Z",
+  "agency": "AUSTIN PD           "
+ },
+ {
+  "traffic_report_id": "7FD2528A7609AAECB6AF825AC275F98CFDFFF8AD_1797448208_traffic_incident",
+  "published_date": "2026-12-16T19:10:08.000Z",
+  "issue_reported": "COLLISION",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.665575,
+    30.4425
+   ]
+  },
+  "latitude": "30.4425",
+  "longitude": "-97.665575",
+  "address": "15000-15119 FM 1825 RD",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:15:20.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "EB9E8A480710C0251EE2986C3DDFBF399A5F1FBC_1797447975_traffic_incident",
+  "published_date": "2026-12-16T19:06:15.000Z",
+  "issue_reported": "COLLISION",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.818332,
+    30.233583
+   ]
+  },
+  "latitude": "30.233583",
+  "longitude": "-97.818332",
+  "address": "4960-4962 W US 290 HWY SVRD WB",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:10:15.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "8F102B2BE79803391E93A93E7B21A98FEE3F781A_1797447913_traffic_incident",
+  "published_date": "2026-12-16T19:05:13.000Z",
+  "issue_reported": "COLLISION",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.807781,
+    30.22748
+   ]
+  },
+  "latitude": "30.22748",
+  "longitude": "-97.807781",
+  "address": "2908-3012 Jones Rd",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:50:24.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "BE80DC70441C58446A64B2F526F2770EE63F00C5_1797447771_traffic_incident",
+  "published_date": "2026-12-16T19:02:51.000Z",
+  "issue_reported": "COLLISION",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.860175,
+    30.156423
+   ]
+  },
+  "latitude": "30.156423",
+  "longitude": "-97.860175",
+  "address": "12010 Brodie Ln",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:10:15.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "DE86CC3F60A4A0F9AE1596B865AE93E39C12D4B9_1797447643_traffic_incident",
+  "published_date": "2026-12-16T19:00:43.000Z",
+  "issue_reported": "Crash Urgent",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.665742,
+    30.442235
+   ]
+  },
+  "latitude": "30.442235",
+  "longitude": "-97.665742",
+  "address": "15000-15119 Fm 1825 Rd",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:30:26.000Z",
+  "agency": "AUSTIN PD           "
+ },
+ {
+  "traffic_report_id": "13D1433C84AC448FD47349A00B528DBD91E6F28A_1797447550_traffic_incident",
+  "published_date": "2026-12-16T18:59:10.000Z",
+  "issue_reported": "TRFC HAZD/ DEBRIS",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.557699,
+    30.341076
+   ]
+  },
+  "latitude": "30.341076",
+  "longitude": "-97.557699",
+  "address": "100-blk W PARSONS ST",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:25:14.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "932D44296C8A02FA656962811336ABE38130B2F8_1797447548_traffic_incident",
+  "published_date": "2026-12-16T18:59:08.000Z",
+  "issue_reported": "Stalled Vehicle",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.679166,
+    30.401785
+   ]
+  },
+  "latitude": "30.401785",
+  "longitude": "-97.679166",
+  "address": "N Lamar Blvd / W Yager Ln",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:00:28.000Z",
+  "agency": "AUSTIN PD           "
+ },
+ {
+  "traffic_report_id": "77086F48B88DC80058F6E5266C6BBB1C0EB826E0_1797447255_traffic_incident",
+  "published_date": "2026-12-16T18:54:15.000Z",
+  "issue_reported": "Crash Service",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.673696,
+    30.338878
+   ]
+  },
+  "latitude": "30.338878",
+  "longitude": "-97.673696",
+  "address": "8606 Wall St",
+  "traffic_report_status": "ACTIVE",
+  "traffic_report_status_date_time": "2026-12-16T19:00:28.000Z",
+  "agency": "AUSTIN PD           "
+ },
+ {
+  "traffic_report_id": "2972171F9CF6653AA953426952B5FFD2535D14A3_1797446690_traffic_incident",
+  "published_date": "2026-12-16T18:44:50.000Z",
+  "issue_reported": "TRFC HAZD/ DEBRIS",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.716596,
+    30.081509
+   ]
+  },
+  "latitude": "30.081509",
+  "longitude": "-97.716596",
+  "address": "9600-10541 S Sh 45 E Eb",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:10:15.000Z",
+  "agency": "TRAVIS COUNTY SHERIF"
+ },
+ {
+  "traffic_report_id": "4E90091068533B241B2634A3599D34ABCA4C11AF_1797445837_traffic_incident",
+  "published_date": "2026-12-16T18:30:37.000Z",
+  "issue_reported": "Traffic Hazard",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -97.79813,
+    30.202977
+   ]
+  },
+  "latitude": "30.202977",
+  "longitude": "-97.79813",
+  "address": "6605 Capriola Dr",
+  "traffic_report_status": "ARCHIVED",
+  "traffic_report_status_date_time": "2026-12-16T19:15:21.000Z",
+  "agency": "AUSTIN PD           "
+ }
+]

@@ -1,4 +1,5 @@
 import { sourceLink } from "./sources/source-url.js";
+import { BUILD_STATES, KEY_NEEDS, PRICES, filterBySetup, providerSetup, setupPanelHtml } from "./sources/provider-setup.js";
 import { DOMAIN_LABELS, IMPLEMENTATION_STATUSES, MASTER_SOURCE_REGISTRY, SOURCE_ACCESS_CLASSIFICATIONS, SOURCE_DOMAINS, SOURCE_QUALITY_TIERS, filterSources, sourceById, sourceRegistryStats } from "./sources/master-source-registry.js";
 import { resourceById } from "./intelligence/resource-catalog.js";
 import { escapeHtml, relativeTime } from "./events/event-normalizer.js";
@@ -13,6 +14,9 @@ const els = {
   tierFilter: document.getElementById("tierFilter"),
   official: document.getElementById("officialFilter"),
   implemented: document.getElementById("implementedFilter"),
+  key: document.getElementById("keyFilter"),
+  price: document.getElementById("priceFilter"),
+  quickPicks: document.getElementById("quickPicks"),
   summary: document.getElementById("sourceSummary"),
   list: document.getElementById("sourceList"),
   detail: document.getElementById("sourceDetail"),
@@ -68,6 +72,8 @@ function readFilters() {
     sourceTier: els.tierFilter.value,
     official: els.official.value,
     implemented: els.implemented.value,
+    key: els.key.value,
+    price: els.price.value,
   };
 }
 
@@ -98,6 +104,8 @@ function readUrl() {
   els.tierFilter.value = allowedParam(params, "sourceTier", SOURCE_QUALITY_TIERS, "");
   els.official.value = ["true", "false"].includes(params.get("official") || "") ? params.get("official") : "";
   els.implemented.value = ["true", "false"].includes(params.get("implemented") || "") ? params.get("implemented") : "";
+  els.key.value = allowedParam(params, "key", Object.keys(KEY_NEEDS), "");
+  els.price.value = allowedParam(params, "price", Object.keys(PRICES), "");
   state.selectedId = tokenParam(params, "source", "");
 }
 
@@ -115,13 +123,35 @@ function renderStatus() {
   els.retry.hidden = !state.apiFailed;
 }
 
+// Each pick sets the two setup filters; counts are over the whole registry.
+const QUICK_PICKS = [
+  { id: "any", label: "Any setup", key: "", price: "" },
+  { id: "none", label: KEY_NEEDS.none, key: "none", price: "" },
+  { id: "byok", label: KEY_NEEDS.byok, key: "byok", price: "" },
+  { id: "free", label: PRICES.free, key: "", price: "free" },
+];
+
+function renderQuickPicks() {
+  els.quickPicks.innerHTML = QUICK_PICKS.map((pick) => `<button type="button" data-quick-pick="${pick.id}">${escapeHtml(pick.label)} <span>${filterBySetup(MASTER_SOURCE_REGISTRY, pick).length}</span></button>`).join("");
+}
+
+// Buttons are built once and only re-marked, so keyboard focus stays on the one pressed.
+function markQuickPicks() {
+  for (const button of els.quickPicks.querySelectorAll("[data-quick-pick]")) {
+    const pick = QUICK_PICKS.find((item) => item.id === button.dataset.quickPick);
+    button.setAttribute("aria-pressed", String(pick.key === els.key.value && pick.price === els.price.value));
+  }
+}
+
 function sourceCard(sourceRecord, selectedId) {
+  const setup = providerSetup(sourceRecord);
   return `<button class="source-card ${sourceRecord.id === selectedId ? "active" : ""}" type="button" role="option" aria-selected="${sourceRecord.id === selectedId ? "true" : "false"}" data-source-id="${escapeHtml(sourceRecord.id)}">
     <span class="source-card-head">
       <span class="source-title">${escapeHtml(sourceRecord.name)}</span>
       ${statusBadge(sourceRecord.status)}
     </span>
     <span class="source-description">${escapeHtml(sourceRecord.description)}</span>
+    <span class="source-card-setup">${escapeHtml(`${KEY_NEEDS[setup.keyNeed]} · ${PRICES[setup.price]} · ${BUILD_STATES[setup.build]}`)}</span>
     <span class="source-card-meta">
       ${badge(DOMAIN_LABELS[sourceRecord.domain] || sourceRecord.domain)}
       ${badge(sourceRecord.accessMode)}
@@ -164,6 +194,7 @@ function renderDetail(sourceRecord) {
       <p>${escapeHtml(sourceRecord.description)}</p>
       <div class="source-card-meta">${statusBadge(sourceRecord.status)}${badge(sourceRecord.accessMode)}${badge(sourceRecord.verificationState)}</div>
     </div>
+    ${setupPanelHtml(sourceRecord)}
     <dl class="source-detail-grid">
       ${row("Best use", sourceRecord.bestUse)}
       ${row("Implemented", sourceRecord.implemented ? "Yes" : "No")}
@@ -174,13 +205,11 @@ function renderDetail(sourceRecord) {
       ${row("Official", sourceRecord.official ? "Yes" : "No")}
       ${row("Attribution", sourceRecord.attribution)}
       ${row("API / RSS / bulk", [sourceRecord.apiAvailable ? "API" : "", sourceRecord.rssAvailable ? "RSS" : "", sourceRecord.bulkDataAvailable ? "Bulk" : ""].filter(Boolean))}
-      ${row("Credentials", sourceRecord.credentialRequired ? sourceRecord.environmentVariables : "No private credential configured")}
       ${row("Commercial use", sourceRecord.commercialUse)}
       ${row("Redistribution", sourceRecord.redistribution)}
       ${row("Caching", sourceRecord.caching)}
       ${row("Retention", sourceRecord.retention)}
       ${row("Refresh", sourceRecord.refreshGuidance)}
-      ${row("Rate limit", sourceRecord.rateLimitGuidance)}
       ${row("Last terms review", sourceRecord.lastTermsReview)}
       ${row("Technical verification", sourceRecord.lastTechnicalVerification)}
       ${row("Limitations", sourceRecord.knownLimitations)}
@@ -188,14 +217,14 @@ function renderDetail(sourceRecord) {
     </dl>
     <div class="source-actions">
       ${sourceLink(sourceRecord.sourceUrl, "Source")}
-      ${sourceLink(sourceRecord.docsUrl ?? sourceRecord.sourceUrl, "Docs")}
       ${sourceLink(sourceRecord.termsUrl ?? sourceRecord.sourceUrl, "Terms")}
     </div>
   `;
 }
 
 function filteredSources() {
-  let filtered = filterSources(state.sources, readFilters());
+  const filters = readFilters();
+  let filtered = filterBySetup(filterSources(state.sources, filters), filters);
   const selected = selectedSourceFor(state.selectedId, state.sources);
   if (selected && !filtered.some((sourceRecord) => sourceRecord.id === selected.id)) filtered = [selected, ...filtered];
   return { filtered, selected: selected || filtered[0] || null };
@@ -206,6 +235,7 @@ function render(options = {}) {
   const { filtered, selected } = filteredSources();
   state.selectedId = selected?.id || "";
   renderStatus();
+  markQuickPicks();
   renderSummary(filtered);
   els.list.setAttribute("aria-activedescendant", state.selectedId);
   els.list.innerHTML = state.loading
@@ -262,6 +292,9 @@ optionList(els.domain, Object.keys(DOMAIN_LABELS), DOMAIN_LABELS);
 optionList(els.access, SOURCE_ACCESS_CLASSIFICATIONS);
 optionList(els.statusFilter, IMPLEMENTATION_STATUSES);
 optionList(els.tierFilter, SOURCE_QUALITY_TIERS);
+optionList(els.key, Object.keys(KEY_NEEDS), KEY_NEEDS);
+optionList(els.price, Object.keys(PRICES), PRICES);
+renderQuickPicks();
 const currentParams = new URLSearchParams(location.search);
 const dashboardParams = new URLSearchParams();
 for (const key of ["dashboard", "sort", "group", "cards"]) {
@@ -291,6 +324,14 @@ document.addEventListener("click", (event) => {
     state.selectedId = card.dataset.sourceId;
     render({ historyMode: "push", scrollSelected: true });
     sheet.open();
+    return;
+  }
+  const pick = QUICK_PICKS.find((item) => item.id === event.target.closest("[data-quick-pick]")?.dataset.quickPick);
+  if (pick) {
+    els.key.value = pick.key;
+    els.price.value = pick.price;
+    state.selectedId = "";
+    loadSources();
     return;
   }
   if (event.target.closest("#sourceRetry")) loadSources();

@@ -86,6 +86,26 @@ export default {
       return providerHealthResponse(request, env);
     }
 
+    if (url.pathname === "/api/weather") {
+      const { createWeatherResponse } = await import("./api/weather-response.js");
+      return createWeatherResponse(request);
+    }
+
+    if (url.pathname === "/api/market-data") {
+      const { createMarketDataResponse } = await import("./api/market-data-response.js");
+      return createMarketDataResponse(request, { env });
+    }
+
+    if (url.pathname === "/api/live-desk") {
+      const { createLiveDeskResponse } = await import("./api/live-desk-response.js");
+      return createLiveDeskResponse(request);
+    }
+
+    if (url.pathname === "/api/orbit-catalog") {
+      const { createOrbitCatalogResponse } = await import("./api/orbit-catalog-response.js");
+      return createOrbitCatalogResponse(request);
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return jsonResponse(
         {

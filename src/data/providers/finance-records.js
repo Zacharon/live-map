@@ -32,9 +32,15 @@ export function createSeriesObservation(input = {}) {
   };
 }
 
+export function observationNumber(value) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 export function numericChange(value, previousValue) {
-  const current = Number(value);
-  const previous = Number(previousValue);
+  const current = observationNumber(value);
+  const previous = observationNumber(previousValue);
   if (!Number.isFinite(current) || !Number.isFinite(previous)) return { change: null, changePercent: null };
   const change = current - previous;
   const changePercent = previous === 0 ? null : (change / Math.abs(previous)) * 100;

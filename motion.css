@@ -1,0 +1,162 @@
+/* Motion (src/motion) and Annotate (src/annotate) panels. Every rule is scoped
+   to .lm-motion, .lm-annotate or an lm-annotate-* class the module creates on
+   the map, with html.light variants. The page links this file. */
+:is(.lm-motion, .lm-annotate) {
+  --lm-surface: #0a121c;
+  --lm-raised: #111c29;
+  --lm-edge: rgba(126, 172, 214, 0.3);
+  --lm-ink: #e6eef6;
+  --lm-ink-soft: #9db0c2;
+  --lm-accent: #5fe3ff;
+  --lm-warn: #ffb347;
+  --lm-danger: #ff7d7d;
+  color: var(--lm-ink);
+  background: var(--lm-surface);
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+html.light :is(.lm-motion, .lm-annotate) {
+  --lm-surface: #f6f9fc;
+  --lm-raised: #ffffff;
+  --lm-edge: rgba(30, 64, 96, 0.28);
+  --lm-ink: #0d1824;
+  --lm-ink-soft: #435668;
+  --lm-accent: #0a6b84;
+  --lm-warn: #8a4b00;
+  --lm-danger: #b3261e;
+}
+
+:is(.lm-motion, .lm-annotate) :is(button, select, input[type="text"], input[type="search"], input[type="number"], textarea) {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--lm-edge);
+  border-radius: 6px;
+  background: var(--lm-raised);
+  color: var(--lm-ink);
+  font: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+:is(.lm-motion, .lm-annotate) input[type="number"] { width: 5.5em; }
+:is(.lm-motion, .lm-annotate) button { cursor: pointer; }
+:is(.lm-motion, .lm-annotate) button:disabled { opacity: 0.5; cursor: default; }
+:is(.lm-motion, .lm-annotate) :is(button, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--lm-accent);
+  outline-offset: 2px;
+}
+:is(.lm-motion, .lm-annotate) :is(.lm-primary, [aria-pressed="true"], [aria-selected="true"]) {
+  border-color: var(--lm-accent);
+  box-shadow: inset 0 0 0 1px var(--lm-accent);
+}
+:is(.lm-motion, .lm-annotate) .lm-danger { color: var(--lm-danger); }
+:is(.lm-motion, .lm-annotate) .lm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-block: 6px;
+}
+:is(.lm-motion, .lm-annotate) .lm-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+  margin-inline-end: 10px;
+}
+:is(.lm-motion, .lm-annotate) fieldset {
+  border: 1px solid var(--lm-edge);
+  border-radius: 6px;
+  margin: 6px 0;
+  padding: 6px 8px;
+}
+:is(.lm-motion, .lm-annotate) h3 { font-size: 15px; margin: 12px 0 4px; }
+:is(.lm-motion, .lm-annotate) h4 { font-size: 14px; margin: 8px 0 4px; }
+:is(.lm-motion, .lm-annotate) .lm-motion-note { color: var(--lm-ink-soft); margin: 6px 0; }
+:is(.lm-motion, .lm-annotate) .lm-active { outline: 1px solid var(--lm-accent); border-radius: 6px; }
+
+.lm-motion .lm-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.lm-motion .lm-motion-groups { max-height: 180px; overflow: auto; }
+.lm-motion .lm-motion-readout {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.lm-motion .lm-motion-readout dt { color: var(--lm-ink-soft); }
+.lm-motion .lm-motion-readout dd { margin: 0; }
+.lm-motion .lm-motion-note[data-state="hold"],
+.lm-motion .lm-motion-note[data-state="gap"],
+.lm-motion .lm-motion-note[data-state="none"] { color: var(--lm-warn); }
+.lm-motion .lm-motion-frames { padding-inline-start: 1.4em; }
+.lm-motion .lm-motion-frames li { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-block: 4px; }
+.lm-motion .lm-motion-frames input[type="text"] { width: 10em; }
+.lm-motion .lm-motion-source { color: var(--lm-ink-soft); font-size: 12px; }
+.lm-motion .lm-motion-history { list-style: none; padding: 0; }
+.lm-motion .lm-motion-history li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 4px; }
+.lm-motion .lm-motion-graph { margin: 6px 0; }
+.lm-motion .lm-motion-graph svg { width: 100%; height: 80px; display: block; }
+.lm-motion .lm-motion-graph-bg { fill: var(--lm-raised); stroke: var(--lm-edge); }
+.lm-motion .lm-motion-graph-line { stroke: var(--lm-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.lm-motion .lm-motion-graph figcaption { color: var(--lm-ink-soft); font-size: 12px; }
+.lm-motion .lm-dwell-no-data { color: var(--lm-warn); }
+
+.lm-annotate .lm-annotate-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--lm-surface);
+  padding-block: 4px;
+}
+.lm-annotate .lm-annotate-toolbar button { min-width: 44px; min-height: 44px; }
+.lm-annotate > input[type="text"] { width: 100%; margin-block: 6px; }
+.lm-annotate .lm-annotate-list, .lm-annotate .lm-annotate-fences { list-style: none; padding: 0; margin: 4px 0; }
+.lm-annotate .lm-annotate-list button { width: 100%; text-align: start; }
+.lm-annotate .lm-annotate-detail label { display: block; margin-block: 4px; }
+.lm-annotate .lm-annotate-detail textarea { width: 100%; }
+.lm-annotate .lm-annotate-alerts { color: var(--lm-warn); font-size: 13px; padding-inline-start: 1.4em; }
+.lm-annotate .lm-annotate-graph { width: 100%; max-width: 320px; height: auto; display: block; }
+.lm-annotate .lm-annotate-graph-edge { stroke: var(--lm-ink-soft); stroke-width: 1.2; }
+.lm-annotate .lm-annotate-graph-edge-label { fill: var(--lm-ink-soft); font-size: 9px; }
+.lm-annotate .lm-annotate-graph-node :is(circle, rect) { fill: var(--lm-raised); stroke: var(--lm-accent); stroke-width: 2; }
+.lm-annotate .lm-annotate-graph-node.lm-active :is(circle, rect) { fill: var(--lm-accent); }
+.lm-annotate .lm-annotate-graph-node text { fill: var(--lm-ink); font-size: 10px; }
+.lm-annotate .lm-annotate-graph-node:focus-visible { outline: 2px solid var(--lm-accent); }
+
+/* On-map elements created by src/annotate. */
+.lm-annotate-crosshair { cursor: crosshair; }
+.lm-annotate-text span {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(10, 18, 28, 0.82);
+  color: #ffd79a;
+  font: 600 13px/1.3 system-ui, sans-serif;
+  transform: translate(-50%, -50%);
+}
+html.light .lm-annotate-text span { background: rgba(255, 255, 255, 0.9); color: #7a3e00; }
+.lm-annotate-handle {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid #ffb347;
+  border-radius: 50%;
+  background: #0a121c;
+  box-sizing: border-box;
+}
+.lm-annotate-tip { white-space: nowrap; }
+
+@media (max-width: 480px) {
+  :is(.lm-motion, .lm-annotate) { padding: 8px; font-size: 15px; }
+  .lm-motion .lm-motion-frames input[type="text"] { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.lm-motion, .lm-annotate) * { transition: none !important; animation: none !important; }
+}

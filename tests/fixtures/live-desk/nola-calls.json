@@ -1,0 +1,397 @@
+[
+ {
+  "nopd_item": "L1599026",
+  "type_": "22A",
+  "typetext": "AREA CHECK",
+  "priority": "1K",
+  "initialtype": "22A",
+  "initialtypetext": "AREA CHECK",
+  "initialpriority": "1K",
+  "mapx": "3670985",
+  "mapy": "538060",
+  "timecreate": "2026-12-15T23:59:00.127000",
+  "timearrive": "2026-12-15T23:59:00.127000",
+  "timeclosed": "2026-12-16T00:17:18.687000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "1L04",
+  "block_address": "001XX Blk N Carrollton Av",
+  "zip": "70119",
+  "policedistrict": "1",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.10104789,
+    29.97379373
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598926",
+  "type_": "21",
+  "typetext": "COMPLAINT OTHER",
+  "priority": "1J",
+  "initialtype": "103M",
+  "initialtypetext": "MENTAL PATIENT",
+  "initialpriority": "2C",
+  "mapx": "3682642",
+  "mapy": "540595",
+  "timecreate": "2026-12-15T23:53:25.247000",
+  "timedispatch": "2026-12-15T23:54:42.183000",
+  "timearrive": "2026-12-16T00:07:36.517000",
+  "timeclosed": "2026-12-16T00:50:42.613000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "N",
+  "beat": "5K02",
+  "block_address": "019XX N Tonti St",
+  "zip": "70119",
+  "policedistrict": "5",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.06414621,
+    29.98041578
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598826",
+  "type_": "22A",
+  "typetext": "AREA CHECK",
+  "priority": "1K",
+  "initialtype": "22A",
+  "initialtypetext": "AREA CHECK",
+  "initialpriority": "1K",
+  "mapx": "3669951",
+  "mapy": "518677",
+  "timecreate": "2026-12-15T23:52:49.190000",
+  "timearrive": "2026-12-15T23:52:49.190000",
+  "timeclosed": "2026-12-16T00:16:54.450000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "2F04",
+  "block_address": "Valence St & Magazine St",
+  "zip": "70115",
+  "policedistrict": "2",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.10496964,
+    29.92052895
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598726",
+  "type_": "22A",
+  "typetext": "AREA CHECK",
+  "priority": "1K",
+  "initialtype": "22A",
+  "initialtypetext": "AREA CHECK",
+  "initialpriority": "1K",
+  "mapx": "3668013",
+  "mapy": "542910",
+  "timecreate": "2026-12-15T23:52:18.150000",
+  "timearrive": "2026-12-15T23:52:18.150000",
+  "timeclosed": "2026-12-16T00:40:15.580000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "3E01",
+  "block_address": "Greenwood Dr & Canal Blvd",
+  "zip": "70124",
+  "policedistrict": "3",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.1102723,
+    29.98721899
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598626",
+  "type_": "18",
+  "typetext": "TRAFFIC INCIDENT",
+  "priority": "1J",
+  "initialtype": "18",
+  "initialtypetext": "TRAFFIC INCIDENT",
+  "initialpriority": "1J",
+  "mapx": "3669926",
+  "mapy": "536001",
+  "timecreate": "2026-12-15T23:52:16.783000",
+  "timearrive": "2026-12-15T23:52:16.783000",
+  "timeclosed": "2026-12-16T00:02:09.243000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "1L04",
+  "block_address": "Tulane Av & S Pierce St",
+  "zip": "70119",
+  "policedistrict": "1",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.10446422,
+    29.96816508
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598526",
+  "type_": "18S",
+  "typetext": "DISABLED/STRANDED MOTORIST",
+  "priority": "2F",
+  "initialtype": "18S",
+  "initialtypetext": "DISABLED/STRANDED MOTORIST",
+  "initialpriority": "2F",
+  "mapx": "3678140",
+  "mapy": "535960",
+  "timecreate": "2026-12-15T23:51:59.243000",
+  "timearrive": "2026-12-15T23:51:59.243000",
+  "timeclosed": "2026-12-16T00:57:32.947000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "1I01",
+  "block_address": "N Miro St & Orleans Av",
+  "zip": "70119",
+  "policedistrict": "1",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.07852433,
+    29.96780742
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598426",
+  "type_": "18",
+  "typetext": "TRAFFIC INCIDENT",
+  "priority": "1J",
+  "initialtype": "18",
+  "initialtypetext": "TRAFFIC INCIDENT",
+  "initialpriority": "1J",
+  "mapx": "3680815",
+  "mapy": "536883",
+  "timecreate": "2026-12-15T23:50:39.863000",
+  "timearrive": "2026-12-15T23:50:39.863000",
+  "timeclosed": "2026-12-16T00:04:13.763000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "1J02",
+  "block_address": "017XX Blk Esplanade Av",
+  "zip": "70116",
+  "policedistrict": "1",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.07004617,
+    29.97026292
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598326",
+  "type_": "22A",
+  "typetext": "AREA CHECK",
+  "priority": "1K",
+  "initialtype": "22A",
+  "initialtypetext": "AREA CHECK",
+  "initialpriority": "1K",
+  "mapx": "3697609",
+  "mapy": "526911",
+  "timecreate": "2026-12-15T23:49:15.240000",
+  "timearrive": "2026-12-15T23:49:15.240000",
+  "timeclosed": "2026-12-16T00:27:35.713000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "4K01",
+  "block_address": "025XX Blk D'Abadie St",
+  "zip": "70114",
+  "policedistrict": "4",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.01737074,
+    29.94232604
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598126",
+  "type_": "18",
+  "typetext": "TRAFFIC INCIDENT",
+  "priority": "1J",
+  "initialtype": "18",
+  "initialtypetext": "TRAFFIC INCIDENT",
+  "initialpriority": "1J",
+  "mapx": "3676331",
+  "mapy": "529242",
+  "timecreate": "2026-12-15T23:37:53.877000",
+  "timearrive": "2026-12-15T23:37:53.877000",
+  "timeclosed": "2026-12-15T23:40:59.797000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "6J03",
+  "block_address": "Us 90B E & S Claiborne Av Exit",
+  "zip": "70113",
+  "policedistrict": "6",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.08446819,
+    29.94938905
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1598026",
+  "type_": "22A",
+  "typetext": "AREA CHECK",
+  "priority": "1K",
+  "initialtype": "22A",
+  "initialtypetext": "AREA CHECK",
+  "initialpriority": "1K",
+  "mapx": "3668534",
+  "mapy": "548598",
+  "timecreate": "2026-12-15T23:36:30.207000",
+  "timearrive": "2026-12-15T23:36:30.207000",
+  "timeclosed": "2026-12-16T00:36:09.263000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "3E02",
+  "block_address": "Canal Blvd & French St",
+  "zip": "70124",
+  "policedistrict": "3",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.10843301,
+    30.0028426
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1597926",
+  "type_": "18",
+  "typetext": "TRAFFIC INCIDENT",
+  "priority": "1J",
+  "initialtype": "18",
+  "initialtypetext": "TRAFFIC INCIDENT",
+  "initialpriority": "1J",
+  "mapx": "3668244",
+  "mapy": "545428",
+  "timecreate": "2026-12-15T23:30:51.860000",
+  "timearrive": "2026-12-15T23:30:51.860000",
+  "timeclosed": "2026-12-16T00:00:46.910000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "3E01",
+  "block_address": "Canal Blvd & Florida Blvd",
+  "zip": "70124",
+  "policedistrict": "3",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.10945746,
+    29.9941349
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1597826",
+  "type_": "29ST",
+  "typetext": "SUICIDE THREAT",
+  "priority": "2D",
+  "initialtype": "21",
+  "initialtypetext": "COMPLAINT OTHER",
+  "initialpriority": "1J",
+  "mapx": "37369000",
+  "mapy": "3513814",
+  "timecreate": "2026-12-15T23:30:51.720000",
+  "timedispatch": "2026-12-15T23:40:34.570000",
+  "timearrive": "2026-12-16T00:04:08.630000",
+  "timeclosed": "2026-12-16T02:43:13.003000",
+  "disposition": "RTF",
+  "dispositiontext": "REPORT TO FOLLOW",
+  "selfinitiated": "N",
+  "beat": "4G02",
+  "block_address": "003XX Blk Le Boeuf St",
+  "zip": "70114",
+  "policedistrict": "4",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    0,
+    0
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1597726",
+  "type_": "103",
+  "typetext": "DISTURBANCE (OTHER)",
+  "priority": "1C",
+  "initialtype": "103",
+  "initialtypetext": "DISTURBANCE (OTHER)",
+  "initialpriority": "1C",
+  "mapx": "3712543",
+  "mapy": "567676",
+  "timecreate": "2026-12-15T23:28:48.637000",
+  "timedispatch": "2026-12-16T01:32:02.787000",
+  "timearrive": "2026-12-16T01:34:54.813000",
+  "timeclosed": "2026-12-16T01:36:01.967000",
+  "disposition": "GOA",
+  "dispositiontext": "GONE ON ARRIVAL",
+  "selfinitiated": "N",
+  "beat": "7I14",
+  "block_address": "077XX Dorsett Dr",
+  "zip": "70128",
+  "policedistrict": "7",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -89.96868787,
+    30.05393243
+   ]
+  }
+ },
+ {
+  "nopd_item": "L1597626",
+  "type_": "22A",
+  "typetext": "AREA CHECK",
+  "priority": "1K",
+  "initialtype": "22A",
+  "initialtypetext": "AREA CHECK",
+  "initialpriority": "1K",
+  "mapx": "3662062",
+  "mapy": "531126",
+  "timecreate": "2026-12-15T23:27:14.440000",
+  "timearrive": "2026-12-15T23:27:14.440000",
+  "timeclosed": "2026-12-15T23:32:30.073000",
+  "disposition": "NAT",
+  "dispositiontext": "Necessary Action Taken",
+  "selfinitiated": "Y",
+  "beat": "2K02",
+  "block_address": "Leonidas St & Hickory St",
+  "zip": "70118",
+  "policedistrict": "2",
+  "location": {
+   "type": "Point",
+   "coordinates": [
+    -90.12946062,
+    29.95498979
+   ]
+  }
+ }
+]

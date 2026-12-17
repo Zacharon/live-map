@@ -1,3 +1,4 @@
+import { sample } from '../moving-objects/contact-history.js';
 // Display priority is not verification. No source-volume signal is used here.
 const severity = { critical: 4, high: 3, medium: 2, low: 1 };
 export const wrapLongitude = (lon) => ((lon + 180) % 360 + 360) % 360 - 180;
@@ -43,10 +44,11 @@ export function selectMovingObjects(objects, { bbox, aircraft, vessels, limit = 
   for (const object of objects) {
     if (!(object.objectType === 'aircraft' ? aircraft : object.objectType === 'vessel' && vessels)) continue;
     if (!inViewport(object.latitude, object.longitude, bbox) || !Number.isFinite(object.observedAt)) continue;
-    if(!tracks.has(object.id)) tracks.set(object.id,[]);
-    tracks.get(object.id).push(...(object.observedTrack || []),{latitude:object.latitude,longitude:object.longitude,observedAt:object.observedAt});
+    const key = JSON.stringify([object.providerId,object.id]);
+    if(!tracks.has(key)) tracks.set(key,[]);
+    tracks.get(key).push(...(object.observedTrack || []),sample(object));
     if (!latest.has(object.id) || object.observedAt > latest.get(object.id).observedAt) latest.set(object.id, object);
   }
   return [...latest.values()].sort((a,b) => b.observedAt-a.observedAt || String(a.id).localeCompare(String(b.id))).slice(0,limit)
-    .map(o => ({ ...o, stale: Boolean(o.stale || now - o.observedAt > 600000),observedTrack:[...new Map(tracks.get(o.id).filter(p=>inViewport(p.latitude,p.longitude,bbox) && Number.isFinite(p.observedAt) && p.observedAt<=o.observedAt).map(p=>[p.observedAt,p])).values()].sort((a,b)=>a.observedAt-b.observedAt).slice(-20) }));
+    .map(o => ({ ...o, stale: Boolean(o.stale || now - o.observedAt > 600000),observedTrack:[...new Map(tracks.get(JSON.stringify([o.providerId,o.id])).filter(p=>inViewport(p.latitude,p.longitude,bbox) && Number.isFinite(p.observedAt) && p.observedAt<=o.observedAt).map(p=>[p.observedAt,p])).values()].sort((a,b)=>a.observedAt-b.observedAt).slice(-20) }));
 }
