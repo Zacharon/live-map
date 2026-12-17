@@ -1,3 +1,7 @@
+## 2026-12-16 - Map tools (branch feature/contest-map-20261212)
+
+One Tools panel (`src/ui/tool-desk.js`) holds seven tools that share one command registry (`src/agent/commands.js`): data layers, radar and wind, live desk, market widgets, cockpit and space, draw and measure, and the map agent. New routes: `/api/weather`, `/api/market-data`, `/api/live-desk`, `/api/orbit-catalog`, `/api/agent` (owner-only, off by default, Netlify only). The page policy gained the image, tile and data hosts these tools read, plus `youtube-nocookie.com` frames. No paid service and no new key is required. Limits are listed in each tool's doc.
+
 ## 2026-12-07 - Golden-path checks and regression fixes (branch audit/golden-paths-20261207)
 
 Seven golden paths (events API, change feed, map feed, sources, country risk, moving objects, place watch) are listed in `golden/paths.json`, each with one end-to-end test through the real entry point (real handlers and pages in headless Edge or Chrome, seeded PGlite for the change feed, upstream network stubbed), its other tests, and a model. The change feed has a TLA+ spec (`golden/specs/ChangeFeed.tla`) with two broken configs that must fail; the others have fast-check property tests. `golden/specs.lock.json` pins every modelled file; `node scripts/golden.mjs affected` follows the import graph, so a docs change runs nothing and a shared helper runs every path that uses it. Planted bugs (a stale-response gate, an expired cursor accepted at the floor) each fail the proofs by themselves.

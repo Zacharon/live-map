@@ -74,6 +74,7 @@ export function initPhoneShell(doc = document, view = window) {
     if (target.matches('[data-mobile-pane], [data-open-drawer=right]')) { setMore(false); if (filtersOpen()) closeFilters(); return; }
     // An action in More (a section tab, World, Locate, Reset) closes the sheet so its result shows on the map.
     if (target.closest('[data-map-tool], [data-overlay], #timeDock')) return;
+    if (target.matches('button[data-tool][aria-controls=toolDesk], [data-agent-open]')) showMap();
     if (sheet.contains(target) && target.matches('button')) setMore(false);
   }, true);
 

@@ -1,6 +1,7 @@
 import {places, placeResults} from './map/context-geography.js';
 import {createTerminal, searchRates} from './ui/terminal-controls.js';
 import {createMarkets} from './dashboards/finance-dashboard.js';
+import {createToolDesk} from './ui/tool-desk.js';
 import {createOrbitDesk} from './map/orbit-desk.js';
 import {contactState, atSample, GAP_MS, trackingSummary} from './moving-objects/contact-history.js';
 import { placeWatchEventKey } from "./alerts/place-watch.js";
@@ -2444,4 +2445,22 @@ export function bootLiveMap() {
   window.matchMedia('(max-width:900px)').addEventListener('change', () => { applyShellState(els); mapController.invalidateMapSize(); });
   if (investigation.open) openInvestigation();
   setInterval(() => renderStats(els, currentEvents()), 30000);
+  const toolMessage = document.getElementById('toolMessage');
+  let messageTimer = null;
+  const toolDesk = createToolDesk({
+    map:mapController.map, L:window.L, getGlobe:getGlobeHandle, getState:()=>state, storage:workspaceStorage,
+    announce(text) {
+      toolMessage.textContent = text;
+      window.clearTimeout(messageTimer);
+      messageTimer = window.setTimeout(()=>{ toolMessage.textContent = ''; },6000);
+    },
+  });
+  const marketsDialog = document.getElementById('marketsDialog');
+  marketsDialog.addEventListener('close',()=>{
+    if (marketsDialog.returnValue === 'widgets') toolDesk.open('markets').catch(error=>{ toolMessage.textContent = error.message; });
+    marketsDialog.returnValue = '';
+  });
+  const startTools = () => toolDesk.start().catch(error=>{ document.body.dataset.tools = 'failed'; toolMessage.textContent = 'Map agent could not load. '+error.message; });
+  if (window.requestIdleCallback) window.requestIdleCallback(startTools,{timeout:3000});
+  else window.setTimeout(startTools,1500);
 }

@@ -17,6 +17,8 @@
 4. Select **EUR/JPY** in the bottom row. Compare the seven currency pairs in the FX performance table and open another chart. The published date identifies the saved ECB data.
 5. Open **Local** and switch between mapped reports, weather, news and historical city totals. Select a report to open its source details. [See Local](docs/images/local.png).
 
+6. Under **Tools**, open **Data layers** and turn on any mix of 38 layers, play US radar in **Radar & wind**, or ask the map agent to do it. [What each tool does](docs/EXPLORER.md#use-the-tools).
+
 On a phone, use **Reports** for the list and **More** for additional views. Under **Watch a place**, save an area to check against loaded reports in this browser. Watch areas are private to that browser.
 
 ## Run the demo

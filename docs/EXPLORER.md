@@ -20,6 +20,18 @@ Play steps through available observations at one step per 1.1 seconds. A gap lon
 
 **How do I compare prices?** Open [Markets](MARKETS_EXPLORER.md) to inspect saved ECB reference rates, search loaded financial reports or select a local CSV. The FX table compares the last saved observation with the values 1, 5, 20 and 60 publications earlier. Each row opens the corresponding chart. Positive values mean more units of that currency per euro. Use the exact header `date,symbol,venue,currency,close`. Use unquoted fields, ISO calendar dates, uppercase identifiers, a three-letter currency and positive decimal closes. Files may contain up to 512,000 bytes, 5,000 observations and 50 distinct symbol/venue/currency combinations. Duplicate dates within a series are rejected. Points are evenly spaced by observation. Missing dates have no price. Use Remove prices to clear the watchlist. Imported data stays in memory. Provider reports and imported prices do not establish causation.
 
+## Use the tools
+
+**Tools** sits under the map views on a desktop and in **More** on a phone. One panel opens at a time. Layers you turn on stay on the map after the panel closes.
+
+- **Ask the map agent** (Alt+A) moves the map, switches layers and summarises loaded reports with links. It needs no key. Try "show military bases and cameras near Germany" or "clear all layers". Saving or changing data waits for your approval. [How it works](AGENT.md).
+- **Data layers** has 38 layers: power plants by fuel, ports, airports, rail, cables, data centers, military sites, nuclear sites, plate-reader and surveillance cameras, volcanoes, wildfires and storm tracks. Turn on any mix. Copy link shares the selection. Each layer lists its publisher, licence and date. [Layer list](OVERLAY_DATA.md).
+- **Radar & wind** plays two hours of US radar frames, global satellite images, modelled wind and NWS warning areas. Radar covers the contiguous US only. [Details](WEATHER.md).
+- **Live desk** has official news streams, public traffic and volcano cameras, city dispatch calls and a wire list. Calls are not confirmed crimes. [Details](LIVE_DESK.md).
+- **Market widgets** is a grid you can move, resize and save in this browser. It has no live stock quotes. [Details](MARKETS_WORKSPACE.md).
+- **Cockpit & space** rides along with a recorded contact, plays camera shots, shows the satellite catalog on the globe and keeps track history in this browser. [Details](MOTION.md).
+- **Draw & measure** adds shapes, distances, notes and geofences, stored in this browser. [Details](ANNOTATE.md).
+
 ## Run your own sources
 
 The demo runs without credentials. See [provider setup](PROVIDER_SETUP.md) for the filters and server settings. For a hosted instance, the owner sets environment variables on the server. There is no public key-entry form. Never add credentials to browser storage, repository files, screenshots, issues or query strings. An adapter or a variable alone does not activate a source.

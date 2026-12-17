@@ -1,0 +1,44 @@
+/* One panel for the map tools. Each tool styles its own contents. */
+.tool-desk {position:absolute;z-index:795;top:126px;left:242px;bottom:196px;width:min(400px,calc(100vw - 270px));display:flex;flex-direction:column;color:var(--chart-ink);background:var(--instrument);border:1px solid var(--glass-edge);border-radius:6px;box-shadow:0 8px 32px #0006}
+.tool-desk[hidden],.tool-desk-loading,.tool-desk-failed {display:none}
+.tool-desk.wide {right:16px;width:auto;bottom:16px}
+.tool-desk>header {flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--glass-edge)}
+.tool-desk h2 {margin:0;font-size:16px;outline:none}
+.tool-desk>header button,.tool-desk-failed button {min-height:36px;padding:0 12px;border:1px solid var(--glass-edge);border-radius:4px;background:transparent;color:inherit}
+.tool-desk[data-state=loading] .tool-desk-loading,.tool-desk[data-state=failed] .tool-desk-failed {display:block;margin:0;padding:16px}
+.tool-desk-body {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.tool-desk-body>div,.tool-desk-body>div>div {min-height:100%}
+.tool-desk-body>div[hidden],.tool-desk-body>div>div[hidden] {display:none}
+/* The panel header already names the tool. */
+.tool-desk-body :is(.ovl-title,.weather-title,.ld-title) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tool-desk-body .ovl {max-height:none;border:0;border-radius:0}
+.tool-desk .ovl-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px;padding:2px 0}
+.tool-desk .ovl-row>* {grid-column:1/-1}
+.tool-desk .ovl-row>.ovl-row-main {grid-column:1}
+.tool-desk .ovl-row>.ovl-about:not([open]) {grid-column:2;grid-row:1;margin:6px 0 0}
+/* Every licence credit stays readable, but many layers must not bury the map controls. */
+.map-workspace .map-stage .leaflet-control-attribution {max-height:34px;overflow-y:auto;scrollbar-width:thin;pointer-events:auto}
+.lm-agent .lm-agent-launcher {bottom:auto;top:126px;right:436px}
+body:is([data-open-tool=live],[data-open-tool=markets]) .lm-agent-launcher {display:none}
+body[data-open-tool=live] :is(#timeDock,#rateRail,#eventDrawer),body[data-open-tool=markets] :is(#timeDock,#rateRail,#eventDrawer) {visibility:hidden}
+.tool-message {position:fixed;z-index:1210;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--glass-edge);border-radius:4px;background:var(--instrument);color:var(--chart-ink);font-size:14px}
+.tool-message:empty {display:none}
+.map-tool-body p.tool-group {display:none}
+.map-workspace .workspace-presets [data-tool][aria-expanded=true] {color:var(--signal);background:#5188bf33;border-color:#428aca66}
+.map-focus :is(.tool-desk,.lm-agent) {display:none}
+
+@media (min-width:1101px) and (min-height:601px) {
+  .map-workspace .workspace-presets .map-tool-body p.tool-group {display:block;margin:6px 6px 2px;padding-top:8px;border-top:1px solid var(--glass-edge);font-size:12px}
+}
+@media (max-width:1300px), (max-height:600px) {
+  .lm-agent .lm-agent-launcher {display:none}
+}
+@media (max-width:1100px), (max-height:600px) {
+  .tool-desk,.tool-desk.wide {left:8px;right:8px;width:auto;top:118px;bottom:16px}
+}
+@media (max-width:700px), (max-width:900px) and (max-height:600px) {
+  .tool-desk,.tool-desk.wide {position:fixed;top:56px;left:0;right:0;bottom:var(--shell-bar);border-width:1px 0;border-radius:0}
+  .map-workspace .map-stage .leaflet-control-attribution {max-height:40px}
+  .tool-desk>header button {min-height:44px}
+  .map-workspace #moreSheet .workspace-presets [data-tool] {display:flex;align-items:center}
+}

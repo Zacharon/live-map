@@ -27,6 +27,13 @@
   <link rel="stylesheet" href="orbit-view.css" />
   <link rel="stylesheet" href="local-view.css" />
   <link rel="stylesheet" href="markets-terminal.css" />
+  <link rel="stylesheet" href="overlays.css" />
+  <link rel="stylesheet" href="weather.css" />
+  <link rel="stylesheet" href="markets-workspace.css" />
+  <link rel="stylesheet" href="live-desk.css" />
+  <link rel="stylesheet" href="motion.css" />
+  <link rel="stylesheet" href="agent.css" />
+  <link rel="stylesheet" href="tool-desk.css" />
 </head>
 <body class="map-workspace">
   <div class="app-shell">
@@ -71,6 +78,14 @@
         <button type="button" data-preset="flights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.6 7L22 14v2l-8-2v5l2 2h-8l2-2v-5l-8 2v-2l8.4-5Z"/></svg>Aircraft</button>
         <button type="button" data-space-lens><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4-4 7 7-4 4ZM14 7l5-5 3 3-5 5M7 14l-5 5 3 3 5-5M3 10q1 10 11 11"/></svg>Space</button>
         <button type="button" data-open-drawer="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12m4 0h2M3 12h3m4 0h11M3 18h10m4 0h4M15 4v4M7 10v4m7 2v4"/></svg>Filters & layers</button>
+        <p class="tool-group">Tools</p>
+        <button type="button" data-agent-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200Z"/></svg>Ask the map agent</button>
+        <button type="button" data-tool="layers" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Data layers</button>
+        <button type="button" data-tool="weather" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>Radar &amp; wind</button>
+        <button type="button" data-tool="live" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3ZM15 10l6-3v10l-6-3"/></svg>Live desk</button>
+        <button type="button" data-tool="markets" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5 10V4m5 16v-8m5 8V7"/></svg>Market widgets</button>
+        <button type="button" data-tool="motion" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg>Cockpit &amp; space</button>
+        <button type="button" data-tool="draw" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L20 7l-3-3L5 16ZM14 7l3 3"/></svg>Draw &amp; measure</button>
       </div>
       <div class="map-tool-body" data-tool-body="layers" hidden>
         <button type="button" data-overlay="aircraftToggle">Aircraft</button>
@@ -125,6 +140,15 @@
       <section id="countrySummaryPanel" class="country-summary-panel" data-view-section="country"></section>
       <section id="dashboardPanel" class="dashboard-panel" data-view-section="dashboard"></section>
     </aside>
+
+    <section id="toolDesk" class="tool-desk" role="region" aria-labelledby="toolDeskTitle" hidden>
+      <header><h2 id="toolDeskTitle" tabindex="-1">Tools</h2><button type="button" data-tool-close>Close</button></header>
+      <p class="tool-desk-loading" role="status">Loading…</p>
+      <p class="tool-desk-failed" role="alert">This tool could not load. <button type="button" data-tool-retry>Try again</button></p>
+      <div class="tool-desk-body"></div>
+    </section>
+    <div id="agentHost"></div>
+    <output id="toolMessage" class="tool-message" aria-live="polite"></output>
 
     <main class="map-stage">
       <div id="demoBanner" class="demo-banner" hidden>SYNTHETIC DEMO — invented test scenarios, not live intelligence</div>
@@ -247,10 +271,11 @@
     </div>
   </dialog>
   <dialog id="marketsDialog" aria-labelledby="marketTitle">
-    <form method="dialog"><button aria-label="Close markets">Close</button></form>
+    <form method="dialog" id="marketsForm"><button aria-label="Close markets">Close</button></form>
     <h2 id="marketTitle">Markets</h2>
     <div class="market-split">
       <section><h3>Watchlist</h3><p>Explore your daily closes. No live quotes. Your file stays in this tab.</p>
+        <button type="submit" form="marketsForm" value="widgets">Open market widgets</button>
         <details><summary>CSV format</summary><p>Use the header below and one observation per row. Dates use YYYY-MM-DD. Include the venue and currency for each symbol. Up to 5,000 rows and 50 instruments.</p><code>date,symbol,venue,currency,close</code></details>
         <label>Open a CSV file<input type="file" accept=".csv,text/csv"/></label><output aria-live="polite"></output>
         <select aria-label="Watchlist ticker" hidden></select><div data-price-chart></div>
