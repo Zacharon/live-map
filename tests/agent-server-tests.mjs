@@ -94,7 +94,7 @@ test('openai-compatible needs a host on the fixed list or the owner allowlist', 
   const body = await (await createAgentResponse(post(), env, { fetchImpl: ok.fetchImpl, context: OWNER })).json();
   assert.equal(ok.calls[0].url, 'https://api.openai.com/v1/chat/completions');
   assert.equal(ok.calls[0].init.headers.authorization, `Bearer ${OPENAI_KEY}`);
-  assert.equal(ok.calls[0].body.max_completion_tokens, 1024);
+  assert.equal(ok.calls[0].body.max_completion_tokens, 4096);
   assert.equal(body.data.toolCalls[0].name, 'map.go');
   const evil = provider(reply);
   for (const base of ['https://attacker.example/v1', 'http://api.openai.com/v1', 'https://user:pw@api.openai.com/v1']) {
@@ -105,7 +105,46 @@ test('openai-compatible needs a host on the fixed list or the owner allowlist', 
   const allowed = provider(reply);
   const viaAllowlist = await createAgentResponse(post(), { ...env, AGENT_OPENAI_BASE_URL: 'https://llm.internal.example/v1', AGENT_PROVIDER_HOSTS: 'llm.internal.example' }, { fetchImpl: allowed.fetchImpl, context: OWNER });
   assert.equal(viaAllowlist.status, 200);
-  assert.equal(allowed.calls[0].body.max_tokens, 1024);
+  assert.equal(allowed.calls[0].body.max_tokens, 4096);
+});
+
+test('the default output cap leaves room for thinking, and the Anthropic request uses it', async () => {
+  assert.equal(agentConfig(ON).limits.maxOutputTokens, 4096);
+  const { calls, fetchImpl } = provider();
+  await createAgentResponse(post(), ON, { fetchImpl, context: OWNER });
+  assert.equal(calls[0].body.max_tokens, 4096);
+  assert.equal(agentConfig({ ...ON, AGENT_MAX_OUTPUT_TOKENS: '99999' }).limits.maxOutputTokens, 16_000);
+});
+
+test('a turn that stops at the output cap says so, runs nothing and is not echoed raw', async () => {
+  const empty = provider({ content: [{ type: 'thinking', thinking: '', signature: 's' }], stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 4096 } });
+  const body = await (await createAgentResponse(post(), ON, { fetchImpl: empty.fetchImpl, context: OWNER })).json();
+  assert.match(body.data.text, /output limit \(4096 tokens\) before it wrote an answer/);
+  assert.match(body.data.text, /AGENT_MAX_OUTPUT_TOKENS/);
+  assert.deepEqual(body.data.toolCalls, []);
+  assert.equal(body.data.stop, 'max_tokens');
+  assert.ok(!('raw' in body.data));
+  const cutCall = provider({ content: [{ type: 'text', text: 'Looking.' }, { type: 'tool_use', id: 'toolu_1', name: 'map__go', input: { lat: 1 } }], stop_reason: 'max_tokens', usage: {} });
+  const second = await (await createAgentResponse(post(), ON, { fetchImpl: cutCall.fetchImpl, context: OWNER })).json();
+  assert.deepEqual(second.data.toolCalls, [], 'a possibly cut-off command is never run');
+  assert.match(second.data.text, /^Looking\.\n\nThe model reached its output limit/);
+  const fine = provider({ content: [{ type: 'text', text: 'A long but complete answer' }], stop_reason: 'max_tokens', usage: {} });
+  const third = await (await createAgentResponse(post(), ON, { fetchImpl: fine.fetchImpl, context: OWNER })).json();
+  assert.equal(third.data.text, 'A long but complete answer');
+});
+
+test('fallback blocks in an echoed assistant turn are accepted and passed to the provider in place', async () => {
+  const raw = [{ type: 'text', text: 'partial' }, { type: 'fallback', from: { model: 'claude-opus-5-5' }, to: { model: 'claude-opus-4-8' } }, { type: 'thinking', thinking: '', signature: 'sig' }, { type: 'tool_use', id: 'toolu_1', name: 'reports__search', input: {} }];
+  const messages = [{ role: 'user', text: 'a' }, { role: 'assistant', text: 'partial', toolCalls: [{ id: 'toolu_1', name: 'reports.search', input: {} }], raw }, { role: 'tool', results: [{ id: 'toolu_1', name: 'reports.search', content: '{}' }] }];
+  const { calls, fetchImpl } = provider();
+  const response = await createAgentResponse(post({ ...BODY, messages }), ON, { fetchImpl, context: OWNER });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls[0].body.messages[1].content, raw);
+  const withEarlierThinking = [{ type: 'thinking', thinking: '', signature: 'before' }, ...raw];
+  const cleaned = validatePayload({ ...BODY, messages: [messages[0], { ...messages[1], raw: withEarlierThinking }, messages[2]] });
+  assert.deepEqual(cleaned.messages[1].raw, raw, 'thinking before the last fallback block is left out');
+  assert.match(validatePayload({ ...BODY, messages: [messages[0], { ...messages[1], raw: [{ type: 'fallback', to: { model: 'x' } }] }] }).error, /malformed/);
+  assert.match(validatePayload({ ...BODY, messages: [messages[0], { ...messages[1], raw: [{ type: 'fallback', from: { model: 'x' }, to: { model: 7 } }] }] }).error, /malformed/);
 });
 
 test('body cap: declared and streamed oversize bodies are 413; malformed JSON is 400', async () => {

@@ -100,12 +100,28 @@ export function fromOllama(body) {
 
 // ---- Anthropic Messages API ----
 
-const ANTHROPIC_ECHO_TYPES = new Set(['text', 'tool_use', 'thinking', 'redacted_thinking']);
+const ANTHROPIC_ECHO_TYPES = new Set(['text', 'tool_use', 'thinking', 'redacted_thinking', 'fallback']);
+// Block types the API wants left out when they come before the last fallback block of a turn.
+const OMIT_BEFORE_FALLBACK = new Set(['thinking', 'redacted_thinking', 'tool_use']);
+const MAX_TOOL_CALLS = 8;
 
-// Assistant content from an earlier response, echoed unchanged so thinking blocks stay valid.
+const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const modelRef = value => isPlainObject(value) && typeof value.model === 'string' && value.model.length > 0 && value.model.length <= 100;
+
+function echoableBlock(block) {
+  if (!isPlainObject(block) || !ANTHROPIC_ECHO_TYPES.has(block.type)) return false;
+  // A fallback block marks where a declined model handed over: { type, from: { model }, to: { model } }.
+  return block.type !== 'fallback' || (modelRef(block.from) && modelRef(block.to));
+}
+
+// Assistant content from an earlier response, echoed so thinking blocks stay valid. Blocks are never
+// rewritten. After a server-side fallback, thinking, redacted_thinking and tool_use blocks that come
+// before the last fallback block are left out and the fallback block stays where it appeared, as the
+// Messages API asks for echoed fallback turns. Applying this twice gives the same result.
 export function safeAnthropicRaw(raw) {
-  if (!Array.isArray(raw) || raw.length > 20) return null;
-  return raw.every(block => block && typeof block === 'object' && ANTHROPIC_ECHO_TYPES.has(block.type)) ? raw : null;
+  if (!Array.isArray(raw) || raw.length > 20 || !raw.every(echoableBlock)) return null;
+  const boundary = raw.findLastIndex(block => block.type === 'fallback');
+  return boundary < 0 ? raw : raw.filter((block, index) => index >= boundary || !OMIT_BEFORE_FALLBACK.has(block.type));
 }
 
 export function toAnthropic({ system, messages, tools }) {
@@ -134,10 +150,15 @@ export function toAnthropic({ system, messages, tools }) {
 export function fromAnthropic(body) {
   if (!Array.isArray(body?.content)) return { error: 'The model returned no content' };
   if (body.stop_reason === 'refusal') return { text: 'The model declined this request.', toolCalls: [], usage: usageOf(body), stop: 'refusal' };
-  const text = body.content.filter(block => block?.type === 'text').map(block => block.text).join('\n');
-  const toolCalls = body.content.filter(block => block?.type === 'tool_use').slice(0, 8)
-    .map((block, index) => call(block.id, block.name, block.input, index));
-  return { text, toolCalls, usage: usageOf(body), stop: body.stop_reason || null, raw: safeAnthropicRaw(body.content) };
+  let raw = safeAnthropicRaw(body.content);
+  // Tool calls come from the content that is echoed back, so every echoed tool_use gets a result.
+  const blocks = raw || body.content;
+  const text = blocks.filter(block => block?.type === 'text').map(block => block.text).join('\n');
+  const uses = blocks.filter(block => block?.type === 'tool_use');
+  // More calls than the loop runs would leave a tool_use without a result; echo a rebuilt turn instead.
+  if (uses.length > MAX_TOOL_CALLS) raw = null;
+  const toolCalls = uses.slice(0, MAX_TOOL_CALLS).map((block, index) => call(block.id, block.name, block.input, index));
+  return { text, toolCalls, usage: usageOf(body), stop: body.stop_reason || null, raw };
 }
 
 function usageOf(body) {

@@ -96,30 +96,67 @@ export function createLocalModel({ url, model, format = 'ollama', maxOutputToken
   };
 }
 
-// Keeps the request under the server's body cap: recent turns only, long results shortened.
-export function compactForServer(messages, maxBytes = 14_000) {
-  const shorten = (message, limit) => (message.role === 'tool'
-    ? { ...message, results: message.results.map(result => ({ ...result, content: result.content.length > limit ? `${result.content.slice(0, limit)}…(shortened)` : result.content })) }
-    : message);
-  const lastAssistant = messages.map(message => message.role).lastIndexOf('assistant');
-  let list = messages.map((message, index) => (message.role === 'assistant' && index !== lastAssistant ? { ...message, raw: undefined } : message));
-  for (const limit of [2000, 1200, 600, 300]) {
-    list = list.map(message => shorten(message, limit));
-    if (JSON.stringify(list).length <= maxBytes) return list;
-  }
-  // Drop the oldest whole exchanges; a conversation must still start with a person's message.
-  while (list.length > 1 && JSON.stringify(list).length > maxBytes) {
-    list = list.slice(1);
-    while (list.length > 1 && list[0].role !== 'user') list = list.slice(1);
-  }
-  return list;
+// Server mode must fit the route's body cap (API_MAX_BODY_BYTES, 16 KiB by default), measured in UTF-8
+// bytes over the whole body: role, messages and the tool list together.
+// History is append-only, because Claude's thinking blocks are checked against everything before them:
+// - every assistant turn keeps its raw content unchanged;
+// - each tool result is cut to the same fixed size every time, so a result never changes between requests;
+// - when the body is too big, whole exchanges (a person's message and everything after it, up to the next
+//   one) are dropped from the front. The current exchange, the tool loop now running, is never cut.
+export const SERVER_BODY_BYTES = 16 * 1024;
+export const SERVER_RESULT_CHARS = 1500;
+export const SERVER_MAX_MESSAGES = 40;
+// Room kept free for the tool loop when a new exchange starts, so old history is not dropped mid-loop.
+export const SERVER_LOOP_RESERVE_BYTES = 6 * 1024;
+const SHORTENED = '…(shortened)';
+const encoder = new TextEncoder();
+
+export const bodyBytes = value => encoder.encode(JSON.stringify(value)).length;
+
+function capResult(content) {
+  const text = String(content ?? '');
+  if (text.length <= SERVER_RESULT_CHARS) return text;
+  // The result has exactly SERVER_RESULT_CHARS characters, so cutting it again leaves it as it is.
+  let head = text.slice(0, SERVER_RESULT_CHARS - SHORTENED.length);
+  if (/[\uD800-\uDBFF]$/.test(head)) head = `${head.slice(0, -1)} `;
+  return head + SHORTENED;
 }
 
-export function createServerModel({ endpoint = '/api/agent', fetchImpl = globalThis.fetch, maxBytes = 14_000 }) {
+export class ServerRequestTooLarge extends Error {
+  constructor(bytes, maxBytes) {
+    super(`This run no longer fits server mode's request limit (${bytes} of ${maxBytes} bytes with the command list). Start a new question, or use a role with fewer commands.`);
+    this.name = 'ServerRequestTooLarge';
+  }
+}
+
+/**
+ * Picks the messages to send. Returns { messages, from }: from is the index in `messages` where the sent part starts.
+ * keepFrom: never start earlier than this index (the start used earlier in the same tool loop).
+ * reserveBytes: room to leave free when choosing where a new exchange starts.
+ */
+export function compactForServer(messages, { tools = [], role = 'analyst', maxBytes = SERVER_BODY_BYTES, keepFrom = 0, reserveBytes = 0 } = {}) {
+  const list = messages.map(message => (message.role === 'tool'
+    ? { ...message, results: message.results.map(result => ({ ...result, content: capResult(result.content) })) }
+    : message));
+  const starts = list.flatMap((message, index) => (message.role === 'user' && index >= keepFrom ? [index] : []));
+  if (!starts.length) throw new Error('The conversation must start with a person\'s message');
+  const fits = (from, budget) => list.length - from <= SERVER_MAX_MESSAGES && bodyBytes({ role, messages: list.slice(from), tools }) <= budget;
+  const from = starts.find(start => fits(start, maxBytes - reserveBytes)) ?? starts.find(start => fits(start, maxBytes));
+  if (from === undefined) throw new ServerRequestTooLarge(bodyBytes({ role, messages: list.slice(starts.at(-1)), tools }), maxBytes);
+  return { messages: list.slice(from), from };
+}
+
+export function createServerModel({ endpoint = '/api/agent', fetchImpl = globalThis.fetch, maxBytes = SERVER_BODY_BYTES }) {
+  // Where the sent history starts. It stays put for the whole tool loop and only moves forward.
+  let cut = { exchange: -1, from: 0 };
   return {
     id: 'server',
     async complete({ role, messages, tools, signal }) {
-      const payload = { role, messages: compactForServer(messages, maxBytes), tools };
+      const exchange = messages.map(message => message.role).lastIndexOf('user');
+      const sameLoop = exchange === cut.exchange && cut.from <= exchange;
+      const picked = compactForServer(messages, { tools, role, maxBytes, keepFrom: sameLoop ? cut.from : 0, reserveBytes: sameLoop ? 0 : SERVER_LOOP_RESERVE_BYTES });
+      cut = { exchange, from: picked.from };
+      const payload = { role, messages: picked.messages, tools };
       let response;
       try {
         response = await fetchImpl(endpoint, { method: 'POST', credentials: 'same-origin', redirect: 'error', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal });

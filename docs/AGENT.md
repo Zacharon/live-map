@@ -63,7 +63,7 @@ All of these must hold, or POST fails closed with 503 or 403 and nothing is sent
 | `AGENT_OPENAI_API_KEY`, `AGENT_MODEL` | Key and model (OpenAI-compatible provider) |
 | `AGENT_OPENAI_BASE_URL` | Optional. HTTPS only. Host must be on the fixed list (api.openai.com, openrouter.ai, api.groq.com, api.mistral.ai, api.together.xyz, api.deepseek.com, api.fireworks.ai) or in `AGENT_PROVIDER_HOSTS` |
 | `AGENT_ALLOWED_ORIGINS` | Optional extra origins. The request's own origin is always allowed; a missing Origin is refused. |
-| `AGENT_DAILY_REQUEST_LIMIT` (50), `AGENT_DAILY_TOKEN_LIMIT` (200000), `AGENT_RATE_PER_MINUTE` (6), `AGENT_MAX_OUTPUT_TOKENS` (1024), `AGENT_TIMEOUT_MS` (25000) | Budgets and limits |
+| `AGENT_DAILY_REQUEST_LIMIT` (50), `AGENT_DAILY_TOKEN_LIMIT` (200000), `AGENT_RATE_PER_MINUTE` (6), `AGENT_MAX_OUTPUT_TOKENS` (4096, at most 16000), `AGENT_TIMEOUT_MS` (25000) | Budgets and limits |
 | `AGENT_ANTHROPIC_EFFORT` | `low` (default), `medium` or `high` |
 | `AGENT_ANTHROPIC_FALLBACKS` | `off` to stop refusal fallbacks (see below) |
 
@@ -76,12 +76,42 @@ re-run on a fallback model the API picks, billed at that model's rates. Set
 the project allows no new npm dependencies.
 
 The route: runs `withPublicApiGuard` first; reads the body with a byte cap (`API_MAX_BODY_BYTES`,
-16 KiB by default, so the browser compacts history to about 14 KB); rebuilds the conversation from
+16 KiB by default; see "Request size and thinking blocks" below); rebuilds the conversation from
 known fields and refuses anything else; builds the system prompt itself; uses `redirect: 'error'`
 and a timeout; returns fixed error messages, never the provider's body; logs nothing. Budgets live
 in memory per function instance, so a cold start resets them. They limit abuse, they do not
 guarantee a bill. `GET /api/agent` returns only enabled, provider, model, missing variable names,
 whether this caller is on the owner list, and the limits.
+
+### Request size and thinking blocks
+
+The browser measures the whole request body (role, messages and the command list) in UTF-8 bytes and
+keeps it within 16 KiB (`SERVER_BODY_BYTES` in `src/agent/providers.js`). The command list is sent
+whole on every request and is the largest part: the analyst role's list is about 10 KB, which leaves
+about 6 KB for the conversation. Claude Opus 5.5 checks every thinking block against the system
+prompt, the tools and every earlier message, so the browser keeps history append-only:
+
+- every assistant turn is sent with its provider content (`raw`) unchanged, thinking blocks included;
+- each command result is cut to 1500 characters, the same way every time, so a result never changes
+  between requests;
+- when the body is too big, whole earlier exchanges (a person's message and everything up to the
+  next one) are dropped from the front. When a new question starts, 6 KB is kept free for its tool
+  loop, and the start point then stays put for the whole loop unless the loop outgrows it;
+- the current loop is never cut. If it alone no longer fits, the run stops with "This run no longer
+  fits server mode's request limit"; start a new question or use a role with fewer commands
+  (Scout, Sceptic, Editor).
+
+Fallback turns are echoed as the Messages API asks: a `fallback` block (`from.model`, `to.model`)
+stays where it appeared, and `thinking`, `redacted_thinking` and `tool_use` blocks before the last
+fallback block are left out. Only tool calls in the echoed content are run. A reply with more than
+eight tool calls is echoed as rebuilt text and calls, so no `tool_use` is left without a result.
+
+The output cap counts thinking tokens. A reply that stops at the cap with no answer, or partway
+through a command, comes back as a plain message naming the limit; no command from it is run and
+its content is not echoed.
+
+Not yet checked against the live API: whether dropping whole exchanges from the front passes the
+thinking-block check, and the real size of thinking signatures.
 
 The integrator must add the redirect `/api/agent` → `/.netlify/functions/agent` in netlify.toml.
 The Cloudflare Worker has no agent route; there the server mode shows as unreachable.

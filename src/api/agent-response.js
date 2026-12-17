@@ -40,6 +40,8 @@ const COMMAND_NAME = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/;
 const MAX_PROVIDER_BYTES = 1024 * 1024;
 const LIMITS = { messages: 40, tools: 40, text: 4000, calls: 8, result: 4000, schema: 4000, description: 400 };
 
+const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
+
 const budget = { day: '', requests: 0, tokens: 0, minute: 0, minuteCount: 0 };
 
 export function resetAgentBudgetForTests() {
@@ -84,7 +86,8 @@ export function agentConfig(env = {}) {
       dailyRequests: integer(env.AGENT_DAILY_REQUEST_LIMIT, 50, 1, 5000),
       dailyTokens: integer(env.AGENT_DAILY_TOKEN_LIMIT, 200_000, 1000, 50_000_000),
       perMinute: integer(env.AGENT_RATE_PER_MINUTE, 6, 1, 120),
-      maxOutputTokens: integer(env.AGENT_MAX_OUTPUT_TOKENS, 1024, 64, 16_000),
+      // Opus 5.5 always thinks, and thinking counts toward this cap, so 1024 could end a turn with no answer.
+      maxOutputTokens: integer(env.AGENT_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS, 64, 16_000),
       timeoutMs: integer(env.AGENT_TIMEOUT_MS, 25_000, 2000, 60_000),
     },
   };
@@ -218,6 +221,17 @@ function providerRequest(config, env, host, payload) {
   return { url: host.url, headers: { 'content-type': 'application/json', authorization: `Bearer ${env.AGENT_OPENAI_API_KEY}` }, body, parse: fromOpenAI };
 }
 
+// A reply that stopped at the output cap. Its last tool call may be cut off, so no command runs from
+// it and its content is not echoed (the next request rebuilds the turn from text alone). The person
+// gets a plain message instead of an empty answer.
+export function cutShort(result, maxOutputTokens) {
+  if (result.stop !== 'max_tokens' && result.stop !== 'length') return null;
+  const text = String(result.text || '').trim();
+  if (text && !result.toolCalls.length) return null;
+  const note = `The model reached its output limit (${maxOutputTokens} tokens) before it ${text ? 'finished a command' : 'wrote an answer'}, so nothing was run. Ask a narrower question, or the owner can raise ${AGENT_ENV_NAMES.maxOutput}.`;
+  return { text: text ? `${text}\n\n${note}` : note, toolCalls: [], usage: result.usage, stop: 'max_tokens' };
+}
+
 /**
  * @param {Request} request
  * @param {Record<string, string|undefined>} env
@@ -263,5 +277,7 @@ export async function createAgentResponse(request, env = {}, { fetchImpl = globa
   try { result = call.parse(await readProvider(response)); } catch { return refuse(502, 'provider-error', 'The model provider sent an unreadable reply.'); }
   if (result.error) return refuse(502, 'provider-error', 'The model provider sent no usable reply.');
   budget.tokens += (result.usage?.input || 0) + (result.usage?.output || 0);
+  const cut = cutShort(result, config.limits.maxOutputTokens);
+  if (cut) return reply(cut);
   return reply({ text: result.text, toolCalls: result.toolCalls, usage: result.usage, stop: result.stop, ...(result.raw ? { raw: result.raw } : {}) });
 }

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLocalEndpoint, checkModelName, createLocalModel, createServerModel, compactForServer, listLocalModels, isLoopbackHost } from '../src/agent/providers.js';
+import { bodyBytes, checkLocalEndpoint, checkModelName, createLocalModel, createServerModel, compactForServer, listLocalModels, isLoopbackHost, SERVER_BODY_BYTES, SERVER_RESULT_CHARS, ServerRequestTooLarge } from '../src/agent/providers.js';
 import { cleanPrefs, loadPrefs, savePrefs, PREFS_KEY } from '../src/agent/prefs.js';
-import { fromAnthropic, fromOllama, fromOpenAI, toAnthropic, toOpenAI, toWireName, fromWireName } from '../src/agent/formats.js';
+import { fromAnthropic, fromOllama, fromOpenAI, safeAnthropicRaw, toAnthropic, toOpenAI, toWireName, fromWireName } from '../src/agent/formats.js';
 import { exportJson, exportMarkdown, redact } from '../src/agent/run-log.js';
 
 test('local mode only talks to loopback addresses', () => {
@@ -45,24 +45,118 @@ test('an unreachable local model gives an actionable error, and a server error b
   assert.deepEqual(models, ['llama3.1']);
 });
 
-test('the server adapter compacts history under the body cap and keeps a person message first', async () => {
+test('the server adapter keeps the whole body under the cap in UTF-8 bytes and keeps a person message first', async () => {
   const long = 'x'.repeat(3000);
   const messages = [{ role: 'user', text: 'first' }];
   for (let index = 0; index < 12; index += 1) {
     messages.push({ role: 'assistant', text: '', toolCalls: [{ id: `c${index}`, name: 'reports.search', input: {} }], raw: [{ type: 'text', text: 'r' }] });
     messages.push({ role: 'tool', results: [{ id: `c${index}`, name: 'reports.search', content: long }] });
   }
-  const compact = compactForServer(messages, 14_000);
-  assert.ok(JSON.stringify(compact).length <= 14_000);
-  assert.equal(compact[0].role, 'user');
+  messages.push({ role: 'user', text: 'second' });
+  const compact = compactForServer(messages, { maxBytes: 14_000 });
+  assert.ok(bodyBytes({ role: 'analyst', messages: compact.messages, tools: [] }) <= 14_000);
+  assert.equal(compact.messages[0].role, 'user');
   let sent;
-  const model = createServerModel({ fetchImpl: async (url, init) => { sent = JSON.parse(init.body); return new Response(JSON.stringify({ data: { text: 'ok', toolCalls: [] } })); } });
+  let sentBytes;
+  const model = createServerModel({ fetchImpl: async (url, init) => { sent = JSON.parse(init.body); sentBytes = new TextEncoder().encode(init.body).length; return new Response(JSON.stringify({ data: { text: 'ok', toolCalls: [] } })); } });
   const reply = await model.complete({ role: 'analyst', messages, tools: [] });
   assert.equal(reply.text, 'ok');
   assert.equal(sent.role, 'analyst');
+  assert.ok(sentBytes <= SERVER_BODY_BYTES);
   assert.ok(!('system' in sent), 'the browser does not send a system prompt');
   const refused = createServerModel({ fetchImpl: async () => new Response(JSON.stringify({ data: { error: 'owner-only' }, errors: ['Server agent mode is limited to the site owner.'] }), { status: 403 }) });
   await assert.rejects(refused.complete({ role: 'analyst', messages: [{ role: 'user', text: 'x' }], tools: [] }), /limited to the site owner/);
+});
+
+// Close to the analyst role's real command list (35 commands, about 9.5 KB as JSON).
+const BIG_TOOLS = Array.from({ length: 35 }, (_, index) => ({ name: `tool${index}.run`, description: 'd'.repeat(120), input: { type: 'object', properties: { value: { type: 'string', maxLength: 40, enum: ['alpha', 'beta', 'gamma'] } } } }));
+
+function loop(steps, { content = 'r'.repeat(900), raw = index => [{ type: 'thinking', thinking: '', signature: `sig${index}`.padEnd(400, '=') }, { type: 'tool_use', id: `t${index}`, name: 'reports__search', input: {} }] } = {}) {
+  const out = [];
+  for (let index = 0; index < steps; index += 1) {
+    out.push({ role: 'assistant', text: '', toolCalls: [{ id: `t${index}`, name: 'reports.search', input: {} }], raw: raw(index) });
+    out.push({ role: 'tool', results: [{ id: `t${index}`, name: 'reports.search', content }] });
+  }
+  return out;
+}
+
+test('server bodies count the tool list and UTF-8 bytes, so every request fits the route cap', async () => {
+  // '€' is 3 bytes in UTF-8. Both exchanges fit by character count (about 13 K) but not by bytes (about 18 K).
+  const messages = [{ role: 'user', text: '€'.repeat(500) }, ...loop(1, { content: '€'.repeat(700) }), { role: 'user', text: 'ж'.repeat(500) }, ...loop(1, { content: '€'.repeat(700) })];
+  assert.ok(JSON.stringify({ role: 'analyst', messages, tools: BIG_TOOLS }).length <= SERVER_BODY_BYTES, 'fits when counted in characters');
+  const bodies = [];
+  const model = createServerModel({ fetchImpl: async (url, init) => { bodies.push(init.body); return new Response(JSON.stringify({ data: { text: 'ok', toolCalls: [] } })); } });
+  await model.complete({ role: 'analyst', messages, tools: BIG_TOOLS });
+  const bytes = new TextEncoder().encode(bodies[0]).length;
+  assert.ok(bytes <= SERVER_BODY_BYTES, `${bytes} bytes sent`);
+  assert.equal(JSON.parse(bodies[0]).tools.length, 35, 'the tool list is sent whole');
+  assert.equal(JSON.parse(bodies[0]).messages[0].text, 'ж'.repeat(500), 'the oldest whole exchange went, not part of the current one');
+});
+
+test('server mode never strips thinking: every assistant turn of the current loop keeps its raw content', async () => {
+  const messages = [{ role: 'user', text: 'old question' }, ...loop(2), { role: 'user', text: 'new question' }, ...loop(4)];
+  const sent = [];
+  const model = createServerModel({ fetchImpl: async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ data: { text: 'ok', toolCalls: [] } })); } });
+  await model.complete({ role: 'analyst', messages, tools: [] });
+  const assistants = sent[0].messages.filter(message => message.role === 'assistant');
+  const originals = messages.filter(message => message.role === 'assistant').slice(-assistants.length);
+  assert.ok(assistants.length >= 4);
+  assistants.forEach((message, index) => assert.deepEqual(message.raw, originals[index].raw));
+});
+
+test('server mode drops whole old exchanges from the front and never moves back within a loop', () => {
+  const older = [{ role: 'user', text: 'one' }, ...loop(1), { role: 'user', text: 'two' }, ...loop(1)];
+  const messages = [...older, { role: 'user', text: 'three' }, ...loop(1)];
+  const first = compactForServer(messages, { tools: BIG_TOOLS, reserveBytes: 2048 });
+  assert.equal(first.messages[0].text, 'two', 'the oldest exchange goes whole; the rest is kept');
+  // Results are cut the same way every time, so the same history is byte-identical on the next request.
+  const again = compactForServer([...messages, ...loop(1).map(message => ({ ...message }))], { tools: BIG_TOOLS, keepFrom: first.from });
+  assert.equal(again.from, first.from, 'the start stays put while the loop still fits');
+  assert.deepEqual(again.messages.slice(0, first.messages.length), first.messages, 'earlier messages are byte-identical');
+  const later = compactForServer([...messages, ...loop(3)], { tools: BIG_TOOLS, keepFrom: first.from });
+  assert.equal(later.messages[0].text, 'three', 'when it must, it drops the next whole exchange, never part of the current loop');
+  const cut = compactForServer([{ role: 'user', text: 'x' }, { role: 'assistant', text: '', toolCalls: [{ id: 'a', name: 'reports.search', input: {} }] }, { role: 'tool', results: [{ id: 'a', name: 'reports.search', content: 'y'.repeat(5000) }] }]);
+  const shortened = cut.messages[2].results[0].content;
+  assert.equal(shortened.length, SERVER_RESULT_CHARS);
+  assert.equal(compactForServer(cut.messages).messages[2].results[0].content, shortened, 'cutting twice changes nothing');
+});
+
+test('a current loop that cannot fit is refused with a clear message instead of being edited', async () => {
+  const messages = [{ role: 'user', text: 'big run' }, ...loop(12)];
+  assert.throws(() => compactForServer(messages, { tools: BIG_TOOLS }), ServerRequestTooLarge);
+  let called = false;
+  const model = createServerModel({ fetchImpl: async () => { called = true; return new Response('{}'); } });
+  await assert.rejects(model.complete({ role: 'analyst', messages, tools: BIG_TOOLS }), /no longer fits server mode's request limit/);
+  assert.equal(called, false);
+});
+
+test('fallback turns are echoed as the Messages API asks', () => {
+  const content = [
+    { type: 'thinking', thinking: '', signature: 'before' },
+    { type: 'text', text: 'partial' },
+    { type: 'tool_use', id: 'toolu_old', name: 'reports__search', input: {} },
+    { type: 'fallback', from: { model: 'claude-opus-5-5' }, to: { model: 'claude-opus-4-8' } },
+    { type: 'thinking', thinking: '', signature: 'after' },
+    { type: 'tool_use', id: 'toolu_new', name: 'map__go', input: { lat: 1, lon: 2 } },
+  ];
+  const reply = fromAnthropic({ content, stop_reason: 'tool_use', usage: {} });
+  assert.deepEqual(reply.raw.map(block => block.type), ['text', 'fallback', 'thinking', 'tool_use']);
+  assert.deepEqual(reply.raw[1], content[3], 'the fallback block is kept as it came and where it came');
+  assert.deepEqual(reply.toolCalls.map(item => item.id), ['toolu_new'], 'only calls that are echoed are run');
+  assert.deepEqual(safeAnthropicRaw(reply.raw), reply.raw, 'cleaning twice gives the same content');
+  const wire = toAnthropic({ system: 'S', tools: [], messages: [{ role: 'user', text: 'go' }, { role: 'assistant', text: '', toolCalls: reply.toolCalls, raw: reply.raw }] });
+  assert.deepEqual(wire.messages[1].content, reply.raw);
+  assert.equal(safeAnthropicRaw([{ type: 'fallback', from: { model: 'a' } }]), null, 'a fallback block needs from and to models');
+  assert.equal(safeAnthropicRaw([{ type: 'fallback', from: { model: 'a' }, to: 'b' }]), null);
+  const plain = [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: 'hi' }];
+  assert.equal(safeAnthropicRaw(plain), plain, 'without a fallback the content is echoed as it is');
+});
+
+test('more tool calls than the loop runs are not echoed raw, so no tool_use is left without a result', () => {
+  const content = [{ type: 'thinking', thinking: '', signature: 's' }, ...Array.from({ length: 9 }, (_, index) => ({ type: 'tool_use', id: `toolu_${index}`, name: 'map__go', input: {} }))];
+  const reply = fromAnthropic({ content, stop_reason: 'tool_use', usage: {} });
+  assert.equal(reply.toolCalls.length, 8);
+  assert.equal(reply.raw, null);
 });
 
 test('preferences keep only known fields, so a key can never be stored', () => {
