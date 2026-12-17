@@ -12,7 +12,7 @@ const HOLD_LAST_TICKS = 3;
  * @param {(keep:Set<number>) => void} [options.prune]   drop renderer state for other frames
  * @param {(state:object) => void} [options.onChange]
  */
-export function createFramePlayer({ load, display, prune = () => {}, onChange = () => {}, setTimer = globalThis.setTimeout.bind(globalThis), clearTimer = globalThis.clearTimeout.bind(globalThis), preload = 1 }) {
+export function createFramePlayer({ load, display, prune = () => {}, onChange = () => {}, setTimer = globalThis.setTimeout.bind(globalThis), clearTimer = globalThis.clearTimeout.bind(globalThis), preload = 1, playAhead = preload + 1 }) {
   let frames = [];
   let target = -1; // index the user asked for
   let shown = null; // time actually on screen
@@ -47,7 +47,7 @@ export function createFramePlayer({ load, display, prune = () => {}, onChange = 
   function windowTimes() {
     const keep = new Set();
     if (target < 0) return keep;
-    const ahead = playing ? preload + 1 : preload;
+    const ahead = playing ? playAhead : preload;
     for (let k = -preload; k <= ahead; k += 1) {
       const i = target + k;
       if (i >= 0 && i < frames.length) keep.add(frames[i]);

@@ -145,7 +145,7 @@ export function createToolDesk({map, L, getGlobe, getState, storage, announce}) 
       return;
     }
     const focused = button;
-    open(button.dataset.tool).then(()=>{ opener = focused; title.focus({preventScroll:true}); },error=>announce(error.message));
+    open(button.dataset.tool).then(result=>{ if (!result.open) return; opener = focused; title.focus({preventScroll:true}); },error=>announce(error.message));
   });
   panel.querySelector('[data-tool-close]').addEventListener('click',close);
   panel.querySelector('[data-tool-retry]').addEventListener('click',()=>open(current).catch(error=>announce(error.message)));

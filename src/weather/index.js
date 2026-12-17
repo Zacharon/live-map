@@ -165,11 +165,15 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
         urlFor,
         pane: kind === "radar" ? "weather-radar" : "weather-satellite",
         maxNativeZoom: product.maxNativeZoom,
+        large: kind === "radar",
+        bounds: kind === "radar" ? L.latLngBounds([RADAR.coverage.south, RADAR.coverage.west], [RADAR.coverage.north, RADAR.coverage.east]) : undefined,
         attribution: product.attribution,
         className: `weather-tiles weather-tiles-${kind}`,
         opacity: kind === "radar" ? prefs.radar.opacity : prefs.satellite.opacity,
       });
       player = createFramePlayer({
+        // Tiles take a second or two each way, so playback loads several frames at once.
+        playAhead: 6,
         load: (time, signal) => renderer.load(time, signal),
         display: (time) => {
           renderer.display(time);

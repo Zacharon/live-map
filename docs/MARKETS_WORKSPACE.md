@@ -130,8 +130,8 @@ Registered through `commands.register` so buttons and the agent share them.
 |---|---|---|
 | `markets.open` | view | Open the workspace, optionally on a tab |
 | `markets.widget.add` | view | Add a widget type to a tab |
-| `markets.widget.remove` | view | Remove a widget by id |
-| `markets.layout.set` | view | Apply a preset to a tab, or switch tab |
+| `markets.widget.remove` | write | Remove a widget by id |
+| `markets.layout.set` | write | Apply a preset to a tab, or switch tab |
 | `markets.quote` | read | An EUR/xxx rate, a crypto pair (when enabled) or a symbol from the imported file. Stocks return `available: false` with `needs: ["FINANCE_API_KEY"]` and no number |
 | `markets.notes.save` | write | Save notes in this browser |
 | `markets.portfolio.save` | write | Save holdings in this browser |

@@ -209,10 +209,10 @@ export function mountMarketsWorkspace(context) {
   reg({ name: "markets.widget.add", title: "Add a markets widget", description: "Add a widget to a tab. Types: " + widgetTypes.join(", ") + ".", effect: "view",
     input: { type: "object", required: ["type"], properties: { type: { type: "string", enum: widgetTypes }, tab: { type: "string", maxLength: 40 } } },
     run({ type, tab: ref }) { const t = resolveTab(ref); if (!t) throw new Error("No such tab"); const r = addItem(t.items, type, CATALOG); if (r.error) throw new Error(r.error); setItems(r.items, t.id); persist(); return { id: r.id, tab: t.name }; } });
-  reg({ name: "markets.widget.remove", title: "Remove a markets widget", description: "Remove a widget by id from a tab.", effect: "view",
+  reg({ name: "markets.widget.remove", title: "Remove a markets widget", description: "Remove a widget by id from a tab.", effect: "write",
     input: { type: "object", required: ["id"], properties: { id: { type: "string", maxLength: 40 }, tab: { type: "string", maxLength: 40 } } },
     run({ id, tab: ref }) { const t = resolveTab(ref); if (!t) throw new Error("No such tab"); const r = removeItem(t.items, id); if (r.error) throw new Error(r.error); setItems(r.items, t.id); persist(); return { removed: id }; } });
-  reg({ name: "markets.layout.set", title: "Set markets layout", description: "Apply a preset layout (" + presetIds.join(", ") + ") to a tab, or switch to a tab.", effect: "view",
+  reg({ name: "markets.layout.set", title: "Set markets layout", description: "Apply a preset layout (" + presetIds.join(", ") + ") to a tab, or switch to a tab.", effect: "write",
     input: { type: "object", properties: { preset: { type: "string", enum: presetIds }, tab: { type: "string", maxLength: 40 } } },
     run({ preset, tab: ref }) {
       if (!preset && !ref) throw new Error("Give a preset or a tab");

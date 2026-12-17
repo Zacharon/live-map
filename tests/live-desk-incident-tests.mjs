@@ -45,7 +45,8 @@ test('coordinates are rounded to three decimals and addresses to the block', () 
 });
 
 test('sensitive call types are removed and counted, in every feed', () => {
-  const types = ['Medic Response', 'Aid Response', 'FIGHT NO WEAPON DV', 'DOMESTIC VIOLENCE', 'SEX OFFENSE', 'JUVENILE DISTURBANCE', 'SUICIDE ATTEMPT', 'MENTAL PATIENT', 'OVERDOSE', 'CHILD ABUSE', 'Welfare Check'];
+  const types = ['Medic Response', 'Aid Response', 'FIGHT NO WEAPON DV', 'DOMESTIC VIOLENCE', 'SEX OFFENSE', 'JUVENILE DISTURBANCE', 'SUICIDE ATTEMPT', 'MENTAL PATIENT', 'OVERDOSE', 'CHILD ABUSE', 'Welfare Check',
+    'Low Acuity Response', 'Triaged Incident', 'Nurseline/AMR', 'PERSON DOWN', 'MAN DOWN', 'FALL VICTIM', 'LIFT ASSIST', 'CRISIS', 'AGGRAVATED BATTERY BY CUTTING'];
   for (const type of types) assert.ok(isSensitiveType(type), type);
   for (const type of ['Auto Fire Alarm', 'Illegal Burn', 'Crash Urgent', 'TRAF VIOLATION CITE', 'Motor Vehicle Accident']) assert.ok(!isSensitiveType(type), type);
   const rows = [
@@ -144,4 +145,13 @@ test('timeline bins rows by time and counts only stated statuses', () => {
   assert.equal(bins.length, 12);
   assert.equal(bins.reduce((sum, bin) => sum + bin.count, 0), items.length);
   assert.ok(bins.every((bin) => bin.active + bin.resolved <= bin.count));
+});
+
+test('feed text cannot carry markup into a popup, and a collision does not say whether an ambulance was called', () => {
+  const row = { cad_number: '9', call_type_final_desc: '<img src=x onerror=alert(1) a=', intersection_name: 'MARKET ST > 5TH ST', received_datetime: '2026-12-16T11:00:00.000' };
+  const [item] = normaliseIncidents('sf-police', [row], { now: NOW }).items;
+  assert.doesNotMatch(item.type + item.place, /[<>]/);
+  const types = normaliseIncidents('chp-california', fixture('chp-california.xml'), { now: NOW }).items.map((entry) => entry.type);
+  assert.ok(types.includes('Trfc Collision'), types.join(' | '));
+  assert.ok(types.every((type) => !/1141|Enrt/i.test(type)));
 });

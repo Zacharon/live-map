@@ -94,3 +94,14 @@ test('camera list and image times use only the operator\u2019s own hosts', async
   assert.deepEqual(calls.map((call) => new URL(call.url).hostname), ['volcanoes.usgs.gov']);
   assert.equal((await createLiveDeskResponse(get('kind=cameratimes&source=usgs-hvo'), { fetchFn, now: NOW })).status, 400);
 });
+
+test('asking for the same cameras in another order reads nothing new', async () => {
+  clearLiveDeskCache();
+  let heads = 0;
+  const fetchFn = async () => { heads += 1; return new Response(null, { status: 200, headers: { 'last-modified': 'Wed, 16 Dec 2026 19:40:27 GMT' } }); };
+  const listing = await (await createLiveDeskResponse(get('kind=cameras&source=usgs-hvo'), { fetchFn, now: NOW })).json();
+  const [a, b] = listing.items.map((item) => encodeURIComponent(item.id));
+  heads = 0;
+  for (const ids of [`${a},${b}`, `${b},${a}`, `${a},${a}`]) await createLiveDeskResponse(get(`kind=cameratimes&source=usgs-hvo&ids=${ids}`), { fetchFn, now: NOW });
+  assert.equal(heads, 2);
+});

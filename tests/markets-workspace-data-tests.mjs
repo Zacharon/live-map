@@ -236,3 +236,15 @@ test("market-data: FX latest computes no change when the earlier day is missing"
   assert.equal(noRange.data.previous, null);
   assert.equal(noRange.data.rates.USD, 1.08);
 });
+
+test("market-data: unknown parameters and another order do not cause a new upstream read", async () => {
+  clearMarketDataCache();
+  let reads = 0;
+  const fetchImpl = async () => { reads += 1; return reply({ base: "EUR", date: "2026-12-15", rates: { USD: 1.1, GBP: 0.8 } }); };
+  const now = () => Date.parse("2026-12-16T12:00:00Z");
+  await call("dataset=fx-latest&symbols=USD,GBP", { fetchImpl, now });
+  const first = reads;
+  assert.ok(first > 0);
+  for (const query of ["symbols=GBP,USD", "symbols=usd,gbp&junk=1", "junk=2&symbols=USD,GBP"]) assert.equal((await call("dataset=fx-latest&" + query, { fetchImpl, now })).status, 200);
+  assert.equal(reads, first);
+});

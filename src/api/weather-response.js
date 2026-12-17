@@ -100,7 +100,7 @@ export async function boundedFetch(url, { fetchImpl = globalThis.fetch, maxBytes
 }
 
 // These two feeds usually answer in about two seconds but sometimes stall on the first connection.
-// A second short try still ends before the 10 s function limit.
+// A second short try keeps the whole wait under 10 seconds.
 async function fetchWithRetry(url, options) {
   try {
     return await boundedFetch(url, { ...options, timeoutMs: 4500 });
@@ -236,7 +236,10 @@ async function windFromNomads(candidate, { fetchImpl, now, step }) {
 async function windField({ fetchImpl, now, res }) {
   const step = res === 1 ? 1 : 2;
   const errors = [];
+  const started = performance.now();
   for (const candidate of gfsCandidates(now)) {
+    // The page gives up after 20 seconds, so do not start another model run late.
+    if (performance.now() - started > 9000) break;
     // AWS first. NOMADS only when AWS fails outright, not when the cycle is simply unpublished.
     for (const loader of [windFromAws, windFromNomads]) {
       let field;

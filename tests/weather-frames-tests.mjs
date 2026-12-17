@@ -160,3 +160,14 @@ test("the previously shown frame is released once the new one is on screen", asy
   assert.ok(!h.pruned.at(-1).includes(600), "600 is dropped once 200 is shown");
   assert.equal(h.player.state().shown, 200);
 });
+
+test('playback loads the configured number of frames ahead, and pausing drops them', () => {
+  const asked = [];
+  const player = createFramePlayer({ load: (time, signal) => { asked.push([time, signal]); return new Promise(() => {}); }, display() {}, playAhead: 4, setTimer: () => 1, clearTimer() {} });
+  player.setFrames([1, 2, 3, 4, 5, 6, 7, 8]);
+  player.play();
+  assert.deepEqual(player.state().inflight.toSorted(), [1, 2, 3, 4, 5]);
+  player.pause();
+  assert.deepEqual(player.state().inflight.toSorted(), [1, 2]);
+  player.destroy();
+});

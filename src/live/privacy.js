@@ -11,7 +11,15 @@ const SENSITIVE_TYPE = new RegExp([
   'domestic', '\\bdv\\b', '\\d{3}dv\\b', 'family', 'abuse', 'neglect', 'child', 'juvenile', 'minor\\b', 'runaway', 'missing person',
   'sex', 'rape', 'molest', 'indecent', 'exposure', 'prostitut', 'stalk', 'harass', 'threat',
   'death', 'deceased', 'dead', 'body found', 'homicide', 'fatal', 'shooting', 'stabbing', 'hostage',
+  'acuity', 'triage', 'nurse', 'person down', 'man down', '\\bfall\\b', 'fall victim', 'lift assist', 'crisis', 'cutting',
+  '\\b1144\\b',
 ].join('|'), 'i');
+
+// CHP adds ambulance codes to a collision type, such as "1179-Trfc Collision-1141 Enrt". The collision is
+// road information; whether an ambulance was called is about a person, so the codes are removed.
+export function withoutAmbulanceCodes(type) {
+  return String(type || '').replace(/[-\s]*\b1141\b(?:\s*Enrt)?/gi, '').trim();
+}
 
 export function isSensitiveType(text) {
   return SENSITIVE_TYPE.test(String(text || ''));
@@ -22,6 +30,7 @@ export function isSensitiveType(text) {
 export function cleanLabel(value, { maxLength = 80 } = {}) {
   const text = String(value ?? '')
     .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
     .replace(/\p{Cc}/gu, ' ')
     .replace(/\+?\d[\d\s().-]{8,}\d/g, ' ')
     .replace(/\s+/g, ' ')

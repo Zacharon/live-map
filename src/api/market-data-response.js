@@ -40,6 +40,9 @@ const SOURCES = {
 };
 
 const cache = new Map();
+const CACHE_ENTRIES = 64;
+// Only these parameters reach a dataset or its cache key, so unknown ones cannot force a new upstream read.
+const PARAMS = { "treasury-yield": ["month"], "fx-latest": ["symbols"], "fx-series": ["symbols", "days"], "ecb-rates": [], "cftc-cot": ["markets"], crypto: ["products"] };
 const CACHE_MS = { treasury: 15 * 60e3, fx: 30 * 60e3, ecb: 60 * 60e3, cftc: 6 * 3600e3, crypto: 15e3 };
 
 class RequestError extends Error {
@@ -191,9 +194,11 @@ export async function createMarketDataResponse(request, options = {}) {
   const url = new URL(request.url);
   const dataset = url.searchParams.get("dataset") || "";
   if (!Object.hasOwn(DATASETS, dataset)) return envelope(null, { status: 400, errors: ["Unknown dataset. Use one of: " + DATASET_IDS.join(", ")] });
-  const params = new URLSearchParams(url.searchParams);
-  params.delete("dataset");
-  params.sort();
+  const params = new URLSearchParams();
+  for (const name of PARAMS[dataset]) {
+    const value = url.searchParams.get(name);
+    if (value) params.set(name, value.split(",").map((item) => item.trim().toUpperCase()).sort().join(","));
+  }
   const key = dataset + "?" + params.toString();
   const hit = cache.get(key);
   if (hit && now() - hit.at < hit.ttl) return envelope({ ...hit.data, stale: false, cached: true }, { cacheSeconds: Math.max(1, Math.floor(hit.ttl / 2e3)) });
@@ -201,7 +206,11 @@ export async function createMarketDataResponse(request, options = {}) {
   try {
     const { ttl, ...data } = await DATASETS[dataset](params, ctx);
     const body = { dataset, fetchedAt: new Date(now()).toISOString(), ...data };
-    if (!data.disabled) cache.set(key, { at: now(), ttl, data: body });
+    if (!data.disabled) {
+      cache.delete(key);
+      cache.set(key, { at: now(), ttl, data: body });
+      while (cache.size > CACHE_ENTRIES) cache.delete(cache.keys().next().value);
+    }
     return envelope({ ...body, stale: false }, { cacheSeconds: Math.max(1, Math.floor(ttl / 2e3)), sourceStatus: { [dataset]: { status: data.disabled ? "needs-setup" : "operational" } } });
   } catch (error) {
     if (error instanceof RequestError) return envelope(null, { status: error.status, errors: [error.message] });

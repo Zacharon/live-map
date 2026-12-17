@@ -13,8 +13,11 @@ import { normaliseCameras } from '../live/camera-adapters.js';
 export const LIVE_DESK_LIMITS = Object.freeze({ timeoutMs: 8000, maxBytes: 1_500_000, cacheEntries: 64, staleIfErrorMs: 30 * 60 * 1000, headTimeoutMs: 4000, maxTimeIds: 12 });
 const TTL_MS = { incidents: 60_000, cameras: 10 * 60_000, cameratimes: 60_000 };
 const cache = new Map();
+// One entry per camera, so asking for the same cameras in another order or mix reads nothing new.
+const cameraTimes = new Map();
+const CAMERA_TIME_ENTRIES = 2000;
 
-export function clearLiveDeskCache() { cache.clear(); }
+export function clearLiveDeskCache() { cache.clear(); cameraTimes.clear(); }
 
 function json(body, { status = 200, maxAge = 60 } = {}) {
   return new Response(JSON.stringify(body), {
@@ -156,15 +159,22 @@ export async function createLiveDeskResponse(request, { fetchFn = globalThis.fet
       return { ok: true, kind: 'cameras', sourceId, fetchedAt: new Date(now).toISOString(), ...normaliseCameras(sourceId, raw) };
     });
     const known = new Map(listing.items.map((item) => [item.id, item]));
-    const body = await cached(`t:${sourceId}:${wanted.join(',')}`, TTL_MS.cameratimes, now, async () => {
-      const times = {};
-      await Promise.all(wanted.map(async (id) => {
-        const camera = known.get(id);
-        if (camera) times[id] = await headLastModified(camera.imageUrl, fetchFn, lim);
-      }));
-      return { ok: true, kind, sourceId, fetchedAt: new Date(now).toISOString(), times };
-    });
-    return json(body, { maxAge: 60 });
+    const times = {};
+    await Promise.all([...new Set(wanted)].map(async (id) => {
+      const camera = known.get(id);
+      if (!camera) return;
+      const key = `${sourceId}:${id}`;
+      let hit = cameraTimes.get(key);
+      if (!hit || now - hit.at >= TTL_MS.cameratimes) {
+        // The pending read is stored, so requests that arrive together share it.
+        hit = { at: now, time: headLastModified(camera.imageUrl, fetchFn, lim) };
+        cameraTimes.delete(key);
+        cameraTimes.set(key, hit);
+        while (cameraTimes.size > CAMERA_TIME_ENTRIES) cameraTimes.delete(cameraTimes.keys().next().value);
+      }
+      times[id] = await hit.time;
+    }));
+    return json({ ok: true, kind, sourceId, fetchedAt: new Date(now).toISOString(), times }, { maxAge: 60 });
   } catch (error) {
     return describeFailure(error);
   }

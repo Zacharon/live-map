@@ -1,7 +1,7 @@
 // Timed tile layers on Leaflet. One tile layer per frame time; hidden layers preload at opacity 0.
 // Removing a layer makes Leaflet abort its in-flight tile requests, which is how stale frames are cancelled.
 
-const LOAD_TIMEOUT_MS = 20_000;
+const LOAD_TIMEOUT_MS = 8_000;
 
 export function ensurePane(map, name, zIndex) {
   const pane = map.getPane(name) || map.createPane(name);
@@ -16,10 +16,13 @@ export function ensurePane(map, name, zIndex) {
  * @param {object} options.L Leaflet
  * @param {(time:number) => string} options.urlFor
  */
-export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribution, className, opacity = 0.75 }) {
+export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribution, className, opacity = 0.75, large = false, bounds }) {
   const layers = new Map(); // time -> layer
   let shown = null;
   let alpha = opacity;
+  // The radar server draws tiles on request, so one large tile replaces four small ones there.
+  const size = large ? { tileSize: 512, zoomOffset: -1, minNativeZoom: 1, maxNativeZoom: maxNativeZoom + 1 } : { maxNativeZoom };
+  if (bounds) size.bounds = bounds;
 
   function remove(time) {
     const layer = layers.get(time);
@@ -35,7 +38,7 @@ export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribut
         if (signal.aborted) return resolve("missing");
         let layer = layers.get(time);
         if (!layer) {
-          layer = L.tileLayer(urlFor(time), { pane, opacity: 0, maxNativeZoom, maxZoom: 19, attribution, className, keepBuffer: 1, updateWhenIdle: true });
+          layer = L.tileLayer(urlFor(time), { pane, opacity: 0, ...size, maxZoom: 19, attribution, className, keepBuffer: 1, updateWhenIdle: true });
           layers.set(time, layer);
           layer.addTo(map);
         }
@@ -71,7 +74,8 @@ export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribut
         layer.on("load", finish);
         signal.addEventListener("abort", onAbort, { once: true });
         // A layer whose tiles were all loaded before (or that needs none) will not fire "load" again.
-        if (!layer.isLoading?.() && layer._tiles && Object.keys(layer._tiles).length > 0) finish();
+        const outside = bounds && !map.getBounds().intersects(bounds);
+        if (outside || (!layer.isLoading?.() && layer._tiles && Object.keys(layer._tiles).length > 0)) finish();
       });
     },
     display(time) {

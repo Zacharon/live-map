@@ -91,6 +91,9 @@ export function mountLiveDesk(context = {}) {
   for (const panel of Object.values(panels)) panel.root.hidden = true;
   host.append(shell);
 
+  // Leaflet parses popup strings as HTML, and these words come from city feeds.
+  const popup = (text) => h('span', { text });
+
   function updateLayers() {
     if (!map || !L || !opened) return;
     cameraLayer?.clearLayers();
@@ -99,14 +102,14 @@ export function mountLiveDesk(context = {}) {
     if (tab === 'cameras') {
       for (const camera of cameras.visibleCameras()) {
         L.circleMarker([camera.lat, camera.lon], { radius: 6, weight: 2, color: '#28e5e1', fillColor: '#0b1420', fillOpacity: 0.9 })
-          .bindPopup(`${camera.name} (public camera, ${camera.sourceId})`).addTo(cameraLayer);
+          .bindPopup(popup(`${camera.name} (public camera, ${camera.sourceId})`)).addTo(cameraLayer);
       }
     }
     if (tab === 'incidents' && view) {
       for (const item of store.incidentsInBounds(view).slice(0, 250)) {
         const color = item.status === 'active' ? '#ff6b5e' : item.status === 'resolved' ? '#9fb3c4' : '#f2d04b';
         L.circleMarker([item.lat, item.lon], { radius: 5, weight: 1.5, color, fillColor: color, fillOpacity: 0.55 })
-          .bindPopup(`${item.type}. ${item.place || 'Place rounded'}. Dispatch call, not a confirmed incident.`).addTo(incidentLayer);
+          .bindPopup(popup(`${item.type}. ${item.place || 'Place rounded'}. Dispatch call, not a confirmed incident.`)).addTo(incidentLayer);
       }
     }
   }

@@ -5,7 +5,7 @@
 //  - free text (narratives, details, dispositions) is never copied
 //  - coordinates are rounded to three decimals, addresses to the block
 //  - status is 'active' or 'resolved' only when the source says so; otherwise 'unknown'
-import { cleanLabel, blockAddress, categoryFor, isSensitiveType } from './privacy.js';
+import { cleanLabel, blockAddress, categoryFor, isSensitiveType, withoutAmbulanceCodes } from './privacy.js';
 import { roundCoordinate, validPoint } from './geo.js';
 import { localToIso } from './time.js';
 import { feedById } from './feeds.js';
@@ -140,7 +140,7 @@ ADAPTERS['chp-california'] = (feed, input) => {
     const lat = la > 1000 ? la / 1e6 : null;
     const lon = lo > 1000 ? -lo / 1e6 : null;
     return {
-      id: row.id, type: String(row.type || '').replace(/^\d{3,4}[A-Za-z]?-\s*/, ''), time: localToIso(row.time, feed.timeZone),
+      id: row.id, type: withoutAmbulanceCodes(String(row.type || '').replace(/^\d{3,4}[A-Za-z]?-\s*/, '')), time: localToIso(row.time, feed.timeZone),
       lat, lon, place: [row.location, row.area].filter(Boolean).join(', '),
       status: 'active', statusBasis: 'listed on the CHP current-incident page',
     };
