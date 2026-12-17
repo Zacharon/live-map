@@ -26,7 +26,7 @@
   position: fixed; right: 16px; bottom: 16px; z-index: 1200; box-shadow: var(--of-shadow, 0 10px 30px rgba(0, 0, 0, .4));
 }
 .lm-agent-dock {
-  position: fixed; right: 16px; bottom: 64px; z-index: 1201; width: min(440px, calc(100vw - 32px)); max-height: min(78vh, 760px);
+  margin: 0; position: fixed; right: 16px; bottom: 64px; z-index: 1201; width: min(440px, calc(100vw - 32px)); max-height: min(78vh, 760px);
   display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: hidden;
   background: var(--lm-agent-bg); border: 1px solid var(--lm-agent-line); border-radius: var(--of-radius, 10px);
   box-shadow: var(--of-shadow, 0 18px 50px rgba(0, 0, 0, .5));

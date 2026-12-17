@@ -1,5 +1,5 @@
 /* One panel for the map tools. Each tool styles its own contents. */
-.tool-desk {position:absolute;z-index:795;top:126px;left:242px;bottom:196px;width:min(400px,calc(100vw - 270px));display:flex;flex-direction:column;color:var(--chart-ink);background:var(--instrument);border:1px solid var(--glass-edge);border-radius:6px;box-shadow:0 8px 32px #0006}
+.tool-desk {margin:0;position:absolute;z-index:795;top:126px;left:242px;bottom:218px;width:min(400px,calc(100vw - 270px));display:flex;flex-direction:column;color:var(--chart-ink);background:var(--instrument);border:1px solid var(--glass-edge);border-radius:6px;box-shadow:0 8px 32px #0006}
 .tool-desk[hidden],.tool-desk-loading,.tool-desk-failed {display:none}
 .tool-desk.wide {right:16px;width:auto;bottom:16px}
 .tool-desk>header {flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--glass-edge)}
