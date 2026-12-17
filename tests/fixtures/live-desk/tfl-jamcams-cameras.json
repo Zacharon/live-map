@@ -1,0 +1,338 @@
+[
+ {
+  "id": "JamCams_00002.00865",
+  "commonName": "A406 Billet Upass E",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00002.00865.jpg"
+   },
+   {
+    "key": "view",
+    "value": "West"
+   }
+  ],
+  "lat": 51.60067,
+  "lon": -0.01594
+ },
+ {
+  "id": "JamCams_00001.02151",
+  "commonName": "Romford Rd / Tennyson Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.02151.jpg"
+   },
+   {
+    "key": "view",
+    "value": "ZOOM WEST-The Grove"
+   }
+  ],
+  "lat": 51.5421,
+  "lon": 0.00524
+ },
+ {
+  "id": "JamCams_00001.07450",
+  "commonName": "Piccadilly Circus",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07450.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Piccadilly Circus"
+   }
+  ],
+  "lat": 51.5096,
+  "lon": -0.13484
+ },
+ {
+  "id": "JamCams_00001.03675",
+  "commonName": "Blackheath Rd/Greenwich High Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.03675.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Zoom west - Deptford Bridge"
+   }
+  ],
+  "lat": 51.4742,
+  "lon": -0.02073
+ },
+ {
+  "id": "JamCams_00001.09747",
+  "commonName": "Edgware Way / Broadfields Ave",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.09747.jpg"
+   },
+   {
+    "key": "view",
+    "value": "EAST ZOOM - Kenilworth Road footbridge"
+   }
+  ],
+  "lat": 51.6216,
+  "lon": -0.27384
+ },
+ {
+  "id": "JamCams_00001.06600",
+  "commonName": "Cromwell Rd/Earls Court Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.06600.jpg"
+   },
+   {
+    "key": "view",
+    "value": "East - A4 Cromwell Rd twds HPC"
+   }
+  ],
+  "lat": 51.4946,
+  "lon": -0.1957
+ },
+ {
+  "id": "JamCams_00001.08858",
+  "commonName": "Oxford St/Orchard St",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.08858.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Zoom-Selfridges Ped X"
+   }
+  ],
+  "lat": 51.514,
+  "lon": -0.15409
+ },
+ {
+  "id": "JamCams_00001.04235",
+  "commonName": "Horseferry Rd/Marsham St",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.04235.jpg"
+   },
+   {
+    "key": "view",
+    "value": "North - Marsham St twds P Sq"
+   }
+  ],
+  "lat": 51.4949,
+  "lon": -0.12891
+ },
+ {
+  "id": "JamCams_00001.04353",
+  "commonName": "George St/Wellesley Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.04353.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Zoom north - Lansdowne Road jct"
+   }
+  ],
+  "lat": 51.3741,
+  "lon": -0.09646
+ },
+ {
+  "id": "JamCams_00002.00635",
+  "commonName": "Ferry Lane",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00002.00635.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Met"
+   }
+  ],
+  "lat": 51.51188,
+  "lon": 0.18383
+ },
+ {
+  "id": "JamCams_00001.04568",
+  "commonName": "A23 Purley Way/Edgehill Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.04568.jpg"
+   },
+   {
+    "key": "view",
+    "value": "ZOOM-near old Croydon Airport"
+   }
+  ],
+  "lat": 51.3456,
+  "lon": -0.11434
+ },
+ {
+  "id": "JamCams_00001.07929",
+  "commonName": "A41 Hendon Way/Cricklewood Lane",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.07929.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Zoom-The Vale jct"
+   }
+  ],
+  "lat": 51.5613,
+  "lon": -0.20345
+ },
+ {
+  "id": "JamCams_00001.06649",
+  "commonName": "Goldhawk Rd/Hammersmith Grove",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.06649.jpg"
+   },
+   {
+    "key": "view",
+    "value": "Zoom east - tube station"
+   }
+  ],
+  "lat": 51.5021,
+  "lon": -0.22886
+ },
+ {
+  "id": "JamCams_00001.03762",
+  "commonName": "A205 Christchurch Rd/A23 Brixton H",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "true"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.03762.jpg"
+   },
+   {
+    "key": "view",
+    "value": "South - Streatham Hill"
+   }
+  ],
+  "lat": 51.4452,
+  "lon": -0.12418
+ },
+ {
+  "id": "JamCams_00001.03758",
+  "commonName": "A205 Tulse Hill/ Thurlow Park Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "false"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.03758.jpg"
+   },
+   {
+    "key": "view",
+    "value": "East zoom - A205 low bridge"
+   }
+  ],
+  "lat": 51.441,
+  "lon": -0.10633
+ },
+ {
+  "id": "JamCams_00001.04653",
+  "commonName": "A24 South of Trevelyan Rd",
+  "placeType": "JamCam",
+  "additionalProperties": [
+   {
+    "key": "available",
+    "value": "false"
+   },
+   {
+    "key": "imageUrl",
+    "value": "https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/00001.04653.jpg"
+   },
+   {
+    "key": "view",
+    "value": "SOUTH - A24 jct Blackshaw Road"
+   }
+  ],
+  "lat": 51.424,
+  "lon": -0.17185
+ }
+]

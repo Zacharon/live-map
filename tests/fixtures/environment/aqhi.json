@@ -1,0 +1,56 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "AQ_OBS-LARCU-20261215170000",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -126.8316,
+     65.2811
+    ]
+   },
+   "properties": {
+    "location_name_en": "Norman Wells",
+    "location_id": "LARCU",
+    "observation_datetime": "2026-12-15T17:00:00Z",
+    "aqhi": 1.24
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "AQ_OBS-JBRIK-20261217120000",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -123.113889,
+     49.261111
+    ]
+   },
+   "properties": {
+    "location_name_en": "Metro Vancouver - NW",
+    "location_id": "JBRIK",
+    "observation_datetime": "2026-12-17T12:00:00Z",
+    "aqhi": 1.65
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "AQ_OBS-JBXHZ-20261217120000",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -122.683333333333,
+     49.2333333333333
+    ]
+   },
+   "properties": {
+    "location_name_en": "Metro Vancouver - NE",
+    "location_id": "JBXHZ",
+    "observation_datetime": "2026-12-17T12:00:00Z",
+    "aqhi": 1.36
+   }
+  }
+ ]
+}

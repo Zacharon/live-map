@@ -105,3 +105,37 @@ test('asking for the same cameras in another order reads nothing new', async () 
   for (const ids of [`${a},${b}`, `${b},${a}`, `${a},${a}`]) await createLiveDeskResponse(get(`kind=cameratimes&source=usgs-hvo&ids=${ids}`), { fetchFn, now: NOW });
   assert.equal(heads, 2);
 });
+
+const CAPTURED = JSON.parse(sample('captured.json'));
+
+test('XML feeds and XML camera lists are read as text from their fixed hosts', async () => {
+  const calls = [];
+  const fire = await createLiveDeskResponse(get('kind=incidents&feed=toronto-fire'), { fetchFn: okFetch(sample('toronto-fire.xml'), calls), now: Date.parse(CAPTURED['toronto-fire']) });
+  const body = await fire.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.count, 1);
+  assert.deepEqual(calls.map((call) => new URL(call.url).hostname), ['www.toronto.ca']);
+  const cameras = await createLiveDeskResponse(get('kind=cameras&source=hk-td'), { fetchFn: okFetch(sample('hk-td-cameras.xml'), calls), now: NOW });
+  assert.equal((await cameras.json()).count, 16);
+  assert.equal(new URL(calls.at(-1).url).hostname, 'static.data.gov.hk');
+});
+
+test('every new feed and camera host is on the proxy list and nothing else is added', async () => {
+  const { ALLOWED_PROXY_HOSTS } = await import('../src/live/feeds.js');
+  for (const host of ['www.toronto.ca', 'www1.cityoforlando.net', 'data.calgary.ca', 'api.tfl.gov.uk', 'emergency.vic.gov.au', 'www.livetraffic.com', 'tie.digitraffic.fi', 'static.data.gov.hk']) assert.ok(ALLOWED_PROXY_HOSTS.has(host), host);
+  assert.ok([...ALLOWED_PROXY_HOSTS].every((host) => /^[a-z0-9.-]+$/.test(host) && !host.startsWith('*')), 'no wildcard host');
+});
+
+test('Digitraffic gets its client header, and a source with a large list may raise the byte cap but never past 4 MB', async () => {
+  const calls = [];
+  const fetchFn = async (url, init = {}) => { calls.push({ url, init }); return new Response(sample('digitraffic-weathercams-cameras.json'), { status: 200 }); };
+  await createLiveDeskResponse(get('kind=cameras&source=digitraffic-weathercams'), { fetchFn, now: NOW });
+  assert.equal(calls[0].init.headers['digitraffic-user'], 'LiveMap/live-desk');
+  // 1.6 MB is over the default cap and under the TfL cap.
+  const big = JSON.stringify(Array.from({ length: 1 }, () => ({ id: 'JamCams_00001.00001', commonName: 'x'.repeat(1_600_000), additionalProperties: [] })));
+  const tfl = await createLiveDeskResponse(get('kind=cameras&source=tfl-jamcams'), { fetchFn: okFetch(big), now: NOW });
+  assert.equal(tfl.status, 200, 'the TfL list is allowed more than 1.5 MB');
+  clearLiveDeskCache();
+  const tooBig = await createLiveDeskResponse(get('kind=cameras&source=tfl-jamcams'), { fetchFn: okFetch('x'.repeat(4_100_000)), now: NOW });
+  assert.equal(tooBig.status, 502);
+});

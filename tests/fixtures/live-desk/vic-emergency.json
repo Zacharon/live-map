@@ -1,0 +1,944 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "GeometryCollection",
+    "geometries": [
+     {
+      "type": "Point",
+      "coordinates": [
+       141.61633643384874,
+       -38.30314329058339
+      ]
+     }
+    ]
+   },
+   "properties": {
+    "feedType": "warning",
+    "id": "44027",
+    "category1": "Advice",
+    "status": "Minor",
+    "created": "2026-12-17T13:33:54+11:00",
+    "updated": "2026-12-17T13:33:54+11:00"
+   }
+  },
+  {
+   "properties": {
+    "status": "Patrolled",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 3024020,
+    "sourceFeed": "deeca-burns",
+    "sourceTitle": "Eden Park - Grants Rd",
+    "id": 3024020,
+    "category1": "Planned Burn",
+    "category2": "Planned Burn",
+    "created": "2026-12-16T12:23:55.000Z",
+    "updated": "2026-12-16T12:23:55.000Z",
+    "resources": 0,
+    "size": "0.66",
+    "sizeFmt": "0.66 Ha.",
+    "url": "https://www.ffm.vic.gov.au/bushfire-fuel-and-risk-management/planned-burning-in-victoria",
+    "location": "5Km Sw Of Whittlesea"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.0595477,
+     -37.5229227
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Patrolled",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 3025396,
+    "sourceFeed": "deeca-burns",
+    "sourceTitle": "Ararat Rp - Madex Tk",
+    "id": 3025396,
+    "category1": "Planned Burn",
+    "category2": "Planned Burn",
+    "created": "2026-12-09T07:40:35.000Z",
+    "updated": "2026-12-09T07:40:35.000Z",
+    "resources": 0,
+    "size": "45.95",
+    "sizeFmt": "45.95 Ha.",
+    "url": "https://www.ffm.vic.gov.au/bushfire-fuel-and-risk-management/planned-burning-in-victoria",
+    "location": "4Km Nw Of Ararat"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     142.9006955,
+     -37.2570588
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Patrolled",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 3027506,
+    "sourceFeed": "deeca-burns",
+    "sourceTitle": "Dromana - Boundary Rd ",
+    "id": 3027506,
+    "category1": "Planned Burn",
+    "category2": "Planned Burn",
+    "created": "2026-12-15T10:23:45.000Z",
+    "updated": "2026-12-15T10:23:45.000Z",
+    "resources": 0,
+    "size": "7.94",
+    "sizeFmt": "7.94 Ha.",
+    "url": "https://www.ffm.vic.gov.au/bushfire-fuel-and-risk-management/planned-burning-in-victoria",
+    "location": "1Km S Of Dromana"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.9967021,
+     -38.348911
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Under Control",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 102714008,
+    "sourceFeed": "deeca-incident",
+    "sourceTitle": "Mumbannar - Old Caves Road",
+    "id": 102714008,
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-14T23:25:00Z",
+    "updated": "2026-12-16T20:53:04.8523204Z",
+    "resources": 2,
+    "size": 0.01,
+    "sizeFmt": "0.01 Ha.",
+    "location": "16.6Km W Of Mumbannar"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     140.99943118571926,
+     -37.91198818983624
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Contained",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 102714009,
+    "sourceFeed": "deeca-incident",
+    "sourceTitle": "Gorae - Elbow Ford Rd",
+    "id": 102714009,
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T06:24:00Z",
+    "updated": "2026-12-17T07:35:33.7147289Z",
+    "resources": 2,
+    "size": 0.5,
+    "sizeFmt": "0.5 Ha.",
+    "location": "4.4Km S Of Gorae"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.54476468976463,
+     -38.27483887608509
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 102721044,
+    "sourceFeed": "deeca-incident",
+    "sourceTitle": "Carisbrook - Baringhup Road",
+    "id": 102721044,
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T04:20:00Z",
+    "updated": "2026-12-17T08:28:45.2422813Z",
+    "resources": 0,
+    "size": 21,
+    "sizeFmt": "21 Ha.",
+    "location": "2.3Km Ne Of Carisbrook"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     143.828,
+     -37.031
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Under Control",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 102737031,
+    "sourceFeed": "deeca-incident",
+    "sourceTitle": "Wild Dog Ck - Lukies Road - Numurkah",
+    "id": 102737031,
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-09T06:30:00Z",
+    "updated": "2026-12-17T02:59:01.886778Z",
+    "resources": 0,
+    "size": 49,
+    "sizeFmt": "49 Ha.",
+    "location": "Wild Dog Creek"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.57351821230458,
+     -36.07356880824585
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Under Control",
+    "feedType": "incident",
+    "sourceOrg": "VIC/DEECA",
+    "sourceId": 102737035,
+    "sourceFeed": "deeca-incident",
+    "sourceTitle": "Shepperton Regional Park - Common Track",
+    "id": 102737035,
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-14T00:00:00Z",
+    "updated": "2026-12-14T04:29:26.2938765Z",
+    "resources": 0,
+    "size": 0.1,
+    "sizeFmt": "0.1 Ha.",
+    "location": "Common Track"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.37317400654752,
+     -36.41807364674273
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Responding",
+    "estaId": 127059277,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/ESTA",
+    "sourceId": 127059277,
+    "sourceFeed": "esta-cad-event",
+    "sourceTitle": "West Melbourne",
+    "eventId": "F261214416",
+    "id": "ESTA:261214416",
+    "suppress": false,
+    "category1": "Other",
+    "category2": "Other",
+    "created": "2026-12-17T08:47:29.000Z",
+    "updated": "2026-12-17T08:48:14.780Z",
+    "resources": 0,
+    "location": "West Melbourne"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.94939027056324,
+     -37.80927688873726
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "estaId": 127059175,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307480,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Brolga Bvd",
+    "eventId": 261214411,
+    "id": "ESTA:261214411",
+    "suppress": false,
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T08:39:00.000Z",
+    "updated": "2026-12-17T08:49:00.000Z",
+    "resources": 0,
+    "location": "Brolga Bvd, Winter Valley",
+    "cfaId": 307480,
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     143.7852199840646,
+     -37.57542978979833
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Responding",
+    "estaId": 127059290,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/ESTA",
+    "sourceId": 127059290,
+    "sourceFeed": "esta-cad-event",
+    "sourceTitle": "West Melbourne",
+    "eventId": "F261214417",
+    "id": "ESTA:261214417",
+    "suppress": false,
+    "category1": "Other",
+    "category2": "Other",
+    "created": "2026-12-17T08:48:40.000Z",
+    "updated": "2026-12-17T08:49:07.552Z",
+    "resources": 0,
+    "location": "West Melbourne"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.94939027056324,
+     -37.80927688873726
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Responding",
+    "estaId": 127059292,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/ESTA",
+    "sourceId": 127059292,
+    "sourceFeed": "esta-cad-event",
+    "sourceTitle": "West Melbourne",
+    "eventId": "F261214418",
+    "id": "ESTA:261214418",
+    "suppress": false,
+    "category1": "Other",
+    "category2": "Other",
+    "created": "2026-12-17T08:48:25.000Z",
+    "updated": "2026-12-17T08:49:09.141Z",
+    "resources": 0,
+    "location": "West Melbourne"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.94939027056324,
+     -37.80927688873726
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "estaId": 127059188,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/ESTA",
+    "sourceId": 127059188,
+    "sourceFeed": "esta-cad-event",
+    "sourceTitle": "Roxburgh Park",
+    "eventId": "F261214412",
+    "id": "ESTA:261214412",
+    "suppress": false,
+    "category1": "Fire",
+    "category2": "Non Structure Fire",
+    "created": "2026-12-17T08:40:16.000Z",
+    "updated": "2026-12-17T08:49:20.251Z",
+    "resources": 3,
+    "location": "Mcconnell Cr, Roxburgh Park"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.93633387683593,
+     -37.63080215828281
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Responding",
+    "estaId": 127059252,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307481,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Highlands Rd",
+    "eventId": 261214414,
+    "id": "ESTA:261214414",
+    "suppress": false,
+    "category1": "Fire",
+    "category2": "Other",
+    "created": "2026-12-17T08:46:00.000Z",
+    "updated": "2026-12-17T08:46:00.000Z",
+    "resources": 1,
+    "location": "Highlands Rd, Whiteheads Creek",
+    "cfaId": 307481,
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.29663646058626,
+     -37.04117755717192
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Responding",
+    "estaId": 127059329,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/ESTA",
+    "sourceId": 127059329,
+    "sourceFeed": "esta-cad-event",
+    "sourceTitle": "West Melbourne",
+    "eventId": "F261214420",
+    "id": "ESTA:261214420",
+    "suppress": false,
+    "category1": "Hazardous Material",
+    "category2": "Hazardous Material",
+    "created": "2026-12-17T08:49:57.000Z",
+    "updated": "2026-12-17T08:51:51.076Z",
+    "resources": 0,
+    "location": "West Melbourne"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.94939027056324,
+     -37.80927688873726
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Responding",
+    "estaId": 127059319,
+    "feedType": "incident",
+    "source": "000",
+    "sourceOrg": "VIC/ESTA",
+    "sourceId": 127059319,
+    "sourceFeed": "esta-cad-event",
+    "sourceTitle": "Oakleigh",
+    "eventId": "F261214419",
+    "id": "ESTA:261214419",
+    "suppress": false,
+    "category1": "Other",
+    "category2": "Other",
+    "created": "2026-12-17T08:48:53.000Z",
+    "updated": "2026-12-17T08:53:45.318Z",
+    "resources": 0,
+    "location": "Hanover St, Oakleigh"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.09194808480467,
+     -37.90106669253629
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "status": "Warning",
+    "feedType": "incident",
+    "sourceOrg": "AU/BOM",
+    "sourceId": "IDV20600/1b837ecf8203bcfbe5436f3288f2e3ee",
+    "sourceFeed": "bom-idv20600",
+    "sourceTitle": "Strong Wind Warning",
+    "id": "IDV20600/1b837ecf8203bcfbe5436f3288f2e3ee",
+    "category1": "Met",
+    "category2": "Strong Wind",
+    "name": "Strong Wind Warning",
+    "created": "2026-12-17T05:00:00.000Z",
+    "webHeadline": "Strong Wind Warning",
+    "webBody": null,
+    "url": "http://www.bom.gov.au/vic/warnings/marinewind.shtml",
+    "location": "Port Phillip, Gippsland Lakes, Central Coast, Central Gippsland Coast and East Gippsland Coast"
+   },
+   "geometry": {
+    "type": "GeometryCollection",
+    "geometries": [
+     {
+      "type": "Point",
+      "coordinates": [
+       144.94338504700005,
+       -38.96782901249995
+      ],
+      "name": "Central Coast"
+     }
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Under Control",
+    "cfaId": 307445,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307445,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "",
+    "eventId": 261214243,
+    "id": "ESTA:261214243",
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T04:06:00.000Z",
+    "updated": "2026-12-17T04:29:00.000Z",
+    "resources": 5,
+    "location": "Eden Park",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.05739082423645,
+     -37.52267639913288
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "cfaId": 307473,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307473,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Princes Hwy",
+    "eventId": 261214370,
+    "id": "ESTA:261214370",
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T07:30:00.000Z",
+    "updated": "2026-12-17T07:56:00.000Z",
+    "resources": 0,
+    "location": "Princes Hwy, Drumborg",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.53832716479923,
+     -38.04338097532155
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "cfaId": 307469,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307469,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "",
+    "eventId": 261214339,
+    "id": "ESTA:261214339",
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T06:26:00.000Z",
+    "updated": "2026-12-17T08:02:00.000Z",
+    "resources": 0,
+    "location": "Gorae West",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.53704455262988,
+     -38.27906522224553
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "cfaId": 307467,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307467,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Colac-Ballarat Rd",
+    "eventId": 261214333,
+    "id": "ESTA:261214333",
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T06:16:00.000Z",
+    "updated": "2026-12-17T08:11:00.000Z",
+    "resources": 2,
+    "location": "Colac-Ballarat Rd, Cressy",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     143.63519820724676,
+     -38.07507341452545
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "cfaId": 307477,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307477,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "The Ridge -",
+    "eventId": 261214403,
+    "id": "ESTA:261214403",
+    "category1": "Fire",
+    "category2": "Bushfire",
+    "created": "2026-12-17T08:21:00.000Z",
+    "updated": "2026-12-17T08:37:00.000Z",
+    "resources": 0,
+    "location": "The Ridge -, Winter Valley",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     143.80236243856072,
+     -37.578799282991014
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "cfaId": 307476,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307476,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Golf Links Dr",
+    "eventId": 261214402,
+    "id": "ESTA:261214402",
+    "category1": "Fire",
+    "category2": "Other",
+    "created": "2026-12-17T08:18:00.000Z",
+    "updated": "2026-12-17T08:37:00.000Z",
+    "resources": 1,
+    "location": "Golf Links Dr, Beveridge",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.95161225580068,
+     -37.475665459483544
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Safe",
+    "cfaId": 307479,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307479,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Domain Way",
+    "eventId": 261214408,
+    "id": "ESTA:261214408",
+    "category1": "Fire",
+    "category2": "Other",
+    "created": "2026-12-17T08:29:00.000Z",
+    "updated": "2026-12-17T08:40:00.000Z",
+    "resources": 0,
+    "location": "Domain Way, Taylors Hill",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.7412341103584,
+     -37.709297187140244
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Under Control",
+    "cfaId": 307478,
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": 307478,
+    "sourceFeed": "cfa-incident",
+    "sourceTitle": "Shamus Dr",
+    "eventId": 261214404,
+    "id": "ESTA:261214404",
+    "category1": "Other",
+    "category2": "Other",
+    "created": "2026-12-17T08:22:00.000Z",
+    "updated": "2026-12-17T08:45:00.000Z",
+    "resources": 3,
+    "location": "Shamus Dr, Smythes Creek",
+    "size": "Small",
+    "sizeFmt": "Small"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     143.76149609786057,
+     -37.62733119579638
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Request For Assistance",
+    "sesId": 626105,
+    "feedType": "incident",
+    "sourceOrg": "VIC/SES",
+    "sourceId": 626105,
+    "sourceFeed": "ses-incident",
+    "sourceTitle": "Undefined",
+    "eventId": 261251638,
+    "id": "ESTA:261251638",
+    "category1": "Tree Down",
+    "category2": "Tree Down",
+    "created": "2026-12-17T05:44:56.000Z",
+    "updated": "2026-12-17T05:52:54.000Z",
+    "resources": 0,
+    "location": "Allansford"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     142.6184945683406,
+     -38.3889749969932
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "On Scene",
+    "sesId": 626082,
+    "feedType": "incident",
+    "sourceOrg": "VIC/SES",
+    "sourceId": 626082,
+    "sourceFeed": "ses-incident",
+    "sourceTitle": "Undefined",
+    "eventId": 261251616,
+    "id": "ESTA:261251616",
+    "category1": "Tree Down",
+    "category2": "Tree Down",
+    "created": "2026-12-17T04:35:59.000Z",
+    "updated": "2026-12-17T06:33:59.000Z",
+    "resources": 1,
+    "location": "Carlton North"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.96518957928762,
+     -37.79315866635051
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "On Scene",
+    "sesId": 626112,
+    "feedType": "incident",
+    "sourceOrg": "VIC/SES",
+    "sourceId": 626112,
+    "sourceFeed": "ses-incident",
+    "sourceTitle": "Undefined",
+    "eventId": 261251645,
+    "id": "ESTA:261251645",
+    "category1": "Tree Down",
+    "category2": "Tree Down",
+    "created": "2026-12-17T06:33:52.000Z",
+    "updated": "2026-12-17T07:17:37.000Z",
+    "resources": 1,
+    "location": "Euroa"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.51389780610629,
+     -36.6997004306784
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "Request For Assistance",
+    "sesId": 626125,
+    "feedType": "incident",
+    "sourceOrg": "VIC/SES",
+    "sourceId": 626125,
+    "sourceFeed": "ses-incident",
+    "sourceTitle": "Undefined",
+    "eventId": 261251658,
+    "id": "ESTA:261251658",
+    "category1": "Tree Down",
+    "category2": "Tree Down",
+    "created": "2026-12-17T08:30:42.000Z",
+    "updated": "2026-12-17T08:33:10.000Z",
+    "resources": 0,
+    "location": "Girgarre"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     144.95245101144766,
+     -36.3987091695561
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "On Scene",
+    "sesId": 626116,
+    "feedType": "incident",
+    "sourceOrg": "VIC/SES",
+    "sourceId": 626116,
+    "sourceFeed": "ses-incident",
+    "sourceTitle": "Undefined",
+    "eventId": 261251649,
+    "id": "ESTA:261251649",
+    "category1": "Tree Down",
+    "category2": "Tree Down",
+    "created": "2026-12-17T07:05:16.000Z",
+    "updated": "2026-12-17T08:36:56.000Z",
+    "resources": 2,
+    "location": "Nar Nar Goon North"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     145.53694342117726,
+     -38.03544596507891
+    ]
+   }
+  },
+  {
+   "properties": {
+    "status": "On Scene",
+    "sesId": 626124,
+    "feedType": "incident",
+    "sourceOrg": "VIC/SES",
+    "sourceId": 626124,
+    "sourceFeed": "ses-incident",
+    "sourceTitle": "Undefined",
+    "eventId": 261251657,
+    "id": "ESTA:261251657",
+    "category1": "Tree Down",
+    "category2": "Tree Down",
+    "created": "2026-12-17T08:20:54.000Z",
+    "updated": "2026-12-17T08:53:27.000Z",
+    "resources": 2,
+    "location": "Smythes Creek"
+   },
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     143.76149609786057,
+     -37.62733119579638
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "feedType": "incident",
+    "sourceOrg": "VIC/CFA",
+    "sourceId": "tfb/Northern_Country/17-12-2026",
+    "sourceFeed": "cfa-fdrtfb",
+    "sourceTitle": "Northern Country",
+    "id": "tfb/Northern_Country/17-12-2026",
+    "category1": "Fire",
+    "category2": "Total Fire Ban",
+    "location": "Northern Country, Wimmera, Mallee",
+    "status": "TOTAL FIRE BAN IN FORCE",
+    "webHeadline": "Today, Thu, 17 Dec 2026 has been declared a day of Total Fire Ban in the Mallee, Wimmera and Northern Country district(s) of Victoria.  No fires can be lit or be allowed to remain alight in the open air from 12:01 AM on Thu, 17 Dec 2026 until 11:59 PM Thu, 17 Dec 2026.",
+    "created": "2026-12-16T13:00:00.000Z",
+    "updated": "2026-12-16T13:00:00.000Z",
+    "url": "https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings/can-i-or-cant-i/",
+    "cssClass": "tfb"
+   },
+   "geometry": {
+    "type": "GeometryCollection",
+    "geometries": [
+     {
+      "type": "Point",
+      "coordinates": [
+       144.78042240600007,
+       -36.43446569099996
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

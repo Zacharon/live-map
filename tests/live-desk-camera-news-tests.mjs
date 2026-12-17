@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { normaliseCameras } from '../src/live/camera-adapters.js';
-import { CAMERA_SOURCES, NEWS_CHANNELS, embedUrl, watchUrl } from '../src/live/feeds.js';
+import { CAMERA_SOURCES, NEWS_CHANNELS, embedUrl, usesXml, watchUrl } from '../src/live/feeds.js';
 import { buildNewsList } from '../src/live/news-list.js';
 
-const json = (name) => JSON.parse(readFileSync(new URL(`./fixtures/live-desk/${name}`, import.meta.url), 'utf8'));
+const text = (name) => readFileSync(new URL(`./fixtures/live-desk/${name}`, import.meta.url), 'utf8');
+const json = (name) => JSON.parse(text(name));
 
 test('each camera source normalises its captured sample', () => {
   for (const source of CAMERA_SOURCES) {
-    const raw = source.url ? json(`${source.id}-cameras.json`) : null;
+    const raw = !source.url ? null : usesXml(source) ? text(`${source.id}-cameras.xml`) : json(`${source.id}-cameras.json`);
     const result = normaliseCameras(source.id, raw);
     assert.ok(result.count > 0, source.id);
     for (const camera of result.items) {
@@ -19,6 +20,7 @@ test('each camera source normalises its captured sample', () => {
       const url = new URL(camera.imageUrl);
       assert.equal(url.protocol, 'https:');
       assert.ok(source.imageHosts.includes(url.hostname), `${camera.imageUrl} is on the operator host`);
+      if (source.imagePrefix) assert.ok(camera.imageUrl.startsWith(source.imagePrefix), `${camera.imageUrl} is on the operator path`);
     }
   }
 });
@@ -39,9 +41,30 @@ test('cameras off the operator host, offline cameras and insecure images are ref
   assert.throws(() => normaliseCameras('nope', []), /Unknown camera source/);
 });
 
+test('TfL, Digitraffic and Hong Kong lists keep only available cameras on the operator\u2019s own host and path', () => {
+  const tfl = normaliseCameras('tfl-jamcams', json('tfl-jamcams-cameras.json'));
+  assert.ok(tfl.count >= 10 && tfl.count < json('tfl-jamcams-cameras.json').length, 'a camera marked unavailable is not listed');
+  assert.ok(tfl.items.every((camera) => /^https:\/\/s3-eu-west-1\.amazonaws\.com\/jamcams\.tfl\.gov\.uk\/\d+\.\d+\.jpg$/.test(camera.imageUrl)));
+  assert.ok(!JSON.stringify(tfl).includes('.mp4'), 'the video address is never read');
+  const row = json('tfl-jamcams-cameras.json')[0];
+  const other = { ...row, additionalProperties: row.additionalProperties.map((entry) => (entry.key === 'imageUrl' ? { ...entry, value: 'https://s3-eu-west-1.amazonaws.com/another-bucket/00001.00001.jpg' } : entry)) };
+  assert.equal(normaliseCameras('tfl-jamcams', [other]).count, 0, 'another bucket on the same S3 host is refused');
+  const fi = normaliseCameras('digitraffic-weathercams', json('digitraffic-weathercams-cameras.json'));
+  assert.ok(fi.count >= 10);
+  const paused = json('digitraffic-weathercams-cameras.json');
+  paused.features[0].properties.collectionStatus = 'REMOVED_TEMPORARILY';
+  assert.equal(normaliseCameras('digitraffic-weathercams', paused).count, fi.count - 1, 'a station that is not gathering is not listed');
+  assert.ok(fi.items.every((camera) => /^https:\/\/weathercam\.digitraffic\.fi\/C\d+\.jpg$/.test(camera.imageUrl) && camera.lat > 59 && camera.lat < 71));
+  const hk = normaliseCameras('hk-td', text('hk-td-cameras.xml'));
+  assert.equal(hk.count, 16);
+  assert.ok(hk.items.every((camera) => camera.imageUrl.startsWith('https://tdcctv.data.one.gov.hk/') && camera.lat > 22 && camera.lat < 23));
+  const hostile = normaliseCameras('hk-td', '<image-list><image><key>X1</key><description>x</description><latitude>22.3</latitude><longitude>114.1</longitude><url>https://evil.example/X1.JPG</url></image></image-list>');
+  assert.equal(hostile.count, 0);
+});
+
 test('camera descriptions carry no recognition features', () => {
-  const text = JSON.stringify(CAMERA_SOURCES);
-  assert.ok(!/face|plate|recogni/i.test(text.replace(/Nothing here reads faces or plates/g, '')));
+  const listing = JSON.stringify(CAMERA_SOURCES);
+  assert.ok(!/face|plate|recogni/i.test(listing.replace(/Nothing here reads faces or plates/g, '')));
 });
 
 test('news channels: unique ids, a label with its basis, nocookie embed from the channel id', () => {
