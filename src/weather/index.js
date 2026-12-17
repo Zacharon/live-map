@@ -6,14 +6,16 @@ import { createAlertLayer, ALERT_SEVERITY_LEGEND } from "./alerts.js";
 import { createFramePlayer, SPEEDS } from "./frames.js";
 import { createGlobeImagery } from "./globe.js";
 import { ALERTS, RADAR, RADAR_LEGEND, SATELLITE_PRODUCTS, WEATHER_API_PATH, WIND, WIND_LEGEND, gibsTimeValue, radarTileUrl, satelliteProduct, satelliteTileUrl } from "./providers.js";
-import { createTimedTiles, ensurePane } from "./raster.js";
+import { createTileGroup, createTimedTiles, ensurePane } from "./raster.js";
+import { RADAR_REGIONS, REGION_SOURCES, geometTemplate, radarRegion, regionMembers, regionSlots, siteTileUrl } from "./regions.js";
 import { formatAge, formatLocal, formatUtc, frameAge, frameAtOrBefore, fromUtcInputValue, iemStamp, isoUtc, parseUtc, toUtcInputValue } from "./time.js";
 import { checkWindField, describeWind } from "./wind-grid.js";
 import { createWindParticles } from "./wind-particles.js";
 
 const PREFS_KEY = "live-map-weather-v1";
-const REFRESH = Object.freeze({ radar: 150_000, satellite: 600_000, wind: 3_600_000, alerts: 180_000, clock: 30_000 });
-const LAYERS = Object.freeze(["radar", "satellite", "wind", "alerts"]);
+const REFRESH = Object.freeze({ regional: 150_000, radar: 150_000, satellite: 600_000, wind: 3_600_000, alerts: 180_000, clock: 30_000 });
+const LAYERS = Object.freeze(["radar", "regional", "satellite", "wind", "alerts"]);
+const REGION_IDS = RADAR_REGIONS.map((r) => r.id);
 
 async function defaultFetchJson(url, { signal } = {}) {
   const response = await fetch(url, { signal, headers: { accept: "application/json" } });
@@ -75,13 +77,14 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
       const parsed = JSON.parse(storage?.getItem?.(PREFS_KEY) || "{}");
       return {
         radar: { on: parsed.radar?.on === true, opacity: clampOpacity(parsed.radar?.opacity, 0.75) },
+        regional: { regions: Array.isArray(parsed.regional?.regions) ? parsed.regional.regions.filter((id) => REGION_IDS.includes(id)) : [] },
         satellite: { layer: satelliteProduct(parsed.satellite?.layer)?.id || "", opacity: clampOpacity(parsed.satellite?.opacity, 0.7) },
         wind: { on: parsed.wind?.on === true, opacity: clampOpacity(parsed.wind?.opacity, 0.85) },
         alerts: { on: parsed.alerts?.on === true },
         speed: SPEEDS[parsed.speed] ? parsed.speed : "1x",
       };
     } catch {
-      return { radar: { on: false, opacity: 0.75 }, satellite: { layer: "", opacity: 0.7 }, wind: { on: false, opacity: 0.85 }, alerts: { on: false }, speed: "1x" };
+      return { radar: { on: false, opacity: 0.75 }, regional: { regions: [] }, satellite: { layer: "", opacity: 0.7 }, wind: { on: false, opacity: 0.85 }, alerts: { on: false }, speed: "1x" };
     }
   }
   function clampOpacity(value, fallback) {
@@ -274,6 +277,190 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
   const radar = createTimedController("radar");
   const satellite = createTimedController("satellite");
 
+  // ---------- radar outside the lower 48 (regions.js) ----------
+  function createRegionalController() {
+    let player = null;
+    let group = null;
+    let outlines = null;
+    let error = null;
+    let lastLoadedAt = null;
+    let frames = [];
+    const parts = new Map(); // member key -> { member, renderer }
+    const product = { id: "regional", period: "PT10M", name: "Radar outside the lower 48" };
+
+    function globeSpec(member, slot) {
+      const scan = member.scanFor(slot);
+      if (scan == null) return null;
+      const wms = member.region.kind === "wms";
+      return { url: wms ? geometTemplate(member.region, scan) : siteTileUrl(member.site.id, scan), maxLevel: wms ? 10 : RADAR.maxNativeZoom, alpha: prefs.radar.opacity, credit: REGION_SOURCES[member.region.kind].attribution, order: 2 };
+    }
+
+    function pushGlobe(slot) {
+      clearTimeout(globeTimer);
+      const apply = () => { for (const { member } of parts.values()) globe.set(`regional:${member.key}`, slot == null ? null : globeSpec(member, slot)); };
+      if (player?.state().playing) globeTimer = setTimeout(apply, 900);
+      else apply();
+    }
+
+    function rebuild(loaded) {
+      const members = regionMembers(loaded);
+      const keep = new Set(members.map((m) => m.key));
+      for (const [key, part] of parts) {
+        if (keep.has(key)) continue;
+        part.renderer.destroy();
+        globe.set(`regional:${key}`, null);
+        parts.delete(key);
+      }
+      for (const member of members) {
+        const existing = parts.get(member.key);
+        if (existing) {
+          // New scan lists only add newer scans, so the layers already loaded for older slots stay right.
+          existing.member.scanFor = member.scanFor;
+          continue;
+        }
+        const ref = { member };
+        const wms = member.region.kind === "wms";
+        const b = member.bounds;
+        ref.renderer = createTimedTiles({
+          map,
+          L,
+          pane: "weather-radar",
+          maxNativeZoom: wms ? 10 : RADAR.maxNativeZoom,
+          large: !wms,
+          bounds: L.latLngBounds([b.south, b.west], [b.north, b.east]),
+          attribution: REGION_SOURCES[member.region.kind].attribution,
+          className: "weather-tiles weather-tiles-regional",
+          opacity: prefs.radar.opacity,
+          urlFor: wms ? undefined : (slot) => siteTileUrl(member.site.id, ref.member.scanFor(slot)),
+          wmsFor: wms ? (slot) => ({ url: "https://geo.weather.gc.ca/geomet", params: { layers: member.region.layer, styles: member.region.style, format: "image/png", transparent: true, version: "1.3.0", time: isoUtc(ref.member.scanFor(slot)) } }) : undefined,
+        });
+        parts.set(member.key, ref);
+      }
+      group = createTileGroup([...parts.values()].map((ref) => ({ renderer: ref.renderer, has: (slot) => ref.member.scanFor(slot) != null })));
+      outlines?.clearLayers();
+      for (const member of members) {
+        if (member.site) L.circle([member.site.lat, member.site.lon], { radius: 460_000, fill: false, weight: 1.5, dashArray: "6 6", interactive: false, className: "weather-coverage-outline" }).addTo(outlines);
+        else L.rectangle([[member.bounds.south, member.bounds.west], [member.bounds.north, member.bounds.east]], { fill: false, weight: 1.5, dashArray: "6 6", interactive: false, className: "weather-coverage-outline" }).addTo(outlines);
+      }
+    }
+
+    async function refresh() {
+      const mine = player;
+      const ids = prefs.regional.regions.slice();
+      const results = await Promise.allSettled(ids.map((id) => api(`regional:${id}`, `product=radar-region&region=${id}`)));
+      if (!player || player !== mine) return;
+      const loaded = [];
+      const errors = [];
+      results.forEach((result, i) => {
+        const region = radarRegion(ids[i]);
+        if (result.status === "fulfilled") {
+          const body = result.value;
+          const times = (list) => (list || []).map(parseUtc).filter((t) => t !== null);
+          loaded.push({ region, frames: times(body.frames), sites: (body.sites || []).map((site) => ({ ...site, scans: times(site.scans) })), body });
+          for (const site of body.sites || []) if (site.error) errors.push(`${region.name} ${site.id}: ${site.error}`);
+        } else if (!isAbort(result.reason)) {
+          errors.push(`${region.name}: ${String(result.reason?.message || result.reason).slice(0, 120)}`);
+        }
+      });
+      error = errors.length ? `Some radar is unavailable: ${errors.join("; ")}` : null;
+      lastLoadedAt = Date.now();
+      rebuild(loaded);
+      const state = player.state();
+      const atLatest = state.index < 0 || state.index === state.frames.length - 1;
+      frames = regionSlots(Date.now());
+      player.setFrames(frames, { keepTime: !atLatest });
+      render();
+    }
+
+    function start() {
+      stop();
+      if (!prefs.regional.regions.length) return;
+      outlines = L.layerGroup().addTo(map);
+      player = createFramePlayer({
+        playAhead: 4,
+        load: (slot, signal) => (group ? group.load(slot, signal) : Promise.resolve("missing")),
+        display: (slot) => {
+          group?.display(slot);
+          pushGlobe(slot);
+        },
+        prune: (keep) => group?.prune(keep),
+        onChange: () => render(),
+      });
+      player.setSpeed(prefs.speed);
+      refresh();
+      every("regional", REFRESH.regional, refresh);
+      render();
+    }
+
+    function stop() {
+      stopTimer("regional");
+      for (const id of REGION_IDS) requests.get(`regional:${id}`)?.abort();
+      player?.destroy();
+      player = null;
+      for (const [key, part] of parts) {
+        part.renderer.destroy();
+        globe.set(`regional:${key}`, null);
+      }
+      parts.clear();
+      group = null;
+      outlines?.remove();
+      outlines = null;
+      frames = [];
+      error = null;
+    }
+
+    function describe(now = Date.now()) {
+      if (!player) return { on: false };
+      const s = player.state();
+      const scans = s.shown == null ? [] : [...parts.values()].map(({ member }) => ({ label: member.label, scan: member.scanFor(s.shown) != null ? isoUtc(member.scanFor(s.shown)) : null }));
+      const newest = [...parts.values()].map(({ member }) => member.scanFor(frames.at(-1) ?? now)).filter((t) => t != null);
+      const age = frameAge(newest.length ? Math.max(...newest) : null, now, RADAR.staleAfterMs);
+      return {
+        on: true,
+        regions: prefs.regional.regions.slice(),
+        frames: frames.length,
+        shown: s.shown != null ? isoUtc(s.shown) : null,
+        requested: s.requested != null ? isoUtc(s.requested) : null,
+        requestedStatus: s.requestedStatus,
+        playing: s.playing,
+        speed: s.speed,
+        latest: frames.length ? isoUtc(frames.at(-1)) : null,
+        age: age.state,
+        ageLabel: newest.length ? `Newest scan ${age.label}` : "No scans in the last two hours",
+        missingFrames: s.missing.map(isoUtc),
+        scans,
+        error,
+        listLoadedAt: lastLoadedAt ? isoUtc(lastLoadedAt) : null,
+        coverage: prefs.regional.regions.map((id) => radarRegion(id)?.name).join(", "),
+        sources: [...new Set(prefs.regional.regions.map((id) => radarRegion(id)?.kind))].map((kind) => REGION_SOURCES[kind]),
+      };
+    }
+
+    return {
+      start,
+      stop,
+      refresh,
+      describe,
+      get player() { return player; },
+      get product() { return player ? product : null; },
+      get frames() { return frames; },
+      setOpacity(value) {
+        for (const part of parts.values()) part.renderer.setOpacity(value);
+        const s = player?.state();
+        if (s?.shown != null) pushGlobe(s.shown);
+      },
+      goToTime(ms) {
+        if (!player || !frames.length) return null;
+        const index = frameAtOrBefore(frames, ms);
+        if (index < 0) return null;
+        player.pause();
+        player.goTo(index);
+        return frames[index];
+      },
+    };
+  }
+  const regional = createRegionalController();
+
   // ---------- wind ----------
   const wind = {
     particles: null,
@@ -377,7 +564,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
         const body = await api("alerts", "product=alerts");
         if (!prefs.alerts.on) return;
         alertLayer.set(body.collection);
-        this.info = { total: body.total, drawn: body.collection.features.length, withoutPolygon: body.withoutPolygon, loadedAt: body.generatedAt };
+        this.info = { total: body.total, drawn: body.collection.features.length, withoutPolygon: body.withoutPolygon, loadedAt: body.generatedAt, stale: body.stale === true, staleSince: body.staleSince || null, refreshError: body.refreshError || null };
         this.error = null;
       } catch (err) {
         if (isAbort(err)) return;
@@ -399,6 +586,12 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
       prefs.radar.on = on;
       if (on && !radar.player) radar.start();
       if (!on) radar.stop();
+    } else if (name === "regional") {
+      const ids = on ? (options.regions?.length ? options.regions : prefs.regional.regions.length ? prefs.regional.regions : REGION_IDS.filter((id) => id !== "canada")).filter((id) => REGION_IDS.includes(id)) : [];
+      const changed = ids.join(",") !== prefs.regional.regions.join(",") || !regional.player;
+      prefs.regional.regions = ids;
+      if (!ids.length) regional.stop();
+      else if (changed) regional.start();
     } else if (name === "satellite") {
       const id = on ? satelliteProduct(options.product || prefs.satellite.layer || SATELLITE_PRODUCTS[0].id)?.id || "" : "";
       const changed = id !== (satellite.product?.id || "");
@@ -417,6 +610,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     if (dom) {
       // A command or the agent can switch layers too, so the boxes follow the state.
       dom.radarToggle.checked = prefs.radar.on;
+      for (const box of dom.regionBoxes) box.checked = prefs.regional.regions.includes(box.value);
       dom.windToggle.checked = prefs.wind.on;
       dom.alertToggle.checked = prefs.alerts.on;
       dom.satSelect.value = prefs.satellite.layer;
@@ -428,12 +622,12 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
   }
 
   function anyOn() {
-    return prefs.radar.on || Boolean(prefs.satellite.layer) || prefs.wind.on || prefs.alerts.on;
+    return prefs.radar.on || prefs.regional.regions.length > 0 || Boolean(prefs.satellite.layer) || prefs.wind.on || prefs.alerts.on;
   }
 
   // The globe may be created after the panel opens; check now and then while imagery is on.
   function updateGlobeWatch() {
-    const need = Boolean(radar.player || satellite.player);
+    const need = Boolean(radar.player || satellite.player || regional.player);
     if (need && !globeWatch) globeWatch = setInterval(() => globe.sync(), 3000);
     if (!need && globeWatch) {
       clearInterval(globeWatch);
@@ -451,10 +645,10 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
 
   // ---------- DOM ----------
   function timeline(kind, controller) {
-    const label = kind === "radar" ? "Radar" : "Satellite";
+    const label = kind === "radar" ? "Radar" : kind === "regional" ? "Regional radar" : "Satellite";
     const range = el("input", { type: "range", min: "0", max: "0", step: "1", value: "0", "aria-label": `${label} frame`, oninput: (e) => controller.player?.goTo(Number(e.target.value)) });
     const play = el("button", { type: "button", class: "weather-play", "aria-pressed": "false", onclick: () => controller.player?.toggle() }, "Play");
-    const speed = el("select", { "aria-label": `${label} playback speed`, onchange: (e) => { prefs.speed = e.target.value; savePrefs(); radar.player?.setSpeed(prefs.speed); satellite.player?.setSpeed(prefs.speed); } });
+    const speed = el("select", { "aria-label": `${label} playback speed`, onchange: (e) => { prefs.speed = e.target.value; savePrefs(); radar.player?.setSpeed(prefs.speed); regional.player?.setSpeed(prefs.speed); satellite.player?.setSpeed(prefs.speed); } });
     for (const key of Object.keys(SPEEDS)) speed.append(el("option", { value: key, text: key, selected: key === prefs.speed }));
     const bar = el("div", { class: "weather-timeline", role: "group", "aria-label": `${label} timeline` },
       el("button", { type: "button", "aria-label": `Previous ${label.toLowerCase()} frame`, onclick: () => { controller.player?.step(-1); announceFrame(kind); } }, "Prev"),
@@ -469,8 +663,8 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
   }
 
   function announceFrame(kind) {
-    const d = (kind === "radar" ? radar : satellite).describe();
-    if (d.shown) announce(`${kind === "radar" ? "Radar" : "Satellite"} frame ${formatUtc(parseUtc(d.shown))}`);
+    const d = (kind === "radar" ? radar : kind === "regional" ? regional : satellite).describe();
+    if (d.shown) announce(`${kind === "radar" ? "Radar" : kind === "regional" ? "Regional radar" : "Satellite"} frame ${formatUtc(parseUtc(d.shown))}`);
   }
 
   function opacityControl(label, value, onInput) {
@@ -488,11 +682,24 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     const radarTime = timeline("radar", radar);
     const radarCoverage = el("p", { class: "weather-coverage", text: RADAR.coverage.label });
     const radarBody = el("div", { class: "weather-layer-body" }, radarTime.root,
-      opacityControl("Radar", prefs.radar.opacity, (v) => { prefs.radar.opacity = v; savePrefs(); radar.setOpacity(v); }),
+      opacityControl("Radar", prefs.radar.opacity, (v) => { prefs.radar.opacity = v; savePrefs(); radar.setOpacity(v); regional.setOpacity(v); }),
       radarCoverage,
       el("div", { class: "weather-legend" }, gradient(RADAR_LEGEND, "Reflectivity, dBZ (IEM N0Q colour scale)")));
     const radarError = el("p", { class: "weather-error", role: "alert" });
     const radarSection = el("fieldset", { class: "weather-layer" }, el("legend", {}, el("label", {}, radarToggle, " Radar, US NEXRAD (5-min frames)")), radarError, radarBody);
+
+    // Radar outside the lower 48
+    const regionBoxes = RADAR_REGIONS.map((region) => el("input", { type: "checkbox", value: region.id, checked: prefs.regional.regions.includes(region.id), onchange: () => setLayer("regional", regionBoxes.some((b) => b.checked), { regions: regionBoxes.filter((b) => b.checked).map((b) => b.value) }) }));
+    const regionPicks = el("div", { class: "weather-region-picks", role: "group", "aria-label": "Radar regions" }, ...RADAR_REGIONS.map((region, i) => el("label", { class: "weather-region-pick" }, regionBoxes[i], ` ${region.name}`)));
+    const regionTime = timeline("regional", regional);
+    const regionScans = el("p", { class: "weather-note" });
+    const regionError = el("p", { class: "weather-error", role: "alert" });
+    const regionLegend = el("div", { class: "weather-legend" });
+    const regionBody = el("div", { class: "weather-layer-body" }, regionTime.root, regionScans,
+      opacityControl("Regional radar", prefs.radar.opacity, (v) => { prefs.radar.opacity = v; savePrefs(); radar.setOpacity(v); regional.setOpacity(v); }),
+      el("p", { class: "weather-coverage", text: "Each site has its own scan clock. A 10-minute frame shows every site's newest scan at or before it, no more than 10 minutes old. Dashed circles mark each radar's range, and the dashed box Canada's network." }),
+      regionLegend);
+    const regionSection = el("fieldset", { class: "weather-layer" }, el("legend", {}, "Radar outside the lower 48"), regionPicks, regionError, regionBody);
 
     // Satellite
     const satSelect = el("select", { "aria-label": "Satellite or precipitation product", onchange: (e) => setLayer("satellite", Boolean(e.target.value), { product: e.target.value }) });
@@ -547,9 +754,9 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
         el("li", {}, link(ALERTS.sourceUrl, "Alerts: NOAA National Weather Service API"), ". ", link(ALERTS.licenseUrl, ALERTS.license), ".")),
       el("p", { class: "weather-note", text: "Informational only. For warnings and safety decisions use the National Weather Service or your national weather service." }));
 
-    root.append(el("h2", { class: "weather-title", text: "Weather" }), status, radarSection, satSection, windSection, alertSection, sources);
+    root.append(el("h2", { class: "weather-title", text: "Weather" }), status, radarSection, regionSection, satSection, windSection, alertSection, sources);
     host.append(root);
-    dom = { root, status, radarToggle, radarTime, radarBody, radarError, satSelect, satTime, satInput, satBody, satCoverage, satLegend, satError, windToggle, windMeta, windAge, windProbe, windMotion, windError, windBody, alertToggle, alertInfo, alertError };
+    dom = { root, status, radarToggle, radarTime, radarBody, radarError, regionBoxes, regionTime, regionBody, regionError, regionScans, regionLegend, satSelect, satTime, satInput, satBody, satCoverage, satLegend, satError, windToggle, windMeta, windAge, windProbe, windMotion, windError, windBody, alertToggle, alertInfo, alertError };
     built = true;
   }
 
@@ -587,6 +794,19 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     if (!built || destroyed) return;
     renderTimed(radar, dom.radarTime, dom.radarBody, dom.radarError);
     renderTimed(satellite, dom.satTime, dom.satBody, dom.satError);
+    renderTimed(regional, dom.regionTime, dom.regionBody, dom.regionError);
+    const rd = regional.describe();
+    if (rd.on) {
+      const seen = rd.scans.filter((x) => x.scan);
+      dom.regionScans.textContent = rd.shown ? (seen.length ? `Scans in this frame: ${seen.map((x) => `${x.label} ${formatUtc(parseUtc(x.scan), { date: false })}`).join("; ")}.` : "No site scanned in the 10 minutes before this frame.") : "";
+      const parts = [];
+      if (rd.regions.some((id) => radarRegion(id)?.kind === "nexrad")) parts.push(gradient(RADAR_LEGEND, "US sites: reflectivity, dBZ (IEM colour scale)"));
+      if (rd.regions.includes("canada")) parts.push(el("img", { src: radarRegion("canada").legend, alt: "Canada radar colour scale, rain rate in mm/h", loading: "lazy", class: "weather-legend-img" }), el("p", { class: "weather-unit", text: "Canada: rain rate, mm/h. Legend image from MSC GeoMet." }));
+      if (dom.regionLegend.dataset.key !== rd.regions.join(",")) {
+        dom.regionLegend.dataset.key = rd.regions.join(",");
+        dom.regionLegend.replaceChildren(...parts);
+      }
+    }
     const product = satellite.product;
     dom.satSelect.value = product?.id || "";
     if (product) {
@@ -618,11 +838,11 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     dom.alertError.textContent = prefs.alerts.on && alerts.error ? alerts.error : "";
     dom.alertError.hidden = !dom.alertError.textContent;
     dom.alertInfo.textContent = prefs.alerts.on
-      ? (alerts.info ? `${alerts.info.drawn} warnings with polygons drawn. ${alerts.info.withoutPolygon} of ${alerts.info.total} active alerts are zone-based with no polygon and are not drawn here; they still appear as reports.` : (alerts.error ? "" : "Loading active alerts…"))
+      ? (alerts.info ? `${alerts.info.stale ? `STALE: showing the copy from ${formatUtc(parseUtc(alerts.info.staleSince))}; the latest refresh failed (${alerts.info.refreshError}). ` : ""}${alerts.info.drawn} warnings with polygons drawn. ${alerts.info.withoutPolygon} of ${alerts.info.total} active alerts are zone-based with no polygon and are not drawn here; they still appear as reports.` : (alerts.error ? "" : "Loading active alerts…"))
       : "";
     dom.alertInfo.parentElement.hidden = !prefs.alerts.on;
-    const on = LAYERS.filter((name) => (name === "satellite" ? Boolean(prefs.satellite.layer) : prefs[name].on));
-    const stale = [radar.describe(), satellite.describe(), w].filter((d) => d.on && d.age === "stale").length;
+    const on = LAYERS.filter((name) => (name === "satellite" ? Boolean(prefs.satellite.layer) : name === "regional" ? prefs.regional.regions.length > 0 : prefs[name].on));
+    const stale = [radar.describe(), regional.describe(), satellite.describe(), w].filter((d) => d.on && d.age === "stale").length;
     dom.status.textContent = on.length ? `On: ${on.join(", ")}.${stale ? ` ${stale} layer${stale === 1 ? " is" : "s are"} stale.` : ""}` : "All weather layers are off.";
     dom.status.dataset.state = stale ? "stale" : "ok";
   }
@@ -632,6 +852,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     return {
       open: built && !host.hidden,
       radar: radar.describe(),
+      regional: regional.describe(),
       satellite: satellite.describe(),
       wind: { ...wind.describe(), probe: undefined },
       alerts: prefs.alerts.on ? { on: true, ...alerts.info, error: alerts.error } : { on: false },
@@ -649,13 +870,13 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
   register({
     name: "weather.show",
     title: "Show weather",
-    description: "Open the weather panel and switch on layers: radar (US NEXRAD frames), satellite (NASA GIBS product), wind (GFS 10 m) or alerts (NWS polygons). Defaults to radar.",
-    input: { type: "object", properties: { layers: layerList, satellite: { type: "string", enum: SATELLITE_PRODUCTS.map((p) => p.id) } }, additionalProperties: false },
+    description: "Open the weather panel and switch on layers: radar (US NEXRAD composite, lower 48), regional (radar for Alaska, Hawaii, Puerto Rico, Guam and Canada; pick with regions), satellite (NASA GIBS product), wind (GFS 10 m) or alerts (NWS polygons). Defaults to radar.",
+    input: { type: "object", properties: { layers: layerList, satellite: { type: "string", enum: SATELLITE_PRODUCTS.map((p) => p.id) }, regions: { type: "array", items: { type: "string", enum: REGION_IDS }, uniqueItems: true } }, additionalProperties: false },
     effect: "view",
     run(input = {}) {
       openPanel();
-      const layers = input.layers?.length ? input.layers : input.satellite ? ["satellite"] : ["radar"];
-      for (const name of layers) if (LAYERS.includes(name)) setLayer(name, true, { product: input.satellite });
+      const layers = input.layers?.length ? input.layers : input.satellite ? ["satellite"] : input.regions?.length ? ["regional"] : ["radar"];
+      for (const name of layers) if (LAYERS.includes(name)) setLayer(name, true, { product: input.satellite, regions: input.regions });
       return statusReport();
     },
   });
@@ -675,16 +896,16 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     name: "weather.time",
     title: "Set weather time",
     description: "Move radar and/or satellite to the latest frame at or before a UTC time (ISO 8601, e.g. 2026-12-16T18:30Z), or to the newest frame with 'latest'. Never rounds forward.",
-    input: { type: "object", properties: { time: { type: "string" }, layer: { type: "string", enum: ["radar", "satellite", "all"] } }, required: ["time"], additionalProperties: false },
+    input: { type: "object", properties: { time: { type: "string" }, layer: { type: "string", enum: ["radar", "regional", "satellite", "all"] } }, required: ["time"], additionalProperties: false },
     effect: "view",
     run(input = {}) {
-      const targets = input.layer === "radar" ? [radar] : input.layer === "satellite" ? [satellite] : [radar, satellite];
+      const targets = input.layer === "radar" ? [radar] : input.layer === "satellite" ? [satellite] : input.layer === "regional" ? [regional] : [radar, regional, satellite];
       const latest = String(input.time).toLowerCase() === "latest";
       const ms = latest ? null : parseUtc(input.time);
       if (!latest && ms == null) return { ok: false, error: "time must be ISO 8601 UTC, for example 2026-12-16T18:30Z" };
       const result = {};
       for (const controller of targets) {
-        const key = controller === radar ? "radar" : "satellite";
+        const key = controller === radar ? "radar" : controller === regional ? "regional" : "satellite";
         if (!controller.player) {
           result[key] = { ok: false, error: "layer is off" };
           continue;
@@ -716,6 +937,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     host.hidden = false;
     // Layers remembered from last time start only when the panel is opened.
     if (prefs.radar.on && !radar.player) radar.start();
+    if (prefs.regional.regions.length && !regional.player) regional.start();
     if (prefs.satellite.layer && !satellite.player) satellite.start(prefs.satellite.layer);
     if (prefs.wind.on && !wind.particles && !requests.has("wind")) wind.start();
     if (prefs.alerts.on && !alerts.info && !requests.has("alerts")) alerts.start();
@@ -734,6 +956,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     destroy() {
       if (destroyed) return;
       radar.stop();
+      regional.stop();
       satellite.stop();
       wind.stop();
       alerts.stop();

@@ -16,7 +16,7 @@ export function ensurePane(map, name, zIndex) {
  * @param {object} options.L Leaflet
  * @param {(time:number) => string} options.urlFor
  */
-export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribution, className, opacity = 0.75, large = false, bounds }) {
+export function createTimedTiles({ map, L, urlFor, wmsFor, pane, maxNativeZoom, attribution, className, opacity = 0.75, large = false, bounds }) {
   const layers = new Map(); // time -> layer
   let shown = null;
   let alpha = opacity;
@@ -38,7 +38,14 @@ export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribut
         if (signal.aborted) return resolve("missing");
         let layer = layers.get(time);
         if (!layer) {
-          layer = L.tileLayer(urlFor(time), { pane, opacity: 0, ...size, maxZoom: 19, attribution, className, keepBuffer: 1, updateWhenIdle: true });
+          const options = { pane, opacity: 0, ...size, maxZoom: 19, attribution, className, keepBuffer: 1, updateWhenIdle: true };
+          if (wmsFor) {
+            // A WMS source (MSC GeoMet): Leaflet builds each tile's bbox; extra options become query parameters.
+            const { url, params } = wmsFor(time);
+            layer = L.tileLayer.wms(url, { ...options, ...params });
+          } else {
+            layer = L.tileLayer(urlFor(time), options);
+          }
           layers.set(time, layer);
           layer.addTo(map);
         }
@@ -92,6 +99,34 @@ export function createTimedTiles({ map, L, urlFor, pane, maxNativeZoom, attribut
     destroy() {
       for (const time of layers.keys()) remove(time);
       shown = null;
+    },
+  };
+}
+
+/**
+ * Several timed tile sources shown as one frame (radar sites that each scan on their own clock).
+ * @param {Array<{renderer: object, has: (time:number) => boolean}>} parts
+ */
+export function createTileGroup(parts) {
+  return {
+    async load(time, signal) {
+      const active = parts.filter((part) => part.has(time));
+      if (!active.length) return "missing";
+      const results = await Promise.all(active.map((part) => part.renderer.load(time, signal)));
+      if (results.every((r) => r === "ready")) return "ready";
+      return results.some((r) => r === "ready" || r === "partial") ? "partial" : "missing";
+    },
+    display(time) {
+      for (const part of parts) part.renderer.display(time != null && part.has(time) ? time : null);
+    },
+    prune(keep) {
+      for (const part of parts) part.renderer.prune(keep);
+    },
+    setOpacity(value) {
+      for (const part of parts) part.renderer.setOpacity(value);
+    },
+    destroy() {
+      for (const part of parts) part.renderer.destroy();
     },
   };
 }
