@@ -1,0 +1,94 @@
+/* Overlay engine: layer panel, legend and feature inspector. Everything is scoped under .ovl.
+   Dark by default like the map workspace; html.light switches to the chart palette. */
+.ovl {
+  --ovl-bg:#0d1722; --ovl-raise:#132232; --ovl-edge:#304153; --ovl-text:#e6eef5; --ovl-quiet:#a1b7c8;
+  --ovl-accent:#58dedf; --ovl-warn:#ffbc56; --ovl-bad:#ff8a80; --ovl-focus:#58dedf;
+  display:flex; flex-direction:column; gap:8px; min-width:0; max-height:100%; overflow:auto;
+  padding:10px; color:var(--ovl-text); background:var(--ovl-bg); border:1px solid var(--ovl-edge); border-radius:6px;
+  font:14px/1.4 var(--font-body, "Atkinson Hyperlegible", Verdana, sans-serif); scrollbar-width:thin;
+}
+html.light .ovl {
+  --ovl-bg:var(--chart-sheet, #fafcfb); --ovl-raise:#eef4f5; --ovl-edge:var(--chart-rule, #b7c9ce); --ovl-text:var(--chart-ink, #12304a);
+  --ovl-quiet:var(--chart-ink-soft, #445d6e); --ovl-accent:var(--chart-sounding, #0e5a82); --ovl-warn:var(--state-warn, #744900);
+  --ovl-bad:var(--state-down, #a1231b); --ovl-focus:var(--chart-overprint, #a1125e);
+}
+.ovl [hidden] {display:none !important}
+.ovl :focus-visible {outline:2px solid var(--ovl-focus); outline-offset:2px}
+.ovl-sr {position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+.ovl-head {display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+.ovl-title {margin:0; font:700 16px var(--font-display, "Overpass", sans-serif); letter-spacing:.02em}
+.ovl-active {margin-right:auto; color:var(--ovl-quiet); font:12px var(--font-data, "Overpass Mono", monospace)}
+.ovl-btn {min-height:32px; padding:4px 10px; color:var(--ovl-text); background:var(--ovl-raise); border:1px solid var(--ovl-edge);
+  border-radius:4px; font:600 13px var(--font-body, sans-serif); cursor:pointer}
+.ovl-btn:hover:not(:disabled) {border-color:var(--ovl-accent)}
+.ovl-btn:disabled {opacity:.55; cursor:default}
+.ovl-btn-small {min-height:28px; padding:2px 8px; font-size:12px}
+.ovl-search input {box-sizing:border-box; width:100%; min-height:36px; padding:6px 10px; color:var(--ovl-text); background:var(--ovl-raise);
+  border:1px solid var(--ovl-edge); border-radius:4px; font:inherit}
+.ovl-summary,.ovl-notice,.ovl-note,.ovl-empty {margin:0; color:var(--ovl-quiet); font-size:12px}
+.ovl-summary:empty,.ovl-notice:empty {display:none}
+.ovl-notice {color:var(--ovl-accent); overflow-wrap:anywhere}
+.ovl-group {border-top:1px solid var(--ovl-edge); padding-top:4px}
+.ovl-group-head {display:flex; align-items:center; gap:8px; min-height:32px; cursor:pointer; font:700 13px var(--font-display, sans-serif);
+  text-transform:uppercase; letter-spacing:.05em}
+.ovl-group-name {margin-right:auto}
+.ovl-group-count {color:var(--ovl-quiet); font:12px var(--font-data, monospace); text-transform:none; letter-spacing:0}
+.ovl-group > .ovl-btn-small {margin:2px 0 4px}
+.ovl-rows {list-style:none; margin:0; padding:0}
+.ovl-row {padding:5px 0 6px; border-bottom:1px solid color-mix(in srgb, var(--ovl-edge) 45%, transparent)}
+.ovl-row:last-child {border-bottom:0}
+.ovl-row-main {display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px}
+.ovl-toggle {display:flex; align-items:center; gap:8px; min-height:32px; flex:1 1 160px; cursor:pointer}
+.ovl-toggle input {width:18px; height:18px; margin:0; accent-color:var(--ovl-accent)}
+.ovl-swatch {display:inline-flex; flex:none}
+.ovl-name {overflow-wrap:anywhere}
+.ovl-row.is-on .ovl-name {font-weight:700}
+.ovl-badge {padding:1px 6px; border:1px solid var(--ovl-warn); border-radius:3px; color:var(--ovl-warn);
+  font:700 11px var(--font-data, monospace); text-transform:uppercase; letter-spacing:.04em}
+.ovl-state {color:var(--ovl-quiet); font:12px var(--font-data, monospace); font-variant-numeric:tabular-nums}
+.ovl-row[data-status=failed] .ovl-state {color:var(--ovl-bad)}
+.ovl-row[data-status=zoom] .ovl-state {color:var(--ovl-warn)}
+.ovl-row[data-status=loading] .ovl-state::before {content:""; display:inline-block; width:9px; height:9px; margin-right:5px;
+  border:2px solid var(--ovl-quiet); border-top-color:transparent; border-radius:50%; vertical-align:-1px; animation:ovl-spin .9s linear infinite}
+@keyframes ovl-spin {to {transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce) { .ovl-row[data-status=loading] .ovl-state::before {animation:none; border-top-color:var(--ovl-quiet)} }
+.ovl-sens-note {margin:2px 0 0 26px; color:var(--ovl-quiet); font-size:12px}
+.ovl-controls {display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:4px 0 0 26px}
+.ovl-opacity {display:flex; align-items:center; gap:6px; color:var(--ovl-quiet); font-size:12px}
+.ovl-opacity input {width:110px; accent-color:var(--ovl-accent)}
+.ovl-error {color:var(--ovl-bad); font-size:12px}
+.ovl-error:empty {display:none}
+.ovl-about {margin:4px 0 0 26px; font-size:12px}
+.ovl-about > summary {color:var(--ovl-accent); cursor:pointer; min-height:24px}
+.ovl-facts {display:grid; grid-template-columns:max-content 1fr; gap:2px 10px; margin:4px 0}
+.ovl-facts dt {color:var(--ovl-quiet)}
+.ovl-facts dd {margin:0; overflow-wrap:anywhere}
+.ovl a {color:var(--ovl-accent)}
+.ovl-legend {border-top:1px solid var(--ovl-edge); padding-top:6px}
+.ovl-h3 {margin:0 0 4px; font:700 13px var(--font-display, sans-serif); text-transform:uppercase; letter-spacing:.05em}
+.ovl-legend-list {list-style:none; margin:0; padding:0; display:grid; gap:3px}
+.ovl-legend-item {display:flex; align-items:center; gap:8px; font-size:12px}
+.ovl-legend-state {margin-left:auto; color:var(--ovl-quiet); font:11px var(--font-data, monospace)}
+.ovl-inspector {padding:8px; background:var(--ovl-raise); border:1px solid var(--ovl-accent); border-radius:4px}
+.ovl-inspect-bar {display:flex; justify-content:flex-end; gap:6px}
+.ovl-inspect-title {margin:4px 0 2px; font:700 15px var(--font-display, sans-serif); overflow-wrap:anywhere}
+.ovl-inspect-layer {margin:0 0 4px; color:var(--ovl-quiet); font-size:12px}
+.ovl-inspector .ovl-facts {font-size:13px}
+.ovl-mono {font-family:var(--font-data, monospace)}
+.ovl-attrib {margin:4px 0 0; color:var(--ovl-quiet); font-size:11px}
+.ovl-picks {list-style:none; margin:4px 0 0; padding:0; display:grid; gap:4px; max-height:260px; overflow:auto}
+.ovl-picks button {display:grid; width:100%; min-height:40px; padding:4px 8px; text-align:left; color:var(--ovl-text);
+  background:var(--ovl-bg); border:1px solid var(--ovl-edge); border-radius:4px; cursor:pointer; font:inherit}
+.ovl-picks button span {color:var(--ovl-quiet); font-size:12px}
+.ovl-picks button:hover {border-color:var(--ovl-accent)}
+.leaflet-container.ovl-hover {cursor:pointer}
+.ovl-pane canvas {pointer-events:none}
+@media (max-width: 480px) {
+  .ovl {padding:8px; font-size:15px}
+  .ovl-toggle {min-height:44px}
+  .ovl-btn {min-height:44px}
+  .ovl-btn-small {min-height:36px}
+  .ovl-controls,.ovl-about,.ovl-sens-note {margin-left:0}
+  .ovl-opacity input {width:min(160px, 50vw)}
+}
+@media (forced-colors: active) { .ovl-badge,.ovl-btn,.ovl-inspector {border-color:CanvasText} }
