@@ -1,3 +1,7 @@
+## 2026-12-17 - Professional features (branch feature/pro-features-20261217)
+
+Four tools join the Tools panel: forecast, flights and ships, investigate, and alerts, plus a command search (Alt+P). Market widgets gain company accounts, insider filings, a screener, country statistics and chart studies. Data layers gain UCDP conflict events and six environment layers; the live desk gains six incident feeds and three camera networks. New routes: `/api/forecast`, `/api/traffic`, `/api/research`. The page policy gained the hosts those layers and cameras read. An ECB rate series that is slow or down no longer takes the other rates with it. The plan and what stays out is in [PRO_GAPS_PLAN](PRO_GAPS_PLAN.md).
+
 ## 2026-12-16 - Map tools (branch feature/contest-map-20261212)
 
 One Tools panel (`src/ui/tool-desk.js`) holds seven tools that share one command registry (`src/agent/commands.js`): data layers, radar and wind, live desk, market widgets, cockpit and space, draw and measure, and the map agent. New routes: `/api/weather`, `/api/market-data`, `/api/live-desk`, `/api/orbit-catalog`, `/api/agent` (owner-only, off by default, Netlify only). The page policy gained the image, tile and data hosts these tools read, plus `youtube-nocookie.com` frames. No paid service and no new key is required. Limits are listed in each tool's doc.

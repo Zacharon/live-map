@@ -6,18 +6,22 @@ import {createCommands} from '../agent/commands.js';
 const MAX_BYTES = 4 * 1024 * 1024;
 
 // Commands that only make sense with their panel on screen, such as the agent opening the live desk.
-const SHOWS_PANEL = new Set(['live.open','markets.open']);
+const SHOWS_PANEL = new Set(['live.open','markets.open','forecast.open']);
 
 const TOOLS = [
   {id:'layers', title:'Data layers', load:async context=>{
     const [{mountOverlays},{PACKS}] = await Promise.all([import('../overlays/index.js'),import('../overlays/packs/index.js')]);
-    return mountOverlays({...context,packs:PACKS});
+    return context.setOverlays(mountOverlays({...context,packs:PACKS}));
   }},
   {id:'weather', title:'Radar & wind', load:async context=>(await import('../weather/index.js')).mountWeather(context)},
+  {id:'forecast', title:'Forecast', load:async context=>(await import('../forecast/index.js')).mountForecast(context)},
+  {id:'traffic', title:'Flights & ships', load:async context=>(await import('../traffic/index.js')).mountTraffic(context)},
   {id:'live', title:'Live desk', wide:true, load:async context=>(await import('../live/index.js')).mountLiveDesk(context)},
   {id:'markets', title:'Market widgets', wide:true, load:async context=>(await import('../markets/index.js')).mountMarketsWorkspace(context)},
   {id:'motion', title:'Cockpit & space', load:async context=>(await import('../motion/index.js')).mountMotion(context)},
   {id:'draw', title:'Draw & measure', load:async context=>(await import('../annotate/index.js')).mountAnnotate(context)},
+  {id:'investigate', title:'Investigate', wide:true, load:async context=>(await import('../investigate/index.js')).mountInvestigate(context)},
+  {id:'alerts', title:'Alerts', load:async context=>(await import('../alerts/index.js')).mountAlerts(context)},
 ];
 
 // Timeout, byte cap and JSON parsing in one place. Callers may pass a smaller cap.
@@ -61,7 +65,7 @@ function registerMapCommands(commands, {map, getGlobe, openTool}) {
     run:({tool})=>openTool(tool)});
 }
 
-export function createToolDesk({map, L, getGlobe, getState, storage, announce}) {
+export function createToolDesk({map, L, getGlobe, getState, storage, announce, openReport}) {
   const panel = document.getElementById('toolDesk');
   const title = panel.querySelector('h2');
   const body = panel.querySelector('.tool-desk-body');
@@ -72,7 +76,8 @@ export function createToolDesk({map, L, getGlobe, getState, storage, announce}) 
   let opener = null;
 
   const buttons = () => document.querySelectorAll('button[data-tool][aria-controls=toolDesk]');
-  const context = {map,L,getGlobe,getState,commands,announce,storage,fetchJson};
+  let overlays = null;
+  const context = {map,L,getGlobe,getState,commands,announce,storage,fetchJson,openReport,getOverlays:()=>overlays};
 
   function mount(tool) {
     if (!mounted.has(tool.id)) {
@@ -86,7 +91,7 @@ export function createToolDesk({map, L, getGlobe, getState, storage, announce}) 
       const toolCommands = {...commands,register:command=>commands.register(SHOWS_PANEL.has(command.name)
         ? {...command,run:async(input,from)=>{ await open(tool.id); return command.run(input,from); }}
         : command)};
-      const pending = tool.load({...context,host,commands:toolCommands}).catch(error=>{
+      const pending = tool.load({...context,host,commands:toolCommands,setOverlays:instance=>(overlays = instance)}).catch(error=>{
         mounted.delete(tool.id);
         frame.remove();
         throw error;
@@ -159,10 +164,26 @@ export function createToolDesk({map, L, getGlobe, getState, storage, announce}) 
     const results = await Promise.allSettled(TOOLS.map(mount));
     const failed = TOOLS.filter((tool,index)=>results[index].status === 'rejected').map(tool=>tool.title);
     if (failed.length) announce(failed.join(', ')+' could not load. Open it again to retry.');
-    const {mountAgent} = await import('../agent/index.js');
-    const agent = mountAgent({...context,host:document.getElementById('agentHost')});
-    document.addEventListener('click',event=>{ if (event.target.closest?.('[data-agent-open]')) agent.open(); });
-    document.body.dataset.tools = failed.length ? 'partial' : 'ready';
+    // Each of these mounts on its own: one failing import must not stop the others.
+    const others = [
+      ['Map agent',async()=>{
+        const {mountAgent} = await import('../agent/index.js');
+        const agent = mountAgent({...context,host:document.getElementById('agentHost')});
+        document.addEventListener('click',event=>{ if (event.target.closest?.('[data-agent-open]')) agent.open(); });
+      }],
+      ['Alert inbox',async()=>{
+        const [{onAlert,toInboxAlert},{pushAlert}] = await Promise.all([import('../traffic/alert-bus.js'),import('../alerts/index.js')]);
+        onAlert(alert=>pushAlert(toInboxAlert(alert),{silent:true}));
+      }],
+      ['Command palette',async()=>{
+        const {mountPalette} = await import('../palette/index.js');
+        mountPalette({...context,host:document.getElementById('paletteHost')});
+      }],
+    ];
+    const settled = await Promise.allSettled(others.map(([,run])=>run()));
+    const down = others.filter((entry,index)=>settled[index].status === 'rejected').map(([name])=>name);
+    if (down.length) announce(down.join(', ')+' could not start.');
+    document.body.dataset.tools = failed.length || down.length ? 'partial' : 'ready';
   }
 
   return {commands,open,close,start};

@@ -17,7 +17,7 @@
 4. Select **EUR/JPY** in the bottom row. Compare the seven currency pairs in the FX performance table and open another chart. The published date identifies the saved ECB data.
 5. Open **Local** and switch between mapped reports, weather, news and historical city totals. Select a report to open its source details. [See Local](docs/images/local.png).
 
-6. Under **Tools**, open **Data layers** and turn on any mix of 38 layers, play US radar in **Radar & wind**, or ask the map agent to do it. [What each tool does](docs/EXPLORER.md#use-the-tools).
+6. Under **Tools**, open **Data layers** and turn on any mix of 46 layers, play radar in **Radar & wind**, open a five-day **Forecast**, or press Alt+P to find any command. [What each tool does](docs/EXPLORER.md#use-the-tools).
 
 On a phone, use **Reports** for the list and **More** for additional views. Under **Watch a place**, save an area to check against loaded reports in this browser. Watch areas are private to that browser.
 
@@ -35,7 +35,7 @@ Open the [2D map](http://127.0.0.1:8766/?demo=foundation) or the [3D globe](http
 
 - **Reports** can arrive late or change. Open **Sources** to see coverage and check the original publisher. A blank area can mean there is no coverage.
 - **Weather alerts** from NOAA/NWS cover the United States only. Severity follows the alert's CAP severity, capped by product tier: Warning, Watch, Advisory, then Statement.
-- **Conflict** has no located event feed. No free, licensed source of geocoded conflict events is connected, and the view says so.
+- **Conflict** has no live feed of located events. Data layers has [UCDP conflict events](docs/CONFLICT_DATA.md) from January to October 2026. They are provisional, and approximate places are shown as a separate layer.
 - **Air and Sea** depend on the configured providers and visible area. A last known position records a report. Missing updates cannot tell us why a contact disappeared.
 - **Space** calculates estimates using SGP4. Search a [self-hosted catalog](docs/SPACE_EXPLORER.md), compare satellite positions at one time, import your own JSON or CSV elements, or explore the historical example.
 - **[Local](docs/LOCAL_REPORTS.md)** shows weather alerts and reports in view. Seattle fire dispatches and Chicago crime reports have separate, dated citywide totals.

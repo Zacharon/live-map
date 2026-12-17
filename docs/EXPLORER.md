@@ -24,13 +24,18 @@ Play steps through available observations at one step per 1.1 seconds. A gap lon
 
 **Tools** sits under the map views on a desktop and in **More** on a phone. One panel opens at a time. Layers you turn on stay on the map after the panel closes.
 
+- **Find a command** (Alt+P) searches every command, tool, view, map layer, loaded report, place and contact. Type `?` for shortcuts.
 - **Ask the map agent** (Alt+A) moves the map, switches layers and summarises loaded reports with links. It needs no key. Try "show military bases and cameras near Germany" or "clear all layers". Saving or changing data waits for your approval. [How it works](AGENT.md).
-- **Data layers** has 38 layers: power plants by fuel, ports, airports, rail, cables, data centers, military sites, nuclear sites, plate-reader and surveillance cameras, volcanoes, wildfires and storm tracks. Turn on any mix. Copy link shares the selection. Each layer lists its publisher, licence and date. [Layer list](OVERLAY_DATA.md).
-- **Radar & wind** plays two hours of US radar frames, global satellite images, modelled wind and NWS warning areas. Radar covers the contiguous US only. [Details](WEATHER.md).
+- **Data layers** has 46 layers: power plants by fuel, ports, airports, rail, cables, data centers, military sites, nuclear sites, plate-reader and surveillance cameras, conflict events, volcanoes, wildfires, storm tracks, aurora, tsunami messages, river floods, buoys, Canadian air quality and sea ice. Turn on any mix. Copy link shares the selection. Each layer lists its publisher, licence and date. [Layer list](OVERLAY_DATA.md), [conflict events](CONFLICT_DATA.md), [environment](ENVIRONMENT_LAYERS.md).
+- **Radar & wind** plays two hours of US radar frames, global satellite images, modelled wind and NWS warning areas. Radar also covers Alaska, Hawaii, Puerto Rico, Guam and Canada, not Europe. [Details](WEATHER.md).
+- **Forecast** draws NOAA's GFS model for five days: temperature, wind, rain, cloud, pressure, humidity, storm energy and waves. Pick a point for a chart. [Details](FORECAST.md).
+- **Flights & ships** filters contacts, follows one, and shows airport weather, forecasts and FAA delays. [Details](TRAFFIC.md).
 - **Live desk** has official news streams, public traffic and volcano cameras, city dispatch calls and a wire list. Calls are not confirmed crimes. [Details](LIVE_DESK.md).
-- **Market widgets** is a grid you can move, resize and save in this browser. It has no live stock quotes. [Details](MARKETS_WORKSPACE.md).
+- **Market widgets** is a grid you can move, resize and save in this browser. It includes company accounts, insider filings, a screener, country statistics and chart studies. Company data needs the owner's SEC contact address. It shows no public stock quotes. [Details](MARKETS_WORKSPACE.md), [research](RESEARCH.md).
 - **Cockpit & space** rides along with a recorded contact, plays camera shots, shows the satellite catalog on the globe and keeps track history in this browser. [Details](MOTION.md).
 - **Draw & measure** adds shapes, distances, notes and geofences, stored in this browser. [Details](ANNOTATE.md).
+- **Investigate** selects everything in a view or a drawn box, then gives you a timeline, table, counts, a link graph, a brief and saved cases. Links show shared records, names or nearness, never cause or intent. [Details](INVESTIGATE.md).
+- **Alerts** keeps an inbox and your own rules for reports, contacts and geofences. Rules run only while the page is open. [Details](ALERTS.md).
 
 ## Run your own sources
 

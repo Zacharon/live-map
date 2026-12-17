@@ -10,7 +10,9 @@
 .tool-desk-body>div,.tool-desk-body>div>div {min-height:100%}
 .tool-desk-body>div[hidden],.tool-desk-body>div>div[hidden] {display:none}
 /* The panel header already names the tool. */
-.tool-desk-body :is(.ovl-title,.weather-title,.ld-title) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tool-desk-body :is(.ovl-title,.weather-title,.ld-title,.lm-alerts-title,.forecast-title) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Drawing on the map: the panel gives the map back until the box is done. */
+.tool-desk.wide:has(.lm-investigate.is-drawing) {right:auto;bottom:auto;width:min(400px,calc(100vw - 16px))}
 .tool-desk-body .ovl {max-height:none;border:0;border-radius:0}
 .tool-desk .ovl-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px;padding:2px 0}
 .tool-desk .ovl-row>* {grid-column:1/-1}
@@ -19,8 +21,8 @@
 /* Every licence credit stays readable, but many layers must not bury the map controls. */
 .map-workspace .map-stage .leaflet-control-attribution {max-height:34px;overflow-y:auto;scrollbar-width:thin;pointer-events:auto}
 .lm-agent .lm-agent-launcher {bottom:auto;top:126px;right:436px}
-body:is([data-open-tool=live],[data-open-tool=markets]) .lm-agent-launcher {display:none}
-body[data-open-tool=live] :is(#timeDock,#rateRail,#eventDrawer),body[data-open-tool=markets] :is(#timeDock,#rateRail,#eventDrawer) {visibility:hidden}
+body:is([data-open-tool=live],[data-open-tool=markets],[data-open-tool=investigate]) .lm-agent-launcher {display:none}
+body:is([data-open-tool=live],[data-open-tool=markets],[data-open-tool=investigate]) :is(#timeDock,#rateRail,#eventDrawer) {visibility:hidden}
 .tool-message {position:fixed;z-index:1210;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--glass-edge);border-radius:4px;background:var(--instrument);color:var(--chart-ink);font-size:14px}
 .tool-message:empty {display:none}
 .map-tool-body p.tool-group {display:none}

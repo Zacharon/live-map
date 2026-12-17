@@ -119,7 +119,8 @@ html.light .map-workspace [data-sensor=normal] .earth-relief {filter:none}
 .map-workspace #demoSwitch {color:var(--hud);font-weight:600;white-space:nowrap}
 .map-workspace #contactsPanel[hidden] {display:none}
 @media(min-width:1101px) {
- .map-workspace .globe-stage .globe-chrome {top:80px}
+ /* Below the time controls and the agent button, which reach across the top of the map. */
+ .map-workspace .globe-stage .globe-chrome {top:172px}
  .map-workspace .globe-chrome button {border-color:var(--glass-edge);border-radius:6px;background:var(--glass);font-weight:500}
  .map-workspace .globe-chrome {gap:4px}
  .map-workspace .lens-guide {border-color:var(--glass-edge);border-radius:6px;top:183px}

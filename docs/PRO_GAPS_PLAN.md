@@ -1,6 +1,6 @@
 # Closing the gaps against paid products
 
-Started 2026-12-17 on `feature/pro-features-20261217`, stacked on the map tools branch. The module contract
+Started 2026-12-17 on `feature/pro-features-20261217`. The module contract
 and the rules for every lane in [EXPANSION_PLAN.md](EXPANSION_PLAN.md) still apply. This page lists only what is new.
 
 ## What paid products do that Live Map did not

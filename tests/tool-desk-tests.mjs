@@ -29,7 +29,7 @@ test('both pages carry every tool button, and each names the shared panel', asyn
   for (const page of ['index.html', 'globe.html']) {
     const html = await readFile(new URL('../'+page, import.meta.url), 'utf8');
     const tools = [...html.matchAll(/<button[^>]*data-tool="(\w+)"[^>]*aria-controls="toolDesk"/g)].map(match => match[1]);
-    assert.deepEqual(tools, ['layers', 'weather', 'live', 'markets', 'motion', 'draw'], page);
+    assert.deepEqual(tools, ['layers', 'weather', 'forecast', 'traffic', 'live', 'markets', 'motion', 'draw', 'investigate', 'alerts'], page);
     assert.match(html, /id="toolDesk"/);
     assert.match(html, /data-agent-open/);
   }
@@ -37,7 +37,7 @@ test('both pages carry every tool button, and each names the shared panel', asyn
 
 test('the Worker serves the new data routes, refuses unknown input before any fetch, and has no agent route', async () => {
   const env = {ASSETS:{fetch:async () => new Response('missing', {status:404})}};
-  for (const path of ['/api/weather?product=x', '/api/market-data?dataset=x', '/api/live-desk?kind=x', '/api/orbit-catalog?group=x']) {
+  for (const path of ['/api/weather?product=x', '/api/market-data?dataset=x', '/api/live-desk?kind=x', '/api/orbit-catalog?group=x', '/api/forecast?kind=x', '/api/traffic?kind=x', '/api/research?dataset=x']) {
     const response = await worker.fetch(new Request('https://worker.test'+path), env);
     assert.equal(response.status, 400, path);
     assert.match(response.headers.get('content-type'), /json/, path);

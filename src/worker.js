@@ -106,6 +106,21 @@ export default {
       return createOrbitCatalogResponse(request);
     }
 
+    if (url.pathname === "/api/forecast") {
+      const { createForecastResponse } = await import("./api/forecast-response.js");
+      return createForecastResponse(request);
+    }
+
+    if (url.pathname === "/api/traffic") {
+      const { createTrafficResponse } = await import("./api/traffic-response.js");
+      return createTrafficResponse(request);
+    }
+
+    if (url.pathname === "/api/research") {
+      const { createResearchResponse } = await import("./api/research-response.js");
+      return createResearchResponse(request, { env });
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return jsonResponse(
         {
