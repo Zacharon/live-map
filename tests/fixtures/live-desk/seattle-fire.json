@@ -1,0 +1,212 @@
+[
+ {
+  "address": "5027 46th Ave S",
+  "type": "Medic Response",
+  "datetime": "2026-12-16T11:04:00.000",
+  "latitude": "47.556796",
+  "longitude": "-122.275362",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.275362,
+    47.556796
+   ]
+  },
+  "incident_number": "F260180110"
+ },
+ {
+  "address": "29th Ave S / S King St",
+  "type": "Illegal Burn",
+  "datetime": "2026-12-16T10:50:00.000",
+  "latitude": "47.598025",
+  "longitude": "-122.295064",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.295064,
+    47.598025
+   ]
+  },
+  "incident_number": "F260180105"
+ },
+ {
+  "address": "9222 Roosevelt Way Ne",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:49:00.000",
+  "latitude": "47.695931",
+  "longitude": "-122.31759",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.31759,
+    47.695931
+   ]
+  },
+  "incident_number": "F260180104"
+ },
+ {
+  "address": "4233 9th Ave Ne",
+  "type": "Auto Fire Alarm",
+  "datetime": "2026-12-16T10:42:00.000",
+  "latitude": "47.658163",
+  "longitude": "-122.318793",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.318793,
+    47.658163
+   ]
+  },
+  "incident_number": "F260180100"
+ },
+ {
+  "address": "108 2nd Ave S",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:41:00.000",
+  "latitude": "47.601681",
+  "longitude": "-122.331562",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.331562,
+    47.601681
+   ]
+  },
+  "incident_number": "F260180099"
+ },
+ {
+  "address": "10300 1st Ave Ne",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:41:00.000",
+  "latitude": "47.70318",
+  "longitude": "-122.328526",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.328526,
+    47.70318
+   ]
+  },
+  "incident_number": "F260180098"
+ },
+ {
+  "address": "7th Ave S / S Jackson St",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:38:00.000",
+  "latitude": "47.599189",
+  "longitude": "-122.32375",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.32375,
+    47.599189
+   ]
+  },
+  "incident_number": "F260180096"
+ },
+ {
+  "address": "810 3rd Ave",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:36:00.000",
+  "latitude": "47.604263",
+  "longitude": "-122.332774",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.332774,
+    47.604263
+   ]
+  },
+  "incident_number": "F260180095"
+ },
+ {
+  "address": "1410 Ne 66th St",
+  "type": "Auto Fire Alarm",
+  "datetime": "2026-12-16T10:34:00.000",
+  "latitude": "47.676516",
+  "longitude": "-122.313014",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.313014,
+    47.676516
+   ]
+  },
+  "incident_number": "F260180094"
+ },
+ {
+  "address": "401 S Jackson St",
+  "type": "Medic Response",
+  "datetime": "2026-12-16T10:33:00.000",
+  "latitude": "47.599197",
+  "longitude": "-122.328955",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.328955,
+    47.599197
+   ]
+  },
+  "incident_number": "F260180093"
+ },
+ {
+  "address": "7132 Delridge Way Sw",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:31:00.000",
+  "latitude": "47.538757",
+  "longitude": "-122.360988",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.360988,
+    47.538757
+   ]
+  },
+  "incident_number": "F260180092"
+ },
+ {
+  "address": "3434 25th Ave W",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:30:00.000",
+  "latitude": "47.650741",
+  "longitude": "-122.388457",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.388457,
+    47.650741
+   ]
+  },
+  "incident_number": "F260180091"
+ },
+ {
+  "address": "4401 S Trenton St",
+  "type": "Medic Response",
+  "datetime": "2026-12-16T10:29:00.000",
+  "latitude": "47.524258",
+  "longitude": "-122.278029",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.278029,
+    47.524258
+   ]
+  },
+  "incident_number": "F260180090"
+ },
+ {
+  "address": "3402 W Bertona St",
+  "type": "Aid Response",
+  "datetime": "2026-12-16T10:28:00.000",
+  "latitude": "47.650446",
+  "longitude": "-122.400927",
+  "report_location": {
+   "type": "Point",
+   "coordinates": [
+    -122.400927,
+    47.650446
+   ]
+  },
+  "incident_number": "F260180088"
+ }
+]

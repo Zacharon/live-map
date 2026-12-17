@@ -1,0 +1,74 @@
+[
+ {
+  "id": "0039e6bf-5244-4b4e-b7dc-d02056bbfdc9",
+  "name": "Atlantic Ave @ 111 St",
+  "latitude": 40.692157,
+  "longitude": -73.834927,
+  "area": "Brooklyn",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/0039e6bf-5244-4b4e-b7dc-d02056bbfdc9/image"
+ },
+ {
+  "id": "bfcd953c-3faf-48ea-a49a-848c706399b6",
+  "name": "Narrows Rd South @ Hylan Blvd",
+  "latitude": 40.605488,
+  "longitude": -74.076704,
+  "area": "Staten Island",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/bfcd953c-3faf-48ea-a49a-848c706399b6/image"
+ },
+ {
+  "id": "09afb231-ef10-470f-bf54-0f44fc2dc18f",
+  "name": "Pelham Shore Rd @ City Island Rd",
+  "latitude": 40.864552,
+  "longitude": -73.813781,
+  "area": "Bronx",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/09afb231-ef10-470f-bf54-0f44fc2dc18f/image"
+ },
+ {
+  "id": "fcfbaa3d-13e5-4687-9688-ae1eab37c723",
+  "name": "7 Ave @ 23St",
+  "latitude": 40.7441114245984,
+  "longitude": -73.9956503622239,
+  "area": "Manhattan",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/fcfbaa3d-13e5-4687-9688-ae1eab37c723/image"
+ },
+ {
+  "id": "6726b334-f246-475b-9d1d-464dae09d403",
+  "name": "BB-29 North East Manhattan Tower",
+  "latitude": 40.70723,
+  "longitude": -73.998119,
+  "area": "Manhattan",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/6726b334-f246-475b-9d1d-464dae09d403/image"
+ },
+ {
+  "id": "2be7f4d2-3a72-45ba-95ad-b526643ef248",
+  "name": "West Street @ Intrepid",
+  "latitude": 40.764275,
+  "longitude": -73.998569,
+  "area": "Manhattan",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/2be7f4d2-3a72-45ba-95ad-b526643ef248/image"
+ },
+ {
+  "id": "0472fa7a-acd7-4510-a9e7-61307d4057cd",
+  "name": "Bay Pkwy @ 78 St (Kings Hwy)",
+  "latitude": 40.60632,
+  "longitude": -73.989087,
+  "area": "Brooklyn",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/0472fa7a-acd7-4510-a9e7-61307d4057cd/image"
+ },
+ {
+  "id": "c0f05969-abc6-4fa6-b317-3e6ba03e989a",
+  "name": "Dyer Ave @ W 41 St",
+  "latitude": 40.7584,
+  "longitude": -73.9944,
+  "area": "Manhattan",
+  "isOnline": "true",
+  "imageUrl": "https://webcams.nyctmc.org/api/cameras/c0f05969-abc6-4fa6-b317-3e6ba03e989a/image"
+ }
+]

@@ -1,0 +1,95 @@
+/* Live desk (src/live/). Every selector begins with .live-desk so nothing else on the page changes.
+   Dark is the default; html.light switches the theme. Status always pairs a word with the colour. */
+.live-desk {
+  --ld-bg: #070d15; --ld-surface: #0b1420; --ld-surface-2: #101b2a; --ld-rule: #1f2e40; --ld-rule-strong: #52708b;
+  --ld-ink: #e6f0f7; --ld-ink-soft: #9fb3c4; --ld-cyan: #28e5e1; --ld-magenta: #2f7fc4;
+  --ld-ok: #6fdc9a; --ld-warn: #f2d04b; --ld-down: #ff6b5e; --ld-off: #9fb3c4;
+  container-type: inline-size; container-name: livedesk;
+  background: var(--ld-bg); color: var(--ld-ink); border: 1px solid var(--ld-rule); border-radius: 10px; padding: 12px;
+  font: 14px/1.45 var(--font-body, system-ui, sans-serif);
+}
+:root.light .live-desk {
+  --ld-bg: #f3f7fa; --ld-surface: #ffffff; --ld-surface-2: #e9f0f5; --ld-rule: #c9d6e0; --ld-rule-strong: #6d8296;
+  --ld-ink: #0a1624; --ld-ink-soft: #44596b; --ld-cyan: #00756f; --ld-magenta: #125fa0;
+  --ld-ok: #1d6b3a; --ld-warn: #7a5a00; --ld-down: #b3261e; --ld-off: #4a5f70;
+}
+.live-desk[hidden], .live-desk [hidden] { display: none !important; }
+.live-desk h3, .live-desk h4 { font-family: var(--font-display, inherit); margin: 0; color: var(--ld-ink); }
+.live-desk h3 { font-size: 18px; }
+.live-desk .ld-sub { font-size: 13px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .06em; color: var(--ld-ink-soft); }
+.live-desk p { margin: 6px 0; }
+.live-desk a { color: var(--ld-cyan); text-underline-offset: 2px; }
+.live-desk .ld-fine { font-size: 12px; color: var(--ld-ink-soft); }
+.live-desk .ld-note { font-size: 13px; color: var(--ld-ink-soft); }
+.live-desk .ld-status { font-size: 13px; color: var(--ld-ink); min-height: 1.4em; }
+.live-desk .ld-warning { border: 1px solid var(--ld-warn); border-left-width: 4px; background: var(--ld-surface); padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+.live-desk .ld-error { color: var(--ld-down); font-weight: 600; }
+.live-desk .ld-unavailable { color: var(--ld-ink-soft); }
+.live-desk :focus-visible { outline: 2px solid var(--ld-magenta); outline-offset: 2px; }
+
+.live-desk .ld-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0 8px; border-bottom: 1px solid var(--ld-rule); }
+.live-desk .ld-tab { flex: 1 1 auto; min-height: 44px; padding: 6px 8px; background: transparent; color: var(--ld-ink-soft); border: 0; border-bottom: 3px solid transparent; font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px 6px 0 0; }
+.live-desk .ld-tab[aria-selected="true"] { color: var(--ld-ink); border-bottom-color: var(--ld-magenta); background: var(--ld-surface); }
+
+.live-desk .ld-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.live-desk select, .live-desk .ld-play, .live-desk .ld-link { font: inherit; }
+.live-desk select { min-height: 40px; background: var(--ld-surface-2); color: var(--ld-ink); border: 1px solid var(--ld-rule-strong); border-radius: 6px; padding: 4px 8px; max-width: 100%; }
+.live-desk .ld-check { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.live-desk .ld-check input, .live-desk .ld-feed input { width: 20px; height: 20px; accent-color: var(--ld-magenta); }
+
+.live-desk .ld-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ld-rule-strong); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.live-desk .ld-chip::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: currentColor; }
+.live-desk .ld-state-ok, .live-desk .ld-status-resolved { color: var(--ld-ok); }
+.live-desk .ld-state-stale, .live-desk .ld-delayed, .live-desk .ld-status-unknown, .live-desk .ld-state-loading { color: var(--ld-warn); }
+.live-desk .ld-state-failed, .live-desk .ld-status-active { color: var(--ld-down); }
+.live-desk .ld-state-idle, .live-desk .ld-lead { color: var(--ld-off); }
+.live-desk .ld-status-resolved::before { border-radius: 2px; }
+.live-desk .ld-status-unknown::before { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.live-desk .ld-delayed::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border-radius: 0; }
+
+/* Video tiles */
+.live-desk .ld-tiles, .live-desk .ld-cam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.live-desk .ld-tile, .live-desk .ld-cam { background: var(--ld-surface); border: 1px solid var(--ld-rule); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.live-desk .ld-tile.is-playing { border-color: var(--ld-magenta); }
+.live-desk .ld-media, .live-desk .ld-cam-media { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+.live-desk .ld-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.live-desk .ld-poster { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; padding: 8px; background: linear-gradient(135deg, var(--ld-surface-2), var(--ld-surface)); color: var(--ld-ink); }
+.live-desk .ld-poster span { font-size: 12px; color: var(--ld-ink-soft); }
+.live-desk .ld-tile.is-loading .ld-poster, .live-desk .ld-tile.is-playing .ld-poster { z-index: 0; }
+.live-desk .ld-tile-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.live-desk .ld-tile-head h4 { font-size: 15px; }
+.live-desk .ld-basis { font-size: 12px; color: var(--ld-ink-soft); margin: 0; }
+.live-desk .ld-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.live-desk .ld-play { min-height: 40px; min-width: 76px; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--ld-cyan); background: transparent; color: var(--ld-cyan); font-weight: 700; cursor: pointer; }
+.live-desk .ld-play[aria-pressed="true"] { background: var(--ld-magenta); border-color: var(--ld-magenta); color: #fff; }
+.live-desk .ld-state { font-size: 13px; }
+.live-desk .ld-tile.is-unavailable { border-color: var(--ld-warn); }
+
+/* Cameras */
+.live-desk .ld-cam-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.live-desk .ld-cam-fail { position: absolute; inset: 0; display: none; place-content: center; text-align: center; color: var(--ld-ink-soft); background: var(--ld-surface-2); font-size: 13px; }
+.live-desk .ld-cam.is-failed .ld-cam-fail { display: grid; }
+.live-desk .ld-cam.is-stale { border-color: var(--ld-warn); }
+.live-desk .ld-cam-body { display: flex; flex-direction: column; gap: 2px; }
+.live-desk .ld-cam-time { font-size: 12px; color: var(--ld-ink-soft); }
+.live-desk .ld-link { background: none; border: 0; padding: 0; color: var(--ld-cyan); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
+.live-desk .ld-source-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.live-desk .ld-source-list li { margin-bottom: 6px; }
+
+/* Incidents and wire */
+.live-desk .ld-feeds, .live-desk .ld-incident-list, .live-desk .ld-wire-list { list-style: none; padding: 0; margin: 0; }
+.live-desk .ld-feed { padding: 8px 0; border-bottom: 1px solid var(--ld-rule); }
+.live-desk .ld-row, .live-desk .ld-wire-row { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--ld-rule); align-items: start; }
+.live-desk .ld-row-time { font-size: 12px; color: var(--ld-ink-soft); font-variant-numeric: tabular-nums; }
+.live-desk .ld-row-main { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.live-desk .ld-row.is-resolved .ld-row-main { opacity: .8; }
+.live-desk .ld-timeline { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 54px; margin: 8px 0 18px; padding: 2px 0 0; border-bottom: 1px solid var(--ld-rule-strong); }
+.live-desk .ld-bar { flex: 1 1 0; min-height: 2px; background: var(--ld-cyan); border-radius: 2px 2px 0 0; }
+.live-desk .ld-timeline-axis { position: absolute; left: 0; right: 0; bottom: -17px; font-size: 11px; color: var(--ld-ink-soft); text-align: right; }
+
+@container livedesk (max-width: 420px) {
+  .live-desk .ld-row, .live-desk .ld-wire-row { grid-template-columns: 1fr auto; }
+  .live-desk .ld-row-time { grid-column: 1 / -1; }
+  .live-desk .ld-tab { font-size: 13px; padding: 6px 4px; }
+}
+@media (prefers-reduced-motion: no-preference) { .live-desk .ld-bar { transition: height .25s ease; } }
