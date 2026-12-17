@@ -1,0 +1,76 @@
+// Radar and satellite imagery on the Cesium globe, when getGlobe() returns a live handle.
+// The globe can appear or be rebuilt at any time, so every change goes through sync().
+
+export function createGlobeImagery(getGlobe) {
+  const specs = new Map(); // key -> { url, maxLevel, alpha, credit, order }
+  const applied = new Map(); // key -> { layer, url, viewer }
+
+  function handle() {
+    try {
+      const globe = getGlobe?.();
+      return globe && globe.ok && globe.viewer && globe.Cesium ? globe : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function removeApplied(key) {
+    const entry = applied.get(key);
+    if (!entry) return;
+    try {
+      if (!entry.viewer.isDestroyed?.()) entry.viewer.imageryLayers.remove(entry.layer, true);
+    } catch {
+      // The viewer was torn down with its layers; nothing left to remove.
+    }
+    applied.delete(key);
+  }
+
+  function sync() {
+    const globe = handle();
+    for (const [key, entry] of applied) {
+      if (!globe || entry.viewer !== globe.viewer || !specs.has(key)) removeApplied(key);
+    }
+    if (!globe) return false;
+    const { viewer, Cesium } = globe;
+    const ordered = [...specs.entries()].sort((a, b) => a[1].order - b[1].order);
+    for (const [key, spec] of ordered) {
+      const entry = applied.get(key);
+      if (entry && entry.url === spec.url) {
+        entry.layer.alpha = spec.alpha;
+        continue;
+      }
+      const provider = new Cesium.UrlTemplateImageryProvider({
+        url: spec.url,
+        tilingScheme: new Cesium.WebMercatorTilingScheme(),
+        maximumLevel: spec.maxLevel,
+        credit: new Cesium.Credit(spec.credit),
+      });
+      const layer = viewer.imageryLayers.addImageryProvider(provider);
+      layer.alpha = spec.alpha;
+      // Swap after adding so the globe never flashes empty between frames.
+      if (entry) removeApplied(key);
+      applied.set(key, { layer, url: spec.url, viewer });
+    }
+    // Keep the stacking order stable however the layers arrived: satellite under radar.
+    for (const [key] of ordered) {
+      const entry = applied.get(key);
+      if (entry) viewer.imageryLayers.raiseToTop(entry.layer);
+    }
+    viewer.scene?.requestRender?.();
+    return true;
+  }
+
+  return {
+    set(key, spec) {
+      if (spec) specs.set(key, spec);
+      else specs.delete(key);
+      return sync();
+    },
+    sync,
+    active: () => [...applied.keys()],
+    destroy() {
+      specs.clear();
+      for (const key of applied.keys()) removeApplied(key);
+    },
+  };
+}
