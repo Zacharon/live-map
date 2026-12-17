@@ -103,3 +103,16 @@ export function parseCftcRows(rows) {
     };
   }).filter((row) => row.date).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/** Coinbase Exchange daily candles: [[time, low, high, open, close, volume], ...], newest first. Oldest first out. */
+export function parseCoinbaseCandles(json) {
+  if (!Array.isArray(json)) throw new Error("Unexpected candles response");
+  const byDate = new Map();
+  for (const row of json) {
+    if (!Array.isArray(row) || row.length < 5) continue;
+    const time = toNumber(row[0]), close = toNumber(row[4]);
+    if (time === null || close === null || close <= 0) continue;
+    byDate.set(new Date(time * 1000).toISOString().slice(0, 10), close);
+  }
+  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, close]) => ({ date, close }));
+}

@@ -12,6 +12,9 @@ import { NOTES_KEY, PORTFOLIO_KEY } from "./widgets-local.js";
 import { cleanHolding } from "./portfolio.js";
 import { esc } from "./widget-kit.js";
 import { watchlistRows } from "../dashboards/finance-watchlist.js";
+import { withWorldBankSnapshot } from "../research/worldbank-snapshot.js";
+import { registerResearchCommands } from "../research/commands.js";
+import { QUOTE_SYMBOL } from "../research/quotes.js";
 
 function createSession() {
   const values = new Map(), listeners = new Map();
@@ -38,6 +41,8 @@ export function mountMarketsWorkspace(context) {
   const now = context.now || Date.now;
   const session = createSession();
   const client = createDataClient({ fetchJson: (url) => (context.fetchJson || defaultFetchJson)(url, {}), now });
+  // A failed World Bank request falls back to the dated static snapshot, labelled as a saved copy.
+  const research = withWorldBankSnapshot(createDataClient({ fetchJson: (url) => (context.fetchJson || defaultFetchJson)(url, {}), now, endpoint: "/api/research" }), (url) => (context.fetchJson || defaultFetchJson)(url, {}));
   const env = { getState, fetchJson: context.fetchJson || defaultFetchJson, storage, onEvents: context.onEvents };
   let layout = null, root = null, grid = null, opened = false, saveTimer = null, saved = true, renaming = false;
   const unregister = [];
@@ -70,7 +75,7 @@ export function mountMarketsWorkspace(context) {
     let force = false;
     let instance = null;
     const api = {
-      id: item.id, body, options: item.options || {}, signal: controller.signal, client, session, env, commands, now, announce,
+      id: item.id, body, options: item.options || {}, signal: controller.signal, client, research, session, env, commands, now, announce,
       status: setStatus, forceNext: () => { const f = force; force = false; return f; },
       setOption(key, value) { const t = tab(); setItems(t.items.map((i) => (i.id === item.id ? { ...i, options: { ...i.options, [key]: value } } : i))); },
       onDestroy: (fn) => destroyers.push(fn),
@@ -194,6 +199,7 @@ export function mountMarketsWorkspace(context) {
     grid?.destroy(); grid = null;
     root?.remove(); root = null;
     client.clear();
+    research.clear();
     opened = false;
   };
 
@@ -222,7 +228,7 @@ export function mountMarketsWorkspace(context) {
       refreshView();
       return { tab: tab().name, widgets: tab().items.length };
     } });
-  reg({ name: "markets.quote", title: "Read a market value", description: "Read a value the workspace can honestly show: an EUR/xxx reference rate, a crypto pair such as BTC-USD (when enabled on the server) or a symbol from the imported closes file. Stock and index quotes are not available and say so.", effect: "read",
+  reg({ name: "markets.quote", title: "Read a market value", description: "Read a value the workspace can honestly show: an EUR/xxx reference rate, a crypto pair such as BTC-USD (when enabled on the server), a symbol from the imported closes file, or a stock quote from the operator's own provider key (owner only; otherwise says what setup is missing).", effect: "read",
     input: { type: "object", required: ["symbol"], properties: { symbol: { type: "string", maxLength: 20 } } },
     async run({ symbol }) {
       const s = symbol.trim().toUpperCase();
@@ -240,8 +246,16 @@ export function mountMarketsWorkspace(context) {
         if (typeof value === "number") return { symbol: "EUR/" + fxMatch[1], available: true, value, asOf: r.data.asOf, source: r.data.source.name, state: r.state };
         if (r.state === "failed") return { symbol: s, available: false, reason: "source failed" };
       }
-      return { symbol: s, available: false, reason: "needs-setup", needs: ["FINANCE_API_KEY"], message: "No lawful free stock or index quote source is connected." };
+      if (QUOTE_SYMBOL.test(s)) {
+        const r = await research.load("quotes", { symbols: s });
+        if (r.state === "needs-setup") return { symbol: s, available: false, reason: r.data.reason, needs: r.data.needs, message: r.data.message };
+        const q = r.data?.quotes?.find((x) => x.symbol === s) ?? r.data?.quotes?.[0];
+        if (q && Number.isFinite(q.price)) return { symbol: s, available: true, value: q.price, changePercent: q.percent, asOf: q.time, source: r.data.source.name + " (operator's key, owner only)", state: r.state };
+        return { symbol: s, available: false, reason: r.state === "failed" ? "source failed" : q?.notFound ? "provider has no such symbol" : "unavailable" };
+      }
+      return { symbol: s, available: false, reason: "not found", message: "Not an ECB currency, a crypto pair or a symbol in the imported file." };
     } });
+  registerResearchCommands({ register: reg, research, client, session });
   reg({ name: "markets.notes.save", title: "Save markets notes", description: "Save the notes text in this browser.", effect: "write",
     input: { type: "object", required: ["text"], properties: { text: { type: "string", maxLength: 20000 } } },
     run({ text }) { if (!storage || storage.setItem(NOTES_KEY, text) === false) throw new Error("Browser storage is blocked"); return { saved: text.length }; } });

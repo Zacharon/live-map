@@ -68,7 +68,6 @@ html.light .mw {
   .mw-widget {order:var(--order);height:clamp(280px,calc(var(--h) * 52px),78dvh);flex:none}
   .mw-grip, .mw-grab, .mw-tools [data-act=resize] {display:none}
   .mw-phone {display:inline-block}
-  .mw-tools button {min-width:34px;min-height:34px}
 }
 
 /* Messages and states */
@@ -145,4 +144,74 @@ html.light .mw {
 .mw .mkt-one {padding:16px;border:1px dashed var(--mw-rule-strong);color:var(--mw-soft)}
 @container mwid (max-width:560px) {.mw .mkt-xl-minor {display:none}}
 
+/* Research widgets (src/research): company, screener, insiders, macro, studies, scenario. */
+.mw .rs-row {display:flex;gap:6px;min-width:0} .mw .rs-row input {flex:1 1 auto;min-width:0}
+.mw .rs-search {flex-direction:column;align-items:stretch}
+.mw .rs-results {list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.mw .rs-results button {width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mw .rs-co h4, .mw h4 {margin:4px 0 2px;font-size:13px}
+.mw .rs-toggles {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mw .rs-fin th small, .mw .rs-formula {display:block;font:10.5px var(--mw-mono);color:var(--mw-faint);font-weight:400;white-space:normal}
+.mw .rs-fin td {white-space:nowrap}
+.mw .rs-restated {color:var(--mw-warn);font-weight:700;margin-left:2px}
+.mw .rs-notes {margin:6px 0 0;padding-left:18px;font-size:11.5px;color:var(--mw-soft)}
+.mw .rs-minis {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:6px 0}
+.mw .rs-minis figure {margin:0} .mw .rs-minis figcaption {font:600 10.5px var(--mw-head);letter-spacing:.06em;text-transform:uppercase;color:var(--mw-faint)}
+.mw .rs-mini {display:block;width:100%;height:56px} .mw .rs-mini rect[data-dir=up] {fill:var(--mw-up)} .mw .rs-mini rect[data-dir=down] {fill:var(--mw-down)}
+.mw .rs-mini line {stroke:var(--mw-rule-strong)} .mw .rs-mini text {font:8px var(--mw-mono);fill:var(--mw-faint)}
+.mw .rs-f4 {padding:6px 0;border-bottom:1px solid var(--mw-rule)} .mw .rs-f4 h5 {margin:0 0 4px;font-size:12px;font-weight:600}
+.mw .rs-codes {display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:4px 0 8px;font-size:11.5px} .mw .rs-codes dt {font:700 11.5px var(--mw-mono)} .mw .rs-codes dd {margin:0;color:var(--mw-soft)}
+.mw abbr[title] {text-decoration:underline dotted;cursor:help}
+.mw .rs-studies {display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:4px 0;border:0;min-width:0}
+.mw .rs-studies legend {font:600 10.5px var(--mw-head);letter-spacing:.06em;text-transform:uppercase;color:var(--mw-faint);padding:0}
+.mw .rs-study-opt {display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.mw .rs-check {flex-direction:row !important;align-items:center;gap:4px !important;text-transform:none !important;letter-spacing:0 !important;font:12.5px var(--mw-head) !important;color:var(--mw-ink) !important}
+.mw .rs-param input {width:7ch}
+.mw .rs-compare {width:100%;font-size:12px} .mw .rs-compare label {display:inline-flex;margin:2px 10px 2px 0}
+.mw .rs-legend {display:flex;flex-wrap:wrap;gap:2px 12px;list-style:none;margin:4px 0;padding:0;font:11px var(--mw-mono);color:var(--mw-soft)}
+.mw .rs-swatch {display:inline-block;width:18px;height:0;margin-right:5px;vertical-align:middle;border-top:2px solid var(--rs-c,var(--mw-aqua))}
+.mw .rs-swatch.is-bar {height:8px;border:0;background:color-mix(in srgb,var(--mw-soft) 60%,transparent)}
+.mw .rs-chart {display:grid;grid-template-columns:minmax(0,1fr) 62px;background:var(--mw-bg);border:1px solid var(--mw-rule);touch-action:pan-y}
+.mw .rs-panel {display:contents} .mw .rs-panel.rs-empty {display:block;grid-column:1/-1;padding:6px;color:var(--mw-faint);font-size:12px}
+.mw .rs-area {position:relative;grid-column:1;height:calc(var(--ph) * 1px);margin-top:6px;cursor:crosshair;min-width:0;border-bottom:1px solid var(--mw-rule)}
+.mw .rs-area svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mw .rs-yaxis {grid-column:2;height:calc(var(--ph) * 1px);margin-top:6px}
+.mw .rs-xaxis {grid-column:1;height:22px}
+.mw .rs-ptitle {position:absolute;left:4px;top:0;font:600 10.5px var(--mw-mono);color:var(--mw-faint);background:color-mix(in srgb,var(--mw-bg) 80%,transparent);padding:0 3px}
+.mw .rs-line {fill:none;stroke-width:1.6;stroke:var(--rs-c,var(--mw-aqua))}
+.mw .rs-s0 {--rs-c:var(--mw-aqua)} .mw .rs-s1 {--rs-c:var(--mw-warn);stroke-dasharray:6 3} .mw .rs-s2 {--rs-c:var(--mw-sel);stroke-dasharray:2 3}
+.mw .rs-s3 {--rs-c:var(--mw-down);stroke-dasharray:8 3 2 3} .mw .rs-s4 {--rs-c:var(--mw-soft);stroke-dasharray:1 2} .mw .rs-s5 {--rs-c:var(--mw-ink);stroke-dasharray:10 4}
+.mw .rs-swatch.rs-s1 {border-top-style:dashed} .mw .rs-swatch.rs-s2, .mw .rs-swatch.rs-s4 {border-top-style:dotted} .mw .rs-swatch.rs-s3, .mw .rs-swatch.rs-s5 {border-top-style:dashed}
+.mw .rs-bar[data-dir=up] {fill:color-mix(in srgb,var(--mw-up) 55%,transparent)} .mw .rs-bar[data-dir=down] {fill:color-mix(in srgb,var(--mw-down) 55%,transparent)}
+.mw .rs-guide {stroke:var(--mw-rule-strong);stroke-width:1;stroke-dasharray:4 4}
+.mw .rs-readout {margin:4px 0;overflow-wrap:anywhere}
+.mw .rs-table {margin-top:6px;font-size:12px}
+.mw details > summary {cursor:pointer;min-height:24px}
+/* Phones and coarse pointers: 44 px targets for research and quote controls. */
+@container mw (max-width:720px) {
+  .mw .mw-body :is(button, select, input:not([type=checkbox])), .mw .mw-body details > summary {min-height:44px}
+  .mw .mw-body input[type=checkbox] {width:22px;height:22px}
+  .mw .rs-check {min-height:44px}
+  .mw .mw-form {flex-direction:column;align-items:stretch}
+  .mw .mw-form label {width:100%} .mw .mw-form input, .mw .mw-form select {width:100% !important}
+}
+@media (pointer:coarse) {.mw .mw-body :is(button, select, input:not([type=checkbox])) {min-height:44px}}
+/* Phones and coarse pointers: 44 px toolbar and widget-header targets (tabs, New tab, Rename, Add widget,
+   Apply preset, Reset, Save, Move, Size, up/down, Refresh, Remove). The toolbar sits outside the grid's
+   container, so it follows the viewport; widget headers follow the grid container. Desktop density is unchanged. */
+@media (max-width:720px), (pointer:coarse) {
+  .mw-bar :is(button, select, input) {min-height:44px}
+  .mw-bar button {min-width:44px;padding:6px 12px}
+  .mw-actions {gap:8px}
+  .mw-actions select {flex:1 1 9em;min-width:0;max-width:100%}
+}
+@container mw (max-width:720px) {
+  .mw-head {padding:3px 6px}
+  .mw-tools {gap:4px}
+  .mw-tools button {min-width:44px;min-height:44px;padding:0 8px;font-size:13px}
+}
+@media (pointer:coarse) {
+  .mw-tools button {min-width:44px;min-height:44px;padding:0 8px;font-size:13px}
+  .mw-grip {width:28px;height:28px}
+}
 @media (prefers-reduced-motion: reduce) {.mw *, .mw *::before, .mw *::after {transition:none !important;animation:none !important;scroll-behavior:auto !important}}

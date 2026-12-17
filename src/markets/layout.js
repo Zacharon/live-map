@@ -192,6 +192,8 @@ export const PRESETS = [
   { id: "rates", name: "Rates and FX", items: [["treasury", 0, 0, 6, 6], ["official-rates", 6, 0, 6, 4], ["fx", 0, 6, 8, 7], ["fx-chart", 8, 4, 4, 5]] },
   { id: "markets", name: "Crypto and futures", items: [["crypto", 0, 0, 5, 5], ["commodities", 5, 0, 7, 6], ["quotes", 0, 5, 5, 4], ["heatmap", 5, 6, 7, 5]] },
   { id: "research", name: "Research", items: [["filings", 0, 0, 7, 7], ["news", 7, 0, 5, 7], ["calendar", 0, 7, 6, 5], ["notes", 6, 7, 6, 5]] },
+  { id: "fundamentals", name: "Fundamentals", items: [["company", 0, 0, 8, 8], ["insiders", 8, 0, 4, 8], ["screener", 0, 8, 7, 8], ["macro", 7, 8, 5, 8]] },
+  { id: "studies", name: "Charts and studies", items: [["study", 0, 0, 8, 9], ["quotes", 8, 0, 4, 5], ["fx", 8, 5, 4, 6], ["scenario", 0, 9, 8, 7]] },
   { id: "desk", name: "My desk", items: [["watchlist", 0, 0, 6, 6], ["movers", 6, 0, 6, 6], ["portfolio", 0, 6, 6, 6], ["backtest", 6, 6, 6, 7]] },
 ];
 

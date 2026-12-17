@@ -137,12 +137,14 @@ export const officialRatesWidget = {
     const run = () => loadInto(api, {
       dataset: "ecb-rates",
       isEmpty: (d) => !d.rates?.some((r) => r.value !== null),
+      after: (d) => { if (d?.partial) api.status({ state: "stale", source: d.source, asOf: d.asOf, note: "some series missing or saved" }); },
       render: (d) => {
         const loaded = (api.env.getState()?.events || []).filter((e) => e.seriesId);
         const fred = renderSeriesObservations(loaded);
         return '<div class="mw-scroll"><table class="mw-table"><thead><tr><th scope="col">ECB rate</th><th scope="col">Level %</th><th scope="col">Dated</th><th scope="col">Before that</th></tr></thead><tbody>' +
-          d.rates.map((r) => "<tr><th scope=\"row\">" + esc(r.name) + "</th><td>" + fmt(r.value, 3) + "</td><td>" + esc(r.date || "Unknown") + "</td><td>" + (r.previous ? fmt(r.previous.value, 3) + " to " + esc(r.previous.date) : "Not in the last 400 observations") + "</td></tr>").join("") +
-          "</tbody></table></div>" + (fred || '<p class="mw-note">Federal Reserve and other US rates need the FRED server key (' + '<code>FRED_API_KEY</code>). Not shown, not guessed.</p>');
+          d.rates.map((r) => r.error ? "<tr><th scope=\"row\">" + esc(r.name) + '</th><td colspan="3" data-dir="unknown">The ECB did not answer for this series (' + esc(r.error) + "). Not shown, not guessed.</td></tr>" :
+            "<tr><th scope=\"row\">" + esc(r.name) + "</th><td>" + fmt(r.value, 3) + (r.stale ? ' <small title="' + esc(r.staleReason || "") + '">saved copy</small>' : "") + "</td><td>" + esc(r.date || "Unknown") + "</td><td>" + (r.previous ? fmt(r.previous.value, 3) + " to " + esc(r.previous.date) : "Not in the last 400 observations") + "</td></tr>").join("") +
+          "</tbody></table></div>" + (d.partial ? '<p class="mw-warn" role="status">Some ECB series did not answer in time. ' + esc(d.rates.filter((r) => r.stale).map((r) => r.name + ": " + r.staleReason).join("; ")) + "</p>" : "") + (fred || '<p class="mw-note">Federal Reserve and other US rates need the FRED server key (' + '<code>FRED_API_KEY</code>). Not shown, not guessed.</p>');
       },
     });
     run();
