@@ -48,13 +48,15 @@ function elements(xml, tag) {
   }
   return out;
 }
+// Drops every tag in one pass. Splitting on "<" means none can be left over, whole or broken.
+const withoutTags = (raw, gap = "") => raw.split("<").map((part, i) => (i ? part.slice(part.indexOf(">") + 1) : part)).join(gap);
 const first = (xml, tag) => elements(xml, tag)[0] ?? null;
 /** Text of <tag>, or of <tag><value>…</value></tag>, trimmed and decoded, or null. */
 function text(xml, tag) {
   const inner = xml === null ? null : first(xml, tag);
   if (inner === null) return null;
   const value = first(inner, "value");
-  const raw = (value ?? inner).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, "").trim();
+  const raw = withoutTags((value ?? inner).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")).trim();
   return raw ? decode(raw).slice(0, 200) : null;
 }
 const num = (v) => (v === null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -74,7 +76,7 @@ export function parseForm4(xml) {
     return { name: text(o, "rptOwnerName"), cik: text(o, "rptOwnerCik"), roles };
   });
   const footnotes = Object.fromEntries([...doc.matchAll(/<footnote\s+id="([\w-]{1,12})"\s*>([\s\S]*?)<\/footnote>/g)].slice(0, 40)
-    .map((m) => [m[1], decode(m[2].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).slice(0, 400)]));
+    .map((m) => [m[1], decode(withoutTags(m[2], " ").replace(/\s+/g, " ").trim()).slice(0, 400)]));
   const tx = (block, derivative) => {
     const code = text(block, "transactionCode");
     const shares = num(text(block, "transactionShares"));

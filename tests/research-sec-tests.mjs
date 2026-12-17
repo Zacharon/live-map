@@ -163,3 +163,9 @@ test("macro parsers: World Bank, Eurostat flags, BLS months; gaps stay null", ()
   assert.match(u.points.at(-1).date, /^\d{4}-\d\d$/);
   assert.throws(() => parseBls({ status: "REQUEST_NOT_PROCESSED", message: ["daily threshold"] }), /daily threshold/);
 });
+
+test("broken or nested tags in a filing leave no markup behind", () => {
+  const doc = parseForm4("<ownershipDocument><issuerName>Acme <scr<b>ipt>Corp <script</issuerName></ownershipDocument>");
+  assert.ok(!doc.issuer.name.includes("<"), doc.issuer.name);
+  assert.match(doc.issuer.name, /^Acme /);
+});
