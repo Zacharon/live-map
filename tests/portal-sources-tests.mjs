@@ -156,6 +156,15 @@ test("the setup guide names every variable the registry records", async () => {
   for (const name of new Set(MASTER_SOURCE_REGISTRY.flatMap((record) => record.environmentVariables))) assert.ok(guide.includes(`\`${name}\``), `guide is missing ${name}`);
 });
 
+// Windows can hold the closed browser's throwaway profile for a while. Only that leftover folder
+// is tolerated; any other close error still fails the test.
+/** @param {{ close: () => Promise<void> } | undefined} page */
+async function closePage(page) {
+  try { await page?.close(); } catch (error) {
+    if (error?.syscall !== "rm" || !["EPERM", "EBUSY", "ENOTEMPTY"].includes(error.code)) throw error;
+  }
+}
+
 test("browser: quick picks filter the list, survive reload by URL and fit a phone", async () => {
   const { startSite } = await import("./golden/lib/site.mjs");
   const { launch } = await import("./golden/lib/browser.mjs");
@@ -201,8 +210,8 @@ test("browser: quick picks filter the list, survive reload by URL and fit a phon
     assert.equal((/** @type {string[]} */ (await ids())).length, MASTER_SOURCE_REGISTRY.length);
     assert.deepEqual(page.errors, []);
   } finally {
-    // Closing the page can throw while Windows still holds its profile. An open server would then hang the run.
-    try { await page?.close(); } finally { await site.close(); }
+    // An open server would hang the run, so it closes even when closing the page throws.
+    try { await closePage(page); } finally { await site.close(); }
   }
 });
 
