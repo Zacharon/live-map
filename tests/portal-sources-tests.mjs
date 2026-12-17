@@ -201,8 +201,8 @@ test("browser: quick picks filter the list, survive reload by URL and fit a phon
     assert.equal((/** @type {string[]} */ (await ids())).length, MASTER_SOURCE_REGISTRY.length);
     assert.deepEqual(page.errors, []);
   } finally {
-    await page?.close();
-    await site.close();
+    // Closing the page can throw while Windows still holds its profile. An open server would then hang the run.
+    try { await page?.close(); } finally { await site.close(); }
   }
 });
 

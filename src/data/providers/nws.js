@@ -6,19 +6,45 @@ export const NWS_ACTIVE_ALERTS_URL = "https://api.weather.gov/alerts/active";
 
 const FALLBACK_US_POINT = { latitude: 39.8283, longitude: -98.5795, method: "United States coverage fallback; alert has no provider geometry" };
 
+// CAP severity sets the band. Platform bands: critical >= 85, high >= 65,
+// medium >= 35, low below. Extreme is critical, Severe high, Moderate medium,
+// Minor low. Urgency and certainty order alerts inside a band and never move
+// an alert across one.
 const SEVERITY_SCORE = {
-  Extreme: 95,
-  Severe: 82,
-  Moderate: 58,
-  Minor: 35,
-  Unknown: 25,
+  Extreme: 92,
+  Severe: 74,
+  Moderate: 50,
+  Minor: 25,
+  Unknown: 20,
 };
 
+// NWS product tiers, highest first: Warning > Watch > Advisory > Statement.
+// The cap keeps a lower-tier product below the next band whatever its CAP
+// severity: watches top out at high, advisories at medium, statements at low.
+const PRODUCT_TIER_CAP = {
+  warning: 100,
+  watch: 80,
+  advisory: 60,
+  statement: 30,
+};
+
+// A cancelled or past alert no longer describes an active hazard.
+const INACTIVE_CAP = 20;
+
+export function nwsProductTier(eventName = "") {
+  const value = String(eventName).trim().toLowerCase();
+  if (value.endsWith("warning") || value.endsWith("emergency")) return "warning";
+  if (value.endsWith("watch")) return "watch";
+  if (value.endsWith("advisory")) return "advisory";
+  if (value.endsWith("statement")) return "statement";
+  return null;
+}
+
 const CERTAINTY_BONUS = {
-  Observed: 8,
-  Likely: 5,
+  Observed: 4,
+  Likely: 2,
   Possible: 0,
-  Unlikely: -8,
+  Unlikely: -6,
   Unknown: -4,
 };
 
@@ -88,9 +114,21 @@ function reportedClock(value) {
 
 export function nwsSeverityScore(properties = {}) {
   const base = SEVERITY_SCORE[properties.severity] ?? SEVERITY_SCORE.Unknown;
-  const urgency = properties.urgency === "Immediate" ? 8 : properties.urgency === "Expected" ? 4 : 0;
+  const urgency = properties.urgency === "Immediate" ? 4 : properties.urgency === "Expected" ? 2 : 0;
   const certainty = CERTAINTY_BONUS[properties.certainty] ?? 0;
-  return clamp(base + urgency + certainty, 0, 100);
+  const tier = nwsProductTier(properties.event);
+  const inactive = properties.messageType === "Cancel" || properties.urgency === "Past";
+  const cap = Math.min(tier ? PRODUCT_TIER_CAP[tier] : 100, inactive ? INACTIVE_CAP : 100);
+  return clamp(Math.min(base + urgency + certainty, cap), 0, 100);
+}
+
+function nwsSeverityReason(properties) {
+  const tier = nwsProductTier(properties.event);
+  const inactive = properties.messageType === "Cancel" || properties.urgency === "Past";
+  const parts = [`NWS severity ${properties.severity || "Unknown"}, urgency ${properties.urgency || "Unknown"}, certainty ${properties.certainty || "Unknown"}.`];
+  if (tier) parts.push(`Product tier: ${tier} (Warning > Watch > Advisory > Statement).`);
+  if (inactive) parts.push("Cancelled or past alert; scored low.");
+  return parts.join(" ");
 }
 
 export function normalizeNwsAlert(feature, now = new Date()) {
@@ -144,7 +182,7 @@ export function normalizeNwsAlert(feature, now = new Date()) {
       originalCategory: "NWS active alert",
       verificationStatus: "primary-confirmed",
       coordinateMethod: point.method,
-      severityReason: `NWS severity ${properties.severity || "Unknown"}, urgency ${properties.urgency || "Unknown"}, certainty ${properties.certainty || "Unknown"}.`,
+      severityReason: nwsSeverityReason(properties),
       details: {
         Event: eventName,
         Severity: properties.severity || "Unknown",

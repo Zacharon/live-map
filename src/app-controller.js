@@ -150,7 +150,7 @@ function renderList(els, events) {
     }
     const filters = dashboardFilters();
     const selectedDomain = filters.domains.size === 1 ? [...filters.domains][0] : null;
-    const message = selectedDomain ? emptyDomainMessage(selectedDomain, state.events, true, state.sourceStatus) : "Try a longer time window, or clear the filters.";
+    const message = (selectedDomain && emptyDomainMessage(selectedDomain, state.events, true, state.sourceStatus)) || "Try a longer time window, or clear the filters.";
     updateFeedMarkup(els.eventList, `<div class="chart-message"><strong>No reports match these filters</strong><p>${escapeHtml(message)}</p><button type="button" class="chart-btn" data-watch-reset>Clear filters</button></div>`);
     return;
   }

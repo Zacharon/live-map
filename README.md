@@ -34,6 +34,8 @@ Open the [2D map](http://127.0.0.1:8766/?demo=foundation) or the [3D globe](http
 ## What can I trust?
 
 - **Reports** can arrive late or change. Open **Sources** to see coverage and check the original publisher. A blank area can mean there is no coverage.
+- **Weather alerts** from NOAA/NWS cover the United States only. Severity follows the alert's CAP severity, capped by product tier: Warning, Watch, Advisory, then Statement.
+- **Conflict** has no located event feed. No free, licensed source of geocoded conflict events is connected, and the view says so.
 - **Air and Sea** depend on the configured providers and visible area. A last known position records a report. Missing updates cannot tell us why a contact disappeared.
 - **Space** calculates estimates using SGP4. Search a [self-hosted catalog](docs/SPACE_EXPLORER.md), compare satellite positions at one time, import your own JSON or CSV elements, or explore the historical example.
 - **[Local](docs/LOCAL_REPORTS.md)** shows weather alerts and reports in view. Seattle fire dispatches and Chicago crime reports have separate, dated citywide totals.
