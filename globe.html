@@ -32,8 +32,13 @@
   <link rel="stylesheet" href="markets-workspace.css" />
   <link rel="stylesheet" href="live-desk.css" />
   <link rel="stylesheet" href="motion.css" />
+  <link rel="stylesheet" href="forecast.css" />
+  <link rel="stylesheet" href="traffic.css" />
+  <link rel="stylesheet" href="investigate.css" />
+  <link rel="stylesheet" href="alerts.css" />
   <link rel="stylesheet" href="agent.css" />
   <link rel="stylesheet" href="tool-desk.css" />
+  <link rel="stylesheet" href="palette.css" />
 </head>
 <body class="map-workspace">
   <div class="app-shell">
@@ -79,13 +84,18 @@
         <button type="button" data-space-lens><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4-4 7 7-4 4ZM14 7l5-5 3 3-5 5M7 14l-5 5 3 3 5-5M3 10q1 10 11 11"/></svg>Space</button>
         <button type="button" data-open-drawer="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12m4 0h2M3 12h3m4 0h11M3 18h10m4 0h4M15 4v4M7 10v4m7 2v4"/></svg>Filters & layers</button>
         <p class="tool-group">Tools</p>
+        <button type="button" data-palette-open title="Alt+P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 .1 0M15 15l6 6"/></svg>Find a command</button>
         <button type="button" data-agent-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200Z"/></svg>Ask the map agent</button>
         <button type="button" data-tool="layers" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Data layers</button>
         <button type="button" data-tool="weather" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>Radar &amp; wind</button>
+        <button type="button" data-tool="forecast" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l4-5 4 3 6-8M15 4h4v4"/></svg>Forecast</button>
+        <button type="button" data-tool="traffic" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10M18 15v6m-3-3h6"/></svg>Flights &amp; ships</button>
         <button type="button" data-tool="live" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3ZM15 10l6-3v10l-6-3"/></svg>Live desk</button>
         <button type="button" data-tool="markets" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m5 10V4m5 16v-8m5 8V7"/></svg>Market widgets</button>
         <button type="button" data-tool="motion" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8"/></svg>Cockpit &amp; space</button>
         <button type="button" data-tool="draw" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L20 7l-3-3L5 16ZM14 7l3 3"/></svg>Draw &amp; measure</button>
+        <button type="button" data-tool="investigate" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6a2 2 0 1 0 .1 0M19 5a2 2 0 1 0 .1 0M12 17a2 2 0 1 0 .1 0M7 8h10M6 10l5 7M18 9l-5 8"/></svg>Investigate</button>
+        <button type="button" data-tool="alerts" aria-expanded="false" aria-controls="toolDesk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4ZM10 21h4"/></svg>Alerts<span class="lm-alerts-badge" data-alerts-badge hidden></span></button>
       </div>
       <div class="map-tool-body" data-tool-body="layers" hidden>
         <button type="button" data-overlay="aircraftToggle">Aircraft</button>
@@ -148,6 +158,7 @@
       <div class="tool-desk-body"></div>
     </section>
     <div id="agentHost"></div>
+    <div id="paletteHost"></div>
     <output id="toolMessage" class="tool-message" aria-live="polite"></output>
 
     <main class="map-stage">

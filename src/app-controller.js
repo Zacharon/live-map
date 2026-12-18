@@ -2,9 +2,10 @@ import {places, placeResults} from './map/context-geography.js';
 import {createTerminal, searchRates} from './ui/terminal-controls.js';
 import {createMarkets} from './dashboards/finance-dashboard.js';
 import {createToolDesk} from './ui/tool-desk.js';
+import {SELECT_CONTACT_EVENT,TRAFFIC_FILTER_EVENT,trafficMapPredicate} from './traffic/map-filter.js';
 import {createOrbitDesk} from './map/orbit-desk.js';
 import {contactState, atSample, GAP_MS, trackingSummary} from './moving-objects/contact-history.js';
-import { placeWatchEventKey } from "./alerts/place-watch.js";
+import { alertText, placeWatchEventKey } from "./alerts/place-watch.js";
 import { classifyFetchError, createGenerationGate, failureMessage, isWarning, outcomeLabel, retryDelayMs, statusLabel, successOutcome } from './feed/refresh-lifecycle.js';
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
 import { initSensorView, toggleTheme } from './ui/sensor-view.js';
@@ -932,7 +933,10 @@ export function bootLiveMap() {
     mapController.renderChokepoints(state.mapView.chokepoints || state.activeArea==='chokepoints' ? STRATEGIC_CHOKEPOINTS : [], intelligence.assessments, state.selectedChokepointId, (chokepoint) => openChokepointInspector(chokepoint));
     updateTerminal({state,events,contact,cursor,playing:Boolean(playTimer),following:followContact});
     const selectedContact = atSample(contact,cursor);
-    const visibleContacts = selectedContact ? [selectedContact,...state.movingObjects.filter(o=>o.id!==selectedContact.id)] : state.movingObjects;
+    // The traffic filter can hide contacts on the map. The open contact always stays in view.
+    const keepContact = trafficMapPredicate();
+    const shownContacts = keepContact ? state.movingObjects.filter(keepContact) : state.movingObjects;
+    const visibleContacts = selectedContact ? [selectedContact,...shownContacts.filter(o=>o.id!==selectedContact.id)] : shownContacts;
     mapController.renderMovingObjects(visibleContacts, inspectContact, state.selectedMovingObjectId);
     mapController.renderStoryPlaces(
       state.activeArea === "latest-intelligence" ? storyPlaceSummary(buildStoryFeed(state.storylines, state.observations)) : [],
@@ -1476,7 +1480,15 @@ export function bootLiveMap() {
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       renderSourceHealth(els.sourceHealth, result, state.errors);
       render();
-      if (!result.localPreview) placeWatch?.checkEvents(state.events);
+      if (!result.localPreview) {
+        // Place watches notify on their own, so the inbox takes a silent copy.
+        for (const {watch,match} of placeWatch?.checkEvents(state.events) || []) {
+          const text = alertText(watch,match);
+          document.dispatchEvent(new CustomEvent('livemap:alert',{detail:{id:`place:${watch.id}:${placeWatchEventKey(match.event)}`,title:text.title,body:text.body,
+            at:new Date().toISOString(),sourceUrl:match.event.sourceUrl,lat:match.event.lat,lon:match.event.lon,kind:'place-watch',severity:match.event.severity,silent:true}}));
+        }
+      }
+      document.dispatchEvent(new CustomEvent('livemap:events-loaded'));
       scheduleNextLoad(CONFIG.refreshSeconds * 1000);
     } catch (error) {
       if (!eventGate.isCurrent(generation)) return;
@@ -2449,18 +2461,30 @@ export function bootLiveMap() {
   let messageTimer = null;
   const toolDesk = createToolDesk({
     map:mapController.map, L:window.L, getGlobe:getGlobeHandle, getState:()=>state, storage:workspaceStorage,
+    openReport(id) { const record = state.events.find(item=>item.id===id); if (record) openEventInspector(record); },
     announce(text) {
       toolMessage.textContent = text;
       window.clearTimeout(messageTimer);
       messageTimer = window.setTimeout(()=>{ toolMessage.textContent = ''; },6000);
     },
   });
+  window.addEventListener(TRAFFIC_FILTER_EVENT,()=>render());
+  window.addEventListener(SELECT_CONTACT_EVENT,event=>{
+    const object = state.movingObjects.find(item=>item.id===event.detail?.id);
+    if (!object) return;
+    event.preventDefault(); // Tells the panel the contact opened, so it does not move the map itself.
+    inspectContact(object);
+  });
+  document.addEventListener('livemap:open-event',event=>{
+    const record = state.events.find(item=>item.id===event.detail?.id);
+    if (record) openEventInspector(record);
+  });
   const marketsDialog = document.getElementById('marketsDialog');
   marketsDialog.addEventListener('close',()=>{
     if (marketsDialog.returnValue === 'widgets') toolDesk.open('markets').catch(error=>{ toolMessage.textContent = error.message; });
     marketsDialog.returnValue = '';
   });
-  const startTools = () => toolDesk.start().catch(error=>{ document.body.dataset.tools = 'failed'; toolMessage.textContent = 'Map agent could not load. '+error.message; });
+  const startTools = () => toolDesk.start().catch(error=>{ document.body.dataset.tools = 'failed'; toolMessage.textContent = 'The map tools could not load. '+error.message; });
   if (window.requestIdleCallback) window.requestIdleCallback(startTools,{timeout:3000});
   else window.setTimeout(startTools,1500);
 }

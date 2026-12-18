@@ -28,7 +28,10 @@ Preserve route names and response shapes. Add fields compatibly; do not remove e
 | `/api/briefs` | Netlify | `POST` | Disabled scaffold; no AI provider call. |
 | `/api/weather` | Netlify + Cloudflare | `GET` | `product=radar\|satellite\|wind\|alerts` (satellite also needs `layer`). Frame times, wind grid or NWS polygons. See [WEATHER](WEATHER.md). |
 | `/api/market-data` | Netlify + Cloudflare | `GET` | `dataset=` from a fixed list. Official rates and statistics; no stock quotes. See [MARKETS_WORKSPACE](MARKETS_WORKSPACE.md). |
-| `/api/live-desk` | Netlify + Cloudflare | `GET` | `kind=incidents\|cameras\|cameratimes` with a fixed `feed` or `source`. See [LIVE_DESK](LIVE_DESK.md). |
+| `/api/live-desk` | Netlify + Cloudflare | `GET` | `kind=incidents\|cameras\|cameratimes\|environment` with a fixed `feed` or `source`. See [LIVE_DESK](LIVE_DESK.md). |
+| `/api/forecast` | Netlify + Cloudflare | `GET` | `product=run\|field\|point\|nws`. NOAA GFS model output with its run and valid time. See [FORECAST](FORECAST.md). |
+| `/api/traffic` | Netlify + Cloudflare | `GET` | Airport weather reports and FAA status. See [TRAFFIC](TRAFFIC.md). |
+| `/api/research` | Netlify + Cloudflare | `GET` | `dataset=` from a fixed list: company accounts, insider filings, screener, country statistics. Stock quotes are owner-only. See [RESEARCH](RESEARCH.md). |
 | `/api/orbit-catalog` | Netlify + Cloudflare | `GET`, `HEAD` | `group=` from a fixed list. CelesTrak elements cached per group. See [MOTION](MOTION.md). |
 | `/api/agent` | Netlify | `GET`, `POST` | `GET` reports whether the owner-only mode is on. `POST` is refused until the owner enables it. Not on Cloudflare. See [AGENT](AGENT.md). |
 | `/api/alerts/test` | Netlify | `POST` | Rule validation preview only; no external delivery. |

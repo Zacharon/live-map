@@ -1,0 +1,828 @@
+[
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239831",
+  "url": "/Road/All/Disruption/TIMS-239831",
+  "point": "[-0.124211,51.501127]",
+  "severity": "Moderate",
+  "ordinal": 5,
+  "category": "Emergency service incidents",
+  "subCategory": "Police activity",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T06:56:41Z",
+  "corridorIds": [
+   "city route"
+  ],
+  "startDateTime": "2026-12-16T23:57:14Z",
+  "endDateTime": "2026-12-16T23:59:59Z",
+  "lastModifiedTime": "2026-12-17T07:23:20Z",
+  "levelOfInterest": "High",
+  "location": "[A3211] VICTORIA EMBANKMENT (SW1A ,WC2N ) (Westminster)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.124211,
+    51.501127
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "[A3211] VICTORIA EMBANKMENT (SW1A)",
+    "closure": "Open",
+    "directions": "Eastbound",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "5000005309418718",
+      "lineString": "[[-0.124242,51.500953],[-0.124181,51.501195]]",
+      "sourceSystemId": 239831,
+      "sourceSystemKey": "TIMS"
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "5000005181133243",
+      "lineString": "[[-0.12407,51.501555],[-0.124011,51.501953]]",
+      "sourceSystemId": 239831,
+      "sourceSystemKey": "TIMS"
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "5000005309419344",
+      "lineString": "[[-0.12416,51.501311],[-0.12407,51.501555]]",
+      "sourceSystemId": 239831,
+      "sourceSystemKey": "TIMS"
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "5000005309419342",
+      "lineString": "[[-0.124181,51.501195],[-0.12416,51.501311]]",
+      "sourceSystemId": 239831,
+      "sourceSystemKey": "TIMS"
+     }
+    ],
+    "sourceSystemId": 239831,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239790",
+  "url": "/Road/All/Disruption/TIMS-239790",
+  "point": "[-0.185292,51.494841]",
+  "severity": "Minimal",
+  "ordinal": 20,
+  "category": "Asset issues",
+  "subCategory": "Traffic signal fault",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T05:32:48Z",
+  "corridorIds": [
+   "a4"
+  ],
+  "startDateTime": "2026-12-16T15:36:52Z",
+  "endDateTime": "2026-12-16T23:59:59Z",
+  "lastModifiedTime": "2026-12-17T06:55:39Z",
+  "levelOfInterest": "Medium",
+  "location": "[A4] CROMWELL ROAD (SW5 ,SW7 ) (Kensington & Chelsea)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.185292,
+    51.494841
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239631",
+  "url": "/Road/All/Disruption/TIMS-239631",
+  "point": "[0.188942,51.521762]",
+  "severity": "Minimal",
+  "ordinal": 29,
+  "category": "Asset issues",
+  "subCategory": "Traffic signal fault",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T06:46:39Z",
+  "corridorIds": [],
+  "startDateTime": "2026-12-13T16:04:24Z",
+  "endDateTime": "2026-12-13T23:59:59Z",
+  "lastModifiedTime": "2026-12-17T06:47:17Z",
+  "levelOfInterest": "Medium",
+  "location": "[A1306] NEW ROAD (RM13 ) (Havering)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    0.188942,
+    51.521762
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239763",
+  "url": "/Road/All/Disruption/TIMS-239763",
+  "point": "[-0.086862,51.410176]",
+  "severity": "Minimal",
+  "ordinal": 36,
+  "category": "Asset issues",
+  "subCategory": "Traffic signal fault",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T06:59:31Z",
+  "corridorIds": [],
+  "startDateTime": "2026-12-16T08:16:06Z",
+  "endDateTime": "2026-12-16T23:59:59Z",
+  "lastModifiedTime": "2026-12-17T06:59:31Z",
+  "levelOfInterest": "Medium",
+  "location": "[A215] BEULAH HILL (SE19 ) (Croydon)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.086862,
+    51.410176
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239838",
+  "url": "/Road/All/Disruption/TIMS-239838",
+  "point": "[0.024084,51.594978]",
+  "severity": "Minimal",
+  "ordinal": 80,
+  "category": "Collisions",
+  "subCategory": "Vehicle collision",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T08:49:50Z",
+  "corridorIds": [],
+  "startDateTime": "2026-12-17T08:49:49Z",
+  "endDateTime": "2026-12-17T23:59:59Z",
+  "lastModifiedTime": "2026-12-17T08:49:51Z",
+  "levelOfInterest": "Low",
+  "location": "EASTWOOD ROAD (E18 ) (Redbridge)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    0.024084,
+    51.594978
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      0.0233357969,
+      51.5947408386
+     ],
+     [
+      0.0233932113,
+      51.5945733259
+     ],
+     [
+      0.0235470881,
+      51.5944313606
+     ],
+     [
+      0.0237750724,
+      51.5943355665
+     ],
+     [
+      0.0239888051,
+      51.5943018094
+     ],
+     [
+      0.0242625313,
+      51.5943183629
+     ],
+     [
+      0.0245064308,
+      51.5943975031
+     ],
+     [
+      0.0246897595,
+      51.5945236282
+     ],
+     [
+      0.0248441548,
+      51.5947013148
+     ],
+     [
+      0.0263848282,
+      51.594626874
+     ],
+     [
+      0.0263322486,
+      51.5944838618
+     ],
+     [
+      0.0261158964,
+      51.5944568249
+     ],
+     [
+      0.0258612552,
+      51.5943653121
+     ],
+     [
+      0.0253310736,
+      51.5940194928
+     ],
+     [
+      0.0248617801,
+      51.5937955307
+     ],
+     [
+      0.0246938929,
+      51.5936286603
+     ],
+     [
+      0.0246611765,
+      51.5934112245
+     ],
+     [
+      0.0247968879,
+      51.5932098575
+     ],
+     [
+      0.0250689764,
+      51.5930721129
+     ],
+     [
+      0.025448492,
+      51.5930322459
+     ],
+     [
+      0.0257175031,
+      51.5930839371
+     ],
+     [
+      0.0260431073,
+      51.5932355014
+     ],
+     [
+      0.0262812515,
+      51.5933082642
+     ],
+     [
+      0.0265977265,
+      51.5935475242
+     ],
+     [
+      0.0270845291,
+      51.5935497345
+     ],
+     [
+      0.0272877225,
+      51.593609502
+     ],
+     [
+      0.0274515406,
+      51.5937053053
+     ],
+     [
+      0.0276008998,
+      51.5939079091
+     ],
+     [
+      0.0278202355,
+      51.594506092
+     ],
+     [
+      0.0279464236,
+      51.5950332214
+     ],
+     [
+      0.0278786167,
+      51.5951877367
+     ],
+     [
+      0.02776947,
+      51.5952979565
+     ],
+     [
+      0.027579919,
+      51.5954052997
+     ],
+     [
+      0.027367582,
+      51.5954631656
+     ],
+     [
+      0.0270585327,
+      51.5954965156
+     ],
+     [
+      0.0243432445,
+      51.5956109039
+     ],
+     [
+      0.0240483921,
+      51.595546617
+     ],
+     [
+      0.0238268321,
+      51.5954236346
+     ],
+     [
+      0.0233957467,
+      51.5949287059
+     ],
+     [
+      0.0233357969,
+      51.5947408386
+     ]
+    ]
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "streets": [
+   {
+    "$type": "Tfl.Api.Presentation.Entities.Street, Tfl.Api.Presentation.Entities",
+    "name": "EASTWOOD ROAD (E18)",
+    "closure": "Closed",
+    "directions": "Both directions",
+    "segments": [
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.02497,51.595147],[0.024298,51.595023]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.025595,51.593588],[0.025849,51.593668]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.024298,51.595023],[0.024057,51.594749]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.026882,51.593981],[0.027224,51.594993]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.025374,51.593479],[0.025595,51.593588]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.027224,51.594993],[0.026944,51.59505]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.025849,51.593668],[0.026465,51.594024]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.026465,51.594024],[0.026882,51.593981]]",
+      "sourceSystemId": 0
+     },
+     {
+      "$type": "Tfl.Api.Presentation.Entities.StreetSegment, Tfl.Api.Presentation.Entities",
+      "toid": "0",
+      "lineString": "[[0.026944,51.59505],[0.02497,51.595147]]",
+      "sourceSystemId": 0
+     }
+    ],
+    "sourceSystemId": 239838,
+    "sourceSystemKey": "TIMS"
+   }
+  ],
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-235104",
+  "url": "/Road/All/Disruption/TIMS-235104",
+  "point": "[-0.316455,51.344424]",
+  "severity": "Serious",
+  "ordinal": 1,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T08:26:45Z",
+  "corridorIds": [
+   "a3"
+  ],
+  "startDateTime": "2026-11-12T07:00:00Z",
+  "endDateTime": "2026-12-20T19:00:00Z",
+  "lastModifiedTime": "2026-12-17T08:26:45Z",
+  "levelOfInterest": "High",
+  "location": "[A243] LEATHERHEAD ROAD (KT9 ) (Kingston upon Thames)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.316455,
+    51.344424
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239742",
+  "url": "/Road/All/Disruption/TIMS-239742",
+  "point": "[-0.343346,51.541916]",
+  "severity": "Serious",
+  "ordinal": 2,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T08:08:04Z",
+  "corridorIds": [],
+  "startDateTime": "2026-12-15T21:00:00Z",
+  "endDateTime": "2026-12-17T21:00:00Z",
+  "lastModifiedTime": "2026-12-17T08:08:04Z",
+  "levelOfInterest": "High",
+  "location": "[A4127] GREENFORD ROAD (UB5 ,UB6 ) (Ealing)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.343346,
+    51.541916
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-238929",
+  "url": "/Road/All/Disruption/TIMS-238929",
+  "point": "[-0.214323,51.465613]",
+  "severity": "Serious",
+  "ordinal": 3,
+  "category": "Works",
+  "subCategory": "Borough works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T08:26:40Z",
+  "corridorIds": [],
+  "startDateTime": "2026-11-30T16:00:00Z",
+  "endDateTime": "2027-03-04T23:59:00Z",
+  "lastModifiedTime": "2026-12-17T08:26:40Z",
+  "levelOfInterest": "High",
+  "location": "[A219] PUTNEY HIGH STREET (SW15 ) (Wandsworth)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.214323,
+    51.465613
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-230857",
+  "url": "/Road/All/Disruption/TIMS-230857",
+  "point": "[-0.174278,51.520091]",
+  "severity": "Moderate",
+  "ordinal": 4,
+  "category": "Works",
+  "subCategory": "TfL works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T02:30:25Z",
+  "corridorIds": [
+   "a40"
+  ],
+  "startDateTime": "2026-06-24T23:04:00Z",
+  "endDateTime": "2027-01-05T23:59:00Z",
+  "lastModifiedTime": "2026-12-17T02:30:25Z",
+  "levelOfInterest": "High",
+  "location": "[A40] WESTWAY (W2 ) (Westminster)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.174278,
+    51.520091
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-239515",
+  "url": "/Road/All/Disruption/TIMS-239515",
+  "point": "[-0.032284,51.683544]",
+  "severity": "Moderate",
+  "ordinal": 6,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T06:38:38Z",
+  "corridorIds": [],
+  "startDateTime": "2026-12-10T17:00:00Z",
+  "endDateTime": "2026-12-18T18:00:00Z",
+  "lastModifiedTime": "2026-12-17T08:48:09Z",
+  "levelOfInterest": "High",
+  "location": "[A121] MONARCHS WAY (EN8 ) (UNK)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.032284,
+    51.683544
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-236539",
+  "url": "/Road/All/Disruption/TIMS-236539",
+  "point": "[0.058788,51.554479]",
+  "severity": "Moderate",
+  "ordinal": 7,
+  "category": "Works",
+  "subCategory": "Borough works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T06:43:36Z",
+  "corridorIds": [],
+  "startDateTime": "2026-10-17T17:49:00Z",
+  "endDateTime": "2026-12-18T23:59:00Z",
+  "lastModifiedTime": "2026-12-17T07:02:01Z",
+  "levelOfInterest": "High",
+  "location": "[A118] ROMFORD ROAD (E12 ) (Newham,Redbridge)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    0.058788,
+    51.554479
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-232622",
+  "url": "/Road/All/Disruption/TIMS-232622",
+  "point": "[-0.109282,51.531861]",
+  "severity": "Minimal",
+  "ordinal": 11,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T06:53:12Z",
+  "corridorIds": [
+   "a1",
+   "inner ring"
+  ],
+  "startDateTime": "2026-09-09T23:00:00Z",
+  "endDateTime": "2026-12-18T19:00:00Z",
+  "lastModifiedTime": "2026-12-17T06:53:12Z",
+  "levelOfInterest": "Medium",
+  "location": "[A501] PENTONVILLE ROAD (EC1V ,N1 ,WC1X ) (Islington)",
+  "status": "Active",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.109282,
+    51.531861
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-222555",
+  "url": "/Road/All/Disruption/TIMS-222555",
+  "point": "[-0.061208,51.481372]",
+  "severity": "Minimal",
+  "ordinal": 12,
+  "category": "Works",
+  "subCategory": "Utility works",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T02:03:36Z",
+  "corridorIds": [
+   "a2"
+  ],
+  "startDateTime": "2026-11-16T12:00:00Z",
+  "endDateTime": "2026-12-17T23:59:00Z",
+  "lastModifiedTime": "2026-12-17T02:03:46Z",
+  "levelOfInterest": "Medium",
+  "location": "[A2] OLD KENT ROAD (SE1 ,SE15 ) (Lewisham,Southwark)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.061208,
+    51.481372
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ },
+ {
+  "$type": "Tfl.Api.Presentation.Entities.RoadDisruption, Tfl.Api.Presentation.Entities",
+  "id": "TIMS-230452",
+  "url": "/Road/All/Disruption/TIMS-230452",
+  "point": "[-0.194854,51.458633]",
+  "severity": "Minimal",
+  "ordinal": 13,
+  "category": "Works",
+  "subCategory": "Construction activity",
+  "comments": "(trimmed)",
+  "currentUpdate": "(trimmed)",
+  "currentUpdateDateTime": "2026-12-17T02:13:12Z",
+  "corridorIds": [
+   "a205"
+  ],
+  "startDateTime": "2026-06-16T07:00:00Z",
+  "endDateTime": "2027-03-11T15:00:00Z",
+  "lastModifiedTime": "2026-12-17T02:13:23Z",
+  "levelOfInterest": "Medium",
+  "location": "[A217] ARMOURY WAY (SW18 ) (Wandsworth)",
+  "status": "Active Long Term",
+  "geography": {
+   "type": "Point",
+   "coordinates": [
+    -0.194854,
+    51.458633
+   ],
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "EPSG:4326"
+    }
+   }
+  },
+  "isProvisional": false,
+  "hasClosures": false,
+  "roadDisruptionLines": [],
+  "roadDisruptionImpactAreas": [],
+  "recurringSchedules": []
+ }
+]

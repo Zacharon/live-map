@@ -4,7 +4,7 @@
 // redirects, results are cached in memory with a stale fallback, and a failure is returned as a
 // failure. See docs/MARKETS_WORKSPACE.md for terms and sources.
 import {
-  parseCftcRows, parseCoinbaseStats, parseEcbSdmx, parseFrankfurter, parseTreasuryYieldXml,
+  parseCftcRows, parseCoinbaseCandles, parseCoinbaseStats, parseEcbSdmx, parseFrankfurter, parseTreasuryYieldXml,
 } from "../markets/parsers.js";
 
 const HEADERS = {
@@ -40,10 +40,11 @@ const SOURCES = {
 };
 
 const cache = new Map();
+const ecbSeriesCache = new Map();
 const CACHE_ENTRIES = 64;
 // Only these parameters reach a dataset or its cache key, so unknown ones cannot force a new upstream read.
-const PARAMS = { "treasury-yield": ["month"], "fx-latest": ["symbols"], "fx-series": ["symbols", "days"], "ecb-rates": [], "cftc-cot": ["markets"], crypto: ["products"] };
-const CACHE_MS = { treasury: 15 * 60e3, fx: 30 * 60e3, ecb: 60 * 60e3, cftc: 6 * 3600e3, crypto: 15e3 };
+const PARAMS = { "treasury-yield": ["month"], "fx-latest": ["symbols"], "fx-series": ["symbols", "days"], "ecb-rates": [], "cftc-cot": ["markets"], crypto: ["products"], "crypto-candles": ["product"] };
+const CACHE_MS = { treasury: 15 * 60e3, fx: 30 * 60e3, ecb: 60 * 60e3, cftc: 6 * 3600e3, crypto: 15e3, candles: 15 * 60e3 };
 
 class RequestError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -149,14 +150,27 @@ const DATASETS = {
     return { ttl: CACHE_MS.fx, source: SOURCES.frankfurter, asOf: last, base: "EUR", series: range.series, unit: "units of currency per 1 EUR" };
   },
   async "ecb-rates"(params, ctx) {
-    const rates = await Promise.all(ECB_KEY_RATES.map(async ([id, name, path]) => {
+    // The ECB Data Portal answered in 1 to 30 s per series on 2026-12-17, so one slow series must not sink
+    // the other three. Each series settles on its own; a failed one falls back to its own last good copy,
+    // labelled with its fetch time, or is shown as unavailable. Only all four failing is a failure.
+    const settled = await Promise.allSettled(ECB_KEY_RATES.map(async ([id, name, path]) => {
       const json = JSON.parse(await ctx.fetchText("https://data-api.ecb.europa.eu/service/data/" + path + "?lastNObservations=400&format=jsondata"));
       const points = parseEcbSdmx(json)[0]?.points || [];
       const last = points.at(-1) ?? null;
       const changed = last ? points.filter((point) => point.close !== last.close).at(-1) ?? null : null;
       return { id, name, date: last?.date ?? null, value: last?.close ?? null, previous: changed ? { date: changed.date, value: changed.close } : null };
     }));
-    return { ttl: CACHE_MS.ecb, source: SOURCES.ecb, asOf: rates.map((r) => r.date).filter(Boolean).sort().at(-1) ?? null, rates, unit: "percent per year" };
+    const rates = settled.map((result, index) => {
+      const [id, name] = ECB_KEY_RATES[index];
+      if (result.status === "fulfilled") { ecbSeriesCache.set(id, { at: ctx.now(), row: result.value }); return result.value; }
+      const reason = result.reason?.name === "AbortError" ? "timeout" : "unavailable";
+      const kept = ecbSeriesCache.get(id);
+      if (kept) return { ...kept.row, stale: true, staleReason: "Source " + reason + "; copy fetched " + new Date(kept.at).toISOString().slice(0, 16).replace("T", " ") + " UTC" };
+      return { id, name, date: null, value: null, previous: null, error: reason };
+    });
+    if (rates.every((rate) => rate.error)) throw settled.find((result) => result.status === "rejected")?.reason ?? new Error("ECB unavailable");
+    const missing = rates.filter((rate) => rate.error || rate.stale).length;
+    return { ttl: missing ? 5 * 60e3 : CACHE_MS.ecb, source: SOURCES.ecb, asOf: rates.map((r) => r.date).filter(Boolean).sort().at(-1) ?? null, rates, partial: missing > 0, unit: "percent per year" };
   },
   async "cftc-cot"(params, ctx) {
     const markets = listParam(params, "markets", /^[A-Z0-9-]{2,16}$/, { max: 10, fallback: Object.keys(CFTC_MARKETS).map((id) => id.toUpperCase()) });
@@ -170,6 +184,15 @@ const DATASETS = {
       return { id, name, latest: rows.at(-1) ?? null, previous: rows.length > 1 ? rows.at(-2) : null };
     }));
     return { ttl: CACHE_MS.cftc, source: SOURCES.cftc, asOf: entries.map((e) => e.latest?.date).filter(Boolean).sort().at(-1) ?? null, markets: entries, unit: "contracts, legacy futures-only report, as of Tuesday" };
+  },
+  async "crypto-candles"(params, ctx) {
+    if (ctx.env.MARKET_DATA_CRYPTO_ENABLED !== "true" || ctx.env.MARKET_DATA_CRYPTO_TERMS_REVIEWED !== "true") {
+      return { disabled: true, ttl: 60e3, source: SOURCES.coinbase, asOf: null, points: [],
+        needs: ["MARKET_DATA_CRYPTO_ENABLED", "MARKET_DATA_CRYPTO_TERMS_REVIEWED"], message: "Crypto prices are off until the operator has read the exchange's market data terms and set both server variables to true." };
+    }
+    const [product] = listParam(params, "product", /^[A-Z0-9]{2,6}-(USD|EUR|GBP)$/, { max: 1, fallback: ["BTC-USD"] });
+    const points = parseCoinbaseCandles(JSON.parse(await ctx.fetchText("https://api.exchange.coinbase.com/products/" + product + "/candles?granularity=86400")));
+    return { ttl: CACHE_MS.candles, source: SOURCES.coinbase, asOf: points.at(-1)?.date ?? null, product, points, unit: "quote currency per coin, daily close (UTC day)" };
   },
   async crypto(params, ctx) {
     if (ctx.env.MARKET_DATA_CRYPTO_ENABLED !== "true" || ctx.env.MARKET_DATA_CRYPTO_TERMS_REVIEWED !== "true") {
@@ -220,4 +243,4 @@ export async function createMarketDataResponse(request, options = {}) {
   }
 }
 
-export function clearMarketDataCache() { cache.clear(); }
+export function clearMarketDataCache() { cache.clear(); ecbSeriesCache.clear(); }

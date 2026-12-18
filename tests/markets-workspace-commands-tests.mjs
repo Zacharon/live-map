@@ -15,7 +15,9 @@ const setup = ({ storage = memory(), fetchJson = async () => { throw new Error("
 test("mounting registers the commands and loads nothing", () => {
   const { commands, workspace, storage } = setup({ fetchJson: async () => assert.fail("no request before open") });
   const names = commands.list().map((c) => c.name).sort();
-  assert.deepEqual(names, ["markets.layout.set", "markets.notes.save", "markets.open", "markets.portfolio.save", "markets.quote", "markets.widget.add", "markets.widget.remove"]);
+  const effects0 = () => Object.fromEntries(commands.list().map((c) => [c.name, c.effect]));
+  assert.deepEqual(names, ["markets.company", "markets.insiders", "markets.layout.set", "markets.macro", "markets.notes.save", "markets.open", "markets.portfolio.save", "markets.quote", "markets.screen", "markets.study", "markets.widget.add", "markets.widget.remove"]);
+  for (const n of ["markets.company", "markets.insiders", "markets.macro", "markets.screen", "markets.study"]) assert.equal(effects0()[n], "read", n);
   assert.equal(storage.data.size, 0, "mounting writes nothing");
   const effects = Object.fromEntries(commands.list().map((c) => [c.name, c.effect]));
   assert.equal(effects["markets.quote"], "read");
@@ -63,6 +65,7 @@ test("quote: reference rates, crypto gating, and no invented stock quotes", asyn
     const u = new URL(url, "https://x.test");
     if (u.searchParams.get("dataset") === "fx-latest") return { data: { asOf: "2026-12-16", rates: { USD: 1.08 }, source: { name: "Frankfurter" }, previous: null } };
     if (u.searchParams.get("dataset") === "crypto") return { data: { disabled: true, needs: ["MARKET_DATA_CRYPTO_ENABLED"], source: { name: "x" } } };
+    if (u.pathname === "/api/research" && u.searchParams.get("dataset") === "quotes") return { data: { disabled: true, reason: "needs-setup", needs: ["FINANCE_API_KEY", "FINANCE_QUOTES_PROVIDER", "FINANCE_QUOTES_TERMS_REVIEWED"], source: { name: "No quote provider configured" } } };
     throw new Error("unexpected");
   };
   const { commands } = setup({ fetchJson });
@@ -73,7 +76,7 @@ test("quote: reference rates, crypto gating, and no invented stock quotes", asyn
   assert.equal(crypto.reason, "needs-setup");
   const stock = (await commands.run("markets.quote", { symbol: "AAPL" })).result;
   assert.equal(stock.available, false);
-  assert.deepEqual(stock.needs, ["FINANCE_API_KEY"]);
+  assert.deepEqual(stock.needs, ["FINANCE_API_KEY", "FINANCE_QUOTES_PROVIDER", "FINANCE_QUOTES_TERMS_REVIEWED"], "the server's setup list is passed through");
   assert.equal("value" in stock, false, "no number is returned for a stock");
   const missing = (await commands.run("markets.quote", { symbol: "XYZ" })).result;
   assert.equal(missing.available, false, "an unlisted currency is not invented");

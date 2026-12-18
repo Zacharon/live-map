@@ -136,7 +136,7 @@ export function createFramePlayer({ load, display, prune = () => {}, onChange = 
   }
 
   return {
-    setFrames(times, { keepTime = true } = {}) {
+    setFrames(times, { keepTime = true, startAt = null } = {}) {
       const previous = target >= 0 ? frames[target] : null;
       frames = [...new Set(times.filter(Number.isFinite))].sort((a, b) => a - b);
       for (const time of status.keys()) if (!frames.includes(time)) status.delete(time);
@@ -149,7 +149,13 @@ export function createFramePlayer({ load, display, prune = () => {}, onChange = 
         return;
       }
       const keepIndex = keepTime && previous != null ? frames.indexOf(previous) : -1;
-      goTo(keepIndex >= 0 && !playing ? keepIndex : frames.length - 1);
+      // startAt: a time to open on (the latest frame at or before it), so a forecast can open at "now".
+      let startIndex = frames.length - 1;
+      if (startAt != null) {
+        const at = frames.findLastIndex((t) => t <= startAt);
+        startIndex = at >= 0 ? at : 0;
+      }
+      goTo(keepIndex >= 0 && !playing ? keepIndex : startIndex);
     },
     goTo,
     step(delta) {

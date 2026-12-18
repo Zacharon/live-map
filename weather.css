@@ -62,3 +62,7 @@
 @media (prefers-reduced-motion: reduce) {
   .weather-panel * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Radar outside the lower 48 */
+.weather-panel .weather-region-picks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 4px; }
+.weather-panel .weather-region-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }

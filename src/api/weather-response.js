@@ -6,6 +6,7 @@ import { decodeGrib2, windFieldFromGrib } from "../weather/grib2.js";
 import { RADAR, SATELLITE_PRODUCTS, satelliteProduct } from "../weather/providers.js";
 import { expandTimeDomain, framesFromIemScans, isoUtc } from "../weather/time.js";
 import { validateWindField } from "../map/wind-field.js";
+import { REGION_SOURCES, radarRegion, RADAR_REGIONS, SITE_RANGE_KM } from "../weather/regions.js";
 
 export const WEATHER_UPSTREAM_HOSTS = Object.freeze([
   "mesonet.agron.iastate.edu",
@@ -13,19 +14,27 @@ export const WEATHER_UPSTREAM_HOSTS = Object.freeze([
   "noaa-gfs-bdp-pds.s3.amazonaws.com",
   "nomads.ncep.noaa.gov",
   "api.weather.gov",
+  "geo.weather.gc.ca",
 ]);
 
 const USER_AGENT = "LiveWorldMap/1.0 (+https://liveworldmap.netlify.app/)";
-const PRODUCTS = new Set(["radar", "satellite", "wind", "alerts"]);
+const PRODUCTS = new Set(["radar", "radar-region", "satellite", "wind", "alerts"]);
 const LIMITS = Object.freeze({
   radar: { bytes: 64 * 1024, ttlMs: 60_000, maxAge: 60 },
+  "radar-region": { bytes: 256 * 1024, ttlMs: 60_000, maxAge: 60 },
   satellite: { bytes: 64 * 1024, ttlMs: 5 * 60_000, maxAge: 300 },
   windIndex: { bytes: 256 * 1024 },
   wind: { bytes: 1024 * 1024, ttlMs: 30 * 60_000, maxAge: 1800 },
   alerts: { bytes: 16 * 1024 * 1024, ttlMs: 2 * 60_000, maxAge: 120 },
 });
 const TIMEOUT_MS = 8000;
+// The NWS alert feed is about 2.5 MB of JSON (about 170 KB gzipped). It gets its own
+// budget (6 s, then one 3 s retry, inside the 10 s function limit), asks for gzip explicitly,
+// and a recent good copy is served, marked stale, if a refresh fails.
+const ALERTS_TIMEOUTS_MS = Object.freeze([6000, 3000]);
+const ALERTS_STALE_LIMIT_MS = 30 * 60_000;
 const cache = new Map();
+let lastAlerts = null; // { value, at }
 
 export class UpstreamError extends Error {
   constructor(message, status = 502) {
@@ -133,6 +142,7 @@ async function cached(key, ttlMs, now, load) {
 
 export function clearWeatherCache() {
   cache.clear();
+  lastAlerts = null;
 }
 
 async function radarFrames({ fetchImpl, now }) {
@@ -152,6 +162,40 @@ async function radarFrames({ fetchImpl, now }) {
     coverage: RADAR.coverage,
     source: { name: RADAR.publisher, url: RADAR.sourceUrl, license: RADAR.license, licenseUrl: RADAR.licenseUrl },
   };
+}
+
+/** The time dimension of the first layer in a WMS 1.3.0 GetCapabilities document. */
+export function wmsTimeDomain(xml) {
+  const match = /<Dimension\b[^>]*\bname="time"[^>]*>([^<]*)<\/Dimension>/i.exec(String(xml));
+  return match ? match[1].trim() : "";
+}
+
+async function regionFrames(region, { fetchImpl, now }) {
+  const from = now - 2 * 3_600_000;
+  const source = REGION_SOURCES[region.kind];
+  const common = { product: "radar-region", region: region.id, name: region.name, source: { name: source.publisher, url: source.url, license: source.license, licenseUrl: source.licenseUrl, attribution: source.attribution } };
+  if (region.kind === "wms") {
+    const url = `https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetCapabilities&layer=${region.layer}`;
+    const response = await boundedFetch(url, { fetchImpl, maxBytes: LIMITS["radar-region"].bytes });
+    if (response.status !== 200) throw new UpstreamError(`MSC GeoMet capabilities returned HTTP ${response.status}`);
+    const domain = wmsTimeDomain(text(response.bytes));
+    const frames = expandTimeDomain(domain, { fromMs: from, toMs: now + 60_000, limit: 30 });
+    return { ...common, frames: frames.map(isoUtc), latest: frames.length ? isoUtc(frames.at(-1)) : null, domain, coverage: `Canadian radar network, 1 km rain rate (snow is a separate product), every ${region.stepMs / 60_000} minutes. Away from the radars GeoMet draws nothing, which is not the same as no precipitation.` };
+  }
+  const fmt = (ms) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
+  const sites = await Promise.all(region.sites.map(async (site) => {
+    const url = `https://mesonet.agron.iastate.edu/json/radar?operation=list&product=N0B&radar=${site.id}&start=${fmt(from)}&end=${fmt(now)}`;
+    try {
+      const response = await fetchWithRetry(url, { fetchImpl, maxBytes: LIMITS.radar.bytes });
+      if (response.status !== 200) throw new UpstreamError(`HTTP ${response.status}`);
+      const scans = framesFromIemScans(parseJsonBytes(response.bytes, "IEM")).filter((ms) => ms <= now + 60_000);
+      return { id: site.id, name: site.name, lat: site.lat, lon: site.lon, scans: scans.map(isoUtc), latest: scans.length ? isoUtc(scans.at(-1)) : null };
+    } catch (error) {
+      return { id: site.id, name: site.name, lat: site.lat, lon: site.lon, scans: [], latest: null, error: error instanceof UpstreamError ? error.message : "scan list failed" };
+    }
+  }));
+  if (sites.every((site) => site.error)) throw new UpstreamError(`IEM scan lists failed for every ${region.name} radar`);
+  return { ...common, sites, rangeKm: SITE_RANGE_KM, coverage: `${region.name}: ${sites.length} NEXRAD radar${sites.length === 1 ? "" : "s"}, each drawn within about ${SITE_RANGE_KM} km. Outside the circles there is no radar coverage, which is not the same as no rain.` };
 }
 
 export function parseDescribeDomains(xml) {
@@ -289,8 +333,19 @@ export function alertPolygons(collection) {
   return { drawn, total: features.length };
 }
 
+async function fetchAlerts({ fetchImpl }) {
+  const url = "https://api.weather.gov/alerts/active?status=actual";
+  const options = { fetchImpl, maxBytes: LIMITS.alerts.bytes, headers: { accept: "application/geo+json", "accept-encoding": "gzip" } };
+  try {
+    return await boundedFetch(url, { ...options, timeoutMs: ALERTS_TIMEOUTS_MS[0] });
+  } catch (error) {
+    if (error.status !== 504) throw error;
+    return boundedFetch(url, { ...options, timeoutMs: ALERTS_TIMEOUTS_MS[1] });
+  }
+}
+
 async function alerts({ fetchImpl }) {
-  const response = await fetchWithRetry("https://api.weather.gov/alerts/active?status=actual", { fetchImpl, maxBytes: LIMITS.alerts.bytes, headers: { accept: "application/geo+json" } });
+  const response = await fetchAlerts({ fetchImpl });
   if (response.status !== 200) throw new UpstreamError(`NWS alerts returned HTTP ${response.status}`);
   const { drawn, total } = alertPolygons(parseJsonBytes(response.bytes, "NWS"));
   return {
@@ -322,6 +377,10 @@ export async function createWeatherResponse(request, { fetchImpl = globalThis.fe
     let body;
     if (product === "radar") {
       body = await cached("radar", LIMITS.radar.ttlMs, now, () => radarFrames({ fetchImpl, now }));
+    } else if (product === "radar-region") {
+      const region = radarRegion(params.get("region") || "");
+      if (!region) return json({ ok: false, error: `region must be one of ${RADAR_REGIONS.map((r) => r.id).join(", ")}` }, 400, 0);
+      body = await cached(`radar-region:${region.id}`, LIMITS["radar-region"].ttlMs, now, () => regionFrames(region, { fetchImpl, now }));
     } else if (product === "satellite") {
       const layer = satelliteProduct(params.get("layer") || "");
       if (!layer) return json({ ok: false, error: `layer must be one of ${SATELLITE_PRODUCTS.map((p) => p.id).join(", ")}` }, 400, 0);
@@ -330,7 +389,15 @@ export async function createWeatherResponse(request, { fetchImpl = globalThis.fe
       const res = params.get("res") === "1" ? 1 : 2;
       body = await cached(`wind:${res}`, LIMITS.wind.ttlMs, now, () => windField({ fetchImpl, now, res }));
     } else {
-      body = await cached("alerts", LIMITS.alerts.ttlMs, now, () => alerts({ fetchImpl }));
+      try {
+        body = await cached("alerts", LIMITS.alerts.ttlMs, now, () => alerts({ fetchImpl }));
+        if (body.cache === "miss" || !lastAlerts) lastAlerts = { value: body, at: now }; // a cache hit keeps the time of the real fetch
+      } catch (error) {
+        // A failed refresh keeps a recent good copy on screen, marked stale with its age, rather than a blank map.
+        if (!lastAlerts || now - lastAlerts.at > ALERTS_STALE_LIMIT_MS) throw error;
+        const message = error instanceof UpstreamError ? error.message : "refresh failed";
+        return json({ ok: true, generatedAt: isoUtc(lastAlerts.at), ...lastAlerts.value, cache: "stale", stale: true, staleSince: isoUtc(lastAlerts.at), refreshError: message }, 200, 30);
+      }
     }
     return json({ ok: true, generatedAt: isoUtc(now), ...body }, 200, LIMITS[product].maxAge);
   } catch (error) {

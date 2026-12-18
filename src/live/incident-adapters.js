@@ -5,7 +5,8 @@
 //  - free text (narratives, details, dispositions) is never copied
 //  - coordinates are rounded to three decimals, addresses to the block
 //  - status is 'active' or 'resolved' only when the source says so; otherwise 'unknown'
-import { cleanLabel, blockAddress, categoryFor, isSensitiveType, withoutAmbulanceCodes } from './privacy.js';
+import { cleanLabel, blockAddress, categoryFor, isNonIncidentType, isSensitiveType, withoutAmbulanceCodes } from './privacy.js';
+import { readXmlRecords } from './xml.js';
 import { roundCoordinate, validPoint } from './geo.js';
 import { localToIso } from './time.js';
 import { feedById } from './feeds.js';
@@ -20,6 +21,7 @@ function finish(feed, base, dropped) {
   const type = cleanLabel(base.type, { maxLength: 70 });
   if (!type || !base.id || !base.time || !String(base.id).replace(/[^A-Za-z0-9]/g, '')) { dropped.invalid += 1; return null; }
   if (isSensitiveType(type)) { dropped.sensitive += 1; return null; }
+  if (isNonIncidentType(type)) { dropped.invalid += 1; return null; }
   const point = validPoint(base.lat, base.lon);
   const placed = Boolean(point) && feed.placed !== false;
   return {
@@ -33,7 +35,8 @@ function finish(feed, base, dropped) {
     lat: placed ? roundCoordinate(point.lat) : null,
     lon: placed ? roundCoordinate(point.lon) : null,
     placed,
-    place: blockAddress(base.place) || '',
+    // Dispatch addresses are cut to the block. Intersections and road names are already coarse and have no house number.
+    place: (base.placeAsIs ? cleanLabel(base.place, { maxLength: 100 }) : blockAddress(base.place)) || '',
     source: { name: feed.agency, url: feed.sourceUrl },
     updatedAt: base.updatedAt || null,
   };
@@ -51,7 +54,9 @@ function build(feed, rows, convert) {
     try { base = convert(row); } catch { base = null; }
     if (base === SENSITIVE) { dropped.sensitive += 1; continue; }
     if (!base) { dropped.invalid += 1; continue; }
-    if (base.time && (!seenAt || base.time > seenAt)) seenAt = base.time;
+    // A source can say when it last wrote a row (seen) apart from when the event began (time).
+    const stamp = base.seen || base.time;
+    if (stamp && (!seenAt || stamp > seenAt)) seenAt = stamp;
     const item = finish(feed, base, dropped);
     if (item) items.push(item);
   }
@@ -146,6 +151,93 @@ ADAPTERS['chp-california'] = (feed, input) => {
     };
   });
 };
+
+// --- Feeds added 2026-12-17 -------------------------------------------------------------------------
+
+const asUtc = (value) => (value ? localToIso(String(value), 'UTC') : null);
+const epochToIso = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? new Date(Number(value)).toISOString() : null);
+const title = (text) => String(text || '').toLowerCase().replace(/(^|\s)\w/g, (letter) => letter.toUpperCase());
+
+// Toronto: <event> with prime_street (a street, or a postal area such as M1K), cross_streets, dispatch_time,
+// event_num, event_type. Units, beat and alarm level are never read.
+ADAPTERS['toronto-fire'] = (feed, input) => build(feed, typeof input === 'string' ? readXmlRecords(input, 'event') : input, (row) => {
+  const prime = String(row.prime_street || '').trim();
+  const cross = String(row.cross_streets || '').replace(/[\s/]+$/, '').trim();
+  const postal = /^[A-Z]\d[A-Z]$/.test(prime);
+  return {
+    id: row.event_num, type: row.event_type, time: localToIso(String(row.dispatch_time || '').replace(/Z$/, ''), feed.timeZone),
+    place: postal ? `Postal area ${prime}` : [prime, cross && `at ${cross}`].filter(Boolean).join(' '),
+    status: 'active', statusBasis: 'listed in the Toronto Fire active incidents file, which holds calls with a unit dispatched',
+  };
+});
+
+// Orlando: <CALL incident="..."> with DATE as MM/DD/YYYY HH:MM local time, DESC, LOCATION (a 100-block address).
+// DISTRICT is an internal code and is not read.
+ADAPTERS['orlando-police'] = (feed, input) => build(feed, typeof input === 'string' ? readXmlRecords(input, 'CALL') : input, (row) => {
+  const when = String(row.DATE || '').match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
+  return {
+    id: row._attrs?.incident, type: row.DESC, time: when ? localToIso(`${when[3]}-${when[1]}-${when[2]}T${when[4]}:${when[5]}:00`, feed.timeZone) : null,
+    place: row.LOCATION, status: 'active', statusBasis: 'listed on the Orlando Active OPD Calls page',
+  };
+});
+
+// Calgary: description is the traffic system's own short phrase. Only its first sentence is the type; the lane
+// detail after it is road information and is kept out of the type to keep it short.
+ADAPTERS['calgary-traffic'] = (feed, rows) => build(feed, rows, (row) => ({
+  // The portal id embeds the full-precision position, so the id is rebuilt from the time and the rounded position.
+  id: `${row.start_dt_utc}-${roundCoordinate(row.latitude)}-${roundCoordinate(row.longitude)}`, type: String(row.description || '').split(/\.\s/)[0].replace(/\.$/, ''),
+  time: asUtc(row.start_dt_utc), updatedAt: asUtc(row.modified_dt_utc), lat: row.latitude, lon: row.longitude,
+  place: row.incident_info, placeAsIs: true, status: 'unknown',
+}));
+
+// TfL: category and subCategory name the kind; severity is TfL's own word. Free-text comments are never read.
+// Minimal and no-impact works are left out. lastModifiedTime is when TfL last touched the row, used only for lag.
+ADAPTERS['tfl-roads'] = (feed, rows) => build(feed, rows, (row) => {
+  const works = /^works$/i.test(row.category || '');
+  if (works && !/^(serious|moderate)$/i.test(row.severity || '')) return null;
+  const status = String(row.status || '');
+  const point = row.geography?.coordinates;
+  const road = String(row.location || '').replace(/\(\s*[A-Z0-9 ,]+\)/g, '').replace(/\s+/g, ' ').trim();
+  return {
+    id: row.id, type: `${row.subCategory || row.category}${row.severity ? ` (${title(row.severity)})` : ''}`,
+    time: asUtc(row.startDateTime), updatedAt: asUtc(row.lastModifiedTime), seen: asUtc(row.lastModifiedTime),
+    lat: point?.[1], lon: point?.[0], place: road, placeAsIs: true,
+    status: /^active/i.test(status) ? 'active' : 'unknown', statusBasis: /^active/i.test(status) ? `TfL status ${status}` : undefined,
+  };
+});
+
+// VicEmergency: incidents with a point only. Area warnings and statewide notices are not incidents.
+const VIC_ACTIVE = /^(responding|on scene|request for assistance|going|not yet under control|not yet contained)$/i;
+const VIC_RESOLVED = /^(safe|completed|finished)$/i;
+ADAPTERS['vic-emergency'] = (feed, input) => build(feed, (input?.features || []).filter((f) => f?.properties?.feedType === 'incident'), (feature) => {
+  const p = feature.properties;
+  const geometry = feature.geometry;
+  const point = geometry?.type === 'Point' ? geometry.coordinates : geometry?.geometries?.find((g) => g.type === 'Point')?.coordinates;
+  if (!point) return null;
+  // Weather warnings, statewide fire bans and unlabelled "Other" call-outs are not incidents this desk can describe.
+  if (/^met$/i.test(p.category1 || '') || /total fire ban/i.test(p.category2 || '') || /^other$/i.test(p.category1 || '')) return null;
+  const state = String(p.status || '').trim();
+  return {
+    id: p.id, type: [p.category1, p.category2 && p.category2 !== p.category1 ? p.category2 : ''].filter(Boolean).join(': '),
+    time: asUtc(p.created), updatedAt: asUtc(p.updated), seen: asUtc(p.updated) || asUtc(p.created), lat: point[1], lon: point[0], place: p.location || p.sourceTitle, placeAsIs: true,
+    status: VIC_ACTIVE.test(state) ? 'active' : VIC_RESOLVED.test(state) ? 'resolved' : 'unknown',
+    statusBasis: state ? `agency status ${state}` : undefined,
+  };
+});
+
+// Live Traffic NSW: the feed's ended flag is the status. attendingGroups, advice, links and diversions are never read.
+ADAPTERS['nsw-livetraffic'] = (feed, input) => build(feed, input?.features || [], (feature) => {
+  const p = feature.properties || {};
+  const point = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : null;
+  const road = p.roads?.[0] || {};
+  return {
+    id: feature.id, type: [title(p.mainCategory), p.subCategoryA].filter((part) => part && !/^null$/i.test(part)).join(': '),
+    time: epochToIso(p.created), updatedAt: epochToIso(p.lastUpdated), seen: epochToIso(p.lastUpdated), lat: point?.[1], lon: point?.[0],
+    place: [road.mainStreet, road.suburb].filter(Boolean).join(', '), placeAsIs: true,
+    status: p.ended === true ? 'resolved' : p.ended === false ? 'active' : 'unknown',
+    statusBasis: p.ended === true ? 'the feed marks the incident as ended' : p.ended === false ? 'the feed lists the incident as not ended' : undefined,
+  };
+});
 
 export function normaliseIncidents(feedId, raw, { now = Date.now() } = {}) {
   const feed = feedById(feedId);

@@ -1,0 +1,308 @@
+[
+ {
+  "incident_info": "100 Street and 8 Avenue NE",
+  "description": "Traffic incident.",
+  "start_dt_utc": "2026-12-17T05:23:39.000",
+  "modified_dt_utc": "2026-12-17T05:24:49.000",
+  "quadrant": "NE",
+  "longitude": "-113.88867302854706",
+  "latitude": "51.05980804010609",
+  "count": "1",
+  "id": "2026-12-17 05:23:39+00:0051.05980804010609-113.88867302854706",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -113.88867302854706,
+    51.05980804010609
+   ]
+  }
+ },
+ {
+  "incident_info": "36 Street and 16 Avenue NE",
+  "description": "Two vehicle incident. Blocking NB right lane and SB to EB left turn",
+  "start_dt_utc": "2026-12-17T01:47:23.000",
+  "modified_dt_utc": "2026-12-17T02:07:45.000",
+  "quadrant": "NE",
+  "longitude": "-113.9815205699355",
+  "latitude": "51.06566316773115",
+  "count": "1",
+  "id": "2026-12-17 01:47:23+00:0051.06566316773115-113.9815205699355",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -113.9815205699355,
+    51.06566316773115
+   ]
+  }
+ },
+ {
+  "incident_info": "68 Street and 43 Avenue NE",
+  "description": "Traffic incident.",
+  "start_dt_utc": "2026-12-17T00:50:18.000",
+  "modified_dt_utc": "2026-12-17T01:20:28.000",
+  "quadrant": "NE",
+  "longitude": "-113.93510744906351",
+  "latitude": "51.09174591153267",
+  "count": "1",
+  "id": "2026-12-17 00:50:18+00:0051.09174591153267-113.93510744906351",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -113.93510744906351,
+    51.09174591153267
+   ]
+  }
+ },
+ {
+  "incident_info": "130 Avenue and Mcivor Boulevard SE",
+  "description": "Two vehicle incident.",
+  "start_dt_utc": "2026-12-17T00:00:10.000",
+  "modified_dt_utc": "2026-12-17T00:08:49.000",
+  "quadrant": "SE",
+  "longitude": "-113.94268630256435",
+  "latitude": "50.92866325123445",
+  "count": "1",
+  "id": "2026-12-17 00:00:10+00:0050.92866325123445-113.94268630256435",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -113.94268630256435,
+    50.92866325123445
+   ]
+  }
+ },
+ {
+  "incident_info": "16 Avenue and Deerfoot Trail NE",
+  "description": "Multi-vehicle incident.  Blocking EB right lane and NB to WB lanes",
+  "start_dt_utc": "2026-12-16T23:49:36.000",
+  "modified_dt_utc": "2026-12-16T23:57:05.000",
+  "quadrant": "NE",
+  "longitude": "-114.02618415118776",
+  "latitude": "51.06639471646986",
+  "count": "1",
+  "id": "2026-12-16 23:49:36+00:0051.06639471646986-114.02618415118776",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.02618415118776,
+    51.06639471646986
+   ]
+  }
+ },
+ {
+  "incident_info": "Stoney Trail approaching 16 Avenue NW",
+  "description": "Multi-vehicle incident. Use middle lane, side lanes blocked",
+  "start_dt_utc": "2026-12-16T23:42:59.000",
+  "modified_dt_utc": "2026-12-16T23:48:23.000",
+  "quadrant": "NW",
+  "longitude": "-114.22810610697806",
+  "latitude": "51.083048677841596",
+  "count": "1",
+  "id": "2026-12-16 23:42:59+00:0051.083048677841596-114.22810610697806",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.22810610697806,
+    51.083048677841596
+   ]
+  }
+ },
+ {
+  "incident_info": "64 Avenue and Deerfoot Trail NE",
+  "description": "Two vehicle incident. Blocking SB off-ramp shoulder lane to WB",
+  "start_dt_utc": "2026-12-16T23:27:19.000",
+  "modified_dt_utc": "2026-12-16T23:31:53.000",
+  "quadrant": "NE",
+  "longitude": "-114.04928695947224",
+  "latitude": "51.11065804091048",
+  "count": "1",
+  "id": "2026-12-16 23:27:19+00:0051.11065804091048-114.04928695947224",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.04928695947224,
+    51.11065804091048
+   ]
+  }
+ },
+ {
+  "incident_info": "45 Street and 17 Avenue SW",
+  "description": "Traffic incident.",
+  "start_dt_utc": "2026-12-16T22:42:46.000",
+  "modified_dt_utc": "2026-12-16T22:55:25.000",
+  "quadrant": "SW",
+  "longitude": "-114.15283206676541",
+  "latitude": "51.03781199009885",
+  "count": "1",
+  "id": "2026-12-16 22:42:46+00:0051.03781199009885-114.15283206676541",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.15283206676541,
+    51.03781199009885
+   ]
+  }
+ },
+ {
+  "incident_info": "13 Street and 11 Avenue SW",
+  "description": "Multi-vehicle incident.  Blocking SB right lane",
+  "start_dt_utc": "2026-12-16T22:39:50.000",
+  "modified_dt_utc": "2026-12-16T23:25:10.000",
+  "quadrant": "NW",
+  "longitude": "-114.09377404093703",
+  "latitude": "51.04325699508591",
+  "count": "1",
+  "id": "2026-12-16 22:39:50+00:0051.04325699508591-114.09377404093703",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.09377404093703,
+    51.04325699508591
+   ]
+  }
+ },
+ {
+  "incident_info": "Macleod Trail approaching 86 Avenue SE",
+  "description": "Stalled vehicle. Blocking SB left turn lane to EB",
+  "start_dt_utc": "2026-12-16T22:08:13.000",
+  "modified_dt_utc": "2026-12-16T22:16:10.000",
+  "quadrant": "SE",
+  "longitude": "-114.07160810796157",
+  "latitude": "50.976126053063396",
+  "count": "1",
+  "id": "2026-12-16 22:08:13+00:0050.976126053063396-114.07160810796157",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.07160810796157,
+    50.976126053063396
+   ]
+  }
+ },
+ {
+  "incident_info": "Southbound 85 Street approaching Bow Trail SW",
+  "description": "Multi-vehicle incident. Blocking right lane",
+  "start_dt_utc": "2026-12-16T22:00:06.000",
+  "modified_dt_utc": "2026-12-16T22:07:05.000",
+  "quadrant": "SW",
+  "longitude": "-114.21190343051184",
+  "latitude": "51.05263497281689",
+  "count": "1",
+  "id": "2026-12-16 22:00:06+00:0051.05263497281689-114.21190343051184",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.21190343051184,
+    51.05263497281689
+   ]
+  }
+ },
+ {
+  "incident_info": "Northbound Crowchild Trail and Memorial Drive NW",
+  "description": "Multi-vehicle incident. Blocking right lane",
+  "start_dt_utc": "2026-12-16T21:26:07.000",
+  "modified_dt_utc": "2026-12-16T21:57:44.000",
+  "quadrant": "NW",
+  "longitude": "-114.1178400673413",
+  "latitude": "51.051509988865064",
+  "count": "1",
+  "id": "2026-12-16 21:26:07+00:0051.051509988865064-114.1178400673413",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.1178400673413,
+    51.051509988865064
+   ]
+  }
+ },
+ {
+  "incident_info": "Millview Gate and Millview Gr SW",
+  "description": "Two vehicle incident.",
+  "start_dt_utc": "2026-12-16T20:40:00.000",
+  "modified_dt_utc": "2026-12-16T21:06:23.000",
+  "quadrant": "SW",
+  "longitude": "-114.09901653012332",
+  "latitude": "50.91758995784807",
+  "count": "1",
+  "id": "2026-12-16 20:40:00+00:0050.91758995784807-114.09901653012332",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.09901653012332,
+    50.91758995784807
+   ]
+  }
+ },
+ {
+  "incident_info": "52 Street and Rundlehorn Drive NE",
+  "description": "Two vehicle incident. Blocking SB and WB lanes",
+  "start_dt_utc": "2026-12-16T20:16:24.000",
+  "modified_dt_utc": "2026-12-16T20:19:04.000",
+  "quadrant": "NE",
+  "longitude": "-113.95851748796376",
+  "latitude": "51.07158902968265",
+  "count": "1",
+  "id": "2026-12-16 20:16:24+00:0051.07158902968265-113.95851748796376",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -113.95851748796376,
+    51.07158902968265
+   ]
+  }
+ },
+ {
+  "incident_info": "Stoney Trail and Nose Hill Drive NW",
+  "description": "Single vehicle incident. Blocking SB off-ramp to Nose Hill Dr right lane",
+  "start_dt_utc": "2026-12-16T19:35:47.000",
+  "modified_dt_utc": "2026-12-16T19:39:11.000",
+  "quadrant": "NW",
+  "longitude": "-114.22620784353123",
+  "latitude": "51.10767920763096",
+  "count": "1",
+  "id": "2026-12-16 19:35:47+00:0051.10767920763096-114.22620784353123",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.22620784353123,
+    51.10767920763096
+   ]
+  }
+ },
+ {
+  "incident_info": "16 Avenue and 8 Street SW",
+  "description": "There is an incident involving a pedestrian- EMS Dispatched.",
+  "start_dt_utc": "2026-12-16T18:35:40.000",
+  "modified_dt_utc": "2026-12-16T18:37:16.000",
+  "quadrant": "SW",
+  "longitude": "-114.0818040443151",
+  "latitude": "51.03815396918477",
+  "count": "1",
+  "id": "2026-12-16 18:35:40+00:0051.03815396918477-114.0818040443151",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.0818040443151,
+    51.03815396918477
+   ]
+  }
+ },
+ {
+  "incident_info": "Centre Street and Beddington Boulevard NW",
+  "description": "There is an incident involving a pedestrian- EMS on site.",
+  "start_dt_utc": "2026-12-15T21:55:57.000",
+  "modified_dt_utc": "2026-12-15T21:56:45.000",
+  "quadrant": "NW",
+  "longitude": "-114.07148038244735",
+  "latitude": "51.125212645238406",
+  "count": "1",
+  "id": "2026-12-15 21:55:57+00:0051.125212645238406-114.07148038244735",
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.07148038244735,
+    51.125212645238406
+   ]
+  }
+ }
+]

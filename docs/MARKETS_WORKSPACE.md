@@ -22,13 +22,15 @@ Importing or mounting does nothing visible: no request is made and nothing is wr
   the arrow keys; the new column and row, or size, is announced. Minimum sizes are per widget.
 - A tab holds at most 24 widgets and there are at most 8 tabs. Tabs can be added (from a preset or
   blank), renamed, deleted (one always remains) and switched with the arrow keys.
-- Presets: Overview, Rates and FX, Crypto and futures, Research, My desk. **Reset layout** restores Overview.
+- Presets: Overview, Rates and FX, Crypto and futures, Research, Fundamentals, Studies, My desk. **Reset layout** restores Overview.
 - Layouts save automatically to `live-map.markets.layout.v1` in `workspaceStorage` (this browser only) and
   **Save** forces it. A blocked storage is reported on the page. A saved value that cannot be read
   (broken JSON, wrong version, bad shapes) is replaced by the default and the page says so. A readable but
   damaged layout is repaired item by item: unknown widget types dropped, sizes clamped, overlaps
   resolved, duplicate ids made unique, options reduced to short strings and numbers.
 - Items settle upward before saving, so a reload shows what was on screen.
+- On phones (viewport or grid under 720 px) and coarse pointers, toolbar and widget-header buttons are 44 px
+  targets; desktop keeps its compact 30 px toolbar and 26 px header buttons.
 
 Own implementation, not gridstack: the model is about 200 lines of pure functions
 (`src/markets/layout.js`) with no vendored code and no new dependency.
@@ -40,11 +42,11 @@ Own implementation, not gridstack: the model is about 200 lines of pure function
 | FX reference rates | 30 currencies per EUR, change vs previous publication day | Frankfurter (ECB euro reference rates), via the proxy | ECB saved copy for 7 currencies, labelled with its date |
 | FX chart | History, 1W to 1Y | Same, plus `closing-prices.js` chart and range code | ECB saved copy |
 | US Treasury yield curve | Daily par yield curve, 14 maturities, 10Y-2Y | U.S. Treasury, public domain | Failed state with retry |
-| Official rates | ECB MRO, deposit, marginal lending, EUR short-term rate | ECB Data Portal, ESCB reuse policy (source quoted, unmodified) | Failed state; Fed rates say they need `FRED_API_KEY` |
+| Official rates | ECB MRO, deposit, marginal lending, EUR short-term rate | ECB Data Portal, ESCB reuse policy (source quoted, unmodified) | Per series: a slow or failed series shows its own last good copy (marked "saved copy" with its fetch time) or "not shown, not guessed"; the others still show. Failed state only if all four fail. Fed rates say they need `FRED_API_KEY` |
 | Crypto prices | Last, 24 h change, high, low | Coinbase Exchange public stats, off by default (below) | Needs setup, names both variables |
 | Commodities and energy | CFTC weekly positioning for 10 futures markets, plus loaded FRED/EIA series | CFTC public reporting; EIA and FRED only through existing server-key adapters | Notes `EIA_API_KEY`, `FRED_API_KEY`. No spot or futures prices |
-| Stock and index quotes | None | No lawful free source with display rights | Always "needs setup", names `FINANCE_API_KEY`, no adapter yet |
-| Watchlist | Your CSV (`readCloses`) | Your file, unverified, kept in the tab | Empty state |
+| Stock quotes | Last, change, day range for up to 8 symbols | The operator's own Finnhub or Twelve Data key, server side ([docs/RESEARCH.md](RESEARCH.md)) | "Needs setup" naming the missing variables; "owner only" for everyone but the owner's IPs, because both providers' terms forbid public display |
+| Watchlist | Your CSV (`readCloses`), plus provider quotes for its symbols when the owner's key is set | Your file, unverified, kept in the tab | Empty state; a one-line setup or owner-only note for quotes |
 | Heatmap, Top movers | 1-day change across currencies, crypto (if enabled) and your file | Same sources | Failed state if nothing loaded. Unknown changes are grey/excluded, never 0 |
 | Market hours | 10 exchanges, local time, next open or close | Regular hours in IANA time zones (DST safe); NYSE holidays and early closes from the NYSE calendar | See limits |
 | Economic calendar | FOMC, ECB policy meetings, US CPI and jobs report dates | Official calendars, copied 2026-12-16 | Says when the saved copy ends |
@@ -53,7 +55,13 @@ Own implementation, not gridstack: the model is about 200 lines of pure function
 | Portfolio calculator | Typed holdings valued with your closes | Local; saved as `live-map.markets.portfolio.v1` | Lines with no price are "Unknown" and excluded from totals |
 | Backtest | Buy and hold, moving-average crossover, momentum on your closes | Local; assumptions shown beside results | Refuses with a reason, no sample data |
 | Notes | Text, 20,000 characters | Local; `live-map.markets.notes.v1` | |
-| Provider setup | Server variable names and status, copy buttons | Source registry and the server's own source status | Never accepts, stores or shows a key |
+| Provider setup | Server variable names and status, copy buttons, including SEC research and quotes | Source registry and the server's own source status | Never accepts, stores or shows a key |
+| Company financials | Income, balance sheet, cash flow by year or quarter; ratios with formulas; restatements; filing links | SEC EDGAR XBRL ([docs/RESEARCH.md](RESEARCH.md)) | Needs setup (`SEC_CONTACT_EMAIL`); unknown cells are "—", never 0 |
+| Insider filings | Latest Form 4 transactions with SEC code meanings | SEC EDGAR | Needs setup; an unreadable filing is marked, with its link |
+| Screener | US filers for one calendar year: revenue, growth, net income, margins, assets, debt to equity | SEC XBRL frames, computed and cached on the server | Needs setup; unknowns sort last and fail filters |
+| Macro explorer | Official series by country, chart and table | World Bank (CC BY 4.0), Eurostat, BLS | World Bank: the dated saved copy, labelled stale with its download date and Retry; otherwise failed with the reason. Null years stay gaps |
+| Chart studies | SMA, EMA, RSI, MACD, Bollinger, % change, drawdown, compare (rebased) on ECB FX, crypto (when enabled) or your file | `src/research/studies.js`, formulas shown | Says when history is too short |
+| Portfolio scenario | Allocation, concentration (HHI), volatility, correlation from your closes | Local arithmetic, assumptions shown | Refuses below 20 daily returns |
 
 Every widget footer carries: source (linked), data time (the source's own date, plus fetch time), and a
 state chip: Loading, Current, Stale, Empty, Failed, Needs setup or Local. A chip is text, not colour alone.
@@ -106,11 +114,26 @@ copy with `stale: true` and the reason. Envelope: `{ data, generatedAt, sourceSt
 | `treasury-yield` | `month=YYYYMM` (default: this month, then last) | home.treasury.gov XML | 15 min |
 | `fx-latest` | `symbols=USD,JPY` (3-letter, max 40) | api.frankfurter.dev | 30 min |
 | `fx-series` | `symbols` (max 8), `days` 7-730 | api.frankfurter.dev | 30 min |
-| `ecb-rates` | none | data-api.ecb.europa.eu | 60 min |
+| `ecb-rates` | none | data-api.ecb.europa.eu, one request per series, settled separately | 60 min; 5 min when `partial: true` |
 | `cftc-cot` | `markets=GOLD,CRUDE-WTI,...` (fixed list of 10) | publicreporting.cftc.gov | 6 h |
 | `crypto` | `products=BTC-USD,...` (max 8) | api.exchange.coinbase.com | 15 s |
+| `crypto-candles` | `product=BTC-USD` | api.exchange.coinbase.com daily candles, same two-variable gate | 15 min |
 
 The existing `/api/markets` (fixtures, no live prices) is unchanged.
+
+### Why `ecb-rates` returned 502 (fixed 2026-12-17)
+
+Production answered `502` after about 9 s. The four ECB series were fetched in parallel under `Promise.all`
+with the 8 s timeout, and the ECB Data Portal took 1 to 30 s per series in measurements that day (EUR
+short-term rate the slowest). One slow series failed all four. Each series now settles on its own: a failed
+one uses its own last good copy (`stale: true`, `staleReason` with the fetch time) or is returned with
+`value: null` and `error: "timeout" | "unavailable"`. The reply carries `partial: true` and a 5 minute cache
+so it retries soon. Only all four failing is a `502`. The timeout stays at 8 s to fit Netlify's synchronous
+limit, so a cold start on a very slow ECB day can still be a `502` with reason `timeout`; the next request
+after any series succeeds is partial, not failed.
+
+Research data (SEC, macro, quotes) is on its own route, `GET /api/research`, described in
+[docs/RESEARCH.md](RESEARCH.md).
 
 ### Crypto is off until the operator says so
 
@@ -132,10 +155,16 @@ Registered through `commands.register` so buttons and the agent share them.
 | `markets.widget.add` | view | Add a widget type to a tab |
 | `markets.widget.remove` | write | Remove a widget by id |
 | `markets.layout.set` | write | Apply a preset to a tab, or switch tab |
-| `markets.quote` | read | An EUR/xxx rate, a crypto pair (when enabled) or a symbol from the imported file. Stocks return `available: false` with `needs: ["FINANCE_API_KEY"]` and no number |
+| `markets.quote` | read | An EUR/xxx rate, a crypto pair (when enabled), a symbol from the imported file, or a stock quote from the operator's key (owner only). Otherwise `available: false` with the server's `needs` list or `owner-only`, and no number |
+| `markets.company` | read | Key statement lines, ratios with formulas and restatement count for a ticker, name or CIK |
+| `markets.screen` | read | Screener rows for one year, with sort and filters |
+| `markets.insiders` | read | Latest Form 4 transactions with code meanings |
+| `markets.macro` | read | Latest values of a World Bank, Eurostat or BLS series |
+| `markets.study` | read | A chart study on an ECB rate, a crypto pair or a file symbol, last five rows |
 | `markets.notes.save` | write | Save notes in this browser |
 | `markets.portfolio.save` | write | Save holdings in this browser |
 
+Research results are trimmed to 5,000 characters so they fit the agent's 6,000-character tool-result cap.
 Writes need the person's approval when the agent runs them. A refused save (blocked storage) is an error, not a
 silent success.
 
@@ -143,7 +172,8 @@ silent success.
 
 Layout, notes and holdings stay in this browser and are never sent anywhere. The closes file is not uploaded.
 The page accepts and stores no key; the setup widget lists variable names and status only. The server holds
-`FRED_API_KEY`, `EIA_API_KEY`, `SEC_CONTACT_EMAIL`, `SEC_CIKS` as before.
+`FRED_API_KEY`, `EIA_API_KEY`, `SEC_CONTACT_EMAIL`, `SEC_CIKS` as before, plus the quote variables in
+[docs/RESEARCH.md](RESEARCH.md). Quote replies are `private, no-store` and never contain the key.
 
 ## Not included, and why
 
@@ -152,12 +182,13 @@ The page accepts and stores no key; the setup widget lists variable names and st
   CoinGecko were not tested (Binance is known to restrict some regions, and CoinGecko's free tier is known to
   want a key; neither was checked this session).
 - Bank of England and BIS data: no CORS and terms not reviewed this session, so not wired.
-- Stock and index quotes, spot commodity prices, options, earnings calendars: no free source with display
-  rights was found. The quotes widget says so and names `FINANCE_API_KEY`.
+- Public stock and index quotes, spot commodity prices, options, earnings calendars: no free source with
+  display rights was found. Stock quotes work only for the owner, with the owner's own key.
 
 ## Tests
 
-`tests/markets-workspace-{layout,data,hours,math,commands}-tests.mjs` (`node --test`): layout persistence and
+`tests/markets-workspace-{layout,data,hours,math,commands}-tests.mjs`, `tests/markets-ecb-rates-tests.mjs` and
+`tests/research-*-tests.mjs` (`node --test`): layout persistence and
 corrupt saves, parsers and nulls never becoming zero, stale data, the proxy's limits, market hours across
 zones and DST, backtest and portfolio arithmetic, commands and approvals. The browser journey was run through
 a scratch page at 1440 px and 390 px; see the lane report for results.

@@ -1,4 +1,6 @@
-// Radar and satellite imagery on the Cesium globe, when getGlobe() returns a live handle.
+// Radar, satellite and forecast imagery on the Cesium globe, when getGlobe() returns a live handle.
+// A spec is a Web Mercator URL template ({z}/{x}/{y}, or WMS {westProjected}... tags), or, with
+// `single: true`, one whole-world image with an optional [west, south, east, north] rectangle.
 // The globe can appear or be rebuilt at any time, so every change goes through sync().
 
 export function createGlobeImagery(getGlobe) {
@@ -39,13 +41,22 @@ export function createGlobeImagery(getGlobe) {
         entry.layer.alpha = spec.alpha;
         continue;
       }
-      const provider = new Cesium.UrlTemplateImageryProvider({
-        url: spec.url,
-        tilingScheme: new Cesium.WebMercatorTilingScheme(),
-        maximumLevel: spec.maxLevel,
-        credit: new Cesium.Credit(spec.credit),
-      });
-      const layer = viewer.imageryLayers.addImageryProvider(provider);
+      let layer;
+      if (spec.single) {
+        // One whole-world image (a forecast field drawn to an equirectangular canvas).
+        const [west, south, east, north] = spec.rectangle || [-180, -90, 180, 90];
+        const provider = Cesium.SingleTileImageryProvider.fromUrl(spec.url, { rectangle: Cesium.Rectangle.fromDegrees(west, south, east, north), credit: new Cesium.Credit(spec.credit) });
+        layer = Cesium.ImageryLayer.fromProviderAsync(provider, {});
+        viewer.imageryLayers.add(layer);
+      } else {
+        const provider = new Cesium.UrlTemplateImageryProvider({
+          url: spec.url,
+          tilingScheme: new Cesium.WebMercatorTilingScheme(),
+          maximumLevel: spec.maxLevel,
+          credit: new Cesium.Credit(spec.credit),
+        });
+        layer = viewer.imageryLayers.addImageryProvider(provider);
+      }
       layer.alpha = spec.alpha;
       // Swap after adding so the globe never flashes empty between frames.
       if (entry) removeApplied(key);

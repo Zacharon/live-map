@@ -111,9 +111,14 @@ export const setupWidget = {
       const crypto = await api.client.load("crypto");
       const cryptoOn = crypto.state !== "needs-setup" && crypto.state !== "failed";
       rows.push({ name: "Crypto prices (public exchange)", id: "crypto", status: crypto.state === "failed" ? undefined : cryptoOn ? "live" : "disabled", variables: [{ name: "MARKET_DATA_CRYPTO_ENABLED", role: "switch" }, { name: "MARKET_DATA_CRYPTO_TERMS_REVIEWED", role: "confirm" }] });
-      rows.push({ name: "Stock and index quotes", id: "quotes", status: "disabled", noAdapter: true, variables: [{ name: "FINANCE_API_KEY", role: "credential" }] });
+      const research = api.research ? await api.research.load("status") : null;
+      const server = research?.state === "ok" ? research.data : null;
+      rows.push({ name: "SEC company research (financials, screener, Form 4)", id: "sec-research", status: server ? (server.sec.configured ? "live" : "missing") : undefined, variables: [{ name: "SEC_CONTACT_EMAIL", role: "credential" }] });
+      rows.push({ name: "Stock quotes (your own provider key; owner only)", id: "quotes", status: server ? (server.quotes.configured ? "live" : "missing") : undefined,
+        note: server?.quotes.configured ? (server.quotes.ownerAccess ? "Enabled, and this address is on the owner list." : "Configured. This address is not on the owner list, so quotes are hidden here.") : "Provider: finnhub or twelvedata. Their free terms allow personal use only.",
+        variables: ["FINANCE_API_KEY", "FINANCE_QUOTES_PROVIDER", "FINANCE_QUOTES_TERMS_REVIEWED", "FINANCE_QUOTES_OWNER_IPS"].map((name) => ({ name, role: "setting" })) });
       if (api.signal.aborted) return;
-      api.body.innerHTML = rows.map((r) => { const st = setupStatus(r.status); return '<section class="mw-prov"><h4>' + esc(r.name) + ' <span class="mw-pill" data-setup="' + st + '">' + st + "</span></h4>" + (r.noAdapter ? '<p class="mw-note">No adapter exists yet, so setting the name alone does nothing.</p>' : "") +
+      api.body.innerHTML = rows.map((r) => { const st = setupStatus(r.status); return '<section class="mw-prov"><h4>' + esc(r.name) + ' <span class="mw-pill" data-setup="' + st + '">' + st + "</span></h4>" + (r.note ? '<p class="mw-note">' + esc(r.note) + "</p>" : "") +
         '<p class="mw-vars">' + r.variables.map((v) => '<button type="button" class="mw-copy" data-copy="' + esc(v.name) + '" title="Copy variable name"><code>' + esc(v.name) + "</code></button>").join(" ") + "</p></section>"; }).join("") +
         '<p class="mw-note">Names and status only. This page never asks for, stores or shows a key. Set values in your hosting provider\'s server environment, then redeploy. Status comes from what the server reports for each source; "unknown" means it did not say.</p><p class="mw-sr" data-copied role="status"></p>';
       api.status({ state: "ok", source: { name: "Live Map source registry and server status" }, asOf: new Date(api.now()).toISOString() });

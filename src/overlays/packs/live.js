@@ -38,7 +38,7 @@ export const LIVE_PACK = [
     async load({ signal } = {}) {
       const body = await getJson(query(NIFC_BASE, 'WFIGS_Interagency_Perimeters_Current/FeatureServer/0', 'OBJECTID,poly_IncidentName,poly_GISAcres,attr_PercentContained,poly_DateCurrent'), signal);
       return {
-        type: 'FeatureCollection', asOf: new Date().toISOString(),
+        type: 'FeatureCollection', fetchedAt: new Date().toISOString(),
         features: (body.features ?? []).map((f) => ({ type: 'Feature', geometry: f.geometry, properties: {
           id: `nifc-perimeter-${f.id ?? f.properties.OBJECTID}`, name: f.properties.poly_IncidentName || 'Unnamed fire', type: ['wildfire perimeter', acres(f.properties.poly_GISAcres)].filter(Boolean).join(', '),
           status: percent(f.properties.attr_PercentContained), observedAt: epochToIso(f.properties.poly_DateCurrent), sourceUrl: 'https://data-nifc.opendata.arcgis.com/',
@@ -52,7 +52,7 @@ export const LIVE_PACK = [
     async load({ signal } = {}) {
       const body = await getJson(query(NIFC_BASE, 'WFIGS_Incident_Locations_Current/FeatureServer/0', 'OBJECTID,IncidentName,IncidentTypeCategory,PercentContained,DiscoveryAcres,ModifiedOnDateTime_dt'), signal);
       return {
-        type: 'FeatureCollection', asOf: new Date().toISOString(),
+        type: 'FeatureCollection', fetchedAt: new Date().toISOString(),
         features: (body.features ?? []).map((f) => ({ type: 'Feature', geometry: f.geometry, properties: {
           id: `nifc-incident-${f.id ?? f.properties.OBJECTID}`, name: f.properties.IncidentName || 'Unnamed incident',
           type: f.properties.IncidentTypeCategory === 'RX' ? 'prescribed fire' : f.properties.IncidentTypeCategory === 'WF' ? 'wildfire' : 'fire incident',
@@ -77,7 +77,7 @@ export const LIVE_PACK = [
           status: alert.alert_level, observedAt: alert.sent_unixtime ? new Date(alert.sent_unixtime * 1000).toISOString() : undefined, sourceUrl: alert.notice_url,
         } });
       }
-      return { type: 'FeatureCollection', asOf: new Date().toISOString(), features };
+      return { type: 'FeatureCollection', fetchedAt: new Date().toISOString(), features };
     },
   },
   {
@@ -86,7 +86,7 @@ export const LIVE_PACK = [
     source: { name: 'NOAA National Hurricane Center', url: 'https://www.nhc.noaa.gov/', ...LICENSES.nws, attribution: 'NOAA National Weather Service, National Hurricane Center. Not for emergency decisions; follow official advisories.' },
     async load({ signal } = {}) {
       const features = await nhcCollection(0, signal);
-      return { type: 'FeatureCollection', asOf: new Date().toISOString(), features: features.map((f) => ({ type: 'Feature', geometry: f.geometry, properties: {
+      return { type: 'FeatureCollection', fetchedAt: new Date().toISOString(), features: features.map((f) => ({ type: 'Feature', geometry: f.geometry, properties: {
         id: `nhc-track-${f.properties.basin ?? ''}-${f.properties.stormnum ?? f.__slot}-${f.properties.advisnum ?? ''}`.toLowerCase(), name: f.properties.stormname || 'Unnamed storm',
         type: `forecast track${f.properties.stormtype ? `, ${f.properties.stormtype}` : ''}`, status: f.properties.advisnum ? `advisory ${f.properties.advisnum}` : undefined, sourceUrl: 'https://www.nhc.noaa.gov/',
       } })) };
@@ -98,7 +98,7 @@ export const LIVE_PACK = [
     source: { name: 'NOAA National Hurricane Center', url: 'https://www.nhc.noaa.gov/', ...LICENSES.nws, attribution: 'NOAA National Weather Service, National Hurricane Center. Not for emergency decisions; follow official advisories.' },
     async load({ signal } = {}) {
       const features = await nhcCollection(-1, signal);
-      return { type: 'FeatureCollection', asOf: new Date().toISOString(), features: features.map((f, i) => ({ type: 'Feature', geometry: f.geometry, properties: {
+      return { type: 'FeatureCollection', fetchedAt: new Date().toISOString(), features: features.map((f, i) => ({ type: 'Feature', geometry: f.geometry, properties: {
         id: `nhc-point-${f.properties.basin ?? ''}-${f.properties.stormnum ?? f.__slot}-${f.properties.tau ?? i}`.toLowerCase(), name: f.properties.stormname || 'Unnamed storm',
         type: `forecast position${Number.isFinite(f.properties.maxwind) ? `, ${f.properties.maxwind} kt` : ''}`, status: f.properties.datelbl || undefined, sourceUrl: 'https://www.nhc.noaa.gov/',
       } })) };

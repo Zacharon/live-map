@@ -36,8 +36,11 @@ export function createMapController(options = {}) {
       if (health.containerWidth > 0 && health.containerHeight > 0) {
         const center = map.getCenter();
         const zoom = map.getZoom();
+        const before = map.getSize();
         map.invalidateSize({ pan: false });
-        map.setView(center, zoom, { animate: false });
+        // setView always fires moveend, and moveend redraws the page, which asks for this check again.
+        // Recentre only after a real size change, or the page redraws and reloads contacts without end.
+        if (!map.getSize().equals(before)) map.setView(center, zoom, { animate: false });
         const globe = getGlobeHandle();
         globe?.viewer?.resize?.();
         globe?.viewer?.scene?.requestRender?.();

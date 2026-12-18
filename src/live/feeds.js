@@ -63,6 +63,54 @@ export const INCIDENT_FEEDS = [
     note: 'Current incidents on the CHP list. Incident detail lines are never copied. Locations are rounded.',
     url: () => 'https://media.chp.ca.gov/sa_xml/sa.xml',
   },
+  {
+    id: 'toronto-fire', city: 'Toronto, ON', agency: 'Toronto Fire Services', title: 'Toronto Fire Services active incidents', kind: 'fire',
+    host: 'www.toronto.ca', timeZone: 'America/Toronto', bbox: [-79.64, 43.58, -79.11, 43.86], format: 'toronto-xml', placed: false,
+    sourceUrl: 'https://open.toronto.ca/dataset/fire-active-incidents/', license: 'Open Government Licence - Toronto (portal metadata)',
+    publishedEvery: 'File rewritten about every 5 minutes (Last-Modified seen)', typicalLag: 'about 5 to 15 minutes', status: 'listed-active',
+    note: 'Calls with a unit dispatched. The feed gives a street, an intersection or a postal area and no coordinates, so rows are listed but not mapped. Medical calls are removed. Units and beats are never copied.',
+    url: () => 'https://www.toronto.ca/data/fire/livecad.xml',
+  },
+  {
+    id: 'orlando-police', city: 'Orlando, FL', agency: 'Orlando Police Department', title: 'Orlando Police active calls', kind: 'police',
+    host: 'www1.cityoforlando.net', timeZone: 'America/New_York', bbox: [-81.5, 28.35, -81.2, 28.65], format: 'orlando-xml', placed: false,
+    sourceUrl: 'https://www.orlando.gov/Public-Safety/View-Active-Calls/View-Active-OPD-Calls', license: 'City public page; no licence text found',
+    publishedEvery: 'File rewritten every few minutes (Last-Modified seen)', typicalLag: 'about 5 to 30 minutes', status: 'listed-active',
+    note: 'The file behind the city\u2019s Active OPD Calls page. It gives a 100-block address and no coordinates, so rows are listed but not mapped. Assault, battery, drug, domestic, sexual, juvenile and welfare calls and officer-availability lines are removed.',
+    url: () => 'https://www1.cityoforlando.net/opd/activecalls/activecadpolice.xml',
+  },
+  {
+    id: 'calgary-traffic', city: 'Calgary, AB', agency: 'City of Calgary, Mobility', title: 'Calgary traffic incidents', kind: 'traffic',
+    host: 'data.calgary.ca', timeZone: 'UTC', bbox: [-114.32, 50.84, -113.86, 51.22],
+    sourceUrl: 'https://data.calgary.ca/d/35ra-9556', license: 'Open Government Licence - City of Calgary 2.1', licenseUrl: 'https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa',
+    publishedEvery: 'Continuous, 10 minute resolution (portal metadata)', typicalLag: 'about 10 to 60 minutes in the day; quiet nights can show hours', status: 'none',
+    note: 'Crashes, stalled vehicles and signal faults from the city\u2019s traffic system, last 36 hours. The feed has no open or closed state. Crashes that involve a person on foot or bike, or mention EMS, are removed. Contains information licensed under the Open Government Licence \u2013 City of Calgary.',
+    url: (now) => `https://data.calgary.ca/resource/35ra-9556.json?${query({ $limit: 300, $order: 'start_dt_utc DESC', $where: `start_dt_utc > '${floating(now - 1.5 * SOCRATA_DAY)}'` })}`,
+  },
+  {
+    id: 'tfl-roads', city: 'London, UK', agency: 'Transport for London', title: 'TfL road disruptions', kind: 'traffic',
+    host: 'api.tfl.gov.uk', timeZone: 'UTC', bbox: [-0.52, 51.28, 0.34, 51.70],
+    sourceUrl: 'https://api.tfl.gov.uk/Road/all/Disruption', license: 'TfL Transport Data Service licence (based on the Open Government Licence v2.0)', licenseUrl: 'https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service',
+    publishedEvery: 'Cached 2.5 to 5 minutes (response headers)', typicalLag: 'minutes', status: 'stated',
+    note: 'Collisions, breakdowns, emergency-service activity, signal faults and works with a moderate or serious impact on the TfL road network. Minimal-impact works are left out. Status is TfL\u2019s own Active or Active Long Term. Powered by TfL Open Data. Contains OS data \u00a9 Crown copyright and database rights 2016 and Geomni UK Map data \u00a9 and database rights 2019.',
+    url: () => 'https://api.tfl.gov.uk/Road/all/Disruption',
+  },
+  {
+    id: 'vic-emergency', city: 'Victoria, Australia', agency: 'Emergency Management Victoria', title: 'VicEmergency incidents', kind: 'fire',
+    host: 'emergency.vic.gov.au', timeZone: 'UTC', bbox: [140.9, -39.2, 150.0, -33.9],
+    sourceUrl: 'https://emergency.vic.gov.au/respond/', license: 'Creative Commons Attribution 3.0 Australia, source: State of Victoria, Australia', licenseUrl: 'https://www.emv.vic.gov.au/responsibilities/victorias-warning-system/emergency-data',
+    publishedEvery: 'Updated by the agencies as they report (rows seen minutes old)', typicalLag: 'about 1 to 30 minutes', status: 'stated',
+    note: 'Fires, planned burns, tree-down and other emergency incidents with a point. Area warnings are not listed here. Status words are the agency\u2019s own: Responding, On Scene and Request For Assistance read as Active; Safe reads as Resolved; Under Control, Contained and Patrolled are left unknown. Source: State of Victoria, Australia.',
+    url: () => 'https://emergency.vic.gov.au/public/events-geojson.json',
+  },
+  {
+    id: 'nsw-livetraffic', city: 'New South Wales, Australia', agency: 'Transport for NSW', title: 'Live Traffic NSW incidents', kind: 'traffic',
+    host: 'www.livetraffic.com', timeZone: 'UTC', bbox: [140.99, -37.6, 153.7, -28.1],
+    sourceUrl: 'https://opendata.transport.nsw.gov.au/dataset/live-traffic-hazards', license: 'Creative Commons Attribution (portal metadata)', licenseUrl: 'https://opendata.transport.nsw.gov.au/dataset/live-traffic-hazards',
+    publishedEvery: 'Rebuilt about every minute (lastPublished)', typicalLag: 'about 1 to 15 minutes', status: 'stated',
+    note: 'Crashes, breakdowns, hazards, signal failures and closures. Status comes from the feed\u2019s own ended flag: ended rows stay listed for up to a day and read as Resolved. Attending groups, advice and web links are never copied. Source: Transport for NSW.',
+    url: () => 'https://www.livetraffic.com/traffic/hazards/incident.json',
+  },
 ];
 
 export const CAMERA_SOURCES = [
@@ -86,6 +134,24 @@ export const CAMERA_SOURCES = [
     id: 'usgs-hvo', title: 'USGS Hawaiian Volcano Observatory cameras', operator: 'U.S. Geological Survey, Hawaiian Volcano Observatory', operatorUrl: 'https://www.usgs.gov/volcanoes/kilauea/multimedia/webcams',
     host: null, imageHosts: ['volcanoes.usgs.gov'], timeHosts: ['volcanoes.usgs.gov'], bbox: [-156.1, 18.9, -154.8, 20.3], refreshSeconds: 120,
     terms: 'U.S. Government work, public domain. Camera positions are the volcano, not the camera.', url: null, imageTime: 'header', fixed: true,
+  },
+  {
+    id: 'tfl-jamcams', title: 'TfL JamCams (London)', operator: 'Transport for London', operatorUrl: 'https://tfl.gov.uk/traffic/status/',
+    host: 'api.tfl.gov.uk', imageHosts: ['s3-eu-west-1.amazonaws.com'], imagePrefix: 'https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/', bbox: [-0.52, 51.28, 0.34, 51.70], refreshSeconds: 120, maxBytes: 2_500_000,
+    terms: 'TfL Transport Data Service licence, based on the Open Government Licence v2.0. Powered by TfL Open Data. Contains OS data \u00a9 Crown copyright and database rights 2016 and Geomni UK Map data \u00a9 and database rights 2019. Still images only; no recordings.',
+    url: () => 'https://api.tfl.gov.uk/Place/Type/JamCam', imageTime: 'header',
+  },
+  {
+    id: 'digitraffic-weathercams', title: 'Finland road weather cameras', operator: 'Fintraffic (Digitraffic)', operatorUrl: 'https://www.digitraffic.fi/en/road-traffic/',
+    host: 'tie.digitraffic.fi', imageHosts: ['weathercam.digitraffic.fi'], bbox: [19.0, 59.7, 31.6, 70.1], refreshSeconds: 120,
+    terms: 'Fintraffic open data, Creative Commons 4.0 BY. Source: Fintraffic / digitraffic.fi, license CC 4.0 BY. Pictures show the road and weather.',
+    url: () => 'https://tie.digitraffic.fi/api/weathercam/v1/stations', imageTime: 'header', headers: { 'digitraffic-user': 'LiveMap/live-desk' },
+  },
+  {
+    id: 'hk-td', title: 'Hong Kong traffic snapshot cameras', operator: 'Transport Department, Hong Kong', operatorUrl: 'https://data.gov.hk/en-data/dataset/hk-td-tis_2-traffic-snapshot-images',
+    host: 'static.data.gov.hk', imageHosts: ['tdcctv.data.one.gov.hk'], bbox: [113.8, 22.15, 114.45, 22.58], refreshSeconds: 120, format: 'xml',
+    terms: 'DATA.GOV.HK terms of use: free for commercial and non-commercial use with the source named. Source: Transport Department, HKSAR Government via DATA.GOV.HK. Small still images, about every 2 minutes.',
+    url: () => 'https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml', imageTime: 'header',
   },
 ];
 
@@ -130,11 +196,18 @@ export const NEWS_CHANNELS = [
   { id: 'nasa', name: 'NASA', country: 'United States', language: 'en', channelId: 'UCLA_DiR1FfKNvjuUpBHmylQ', homepage: 'https://www.nasa.gov/nasatv/', ownership: { label: 'Government agency', basis: 'USAGov lists NASA in its A-Z index of U.S. government departments and agencies.', source: 'https://www.usa.gov/agencies/national-aeronautics-and-space-administration', checked: '2026-12-16' } },
 ];
 
+// Environment sources read through the proxy because the publisher sends no CORS header. Their hosts are listed in
+// src/live/environment-adapters.js (ENVIRONMENT_SOURCES) and added here.
+export const ENVIRONMENT_PROXY_HOSTS = ['www.tsunami.gov', 'www.ndbc.noaa.gov'];
+
 export const ALLOWED_PROXY_HOSTS = new Set([
+  ...ENVIRONMENT_PROXY_HOSTS,
   ...INCIDENT_FEEDS.map((feed) => feed.host),
   ...CAMERA_SOURCES.filter((source) => source.host).map((source) => source.host),
 ]);
 
+// Feeds and camera lists that arrive as XML are read as text; everything else is JSON.
+export const usesXml = (entry) => (entry?.format || '').endsWith('xml');
 export function feedById(id) { return INCIDENT_FEEDS.find((feed) => feed.id === id) || null; }
 export function cameraSourceById(id) { return CAMERA_SOURCES.find((source) => source.id === id) || null; }
 export function newsChannelById(id) { return NEWS_CHANNELS.find((channel) => channel.id === id) || null; }

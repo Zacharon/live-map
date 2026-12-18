@@ -4,12 +4,15 @@
 import { cameraSourceById, USGS_HVO_CAMERAS } from './feeds.js';
 import { validPoint, roundCoordinate } from './geo.js';
 import { cleanLabel } from './privacy.js';
+import { readXmlRecords } from './xml.js';
 
 function safeImage(source, url) {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
-    return source.imageHosts.includes(parsed.hostname) ? parsed.href : null;
+    if (!source.imageHosts.includes(parsed.hostname)) return null;
+    // A shared host such as an S3 endpoint is limited to the operator's own path as well.
+    return source.imagePrefix && !parsed.href.startsWith(source.imagePrefix) ? null : parsed.href;
   } catch { return null; }
 }
 
@@ -49,6 +52,27 @@ const ADAPTERS = {
     })),
 
   'usgs-hvo': (source) => USGS_HVO_CAMERAS.map((camera) => make(source, { ...camera, id: camera.id.replace(/^usgs-hvo-/, ''), area: 'Hawai\u02bbi' })),
+  // TfL lists every JamCam as a Place. Its picture address is in additionalProperties, with available "true" or "false".
+  // The video address and any other property are never read.
+  'tfl-jamcams': (source, rows) => (Array.isArray(rows) ? rows : []).map((row) => {
+    const property = (key) => (row.additionalProperties || []).find((entry) => entry?.key === key)?.value;
+    if (String(property('available')).toLowerCase() !== 'true') return null;
+    return make(source, { id: String(row.id || '').replace(/^JamCams_/, ''), name: row.commonName, lat: row.lat, lon: row.lon, imageUrl: property('imageUrl'), area: 'London' });
+  }),
+
+  // Digitraffic weather stations. A station is listed only while it is gathering, with the first preset that is in collection.
+  'digitraffic-weathercams': (source, data) => (data?.features || []).map((feature) => {
+    const p = feature?.properties || {};
+    const preset = (p.presets || []).find((entry) => entry?.inCollection && /^C\d+$/.test(entry.id || ''));
+    if (p.collectionStatus !== 'GATHERING' || !preset) return null;
+    const [lon, lat] = feature.geometry?.coordinates || [];
+    return make(source, { id: preset.id, name: String(p.name || '').replace(/_/g, ' '), lat, lon, imageUrl: `https://weathercam.digitraffic.fi/${preset.id}.jpg`, area: 'Finland' });
+  }),
+
+  // Hong Kong Transport Department camera list (XML). The key is the image name.
+  'hk-td': (source, xml) => readXmlRecords(xml, 'image', { maxRecords: 3000 }).map((row) => make(source, {
+    id: row.key, name: row.description, lat: row.latitude, lon: row.longitude, imageUrl: row.url, area: [row.district, row.region].filter(Boolean).join(', '),
+  })),
 };
 
 export function normaliseCameras(sourceId, raw) {

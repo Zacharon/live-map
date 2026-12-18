@@ -149,3 +149,16 @@ test("alerts keep only polygons, trim properties and count what is not drawn", (
   assert.equal(drawn[0].properties.url, "https://api.weather.gov/alerts/urn:1");
   assert.equal(drawn[1].properties.url, undefined, "unsafe links are dropped");
 });
+
+test("a stale alerts copy is dated from the real fetch, not from the last cache hit", async () => {
+  clearWeatherCache();
+  const good = respond({ features: [{ id: "https://api.weather.gov/alerts/urn:1", geometry: { type: "Polygon", coordinates: [[[-90, 30], [-89, 30], [-89, 31], [-90, 30]]] }, properties: { event: "Tornado Warning" } }] });
+  const first = await createWeatherResponse(req("product=alerts"), { fetchImpl: async () => good, now: NOW });
+  assert.equal((await first.json()).cache, "miss");
+  // Inside the 2 minute cache window: a hit, which must not move the fetch time.
+  assert.equal((await (await createWeatherResponse(req("product=alerts"), { fetchImpl: async () => good, now: NOW + 100_000 })).json()).cache, "hit");
+  const failing = async () => respond("boom", { status: 500 });
+  const stale = await (await createWeatherResponse(req("product=alerts"), { fetchImpl: failing, now: NOW + 125_000 })).json();
+  assert.equal(stale.stale, true);
+  assert.equal(stale.staleSince, "2026-12-16T19:40:00Z");
+});

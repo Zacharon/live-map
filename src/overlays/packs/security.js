@@ -53,7 +53,7 @@ function cameraLayer({ id, kind, name, color, coverage }) {
           features.push({ type: 'Feature', properties: { id: `osm-n${e.id}`, name: kind === 'alpr' ? 'ALPR camera' : 'Surveillance camera', type: kind === 'alpr' ? 'ALPR camera' : 'surveillance camera' }, geometry: { type: 'Point', coordinates: [e.lon, e.lat] } });
         }
       }
-      return { type: 'FeatureCollection', asOf: new Date().toISOString().slice(0, 10), features };
+      return { type: 'FeatureCollection', fetchedAt: new Date().toISOString(), features };
     },
   };
 }

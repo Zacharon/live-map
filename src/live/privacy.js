@@ -13,7 +13,18 @@ const SENSITIVE_TYPE = new RegExp([
   'death', 'deceased', 'dead', 'body found', 'homicide', 'fatal', 'shooting', 'stabbing', 'hostage',
   'acuity', 'triage', 'nurse', 'person down', 'man down', '\\bfall\\b', 'fall victim', 'lift assist', 'crisis', 'cutting',
   '\\b1144\\b',
+  // Added for the Orlando, Toronto and Calgary vocabularies: violence against a person, drug calls, medical
+  // detail that police and fire lists use, and people on foot or bike in a crash.
+  '\\bbattery\\b', 'assault', 'kidnap', 'abduct', '\\belder', 'vulnerable adult', 'baker act', 'marchman', 'drug', 'narcotic',
+  '\\bcpr\\b', 'unresponsive', 'chest pain', 'allergic', 'drown', 'pedestrian', 'cyclist',
 ].join('|'), 'i');
+
+// Status lines of a dispatch system that are about officers or units, not about an incident. They are
+// not shown, but they are not sensitive either, so they are counted apart from the sensitive rows.
+const NON_INCIDENT_TYPE = /\bavailable\b|patrol area|out of service|on break|in service\b|unit status|^test\b/i;
+export function isNonIncidentType(text) {
+  return NON_INCIDENT_TYPE.test(String(text || ''));
+}
 
 // CHP adds ambulance codes to a collision type, such as "1179-Trfc Collision-1141 Enrt". The collision is
 // road information; whether an ambulance was called is about a person, so the codes are removed.
@@ -43,6 +54,7 @@ export function blockAddress(value) {
   let text = cleanLabel(value, { maxLength: 100 });
   if (!text) return '';
   text = text.replace(/\bBLK\b/i, 'block').replace(/\bblock\b/i, 'block');
+  if (/^\d+\s+block$/i.test(text)) return ''; // a number and the word block alone say nothing
   const xx = text.match(/^0*(\d{1,3})XX\s+(?:Blk\s+)?(.+)$/i);
   if (xx) return `${Number(xx[1]) * 100} block ${xx[2].replace(/^block\s+/i, '')}`;
   const already = text.match(/^(\d+)\s+block\s+(.+)$/i);

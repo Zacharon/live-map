@@ -1,8 +1,9 @@
-// Minimal GRIB2 reader for NOAA GFS 10 m U/V on a regular lat/lon grid.
+// Minimal GRIB2 reader for NOAA GFS and GFS-Wave fields on a regular lat/lon grid.
 // Written from the WMO FM 92 GRIB edition 2 manual (sections 0-8, grid template 3.0,
-// product template 4.0, data templates 5.0 simple packing and 5.3 complex packing with
-// spatial differencing). No third-party code. Anything outside that scope throws, so an
-// unexpected file fails loudly instead of decoding to wrong numbers.
+// product templates 4.0 and 4.8 (statistics over a time interval), data templates 5.0 simple
+// packing and 5.2/5.3 complex packing with spatial differencing, and the section 6 bitmap).
+// No third-party code. Anything outside that scope throws, so an unexpected file fails loudly
+// instead of decoding to wrong numbers. JPEG 2000 packing (5.40) is not supported.
 
 class BitReader {
   constructor(bytes, byteOffset) {
@@ -10,13 +11,17 @@ class BitReader {
     this.pos = byteOffset * 8;
   }
   read(bits) {
-    if (bits === 0) return 0;
     let value = 0;
-    for (let i = 0; i < bits; i += 1) {
+    let left = bits;
+    // Whole runs of bits per byte rather than one bit at a time: a wave grid has a million points.
+    while (left > 0) {
       const byte = this.bytes[this.pos >> 3];
       if (byte === undefined) throw new Error("GRIB2 data section ended early");
-      value = value * 2 + ((byte >> (7 - (this.pos & 7))) & 1);
-      this.pos += 1;
+      const avail = 8 - (this.pos & 7);
+      const take = avail < left ? avail : left;
+      value = value * (1 << take) + ((byte >> (avail - take)) & ((1 << take) - 1));
+      left -= take;
+      this.pos += take;
     }
     return value;
   }
@@ -62,17 +67,26 @@ const TIME_UNIT_HOURS = { 0: 1 / 60, 1: 1, 2: 24, 10: 3, 11: 6, 12: 12 };
 
 function readProduct(b, o) {
   const template = u16(b, o + 7);
-  if (template !== 0) throw new Error(`GRIB2 product template 4.${template} is not supported (only 4.0)`);
+  if (template !== 0 && template !== 8) throw new Error(`GRIB2 product template 4.${template} is not supported (only 4.0 and 4.8)`);
   const unitHours = TIME_UNIT_HOURS[u8(b, o + 17)];
   if (unitHours === undefined) throw new Error("GRIB2 forecast time unit is not supported");
   const surfaceScale = signMag(u8(b, o + 23), 8);
-  return {
+  const product = {
+    productTemplate: template,
     category: u8(b, o + 9),
     number: u8(b, o + 10),
     forecastHours: s32(b, o + 18) * unitHours,
     surfaceType: u8(b, o + 22),
     surfaceValue: s32(b, o + 24) / 10 ** surfaceScale,
   };
+  if (template === 8) {
+    // 4.8: octet 47 statistical process (0 average, 1 accumulation), 49 time unit, 50-53 length.
+    // The forecast time above is the start of the interval.
+    const lengthUnit = TIME_UNIT_HOURS[u8(b, o + 48)];
+    if (lengthUnit === undefined) throw new Error("GRIB2 statistical time unit is not supported");
+    product.statistic = { process: u8(b, o + 46), startHours: product.forecastHours, lengthHours: u32(b, o + 49) * lengthUnit };
+  }
+  return product;
 }
 
 function readRepresentation(b, o) {
@@ -104,6 +118,8 @@ function readRepresentation(b, o) {
 }
 
 function unpackSimple(rep, b, o) {
+  // Zero bits means every value equals the reference value.
+  if (rep.bits === 0) return new Float64Array(rep.points).fill(rep.reference * 10 ** -rep.decimalScale);
   const reader = new BitReader(b, o);
   const out = new Float64Array(rep.points);
   const scale = 2 ** rep.binaryScale;
@@ -113,6 +129,7 @@ function unpackSimple(rep, b, o) {
 }
 
 function unpackComplex(rep, b, o) {
+  if (rep.points === 0) return new Float64Array(0);
   if (rep.missingManagement !== 0) throw new Error("GRIB2 complex packing with missing values is not supported");
   const reader = new BitReader(b, o);
   const n = rep.extraOctets;
@@ -157,6 +174,23 @@ function unpackComplex(rep, b, o) {
   return raw;
 }
 
+/** Points whose bitmap bit is 0 have no value (land in a wave grid, for example) and become NaN. */
+function expandBitmap(packed, bitmap, total) {
+  if (bitmap.length * 8 < total) throw new Error("GRIB2 bitmap is shorter than the grid");
+  const out = new Float64Array(total);
+  let k = 0;
+  for (let i = 0; i < total; i += 1) {
+    if ((bitmap[i >> 3] >> (7 - (i & 7))) & 1) {
+      if (k >= packed.length) throw new Error("GRIB2 bitmap marks more points than were packed");
+      out[i] = packed[k++];
+    } else {
+      out[i] = Number.NaN;
+    }
+  }
+  if (k !== packed.length) throw new Error(`GRIB2 bitmap marks ${k} points but ${packed.length} were packed`);
+  return out;
+}
+
 /** Decode every message in a GRIB2 byte buffer. */
 export function decodeGrib2(input) {
   const b = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -173,7 +207,7 @@ export function decodeGrib2(input) {
     const message = { discipline: b[p + 6] };
     let grid = null;
     let rep = null;
-    let bitmap = 255;
+    let bitmap = null;
     while (q < end - 4) {
       const length = u32(b, q);
       const section = b[q + 4];
@@ -187,19 +221,82 @@ export function decodeGrib2(input) {
       } else if (section === 5) {
         rep = readRepresentation(b, q);
       } else if (section === 6) {
-        bitmap = b[q + 5];
-        if (bitmap !== 255) throw new Error("GRIB2 bitmaps are not supported");
+        const indicator = b[q + 5];
+        // 255: no bitmap. 0: a bitmap follows. 254 reuses the previous one in this message.
+        if (indicator === 0) bitmap = b.subarray(q + 6, q + length);
+        else if (indicator === 255) bitmap = null;
+        else if (indicator !== 254 || !bitmap) throw new Error(`GRIB2 bitmap indicator ${indicator} is not supported`);
       } else if (section === 7) {
         if (!grid || !rep) throw new Error("GRIB2 data section before grid or representation");
-        const values = rep.template === 0 ? unpackSimple(rep, b, q + 5) : unpackComplex(rep, b, q + 5);
+        const packed = rep.template === 0 ? unpackSimple(rep, b, q + 5) : unpackComplex(rep, b, q + 5);
+        const values = bitmap ? expandBitmap(packed, bitmap, grid.ni * grid.nj) : packed;
         if (values.length !== grid.ni * grid.nj) throw new Error("GRIB2 value count does not match the grid");
-        messages.push({ ...message, grid, values, packing: `5.${rep.template}` });
+        messages.push({ ...message, grid, values, packing: `5.${rep.template}`, bitmap: Boolean(bitmap) });
       }
       q += length;
     }
     p = end;
   }
   return messages;
+}
+
+/**
+ * Resample any regular lat/lon message onto a whole-degree global grid: rows north to south from
+ * 90 to -90, columns east from 0 to 359. Points the source grid does not have stay NaN.
+ * Source nodes are taken as they are (no averaging), so a value read here is a real model value.
+ */
+export function globalDegreeGrid(message, { resolution = 1 } = {}) {
+  const g = message.grid;
+  if (g.scanMode & 0xa0) throw new Error(`GRIB2 scanning mode ${g.scanMode} is not supported`);
+  const northward = (g.scanMode & 0x40) !== 0;
+  const nLat = Math.round(180 / resolution) + 1;
+  const nLon = Math.round(360 / resolution);
+  const out = new Float32Array(nLat * nLon).fill(Number.NaN);
+  // Some subsets store lo1 as 352.000015: allow a small fraction of a grid step.
+  const eps = 1e-3;
+  for (let r = 0; r < nLat; r += 1) {
+    const lat = 90 - r * resolution;
+    const jf = northward ? (lat - g.la1) / g.dj : (g.la1 - lat) / g.dj;
+    const j = Math.round(jf);
+    if (Math.abs(jf - j) > eps || j < 0 || j >= g.nj) continue;
+    for (let c = 0; c < nLon; c += 1) {
+      const lon = c * resolution;
+      const iff = ((((lon - g.lo1) % 360) + 360) % 360) / g.di;
+      const i = Math.round(iff);
+      if (Math.abs(iff - i) > eps || i >= g.ni) continue;
+      out[r * nLon + c] = message.values[j * g.ni + i];
+    }
+  }
+  return { nLat, nLon, lat0: 90, lon0: 0, dLat: -resolution, dLon: resolution, values: out };
+}
+
+/**
+ * Bilinear value at a point from any regular lat/lon message (a small subset is fine).
+ * Longitudes wrap, so a subset that spans 359.75 to 0 works. Returns null outside the grid
+ * or when a neighbour has no value.
+ */
+export function sampleMessage(message, lat, lon) {
+  const g = message.grid;
+  const northward = (g.scanMode & 0x40) !== 0;
+  const jf = northward ? (lat - g.la1) / g.dj : (g.la1 - lat) / g.dj;
+  const iff = ((((lon - g.lo1) % 360) + 360) % 360) / g.di;
+  const tol = 1e-6;
+  if (jf < -tol || jf > g.nj - 1 + tol || iff > g.ni - 1 + tol) return null;
+  const j0 = Math.max(0, Math.min(g.nj - 1, Math.floor(jf + tol)));
+  const i0 = Math.max(0, Math.min(g.ni - 1, Math.floor(iff + tol)));
+  const j1 = Math.min(g.nj - 1, j0 + 1);
+  const i1 = Math.min(g.ni - 1, i0 + 1);
+  const fy = Math.max(0, Math.min(1, jf - j0));
+  const fx = Math.max(0, Math.min(1, iff - i0));
+  const v = (j, i) => message.values[j * g.ni + i];
+  const a = v(j0, i0);
+  const b = v(j0, i1);
+  const c = v(j1, i0);
+  const d = v(j1, i1);
+  if (![a, b, c, d].every(Number.isFinite)) return null;
+  const top = a + (b - a) * fx;
+  const bottom = c + (d - c) * fx;
+  return top + (bottom - top) * fy;
 }
 
 /** GFS parameter ids (discipline 0, category 2): 2 = UGRD, 3 = VGRD. Surface 103 = height above ground. */

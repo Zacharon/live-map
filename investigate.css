@@ -1,0 +1,144 @@
+/* Investigate (src/investigate). Every rule is scoped to .lm-investigate or an lm-inv-* class the
+   module adds on the map. Dark by default like the map workspace; html.light uses the chart palette. */
+.lm-investigate {
+  --inv-bg: #0d1722; --inv-raise: #132232; --inv-edge: #304153; --inv-text: #e6eef5; --inv-quiet: #a1b7c8;
+  --inv-accent: #58dedf; --inv-warn: #ffbc56; --inv-bad: #ff8a80; --inv-focus: #58dedf;
+  --inv-report: #6cb6ff; --inv-contact: #b197fc; --inv-feature: #8ce99a; --inv-conflict: #ff922b; --inv-entity: #ffd43b; --inv-user: #f783ac;
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; box-sizing: border-box; max-width: 100%;
+  color: var(--inv-text); background: var(--inv-bg);
+  font: 14px/1.4 var(--font-body, "Atkinson Hyperlegible", Verdana, sans-serif);
+}
+html.light .lm-investigate {
+  --inv-bg: var(--chart-sheet, #fafcfb); --inv-raise: #eef4f5; --inv-edge: var(--chart-rule-strong, #64808d); --inv-text: var(--chart-ink, #12304a);
+  --inv-quiet: var(--chart-ink-soft, #445d6e); --inv-accent: var(--chart-sounding, #0e5a82); --inv-warn: var(--state-warn, #744900);
+  --inv-bad: var(--state-down, #a1231b); --inv-focus: var(--chart-overprint, #a1125e);
+  --inv-report: #1c5f9e; --inv-contact: #5c3f97; --inv-feature: #2b7a3d; --inv-conflict: #b3470c; --inv-entity: #7a5c00; --inv-user: #a1125e;
+}
+.lm-investigate [hidden] { display: none !important; }
+.lm-investigate :is(button, select, input, textarea, a, [tabindex]):focus-visible { outline: 2px solid var(--inv-focus); outline-offset: 2px; }
+.lm-investigate :is(button, select, input[type="text"], input[type="number"], input[type="datetime-local"], textarea) {
+  min-height: 40px; padding: 6px 10px; box-sizing: border-box; max-width: 100%;
+  color: var(--inv-text); background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 6px; font: inherit;
+}
+.lm-investigate input[type="number"] { width: 5.5em; }
+.lm-investigate button { cursor: pointer; font-weight: 600; }
+.lm-investigate button:disabled { opacity: .55; cursor: default; }
+.lm-investigate :is(.lm-primary, [aria-pressed="true"], [aria-selected="true"]) { border-color: var(--inv-accent); box-shadow: inset 0 0 0 1px var(--inv-accent); }
+.lm-investigate .lm-danger { color: var(--inv-bad); }
+.lm-investigate a { color: var(--inv-accent); }
+.lm-investigate h3 { margin: 8px 0 4px; font: 700 14px var(--font-display, "Overpass", sans-serif); letter-spacing: .02em; }
+.lm-investigate h4 { margin: 6px 0 2px; font-size: 13px; }
+.lm-inv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lm-inv-row label { display: inline-flex; gap: 4px; align-items: center; }
+.lm-inv-block { display: flex; flex-direction: column; gap: 4px; }
+.lm-inv-block textarea { width: 100%; resize: vertical; }
+.lm-inv-note, .lm-inv-status { margin: 0; color: var(--inv-quiet); font-size: 12px; overflow-wrap: anywhere; }
+.lm-inv-status { color: var(--inv-text); font-size: 13px; }
+.lm-inv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lm-inv-kinds { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 4px 8px 6px; border: 1px solid var(--inv-edge); border-radius: 6px; }
+.lm-inv-kinds legend { padding: 0 4px; color: var(--inv-quiet); font-size: 12px; }
+.lm-inv-kinds label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.lm-inv-kinds input { width: 18px; height: 18px; margin: 0; accent-color: var(--inv-accent); }
+.lm-inv-badge { margin-left: 6px; padding: 0 5px; border: 1px solid var(--inv-warn); border-radius: 3px; color: var(--inv-warn); font: 700 10px var(--font-data, monospace); text-transform: uppercase; white-space: nowrap; }
+
+/* Timeline */
+.lm-inv-timeline { display: flex; flex-direction: column; gap: 4px; }
+.lm-inv-timeline-chart { width: 100%; height: 72px; background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 4px; touch-action: none; cursor: crosshair; }
+.lm-inv-axis { display: flex; justify-content: space-between; color: var(--inv-quiet); font: 11px var(--font-data, monospace); }
+.lm-inv-bar.lm-inv-kind-report { fill: var(--inv-report); }
+.lm-inv-bar.lm-inv-kind-contact { fill: var(--inv-contact); }
+.lm-inv-bar.lm-inv-kind-feature { fill: var(--inv-feature); }
+.lm-inv-bar.lm-inv-kind-conflict { fill: var(--inv-conflict); }
+.lm-inv-brush { fill: var(--inv-accent); fill-opacity: .18; stroke: var(--inv-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* Tabs */
+.lm-inv-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--inv-edge); padding-bottom: 4px; }
+.lm-inv-panel { min-width: 0; }
+
+/* Table */
+.lm-inv-tablewrap { max-height: 48vh; overflow: auto; border: 1px solid var(--inv-edge); border-radius: 4px; }
+.lm-inv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.lm-inv-table th { position: sticky; top: 0; background: var(--inv-raise); text-align: left; }
+.lm-inv-table :is(th, td) { padding: 3px 6px; border-bottom: 1px solid color-mix(in srgb, var(--inv-edge) 55%, transparent); vertical-align: top; overflow-wrap: anywhere; }
+.lm-inv-table tr.is-focus td { background: color-mix(in srgb, var(--inv-accent) 14%, transparent); }
+.lm-investigate .lm-inv-sort, .lm-investigate .lm-inv-linkbutton { min-height: 32px; padding: 2px 4px; border: 0; background: none; color: var(--inv-text); text-align: left; font-weight: 600; box-shadow: none; }
+.lm-investigate .lm-inv-linkbutton { color: var(--inv-accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 400; }
+
+/* Counts */
+.lm-inv-facet { margin-top: 4px; }
+.lm-inv-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lm-investigate .lm-inv-barbutton { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(40px, 1fr) auto; gap: 8px; align-items: center; width: 100%; min-height: 32px; padding: 2px 6px; text-align: left; font-weight: 400; }
+.lm-inv-barlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lm-inv-bartrack { height: 10px; background: color-mix(in srgb, var(--inv-edge) 50%, transparent); border-radius: 2px; overflow: hidden; }
+.lm-inv-barfill { display: block; height: 100%; background: var(--inv-accent); }
+.lm-inv-barcount { font: 12px var(--font-data, monospace); font-variant-numeric: tabular-nums; }
+
+/* Graph */
+.lm-inv-graphbox { display: flex; flex-direction: column; gap: 6px; }
+.lm-inv-graph { width: 100%; height: auto; aspect-ratio: 600 / 420; background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 4px; touch-action: none; cursor: grab; }
+.lm-inv-link { stroke: var(--inv-quiet); stroke-opacity: .55; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.lm-inv-link-entity { stroke: var(--inv-entity); }
+.lm-inv-link-same-record { stroke: var(--inv-report); stroke-width: 2; }
+.lm-inv-link-user { stroke: var(--inv-user); stroke-dasharray: 5 4; stroke-opacity: .9; }
+.lm-inv-link.is-active { stroke-opacity: 1; stroke-width: 2.5; }
+.lm-inv-node { cursor: pointer; }
+.lm-inv-node :is(circle, rect, polygon) { stroke: var(--inv-bg); stroke-width: 1.5; }
+.lm-inv-node.lm-inv-kind-report :is(circle, rect, polygon) { fill: var(--inv-report); }
+.lm-inv-node.lm-inv-kind-contact :is(circle, rect, polygon) { fill: var(--inv-contact); }
+.lm-inv-node.lm-inv-kind-feature :is(circle, rect, polygon) { fill: var(--inv-feature); }
+.lm-inv-node.lm-inv-kind-conflict :is(circle, rect, polygon) { fill: var(--inv-conflict); }
+.lm-inv-node.lm-inv-kind-entity :is(circle, rect, polygon) { fill: var(--inv-entity); }
+.lm-inv-node.lm-inv-kind-user :is(circle, rect, polygon) { fill: var(--inv-user); }
+.lm-inv-node.is-approximate :is(circle, rect, polygon) { fill-opacity: .35; stroke: var(--inv-quiet); stroke-dasharray: 2 2; }
+.lm-inv-node.is-selected :is(circle, rect, polygon) { stroke: var(--inv-focus); stroke-width: 3; }
+.lm-inv-node text { fill: var(--inv-text); font: 10px var(--font-body, sans-serif); paint-order: stroke; stroke: var(--inv-raise); stroke-width: 3px; pointer-events: none; }
+.lm-inv-node:focus-visible { outline: none; }
+.lm-inv-node:focus-visible :is(circle, rect, polygon) { stroke: var(--inv-focus); stroke-width: 4; }
+.lm-inv-graph-list, .lm-inv-graph-list ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
+.lm-inv-graph-listbox summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
+.lm-inv-mine { padding-left: 18px; font-size: 12px; }
+
+/* Detail, brief, cases */
+.lm-inv-detail { border-top: 1px solid var(--inv-edge); padding-top: 6px; }
+.lm-inv-detail:empty { display: none; }
+.lm-inv-detail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 4px 0; font-size: 12px; }
+.lm-inv-detail dt { color: var(--inv-quiet); }
+.lm-inv-detail dd { margin: 0; overflow-wrap: anywhere; }
+.lm-inv-brief ul, .lm-inv-cases { padding-left: 18px; }
+.lm-inv-brief li, .lm-inv-cases li { margin: 3px 0; overflow-wrap: anywhere; }
+.lm-inv-cases li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lm-inv-coverage { color: var(--inv-quiet); font-size: 12px; }
+
+/* Map marks (outside the panel) */
+.leaflet-container.lm-inv-drawing { cursor: crosshair; }
+.lm-inv-mark { stroke: #ffffff; }
+path.lm-inv-mark.lm-inv-kind-report { fill: #6cb6ff; stroke: #6cb6ff; }
+path.lm-inv-mark.lm-inv-kind-contact { fill: #b197fc; stroke: #b197fc; }
+path.lm-inv-mark.lm-inv-kind-feature { fill: #8ce99a; stroke: #8ce99a; }
+path.lm-inv-mark.lm-inv-kind-conflict { fill: #ff922b; stroke: #ff922b; }
+path.lm-inv-mark.is-focus { stroke: #ffffff; stroke-width: 3; }
+html.light path.lm-inv-mark.is-focus { stroke: #a1125e; }
+path.lm-inv-box { stroke: #58dedf; }
+html.light path.lm-inv-box { stroke: #0e5a82; }
+path.lm-inv-radius { stroke: #ff922b; fill: #ff922b; }
+
+/* Touch: 44 px targets */
+@media (pointer: coarse) {
+  .lm-investigate :is(button, select, input[type="text"], input[type="number"], input[type="datetime-local"]),
+  .lm-investigate :is(.lm-inv-sort, .lm-inv-linkbutton, .lm-inv-barbutton),
+  .lm-inv-kinds label, .lm-inv-graph-listbox summary { min-height: 44px; }
+  .lm-inv-kinds input { width: 22px; height: 22px; }
+}
+@media (max-width: 480px) {
+  .lm-investigate { padding: 8px; }
+  .lm-inv-table { font-size: 11px; }
+  .lm-inv-row > input[type="text"], .lm-inv-row > select { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lm-investigate *, .lm-inv-mark { transition: none !important; animation: none !important; }
+}
+
+/* Only the instruction and the cancel button stay while a box is being drawn. */
+.lm-investigate.is-drawing > :not(.lm-inv-status, .lm-inv-cancel-box) { display: none !important; }
+.lm-investigate.is-drawing { min-height: 0; }
+.lm-inv-cancel-box { align-self: flex-start; }

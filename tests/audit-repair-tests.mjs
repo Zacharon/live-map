@@ -270,6 +270,7 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   const timers = new Map();
   const requests = [];
   const scheduledLoads = [];
+  const signals = [];
   let nextTimer = 0;
   const element = () => ({ textContent: "", innerHTML: "", disabled: false, classList: { add() {}, toggle() {} } });
   const els = Object.fromEntries(["refreshNow", "systemStatus", "sourceHealth", "publicDataStatus", "eventList", "feedError"].map(key => [key, element()]));
@@ -297,6 +298,7 @@ function refreshHarness({ cacheAvailable = true } = {}) {
     async hydrateSnapshotRecords() {}, async loadPublicSnapshots() {},
     // Place watches are set up after the map starts, so the harness has none.
     placeWatch: null,
+    document: { dispatchEvent(event) { signals.push(event.type); } }, CustomEvent,
   };
   context.window = { clearTimeout: context.clearTimeout };
   const lifecycle = vm.runInNewContext(`${source.slice(errorStart, errorEnd)}\n${source.slice(start, end)}\n({loadEvents, renderFeedError})`, context);
@@ -308,7 +310,7 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   const fire = delay => {
     for (const [id, timer] of Array.from(timers)) if (timer.delay === delay) { timers.delete(id); timer.callback(); }
   };
-  return { load, state, els, requests, scheduledLoads, respond, fire };
+  return { load, state, els, requests, scheduledLoads, signals, respond, fire };
 }
 
 for (const failure of ["503", "timeout", "network", "non-json", "invalid-json"]) {
@@ -331,11 +333,13 @@ for (const failure of ["503", "timeout", "network", "non-json", "invalid-json"])
     assert.equal(h.state.lastLoaded, 3000);
     assert.ok(h.state.apiFailure);
     assert.equal(h.scheduledLoads.at(-1), 30000);
+    assert.deepEqual(h.signals, [], "a failed refresh must not announce new reports");
 
     const retry = h.load(true);
     const updated = [{ ...before[0], updatedAt: 4000 }];
     h.respond(1, { events: updated, generatedAt: 5000 });
     await retry;
+    assert.deepEqual(h.signals, ["livemap:events-loaded"]);
     assert.equal(h.els.refreshNow.textContent, "Reports refreshed");
     assert.equal(h.els.refreshNow.disabled, false);
     assert.equal(h.state.apiFailure, null);

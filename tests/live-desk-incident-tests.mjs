@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { normaliseIncidents, incidentTimeline, parseChpXml } from '../src/live/incident-adapters.js';
-import { INCIDENT_FEEDS } from '../src/live/feeds.js';
-import { isSensitiveType, blockAddress, cleanLabel } from '../src/live/privacy.js';
+import { INCIDENT_FEEDS, usesXml } from '../src/live/feeds.js';
+import { isSensitiveType, isNonIncidentType, blockAddress, cleanLabel } from '../src/live/privacy.js';
+import { readXmlRecords } from '../src/live/xml.js';
 import { localToIso } from '../src/live/time.js';
 import { roundCoordinate } from '../src/live/geo.js';
 
@@ -11,11 +12,15 @@ const fixture = (name) => readFileSync(new URL(`./fixtures/live-desk/${name}`, i
 const json = (name) => JSON.parse(fixture(name));
 // Captured 2026-12-16 around 20:00 UTC. "now" is pinned just after the newest sample row.
 const NOW = Date.parse('2026-12-16T20:05:00Z');
+// Feeds added on 2026-12-17 were captured that morning. captured.json holds the capture time of each, so a row is
+// never "from the future" and its lag is the one seen at capture.
+const captured = json('captured.json');
+const nowFor = (feed) => (captured[feed.id] ? Date.parse(captured[feed.id]) : NOW);
+const sampleFor = (feed) => (usesXml(feed) ? fixture(`${feed.id}.xml`) : json(`${feed.id}.json`));
 
 test('every incident feed normalises its captured sample', () => {
   for (const feed of INCIDENT_FEEDS) {
-    const raw = feed.format === 'chp-xml' ? fixture(`${feed.id}.xml`) : json(`${feed.id}.json`);
-    const result = normaliseIncidents(feed.id, raw, { now: NOW });
+    const result = normaliseIncidents(feed.id, sampleFor(feed), { now: nowFor(feed) });
     assert.ok(result.count > 0, `${feed.id} yields rows`);
     for (const item of result.items) {
       assert.equal(item.feedId, feed.id);
@@ -62,8 +67,7 @@ test('sensitive call types are removed and counted, in every feed', () => {
   assert.equal(sf.count, 0);
   assert.equal(sf.dropped.sensitive, 1);
   for (const feed of INCIDENT_FEEDS) {
-    const raw = feed.format === 'chp-xml' ? fixture(`${feed.id}.xml`) : json(`${feed.id}.json`);
-    for (const item of normaliseIncidents(feed.id, raw, { now: NOW }).items) assert.ok(!isSensitiveType(item.type), `${feed.id}: ${item.type}`);
+    for (const item of normaliseIncidents(feed.id, sampleFor(feed), { now: nowFor(feed) }).items) assert.ok(!isSensitiveType(item.type) && !isNonIncidentType(item.type), `${feed.id}: ${item.type}`);
   }
 });
 
@@ -154,4 +158,135 @@ test('feed text cannot carry markup into a popup, and a collision does not say w
   const types = normaliseIncidents('chp-california', fixture('chp-california.xml'), { now: NOW }).items.map((entry) => entry.type);
   assert.ok(types.includes('Trfc Collision'), types.join(' | '));
   assert.ok(types.every((type) => !/1141|Enrt/i.test(type)));
+});
+
+const feedNow = (id) => Date.parse(captured[id]);
+
+test('vocabulary of the 2026-12-17 feeds: assault, battery, drug, domestic, sexual, juvenile, welfare and people on foot or bike never appear', () => {
+  const hidden = ['Threats/assault', 'Threats/assaults - armed', 'Battery', 'Domestic disturbance', 'Check the well being of', 'Missing person - juvenile', 'Other sex crimes', 'Rape', 'Drug violation',
+    'MEDICAL', 'Medical - Cardiac Arrest', 'There is an incident involving a pedestrian- EMS on site.', 'There is an incident involving a cyclist.', 'Overdose', 'Unresponsive person', 'Chest pain',
+    'Accident (minor)', 'Allergic reaction', 'Water rescue, drowning', 'Elder abuse', 'Kidnapping', 'Baker Act', 'Narcotics'];
+  for (const type of hidden) assert.ok(isSensitiveType(type), type);
+  const shown = ['Fire - Commercial/Industrial', 'Alarm Single Source', 'Vehicle Accident', 'Commercial alarm', 'Suspicious person', 'Drunk driver', 'Vehicle B&E', 'Two vehicle incident', 'Traffic signals are flashing red',
+    'Hazardous Material', 'Tree Down', 'Vehicle collision (Serious)', 'Crash: 2 cars', 'Welder on site'];
+  for (const type of shown) assert.ok(!isSensitiveType(type), type);
+  for (const line of ['Designated Patrol Area - available', 'Out of service', 'On break']) assert.ok(isNonIncidentType(line), line);
+  assert.ok(!isNonIncidentType('Commercial alarm'));
+});
+
+test('Toronto fire: medical calls are removed, units and beats are never copied, rows are listed but not mapped', () => {
+  const feed = INCIDENT_FEEDS.find((entry) => entry.id === 'toronto-fire');
+  const one = (xml) => readXmlRecords(xml, 'event');
+  assert.deepEqual(one('<event a="x>y" b=\'2\'><t>ok</t></event>'), [{ _attrs: { a: 'x>y', b: '2' }, t: 'ok' }], "a '>' in a quoted attribute");
+  assert.deepEqual(one('<event><!-- <t>bad</t> --><t>ok</t></event>'), [{ _attrs: {}, t: 'ok' }], 'comments are not content');
+  assert.deepEqual(one('<event><t><![CDATA[a </event> c]]></t></event>'), [{ _attrs: {}, t: 'a </event> c' }], 'CDATA is text');
+  assert.deepEqual(one('<event><event><t>in</t></event><t>out</t></event>'), [{ _attrs: {}, t: 'out' }], 'a nested tag with the record name');
+  const started = Date.now();
+  for (const bad of ['<a "', '<!--', '<![CDATA[', "<event x='"]) one(bad.repeat(100000));
+  assert.ok(Date.now() - started < 3000, 'unclosed markup stays linear');
+  const xml = fixture('toronto-fire.xml');
+  assert.equal(readXmlRecords(xml, 'event').length, 4);
+  const result = normaliseIncidents('toronto-fire', xml, { now: feedNow('toronto-fire') });
+  assert.equal(result.count, 1);
+  assert.equal(result.dropped.sensitive, 3);
+  const [item] = result.items;
+  assert.equal(item.type, 'Fire - Commercial/Industrial');
+  assert.equal(item.placed, false);
+  assert.equal(item.lat, null);
+  assert.equal(item.status, 'active');
+  assert.equal(item.time, '2026-12-17T08:29:14.000Z', 'the dispatch time is read in America/Toronto');
+  assert.ok(!JSON.stringify(result).match(/P234|A215|HR114|beat/), 'units and beats are not copied');
+  assert.equal(feed.placed, false);
+  const postal = normaliseIncidents('toronto-fire', '<tfs_active_incidents><event><prime_street>M5V</prime_street><cross_streets/><dispatch_time>2026-12-17T03:21:13</dispatch_time><event_num>F1</event_num><event_type>Alarm Single Source</event_type></event></tfs_active_incidents>', { now: feedNow('toronto-fire') });
+  assert.equal(postal.items[0].place, 'Postal area M5V');
+  const house = normaliseIncidents('toronto-fire', '<tfs_active_incidents><event><prime_street>123 MAIN ST</prime_street><cross_streets/><dispatch_time>2026-12-17T03:21:13</dispatch_time><event_num>F2</event_num><event_type>Alarm Single Source</event_type></event></tfs_active_incidents>', { now: feedNow('toronto-fire') });
+  assert.equal(house.items[0].place, '100 block MAIN ST');
+});
+
+test('Orlando police: officer availability is not an incident, sensitive calls are removed, the district code is not copied', () => {
+  const xml = fixture('orlando-police.xml');
+  const records = readXmlRecords(xml, 'CALL');
+  assert.ok(records.length >= 10 && records.every((row) => row._attrs.incident));
+  const result = normaliseIncidents('orlando-police', xml, { now: feedNow('orlando-police') });
+  const types = result.items.map((item) => item.type);
+  assert.ok(types.length > 0 && result.dropped.sensitive > 0);
+  assert.ok(!types.some((type) => /available|assault|battery|domestic|juvenile|sex|rape|drug|well being/i.test(type)), types.join(' | '));
+  assert.ok(result.items.every((item) => item.placed === false && item.status === 'active' && (!item.place || /block| \/ /i.test(item.place))));
+  assert.ok(result.items.every((item) => !('district' in item)));
+  const row = '<CALLS><CALL incident="2026-00000001"><DATE>12/17/2026 03:12</DATE><DESC>Commercial alarm</DESC><LOCATION>4000 BLOCK MILLENIA BLVD</LOCATION><DISTRICT>E6</DISTRICT></CALL></CALLS>';
+  const [item] = normaliseIncidents('orlando-police', row, { now: feedNow('orlando-police') }).items;
+  assert.equal(item.time, '2026-12-17T08:12:00.000Z', 'DATE is local Orlando time, month first');
+  assert.equal(item.place, '4000 block MILLENIA BLVD');
+  assert.ok(!JSON.stringify(item).includes('E6'));
+});
+
+test('Calgary traffic: times are UTC, the type is the first sentence, the id holds no full-precision position', () => {
+  const result = normaliseIncidents('calgary-traffic', json('calgary-traffic.json'), { now: feedNow('calgary-traffic') });
+  assert.ok(result.items.every((item) => item.status === 'unknown' && item.placed));
+  assert.ok(result.items.every((item) => !/\.\s|EMS|pedestrian|cyclist/i.test(item.type)), 'lane detail and person-involved crashes are not in the type');
+  assert.ok(result.dropped.sensitive >= 1, 'a crash involving a pedestrian or EMS was removed');
+  assert.ok(result.items.every((item) => !/\d\.\d{4,}/.test(item.id)), 'the id carries no position finer than three decimals');
+  const [row] = normaliseIncidents('calgary-traffic', [{ description: 'Two vehicle incident. Blocking the NB right lane', start_dt_utc: '2026-12-17T05:23:39.000', modified_dt_utc: '2026-12-17T05:24:49.000', latitude: '51.05980804010609', longitude: '-113.88867302854706', incident_info: '100 Street and 8 Avenue NE' }], { now: feedNow('calgary-traffic') }).items;
+  assert.equal(row.type, 'Two vehicle incident');
+  assert.equal(row.time, '2026-12-17T05:23:39.000Z');
+  assert.equal(row.place, '100 Street and 8 Avenue NE', 'an intersection is not turned into a block');
+  assert.equal(row.lat, 51.06);
+});
+
+test('TfL: minimal works are left out, status is TfL\u2019s own, free-text comments are never copied, lag uses the last-modified time', () => {
+  const rows = json('tfl-roads.json');
+  const result = normaliseIncidents('tfl-roads', rows, { now: feedNow('tfl-roads') });
+  assert.ok(result.count > 0);
+  assert.ok(result.dropped.invalid >= 1, 'minimal works were removed');
+  assert.ok(!result.items.some((item) => /works/i.test(item.type) && /\(Minimal\)|\(No impact\)/.test(item.type)));
+  assert.ok(result.items.every((item) => item.status === 'active' && item.statusBasis.startsWith('TfL status Active')));
+  assert.ok(result.items.every((item) => item.placed && item.lat > 51 && item.lat < 52));
+  const comment = { ...rows.find((row) => row.category !== 'Works'), comments: 'Caller John Smith 020 7946 0000 was hurt', currentUpdate: 'private note' };
+  assert.ok(!JSON.stringify(normaliseIncidents('tfl-roads', [comment], { now: feedNow('tfl-roads') })).match(/John|7946|private/));
+  const old = { ...rows.find((row) => row.category !== 'Works'), startDateTime: '2026-11-01T08:00:00Z', lastModifiedTime: '2026-12-17T08:50:00Z' };
+  assert.equal(normaliseIncidents('tfl-roads', [old], { now: Date.parse('2026-12-17T08:55:00Z') }).lagMinutes, 5, 'a long-running row updated minutes ago is a fresh feed');
+});
+
+test('VicEmergency: points only, warnings and statewide notices are not listed, only stated statuses become active or resolved', () => {
+  const result = normaliseIncidents('vic-emergency', json('vic-emergency.json'), { now: feedNow('vic-emergency') });
+  assert.ok(result.count > 5);
+  assert.ok(result.dropped.invalid >= 3, 'weather, fire ban and unlabelled Other rows were removed');
+  assert.ok(!result.items.some((item) => /Met|Fire Ban|^Other$/.test(item.type)));
+  const byStatus = (state) => result.items.filter((item) => item.status === state);
+  assert.ok(byStatus('active').every((item) => /agency status (Responding|On Scene|Request For Assistance)/i.test(item.statusBasis)));
+  assert.ok(byStatus('resolved').every((item) => /agency status Safe/i.test(item.statusBasis)));
+  assert.ok(result.items.filter((item) => /Under Control|Contained|Patrolled/.test(item.statusBasis)).every((item) => item.status === 'unknown'));
+  const polygon = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[144, -37], [145, -37], [145, -38], [144, -37]]] }, properties: { feedType: 'incident', id: 1, category1: 'Fire', category2: 'Bushfire', created: '2026-12-17T08:00:00Z', status: 'Responding' } }] };
+  assert.equal(normaliseIncidents('vic-emergency', polygon, { now: feedNow('vic-emergency') }).count, 0, 'no point, no row');
+});
+
+test('Live Traffic NSW: the ended flag is the status, advice and attending groups are never copied', () => {
+  const result = normaliseIncidents('nsw-livetraffic', json('nsw-livetraffic.json'), { now: feedNow('nsw-livetraffic') });
+  assert.ok(result.count > 10);
+  assert.ok(result.items.some((item) => item.status === 'active') && result.items.some((item) => item.status === 'resolved'));
+  assert.ok(result.items.every((item) => item.status !== 'resolved' || /ended/.test(item.statusBasis)));
+  assert.ok(result.items.every((item) => !/null/i.test(item.type) && item.placed));
+  const text = JSON.stringify(result);
+  assert.ok(!/Emergency services|Reduce your speed|attendingGroups/.test(text));
+});
+
+test('the XML reader refuses entity tricks and reads only direct children', () => {
+  assert.deepEqual(readXmlRecords('<!DOCTYPE x [<!ENTITY a "b">]><r><e><a>&a;</a></e></r>', 'e'), []);
+  const [record] = readXmlRecords('<r><e id="7"><a>x &amp; y</a><b><c>deep</c></b><d/></e></r>', 'e');
+  assert.equal(record._attrs.id, '7');
+  assert.equal(record.a, 'x & y');
+  assert.ok(!('c' in record) && !('d' in record));
+});
+
+test('self-closing tags with a space or attributes do not hide the next sibling or record, and hostile input stays fast', () => {
+  const xml = '<r><e id="1"><a>x</a><b /><c>y</c><d k="1"/><f>z</f></e><e id="2" /><e id="3"><a>w</a></e><e/></r>';
+  assert.deepEqual(readXmlRecords(xml, 'e'), [
+    { _attrs: { id: '1' }, a: 'x', c: 'y', f: 'z' },
+    { _attrs: { id: '2' } },
+    { _attrs: { id: '3' }, a: 'w' },
+    { _attrs: {} },
+  ]);
+  const started = Date.now();
+  for (const hostile of ['<e>'.repeat(100_000), '<e <e '.repeat(100_000), '<e><a:'.repeat(100_000), '<<<<'.repeat(100_000)]) readXmlRecords(hostile, 'e');
+  assert.ok(Date.now() - started < 3000, 'linear time on unterminated tags');
 });

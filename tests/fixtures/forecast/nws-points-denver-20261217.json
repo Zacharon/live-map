@@ -1,0 +1,14 @@
+{
+ "properties": {
+  "cwa": "BOU",
+  "gridX": 63,
+  "gridY": 62,
+  "forecast": "https://api.weather.gov/gridpoints/BOU/63,62/forecast",
+  "relativeLocation": {
+   "properties": {
+    "city": "Denver",
+    "state": "CO"
+   }
+  }
+ }
+}

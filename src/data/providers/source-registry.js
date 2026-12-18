@@ -1,5 +1,5 @@
 export const DOMAIN_SOURCE_STATUS = [
-  ["conflict-security", "planned", "No live source of located conflict events is connected. ACLED needs a license review, and GDELT discovery is built but stays off until it is reviewed."],
+  ["conflict-security", "planned", "No live source of located conflict events is connected. For dated past events, open Data layers and turn on Conflict events (UCDP, provisional). ACLED needs a license review, and GDELT discovery is built but stays off until it is reviewed."],
   ["natural-disaster", "live", "USGS, NASA EONET, and GDACS are live; NASA FIRMS thermal anomalies require NASA_FIRMS_MAP_KEY."],
   ["weather", "live", "NOAA/NWS active alerts and GDACS tropical cyclone alerts are live; NWS coverage is United States-focused. The NOAA SWPC space weather adapter is partial until its terms, cache and retention review is documented."],
   ["major-news", "configuration-required", "GDELT discovery is implemented as opt-in discovery leads; enable GDELT_ENABLED only after review."],

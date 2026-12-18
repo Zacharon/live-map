@@ -12,7 +12,7 @@
 
 ## Conflict coverage
 
-No live source of located conflict events is connected, so the Conflict view maps nothing. ACLED needs a license review, and GDELT discovery is built but stays off until reviewed. UN and IAEA security headlines from the official RSS allowlist load as unlocated discovery leads, and the Conflict view says so instead of showing a blank list.
+No live source of located conflict events is connected, so the Conflict view maps nothing. A dated, provisional set of [UCDP conflict events](CONFLICT_DATA.md) is available as two layers under Data layers. ACLED needs a license review, and GDELT discovery is built but stays off until reviewed. UN and IAEA security headlines from the official RSS allowlist load as unlocated discovery leads, and the Conflict view says so instead of showing a blank list.
 
 ## Configuration-required or enrichment sources
 
