@@ -71,10 +71,24 @@ function takeNomads(now, count) {
   nomadsBudget.used += count;
 }
 
-/** One build per key at a time: later callers share the build already running. */
-function shared(key, load) {
-  if (!building.has(key)) building.set(key, load().finally(() => building.delete(key)));
-  return building.get(key);
+/**
+ * One build per key at a time: later callers share the build already running. That build runs on its first
+ * caller's deadline, so a later caller whose shared build failed builds again while it has time of its own.
+ * A busy or over-budget answer (503) is passed on as it is.
+ */
+async function shared(key, deadline, load) {
+  const running = building.get(key);
+  if (running) {
+    try {
+      return await running;
+    } catch (error) {
+      if (!(error instanceof UpstreamError) || error.status === 503 || deadline - performance.now() < FALLBACK_MIN_MS) throw error;
+      return shared(key, deadline, load);
+    }
+  }
+  const build = load().finally(() => building.delete(key));
+  building.set(key, build);
+  return build;
 }
 
 /** boundedFetch cut to the time left before the reply deadline. */
@@ -355,7 +369,7 @@ async function pointSeries(lat, lon, { fetchImpl, now, deadline }) {
   const key = `point:${run.run}:${box.bottom}:${box.left}`;
   // A series with missing steps is kept only briefly, so the gaps fill on a later request without a fresh set each time.
   const keep = (value) => (value.leads.some((lead) => lead.error) ? TTL.pointPartial : TTL.point);
-  const grid = await cached(key, keep, now, () => shared(key, async () => {
+  const grid = await cached(key, keep, now, () => shared(key, deadline, async () => {
     if (pointBuilds >= POINT_BUILDS_AT_ONCE) throw new UpstreamError("Point forecasts are busy; try again in a minute", 503);
     const leads = pointLeads(runInfo.ms, now);
     takeNomads(now, leads.length);
