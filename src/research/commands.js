@@ -114,7 +114,12 @@ export function registerResearchCommands({ register, research, client, session }
       if (points.length < 2) return { available: false, reason: "fewer than two observations" };
       const def = STUDY_DEFS[study];
       const params = period && def.params[0] ? { [def.params[0].id]: period } : {};
-      const out = runStudy(study, points.map((p) => p.close), params);
+      let out;
+      try {
+        out = runStudy(study, points.map((p) => p.close), params);
+      } catch (error) {
+        return { ok: false, error: error.message };
+      }
       const tail = Math.min(5, points.length);
       return fitResult({ symbol: sym, source: from, study: out.label, formula: out.formula, params: out.params, lastDate: points.at(-1).date, lastClose: points.at(-1).close,
         recent: points.slice(-tail).map((p, i) => ({ date: p.date, close: p.close, ...Object.fromEntries(out.lines.map((l) => [l.name, round(l.values[points.length - tail + i])])) })),

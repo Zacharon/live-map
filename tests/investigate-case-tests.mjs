@@ -2,8 +2,10 @@
 // the panel and the agent commands.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASE_LIMITS, CASE_SCHEMA, caseToHtml, caseToMarkdown, deleteCase, escapeMarkdown, loadCases, parseCaseJson, saveCase, STORAGE_KEY, validateCase } from '../src/investigate/case-file.js';
+import { CASE_LIMITS, CASE_SCHEMA, caseToHtml, caseToMarkdown, deleteCase, escapeMarkdown, loadCases, parseCaseJson, saveCase, snapshotItem, STORAGE_KEY, validateCase } from '../src/investigate/case-file.js';
 import { createInvestigation } from '../src/investigate/core.js';
+import { createMapLayer } from '../src/investigate/map-layer.js';
+import { withDom } from './alerts-fake-dom.mjs';
 
 const T0 = Date.parse('2026-12-10T00:00:00Z');
 const memory = () => {
@@ -173,4 +175,57 @@ test('core: the shared conflict load survives the first caller leaving, and a cl
   left.abort();
   assert.deepEqual(await c, { stale: true }, 'an aborted select does not change the selection');
   assert.equal(core.state.selection.length, 1);
+});
+
+test('snapshotItem clears both coordinates when either lat or lon is missing or invalid', () => {
+  const half = snapshotItem({ ...baseCase().items[0], lat: 10, lon: null });
+  assert.equal(half.lat, null);
+  assert.equal(half.lon, null);
+  const badLat = validateCase(baseCase({ items: [{ ...baseCase().items[0], lat: 999, lon: 20 }] }));
+  assert.equal(badLat.ok, true);
+  assert.equal(badLat.value.items[0].lat, null);
+  assert.equal(badLat.value.items[0].lon, null);
+  const badLon = validateCase(baseCase({ items: [{ ...baseCase().items[0], lat: 10, lon: null }] }));
+  assert.equal(badLon.ok, true);
+  assert.doesNotThrow(() => caseToMarkdown(badLon.value));
+  assert.doesNotThrow(() => caseToHtml(badLon.value));
+});
+
+test('core: starting a new selection after opening a saved case does not overwrite the saved case', async () => {
+  const storage = memory();
+  const state = { events: [{ id: 'r1', title: 'First', lat: 10, lon: 20, occurredAt: T0 }] };
+  let n = 0;
+  const core = createInvestigation({ getState: () => state, storage, loadConflict: async () => [], now: () => T0, random: () => { n += 1; return n / 10; } });
+  await core.select({ bbox: { west: 19, south: 9, east: 21, north: 11 }, kinds: ['report'], label: 'First box' });
+  const first = core.save('Original case');
+  assert.equal(first.ok, true);
+  assert.equal(core.open(first.value).ok, true);
+  assert.equal(core.state.caseId, first.value.id);
+  await core.select({ bbox: { west: 19, south: 9, east: 21, north: 11 }, kinds: ['report'], label: 'Second box' });
+  assert.equal(core.state.caseId, null);
+  const second = core.save('New case');
+  assert.equal(second.ok, true);
+  assert.notEqual(second.value.id, first.value.id);
+  assert.equal(core.cases().length, 2);
+});
+
+test('map-layer bindTooltip uses safe textContent node or escaped fallback for hostile titles', async () => {
+  const tooltips = [];
+  const makeL = () => ({
+    layerGroup: () => ({ addTo() {}, clearLayers() {}, addLayer() {}, removeLayer() {}, remove() {} }),
+    circleMarker: () => ({ bindTooltip(content) { tooltips.push(content); }, on() {} }),
+  });
+  const map = { getContainer: () => ({ classList: { add() {}, remove() {} } }) };
+  const item = { uid: 'report:x', kind: 'report', title: '<img src=x onerror=alert(1)>', lat: 10, lon: 20, precision: { approximate: false } };
+  const headless = createMapLayer({ map, L: makeL() });
+  headless.show([item]);
+  assert.equal(typeof tooltips[0], 'string');
+  assert.doesNotMatch(tooltips[0], /<img/);
+  assert.match(tooltips[0], /&lt;img/);
+  await withDom(async () => {
+    const withBrowser = createMapLayer({ map, L: makeL() });
+    withBrowser.show([item]);
+    assert.equal(tooltips[1].tagName, 'SPAN');
+    assert.equal(tooltips[1].textContent, '<img src=x onerror=alert(1)>');
+  });
 });

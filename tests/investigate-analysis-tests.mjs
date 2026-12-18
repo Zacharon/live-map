@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { conflictItem, contactItem, featureItem, inBbox, itemsFromOverlays, itemsFromState, normalizeBbox, plain, reportItem, selectInBbox, wrapLongitudes } from '../src/investigate/items.js';
-import { applyFilters, deathTotals, facetCounts, facetValue, inRange, NOT_RATED, sortItems, timeBins, timeExtent } from '../src/investigate/analysis.js';
+import { applyFilters, deathTotals, facetCounts, facetValue, formatTime, inRange, NOT_RATED, sortItems, timeBins, timeExtent } from '../src/investigate/analysis.js';
 import { buildBrief, briefText, knownCountries } from '../src/investigate/brief.js';
 import { nudgeRange } from '../src/investigate/timeline.js';
 
@@ -152,4 +152,27 @@ test('a box drawn on a world copy wraps to -180..180 and still selects across th
   assert.deepEqual(selectInBbox([west, east, out], box).map((i) => i.id), ['w', 'e']);
   assert.deepEqual(wrapLongitudes(-540, -200), { west: -180, east: 160 });
   assert.deepEqual(wrapLongitudes(-10, 350), { west: -180, east: 180 }, 'a full turn or more is the whole world');
+});
+
+test('missing, blank or boolean coordinates are rejected instead of becoming (0, 0)', () => {
+  for (const bad of [null, undefined, '', '   ', false, true]) {
+    const rep = reportItem(report('bad', { lat: bad, lon: bad }));
+    assert.equal(rep.lat, null);
+    assert.equal(rep.lon, null);
+    assert.equal(contactItem({ id: 'c', latitude: bad, longitude: 10 }), null);
+    assert.equal(normalizeBbox({ west: bad, south: 0, east: 10, north: 10 }), null);
+  }
+  const notMapped = reportItem(report('nm', { lat: 0, lon: 0, mapDisplayStatus: 'not-mapped' }));
+  assert.equal(notMapped.lat, null);
+  assert.equal(notMapped.lon, null);
+  const zero = reportItem(report('z', { lat: 0, lon: 0 }));
+  assert.equal(zero.lat, 0);
+  assert.equal(zero.lon, 0);
+});
+
+test('formatTime returns a placeholder for out-of-range finite timestamps', () => {
+  assert.equal(formatTime(1e20), 'Time not given');
+  assert.equal(formatTime(-1e20), 'Time not given');
+  assert.equal(formatTime(T0), '2026-12-10 00:00 UTC');
+  assert.notEqual(formatTime(8.64e15), 'Time not given');
 });

@@ -81,3 +81,13 @@ test("the Bollinger reference fixture matches every row", () => {
   const b = bollinger(rows.map((r) => r[1]), 20, 2);
   rows.forEach((r, i) => { if (r[2] !== null) { assert.ok(close(b.middle[i], r[2], 1e-5), "mid " + r[0]); assert.ok(close(b.upper[i], r[3], 1e-5), "up " + r[0]); assert.ok(close(b.lower[i], r[4], 1e-5), "low " + r[0]); } });
 });
+
+test("scenario allocation safely groups special currency keys via Map", async () => {
+  const { allocation } = await import("../src/research/scenario.js");
+  const groups = allocation([
+    { symbol: "A", currency: "toString", value: 100 },
+    { symbol: "B", currency: "constructor", value: 50 },
+    { symbol: "C", currency: "__proto__", value: 25 },
+  ]);
+  assert.deepEqual(groups.map((g) => [g.currency, g.total]), [["toString", 100], ["constructor", 50], ["__proto__", 25]]);
+});

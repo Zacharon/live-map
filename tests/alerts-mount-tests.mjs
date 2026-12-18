@@ -251,3 +251,42 @@ test('the Nearby panel counts every report in range and says when only the first
     assert.equal(dom.host.querySelectorAll('li').length, 50);
   });
 });
+
+test('missing or out-of-range alert timestamps stay null in alerts.list and render "time not reported"', async () => {
+  await withDom(async (dom) => {
+    const ctx = setup(dom, { events: [flood('huge', { occurredAt: 1e20 })] });
+    ctx.alerts.pushAlert({ id: 'u1', title: 'No timestamp' });
+    ctx.alerts.pushAlert({ id: 'u2', title: 'Out of range', at: 1e20 });
+    ctx.alerts.open();
+    assert.match(dom.host.textContent, /time not reported/);
+    const listed = (await ctx.commands.run('alerts.list', {})).result;
+    assert.equal(listed.alerts.find((a) => a.id === 'u1').at, null);
+    assert.equal(listed.alerts.find((a) => a.id === 'u2').at, null);
+    const nearby = (await ctx.commands.run('alerts.nearby', { km: 100 })).result;
+    assert.equal(nearby.reports[0].at, null);
+  });
+});
+
+test('map centre longitude wraps cleanly below -540 degrees', async () => {
+  await withDom(async (dom) => {
+    const commands = createCommands();
+    const map = { getCenter: () => ({ lat: 48.85, lng: -717.65 }), getZoom: () => 5, setView() {} };
+    mountAlerts({ map, getState: () => ({ events: [flood('a')] }), host: dom.host, commands, storage: memory() });
+    const { result } = await commands.run('alerts.nearby', { km: 100 });
+    assert.ok(Math.abs(result.origin.lon - 2.35) < 1e-9);
+    assert.deepEqual(result.reports.map((r) => r.id), ['a']);
+  });
+});
+
+test('rule form fallback without commands catches validation errors cleanly', async () => {
+  await withDom(async (dom) => {
+    const alerts = mountAlerts({ map: null, getState: () => ({ events: [] }), host: dom.host, storage: memory() });
+    alerts.open();
+    dom.host.querySelectorAll('button[role=tab]').find((tab) => tab.dataset.tab === 'rules').click();
+    const form = dom.host.querySelector('form');
+    form.querySelector('select[name=type]').value = 'reports';
+    form.dispatchEvent({ type: 'submit' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.match(dom.host.querySelector('.lm-alerts-error').textContent, /at least one filter/);
+  });
+});

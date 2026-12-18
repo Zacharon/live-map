@@ -7,6 +7,15 @@ import { wrapLongitudes } from './items.js';
 
 const MAX_MARKS = 600;
 
+function tooltipContent(text) {
+  if (globalThis.document?.createElement) {
+    const span = globalThis.document.createElement('span');
+    span.textContent = text;
+    return span;
+  }
+  return String(text ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+}
+
 export function createMapLayer({ map, L }) {
   if (!map || !L) {
     return { show() {}, focus() {}, startBox() { return false; }, cancelBox() {}, clear() {}, destroy() {}, available: false };
@@ -34,7 +43,7 @@ export function createMapLayer({ map, L }) {
         bubblingMouseEvents: false,
         keyboard: false,
       });
-      mark.bindTooltip(`${item.title}${approximate ? ' (approximate place)' : ''}`, { direction: 'top', sticky: false });
+      mark.bindTooltip(tooltipContent(`${item.title}${approximate ? ' (approximate place)' : ''}`), { direction: 'top', sticky: false });
       mark.on('click', () => onPick?.(item.uid));
       group.addLayer(mark);
       if (item.uid === focusUid && item.precision?.radiusKm) {

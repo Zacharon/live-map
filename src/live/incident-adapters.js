@@ -6,7 +6,7 @@
 //  - coordinates are rounded to three decimals, addresses to the block
 //  - status is 'active' or 'resolved' only when the source says so; otherwise 'unknown'
 import { cleanLabel, blockAddress, categoryFor, isNonIncidentType, isSensitiveType, withoutAmbulanceCodes } from './privacy.js';
-import { readXmlRecords } from './xml.js';
+import { decodeXml, readXmlRecords } from './xml.js';
 import { roundCoordinate, validPoint } from './geo.js';
 import { localToIso } from './time.js';
 import { feedById } from './feeds.js';
@@ -48,7 +48,7 @@ function build(feed, rows, convert) {
   // Freshness is judged on every row the source sent, including ones this desk removes, so the
   // publication lag is the source's own and not an artefact of what was filtered out.
   let seenAt = null;
-  for (const row of (Array.isArray(rows) ? rows : []).slice(0, MAX_ROWS * 2)) {
+  for (const row of Array.isArray(rows) ? rows : []) {
     if (!row || typeof row !== 'object') { dropped.invalid += 1; continue; }
     let base;
     try { base = convert(row); } catch { base = null; }
@@ -132,7 +132,7 @@ export function parseChpXml(xml) {
       const found = body.match(new RegExp(`<${tag}>\\s*"?([^<]*?)"?\\s*</${tag}>`));
       return found ? found[1].trim() : '';
     };
-    logs.push({ id: match[1], time: field('LogTime'), type: field('LogType'), location: field('Location'), area: field('Area'), latlon: field('LATLON') });
+    logs.push({ id: match[1], time: field('LogTime'), type: decodeXml(field('LogType')), location: decodeXml(field('Location')), area: decodeXml(field('Area')), latlon: field('LATLON') });
     if (logs.length >= 1500) break;
   }
   return logs;

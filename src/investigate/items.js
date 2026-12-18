@@ -33,6 +33,12 @@ export function timeMs(value) {
   return Number.isFinite(ms) ? ms : null;
 }
 
+const finiteNumber = (value) => {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
+  if (typeof value === 'string' && !value.trim()) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
 const validLat = (v) => Number.isFinite(v) && v >= -90 && v <= 90;
 const validLon = (v) => Number.isFinite(v) && v >= -180 && v <= 180;
 const knownCountry = (value) => {
@@ -42,9 +48,9 @@ const knownCountry = (value) => {
 
 export function reportItem(event) {
   if (!event || typeof event !== 'object' || !event.id) return null;
-  const lat = Number(event.lat ?? event.latitude);
-  const lon = Number(event.lon ?? event.longitude);
-  const geographic = event.geographic !== false && validLat(lat) && validLon(lon);
+  const lat = finiteNumber(event.lat ?? event.latitude);
+  const lon = finiteNumber(event.lon ?? event.longitude);
+  const geographic = event.geographic !== false && event.mapDisplayStatus !== 'not-mapped' && validLat(lat) && validLon(lon);
   const sourceUrl = safeSourceUrl(event.sourceUrl);
   const providerKey = event.provider && event.providerId ? `${plain(event.provider, 60)}:${plain(String(event.providerId), 120)}` : '';
   return {
@@ -72,8 +78,8 @@ export function reportItem(event) {
 // Contacts carry what the position feed gives. Owner, operator and registrant fields are never read.
 export function contactItem(object) {
   if (!object || typeof object !== 'object' || !object.id) return null;
-  const lat = Number(object.latitude ?? object.lat);
-  const lon = Number(object.longitude ?? object.lon);
+  const lat = finiteNumber(object.latitude ?? object.lat);
+  const lon = finiteNumber(object.longitude ?? object.lon);
   if (!validLat(lat) || !validLon(lon)) return null;
   const ids = object.identifiers || {};
   return {
@@ -222,7 +228,7 @@ export function wrapLongitudes(a, b) {
 
 export function normalizeBbox(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const values = ['west', 'south', 'east', 'north'].map((key) => Number(raw[key]));
+  const values = ['west', 'south', 'east', 'north'].map((key) => finiteNumber(raw[key]));
   if (!values.every(Number.isFinite)) return null;
   const [west, south, east, north] = values;
   if (south > north || south < -90 || north > 90 || west < -180 || west > 180 || east < -180 || east > 180) return null;

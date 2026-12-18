@@ -36,6 +36,8 @@ export function pushAlert(alert, options = {}) {
 }
 
 const SEVERITY_LABELS = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', unknown: 'Severity not reported' };
+const MAX_DATE_MS = 8.64e15;
+const isoOrNull = (ms) => (Number.isFinite(ms) && Math.abs(ms) <= MAX_DATE_MS ? new Date(ms).toISOString() : null);
 
 function loadJson(storage, key) {
   try { return JSON.parse(storage?.getItem?.(key) || 'null'); } catch { return null; }
@@ -84,7 +86,7 @@ export function mountAlerts({ map, L, getState = () => ({}), host, commands, ann
     }
     return found;
   }
-  const centre = () => { const c = map?.getCenter?.(); return c ? { lat: c.lat, lon: ((c.lng + 540) % 360) - 180 } : null; };
+  const centre = () => { const c = map?.getCenter?.(); return c ? { lat: c.lat, lon: ((((c.lng + 180) % 360) + 360) % 360) - 180 } : null; };
   const context = () => ({ device, fences: fences() });
 
   // ---- notifications and sound, batched so a burst gives one of each ----
@@ -282,7 +284,7 @@ export function mountAlerts({ map, L, getState = () => ({}), host, commands, ann
           item.read ? null : h('span', { class: 'lm-alerts-dot', role: 'img', 'aria-label': 'Unread' }),
           h('strong', { text: item.title })),
         item.body ? h('p', { class: 'lm-alerts-body', text: item.body }) : null,
-        h('p', { class: 'lm-alerts-meta', text: `${item.kind} · ${SEVERITY_LABELS[item.severity]} · ${formatAge(Date.now() - item.at)}` }),
+        h('p', { class: 'lm-alerts-meta', text: `${item.kind} · ${SEVERITY_LABELS[item.severity]} · ${formatAge(item.at === null ? null : Date.now() - item.at)}` }),
         h('div', { class: 'lm-alerts-actions' }, mapButton, link,
           h('button', { type: 'button', 'data-focus-key': `read-${item.id}`, onclick: () => { inbox.markRead(item.id, !item.read); render(); } }, item.read ? 'Mark unread' : 'Mark read'),
           h('button', { type: 'button', 'data-focus-key': `del-${item.id}`, onclick: () => { inbox.remove(item.id); render(); } }, 'Remove'))));
@@ -410,7 +412,12 @@ export function mountAlerts({ map, L, getState = () => ({}), host, commands, ann
       }
       if (input.type === 'geofence') input.fenceId = fence.value;
       if (input.type === 'quake') input.minMagnitude = Number(magnitude.value);
-      const outcome = commands?.run ? await commands.run('alerts.rule-add', input, { actor: 'person' }) : { ok: true, result: addRuleResult(addRule(input)) };
+      let outcome;
+      if (commands?.run) {
+        outcome = await commands.run('alerts.rule-add', input, { actor: 'person' });
+      } else {
+        try { outcome = { ok: true, result: addRuleResult(addRule(input)) }; } catch (error) { outcome = { ok: false, error: error.message }; }
+      }
       if (!outcome.ok) { errorNote.textContent = outcome.error; return; }
       errorNote.textContent = '';
       say(`Rule added: ${outcome.result?.name || ''}. Only reports that arrive from now on will alert.`);
@@ -498,7 +505,7 @@ export function mountAlerts({ map, L, getState = () => ({}), host, commands, ann
     run: ({ limit = 10 } = {}) => ({
       unread: inbox.unread(), paused: settings.paused,
       rules: rules.map((rule) => ({ id: rule.id, name: rule.name, enabled: rule.enabled, description: describeRule(rule), waiting: ruleNeeds(rule, context()) })),
-      alerts: inbox.list().slice(0, limit).map((item) => ({ id: item.id, title: item.title, body: item.body, at: new Date(item.at).toISOString(), kind: item.kind, severity: item.severity, read: item.read, lat: item.lat, lon: item.lon, sourceUrl: item.sourceUrl })),
+      alerts: inbox.list().slice(0, limit).map((item) => ({ id: item.id, title: item.title, body: item.body, at: isoOrNull(item.at), kind: item.kind, severity: item.severity, read: item.read, lat: item.lat, lon: item.lon, sourceUrl: item.sourceUrl })),
     }) });
   register({ name: 'alerts.nearby', title: 'Reports near the map centre', effect: 'read',
     input: { type: 'object', properties: { km: { type: 'number', minimum: 1, maximum: 1000 }, sort: { type: 'string', enum: ['distance', 'newest'] }, limit: { type: 'integer', minimum: 1, maximum: 50 } } },
@@ -506,7 +513,7 @@ export function mountAlerts({ map, L, getState = () => ({}), host, commands, ann
     run: ({ km = 100, sort = 'distance', limit = 10 } = {}) => {
       const origin = centre();
       const rows = nearbyReports(events(), origin, { km, sort, limit: Infinity });
-      return { origin, note: NEARBY_NOTE, count: rows.length, reports: rows.slice(0, limit).map(({ id, title, distanceKm, at, source, severity, sourceUrl }) => ({ id, title, distanceKm: Math.round(distanceKm * 10) / 10, at: at === null ? null : new Date(at).toISOString(), source, severity, sourceUrl })) };
+      return { origin, note: NEARBY_NOTE, count: rows.length, reports: rows.slice(0, limit).map(({ id, title, distanceKm, at, source, severity, sourceUrl }) => ({ id, title, distanceKm: Math.round(distanceKm * 10) / 10, at: isoOrNull(at), source, severity, sourceUrl })) };
     } });
 
   // ---- hooks: other tools and the page ----

@@ -112,6 +112,7 @@ export function createFieldLayer({ map, L, pane, opacity = 0.7 }) {
     frame = null;
     if (!attached) return;
     const size = map.getSize();
+    if (!size || size.x <= 0 || size.y <= 0) return;
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]));
     canvas.width = Math.round(size.x * dpr);

@@ -21,6 +21,10 @@ test('pushAlert input is cleaned: text, link, position and enums', () => {
   assert.equal(normalizeAlert({ id: 'p', title: 't', lat: 95, lon: 0 }).lat, null, 'out of range');
   assert.equal(normalizeAlert({ id: 'p', title: 't', sourceUrl: 'https://user:pw@example.org/' }).sourceUrl, null);
   assert.equal(normalizeAlert({ id: 'p', title: 't', at: '2026-12-17T10:00:00Z' }).at, Date.UTC(2026, 11, 17, 10));
+  assert.equal(item.at, null, 'missing timestamp stays null');
+  assert.equal(item.receivedAt, 5);
+  assert.equal(normalizeAlert({ id: 'p', title: 't', at: 1e20 }, 5).at, null, 'out-of-range timestamp stays null');
+  assert.equal(normalizeAlert({ id: 'p', title: 't', at: -1e20 }, 5).at, null);
 });
 
 test('the same id is added once', () => {

@@ -111,3 +111,26 @@ test('airport search uses the OurAirports snapshot already in data/', () => {
   assert.equal(airportFromRow(['x']), null);
   assert.throws(() => airportsFromSnapshot({rows: []}), /expected format/);
 });
+
+test('parseNasStatus protects normalized type, typeName and airport fields from XML child tags', () => {
+  const xml = `<AIRPORT_STATUS_INFORMATION>
+    <Update_Time>Thu Dec 17 08:39:34 2026 GMT</Update_Time>
+    <Delay_type>
+      <Name>Ground Stop Programs</Name>
+      <Ground_Stop_List>
+        <Program>
+          <ARPT>JFK</ARPT>
+          <Reason>weather</Reason>
+          <type>spoofed-type</type>
+          <typeName>spoofed-name</typeName>
+          <airport>EVIL</airport>
+        </Program>
+      </Ground_Stop_List>
+    </Delay_type>
+  </AIRPORT_STATUS_INFORMATION>`;
+  const status = parseNasStatus(xml);
+  assert.equal(status.items.length, 1);
+  assert.equal(status.items[0].type, 'ground-stop');
+  assert.equal(status.items[0].typeName, 'Ground Stop Programs');
+  assert.equal(status.items[0].airport, 'JFK');
+});

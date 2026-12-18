@@ -142,6 +142,8 @@ export function nasTime(text) {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
+const PROTECTED_ITEM_KEYS = new Set(['type', 'typeName', 'airport', 'reason', '__proto__', 'constructor', 'prototype']);
+
 /** {updatedAt, updatedText, items: [{type, typeName, airport, reason, ...fields}]} */
 export function parseNasStatus(xml) {
   const tree = parseXml(xml);
@@ -160,7 +162,9 @@ export function parseNasStatus(xml) {
         const item = {type, typeName: typeName || NAS_TYPE_WORDS[type], airport, reason: fields.Reason || null};
         for (const [key, value] of Object.entries(fields)) {
           if (key === 'ARPT' || key === 'Reason' || !value) continue;
-          item[key.replace(/[^\w]/g, '').slice(0, 40)] = value;
+          const cleanKey = key.replace(/[^\w]/g, '').slice(0, 40);
+          if (!cleanKey || PROTECTED_ITEM_KEYS.has(cleanKey)) continue;
+          item[cleanKey] = value;
         }
         items.push(item);
       }

@@ -31,6 +31,7 @@ test('cameras off the operator host, offline cameras and insecure images are ref
     { id: 'b', name: 'Elsewhere', latitude: 40.7, longitude: -74, isOnline: 'true', imageUrl: 'https://evil.example/cam.jpg' },
     { id: 'c', name: 'Plain http', latitude: 40.7, longitude: -74, isOnline: 'true', imageUrl: 'http://webcams.nyctmc.org/api/cameras/c/image' },
     { id: 'd', name: 'Credentials', latitude: 40.7, longitude: -74, isOnline: 'true', imageUrl: 'https://user:pw@webcams.nyctmc.org/x' },
+    { id: 'd2', name: 'Non-default port', latitude: 40.7, longitude: -74, isOnline: 'true', imageUrl: 'https://webcams.nyctmc.org:8443/api/cameras/d2/image' },
     { id: 'e', name: 'No place', latitude: null, longitude: null, isOnline: 'true', imageUrl: 'https://webcams.nyctmc.org/api/cameras/e/image' },
     { id: 'f', name: 'Good', latitude: 40.7, longitude: -74, isOnline: 'true', imageUrl: 'https://webcams.nyctmc.org/api/cameras/f/image' },
   ];

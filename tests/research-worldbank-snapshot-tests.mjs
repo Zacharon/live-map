@@ -53,7 +53,7 @@ const failing = (error = "HTTP 502") => ({ load: async () => ({ state: "failed",
 test("a failed World Bank request shows the dated snapshot, labelled stale and never live", async () => {
   const urls = [];
   const client = withWorldBankSnapshot(failing(), async (url) => { urls.push(url); return read("SP.POP.TOTL"); });
-  const r = await client.load("macro", { source: "worldbank", series: "SP.POP.TOTL", countries: "USA,IND", from: "2010" });
+  const r = await client.load("macro", { source: "worldbank", series: "SP.POP.TOTL", countries: " USA , IND ", from: "2010" });
   assert.equal(r.state, "stale");
   assert.deepEqual(urls, ["/data/research/worldbank/SP.POP.TOTL.json"]);
   assert.equal(r.data.snapshot, true);

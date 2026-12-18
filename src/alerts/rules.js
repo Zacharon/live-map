@@ -40,12 +40,14 @@ const finite = (value) => {
   return Number.isFinite(number) ? number : null;
 };
 
+const MAX_DATE_MS = 8.64e15;
+
 /** Report time in milliseconds, or null. Accepts numbers and ISO strings. */
 export function eventTime(event = {}) {
   for (const value of [event.occurredAt, event.startedAt, event.time, event.updatedAt]) {
     if (value === null || value === undefined || value === '') continue;
     const ms = typeof value === 'number' ? value : Date.parse(value);
-    if (Number.isFinite(ms)) return ms;
+    if (Number.isFinite(ms) && Math.abs(ms) <= MAX_DATE_MS) return ms;
   }
   return null;
 }
@@ -189,7 +191,7 @@ export function ruleNeeds(rule, context = {}) {
 }
 
 /** The alert for one match. The id is stable, so the same report never alerts twice for a rule. */
-export function alertForMatch(rule, event, key, now = Date.now()) {
+export function alertForMatch(rule, event, key) {
   const where = cleanText(event.place || event.locationName || '', 80);
   const source = cleanText(eventSource(event), 60);
   const point = eventCoordinates(event);
@@ -198,7 +200,7 @@ export function alertForMatch(rule, event, key, now = Date.now()) {
     id: `rule:${rule.id}:${key}`,
     title: cleanText(event.title || 'New report', 160),
     body: [`Rule: ${rule.name}`, where, magnitude !== null ? `Magnitude ${magnitude}` : '', source ? `Source: ${source}` : ''].filter(Boolean).join(' · '),
-    at: eventTime(event) ?? now,
+    at: eventTime(event),
     sourceUrl: safeSourceUrl(event.sourceUrl) || safeSourceUrl(event.providerUrl),
     lat: point?.lat ?? null,
     lon: point?.lon ?? null,

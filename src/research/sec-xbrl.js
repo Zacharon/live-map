@@ -160,6 +160,7 @@ export function buildStatements(companyfacts, { span = "annual", count } = {}) {
       const [a, b] = r.of.map((id) => byId[id].cells[i]?.val);
       if (!isNum(a) || !isNum(b)) return null;
       if (r.minus) return a - b;
+      if (r.of[1] === "equity" && b <= 0) return null;
       return b === 0 ? null : r.percent ? (a / b) * 100 : a / b;
     }),
   }));

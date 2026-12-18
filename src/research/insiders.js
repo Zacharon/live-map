@@ -40,7 +40,8 @@ function decode(raw) {
 function elements(xml, tag) {
   const out = [];
   const open = new RegExp("<" + tag + "(?:\\s[^>]*)?>", "g");
-  while (open.exec(xml)) {
+  for (let match = open.exec(xml); match; match = open.exec(xml)) {
+    if (/\/\s*>$/.test(match[0])) continue;
     const close = xml.indexOf("</" + tag + ">", open.lastIndex);
     if (close < 0) break;
     out.push(xml.slice(open.lastIndex, close));
@@ -49,7 +50,11 @@ function elements(xml, tag) {
   return out;
 }
 // Drops every tag in one pass. Splitting on "<" means none can be left over, whole or broken.
-const withoutTags = (raw, gap = "") => raw.split("<").map((part, i) => (i ? part.slice(part.indexOf(">") + 1) : part)).join(gap);
+const withoutTags = (raw, gap = "") => raw.split("<").map((part, i) => {
+  if (!i) return part;
+  const end = part.indexOf(">");
+  return end < 0 ? "" : part.slice(end + 1);
+}).join(gap);
 const first = (xml, tag) => elements(xml, tag)[0] ?? null;
 /** Text of <tag>, or of <tag><value>…</value></tag>, trimmed and decoded, or null. */
 function text(xml, tag) {

@@ -1,6 +1,7 @@
 // What the live desk refuses to carry. Dispatch calls are reports, not confirmed crimes, and some of
 // them describe people at their worst moment. These rules run in every adapter, on the server and in
 // the page, so a source that adds a new column cannot widen what the desk shows.
+import { stripMarkup } from '../data/providers/publication-policy.js';
 
 // Call types that involve a person's health, family, sexual violence, children or self-harm.
 // Matching is on the type text the source publishes. Unknown types are kept, so this list errs wide.
@@ -39,19 +40,22 @@ export function isSensitiveType(text) {
 // Free text that can name people (descriptions, narratives, caller notes) is never copied.
 // Types and block addresses pass through this to remove anything that looks like a name tag or phone.
 export function cleanLabel(value, { maxLength = 80 } = {}) {
-  const text = String(value ?? '')
-    .replace(/<[^>]*>/g, ' ')
+  const text = stripMarkup(String(value ?? ''))
     .replace(/[<>]/g, ' ')
     .replace(/\p{Cc}/gu, ' ')
-    .replace(/\+?\d[\d\s().-]{8,}\d/g, ' ')
+    .replace(/\+?\d[\d\s().-]{8,}\d(?!\w)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return text.slice(0, maxLength);
 }
 
+const TRAILING_UNIT = /(?:,\s*|\s+)(?:(?:apt\.?|apartment|unit|ste\.?|suite|bldg\.?|building|fl\.?|floor|rm\.?|room)\s*#?\s*[A-Za-z0-9-]+|#\s*[A-Za-z0-9-]+)\s*$/i;
+
 // "5027 46th Ave S" becomes "5000 block 46th Ave S". "3900 BLK X" and "003XX Canal St" are already blocks.
 export function blockAddress(value) {
   let text = cleanLabel(value, { maxLength: 100 });
+  if (!text) return '';
+  while (TRAILING_UNIT.test(text)) text = text.replace(TRAILING_UNIT, '').trim();
   if (!text) return '';
   text = text.replace(/\bBLK\b/i, 'block').replace(/\bblock\b/i, 'block');
   if (/^\d+\s+block$/i.test(text)) return ''; // a number and the word block alone say nothing
@@ -59,7 +63,7 @@ export function blockAddress(value) {
   if (xx) return `${Number(xx[1]) * 100} block ${xx[2].replace(/^block\s+/i, '')}`;
   const already = text.match(/^(\d+)\s+block\s+(.+)$/i);
   if (already) return `${already[1]} block ${already[2]}`;
-  const number = text.match(/^(\d{1,6})\s+(.+)$/);
+  const number = text.match(/^(\d{1,6})[A-Za-z]?(?:-\d{1,6}[A-Za-z]?)?\s+(.+)$/);
   if (number) {
     const block = Math.floor(Number(number[1]) / 100) * 100;
     return `${block} block ${number[2]}`;

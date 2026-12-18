@@ -43,7 +43,13 @@ function* tokens(text) {
     const comment = text.startsWith('<!--', i);
     if (comment || text.startsWith('<![CDATA[', i)) {
       const close = text.indexOf(comment ? '-->' : ']]>', i + 4);
-      if (close === -1) break;
+      if (close === -1) {
+        if (comment) {
+          if (i > from) yield { text: text.slice(from, i) };
+          from = text.length;
+        }
+        break;
+      }
       if (comment && i > from) yield { text: text.slice(from, i) };
       i = close + 3;
       if (comment) from = i;

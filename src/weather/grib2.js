@@ -42,14 +42,24 @@ function s16(b, o) { return signMag(u16(b, o), 16); }
 function s32(b, o) { return signMag(u32(b, o), 32); }
 function f32(b, o) { return new DataView(b.buffer, b.byteOffset + o, 4).getFloat32(0, false); }
 
-function readGrid(b, o) {
+const MAX_POINTS = 4_000_000;
+
+function readGrid(b, o, length) {
+  if (length < 14) throw new Error("GRIB2 section 3 is truncated");
   const template = u16(b, o + 12);
   if (template !== 0) throw new Error(`GRIB2 grid template 3.${template} is not supported (only 3.0 lat/lon)`);
+  if (length < 72) throw new Error("GRIB2 grid template 3.0 is truncated");
   const ni = u32(b, o + 30);
   const nj = u32(b, o + 34);
   const basicAngle = u32(b, o + 38);
   const subdivisions = u32(b, o + 42);
-  const unit = basicAngle === 0 || basicAngle === 0xffffffff ? 1e-6 : basicAngle / subdivisions;
+  let unit;
+  if (basicAngle === 0 || basicAngle === 0xffffffff) {
+    unit = 1e-6;
+  } else {
+    if (subdivisions === 0) throw new Error("GRIB2 grid subdivisions cannot be zero");
+    unit = basicAngle / subdivisions;
+  }
   return {
     ni,
     nj,
@@ -65,9 +75,11 @@ function readGrid(b, o) {
 
 const TIME_UNIT_HOURS = { 0: 1 / 60, 1: 1, 2: 24, 10: 3, 11: 6, 12: 12 };
 
-function readProduct(b, o) {
+function readProduct(b, o, length) {
+  if (length < 9) throw new Error("GRIB2 section 4 is truncated");
   const template = u16(b, o + 7);
   if (template !== 0 && template !== 8) throw new Error(`GRIB2 product template 4.${template} is not supported (only 4.0 and 4.8)`);
+  if (length < (template === 8 ? 53 : 28)) throw new Error(`GRIB2 product template 4.${template} is truncated`);
   const unitHours = TIME_UNIT_HOURS[u8(b, o + 17)];
   if (unitHours === undefined) throw new Error("GRIB2 forecast time unit is not supported");
   const surfaceScale = signMag(u8(b, o + 23), 8);
@@ -89,7 +101,8 @@ function readProduct(b, o) {
   return product;
 }
 
-function readRepresentation(b, o) {
+function readRepresentation(b, o, length) {
+  if (length < 20) throw new Error("GRIB2 section 5 is truncated");
   const template = u16(b, o + 9);
   const base = {
     template,
@@ -101,6 +114,7 @@ function readRepresentation(b, o) {
   };
   if (template === 0) return base;
   if (template !== 3 && template !== 2) throw new Error(`GRIB2 data template 5.${template} is not supported`);
+  if (length < (template === 3 ? 49 : 47)) throw new Error(`GRIB2 data template 5.${template} is truncated`);
   return {
     ...base,
     splitting: u8(b, o + 21),
@@ -118,6 +132,7 @@ function readRepresentation(b, o) {
 }
 
 function unpackSimple(rep, b, o) {
+  if (rep.points > MAX_POINTS) throw new Error(`GRIB2 point count ${rep.points} exceeds limit`);
   // Zero bits means every value equals the reference value.
   if (rep.bits === 0) return new Float64Array(rep.points).fill(rep.reference * 10 ** -rep.decimalScale);
   const reader = new BitReader(b, o);
@@ -129,6 +144,9 @@ function unpackSimple(rep, b, o) {
 }
 
 function unpackComplex(rep, b, o) {
+  if (rep.points > MAX_POINTS) throw new Error(`GRIB2 point count ${rep.points} exceeds limit`);
+  if (rep.groups > MAX_POINTS) throw new Error(`GRIB2 group count ${rep.groups} exceeds limit`);
+  if (rep.order > 2) throw new Error(`GRIB2 spatial differencing order ${rep.order} is not supported`);
   if (rep.points === 0) return new Float64Array(0);
   if (rep.missingManagement !== 0) throw new Error("GRIB2 complex packing with missing values is not supported");
   const reader = new BitReader(b, o);
@@ -213,14 +231,16 @@ export function decodeGrib2(input) {
       const section = b[q + 4];
       if (length < 5 || q + length > end) throw new Error("GRIB2 section length is invalid");
       if (section === 1) {
+        if (length < 19) throw new Error("GRIB2 section 1 is truncated");
         message.referenceTime = Date.UTC(u16(b, q + 12), b[q + 14] - 1, b[q + 15], b[q + 16], b[q + 17], b[q + 18]);
       } else if (section === 3) {
-        grid = readGrid(b, q);
+        grid = readGrid(b, q, length);
       } else if (section === 4) {
-        Object.assign(message, readProduct(b, q));
+        Object.assign(message, readProduct(b, q, length));
       } else if (section === 5) {
-        rep = readRepresentation(b, q);
+        rep = readRepresentation(b, q, length);
       } else if (section === 6) {
+        if (length < 6) throw new Error("GRIB2 section 6 is truncated");
         const indicator = b[q + 5];
         // 255: no bitmap. 0: a bitmap follows. 254 reuses the previous one in this message.
         if (indicator === 0) bitmap = b.subarray(q + 6, q + length);
@@ -228,9 +248,12 @@ export function decodeGrib2(input) {
         else if (indicator !== 254 || !bitmap) throw new Error(`GRIB2 bitmap indicator ${indicator} is not supported`);
       } else if (section === 7) {
         if (!grid || !rep) throw new Error("GRIB2 data section before grid or representation");
-        const packed = rep.template === 0 ? unpackSimple(rep, b, q + 5) : unpackComplex(rep, b, q + 5);
-        const values = bitmap ? expandBitmap(packed, bitmap, grid.ni * grid.nj) : packed;
-        if (values.length !== grid.ni * grid.nj) throw new Error("GRIB2 value count does not match the grid");
+        const gridPoints = grid.ni * grid.nj;
+        if (gridPoints > MAX_POINTS) throw new Error(`GRIB2 grid size ${gridPoints} exceeds limit`);
+        const data = b.subarray(q + 5, q + length);
+        const packed = rep.template === 0 ? unpackSimple(rep, data, 0) : unpackComplex(rep, data, 0);
+        const values = bitmap ? expandBitmap(packed, bitmap, gridPoints) : packed;
+        if (values.length !== gridPoints) throw new Error("GRIB2 value count does not match the grid");
         messages.push({ ...message, grid, values, packing: `5.${rep.template}`, bitmap: Boolean(bitmap) });
       }
       q += length;

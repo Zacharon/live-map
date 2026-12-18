@@ -24,6 +24,7 @@ export function createSampler(field) {
   const { lat0, lon0, dLat, dLon, nLat, nLon } = field.grid;
   const values = field.values;
   return function sample(lat, lon) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     const y = (lat - lat0) / dLat;
     if (!(y >= 0 && y <= nLat - 1)) return null;
     const x = ((((lon - lon0) % 360) + 360) % 360) / dLon;

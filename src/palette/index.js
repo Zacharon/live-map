@@ -53,9 +53,22 @@ export function mountPalette({ map, getState = () => ({}), host, commands, annou
   host.append(dialog);
 
   // ---- what can be found ----
+  function buttonLabel(button) {
+    if (typeof button.cloneNode === 'function') {
+      const copy = button.cloneNode(true);
+      for (const badge of copy.querySelectorAll('[data-alerts-badge]')) badge.remove();
+      return copy.textContent.trim();
+    }
+    const read = (node) => {
+      if (node.getAttribute?.('data-alerts-badge') !== null && node.getAttribute?.('data-alerts-badge') !== undefined) return '';
+      const kids = node.childNodes || node.children || [];
+      return kids.length ? [...kids].map(read).join('') : (node.textContent ?? '');
+    };
+    return read(button).trim();
+  }
   function toolTitles() {
     const titles = new Map();
-    for (const button of doc.querySelectorAll('button[data-tool][aria-controls=toolDesk]')) titles.set(button.dataset.tool, button.textContent.trim());
+    for (const button of doc.querySelectorAll('button[data-tool][aria-controls=toolDesk]')) titles.set(button.dataset.tool, buttonLabel(button));
     return titles;
   }
   function baseItems() {

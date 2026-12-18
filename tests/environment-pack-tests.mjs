@@ -191,3 +191,57 @@ test('aurora cells at the dateline leave no gap and no shape that wraps the worl
   for (const ring of rings) assert.ok(Math.max(...ring.map(([x]) => x)) - Math.min(...ring.map(([x]) => x)) <= 3, 'no ring spans the world');
   assert.deepEqual(rings.map((r) => [Math.min(...r.map(([x]) => x)), Math.max(...r.map(([x]) => x))]).sort((a, b) => a[0] - b[0]), [[-180, -178.5], [178.5, 180]]);
 });
+
+test('blank or boolean AQHI is never coerced to 0, spoofed URLs are rejected, and empty buoy ids are skipped', async () => {
+  const aqhiBody = {
+    features: [
+      { geometry: { coordinates: [-100, 50] }, properties: { aqhi: '', observation_datetime: '2026-12-17T12:00:00Z' } },
+      { geometry: { coordinates: [-100, 50] }, properties: { aqhi: '   ', observation_datetime: '2026-12-17T12:00:00Z' } },
+      { geometry: { coordinates: [-100, 50] }, properties: { aqhi: false, observation_datetime: '2026-12-17T12:00:00Z' } },
+      { geometry: { coordinates: [-100, 50] }, properties: { aqhi: true, observation_datetime: '2026-12-17T12:00:00Z' } },
+      { geometry: { coordinates: [-100, 50] }, properties: { aqhi: null, observation_datetime: '2026-12-17T12:00:00Z' } },
+      { geometry: { coordinates: [-100, 50] }, properties: { aqhi: '0', observation_datetime: '2026-12-17T12:00:00Z' } },
+    ],
+  };
+  assert.equal(pack.aqhiFeatures(aqhiBody, NOW).length, 1);
+
+  const gauges = pack.gaugeFeatures({
+    features: [
+      { geometry: { coordinates: [-90, 40] }, properties: { gaugelid: 'A', status: 'major', url: 'https://water.noaa.gov.evil.com/x', obstime: '2026-12-17 13:00:00' } },
+      { geometry: { coordinates: [-90, 40] }, properties: { gaugelid: 'B', status: 'major', url: 'https://user@water.noaa.gov/x', obstime: '2026-12-17 13:00:00' } },
+      { geometry: { coordinates: [-90, 40] }, properties: { gaugelid: 'C', status: 'major', url: 'https://water.noaa.gov:8443/x', obstime: '2026-12-17 13:00:00' } },
+    ],
+  }, NOW);
+  assert.deepEqual(gauges.map((f) => f.properties.sourceUrl), ['https://water.noaa.gov/', 'https://water.noaa.gov/', 'https://water.noaa.gov/']);
+
+  const tsunamis = pack.tsunamiFeatures({
+    items: [
+      { id: '1', name: 'Test', lat: 10, lon: 20, category: 'Information', issuedAt: '2026-12-17T12:00:00Z', bulletinUrl: 'https://www.tsunami.gov.evil.com/b' },
+      { id: '2', name: 'Test2', lat: 10, lon: 20, category: 'Information', issuedAt: '2026-12-17T12:00:00Z', bulletinUrl: 'https://www.tsunami.gov:8443/b' },
+    ],
+  }, NOW);
+  assert.deepEqual(tsunamis.map((f) => f.properties.sourceUrl), ['https://www.tsunami.gov/', 'https://www.tsunami.gov/']);
+
+  const badTsunamiXml = fixture('tsunami-paaq.xml').replace(/(title="Bulletin" href=")[^"]+(")/, '$1https://user@www.tsunami.gov/bad$2');
+  assert.equal(normaliseTsunami([badTsunamiXml]).items[0].bulletinUrl, null);
+
+  const emptyIdBuoy = normaliseBuoys('#STN LAT\n--- 10 20 2026 12 17 12 00 100 5.0 MM MM MM MM MM 1012.0 MM 20.0 18.0 MM MM MM', '');
+  assert.equal(emptyIdBuoy.count, 0);
+
+  const { LIVE_PACK } = await import('../src/overlays/packs/live.js');
+  const volcanoLayer = LIVE_PACK.find((layer) => layer.id === 'live-usgs-volcano-alerts');
+  globalThis.fetch = async (url) => ({
+    ok: true,
+    json: async () => (url.includes('getElevatedVolcanoes')
+      ? [
+          { vnum: '1', volcano_name: 'Good', alert_level: 'ADVISORY', color_code: 'YELLOW', obs_fullname: 'HVO', notice_url: 'https://volcanoes.usgs.gov/hans2/view/notice/1' },
+          { vnum: '2', volcano_name: 'Bad', alert_level: 'ADVISORY', color_code: 'YELLOW', obs_fullname: 'HVO', notice_url: 'javascript:alert(1)' },
+        ]
+      : [{ vnum: '1', longitude: -155.2, latitude: 19.4 }, { vnum: '2', longitude: -155.3, latitude: 19.5 }]),
+  });
+  try {
+    const out = await volcanoLayer.load({});
+    assert.equal(out.features[0].properties.sourceUrl, 'https://volcanoes.usgs.gov/hans2/view/notice/1');
+    assert.equal(out.features[1].properties.sourceUrl, undefined);
+  } finally { globalThis.fetch = realFetch; }
+});
