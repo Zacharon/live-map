@@ -260,6 +260,28 @@ test("product=point caches the grid box it fetched: nearby points and parallel r
   assert.equal(a.steps[0].temp, pointValues(decodeGrib2(POINT), 51.5, 359.5).temp);
 });
 
+test("product=point: a request that joined a build which ran out of time builds again on its own time", async () => {
+  clearForecastCache();
+  const opened = performance.now();
+  let nomads = 0;
+  const fetchImpl = async (url, init) => {
+    if (url.endsWith(".f120.idx")) return respond("x", { status: 206 });
+    nomads += 1;
+    // NOMADS hangs for the first 100 ms, then answers.
+    if (performance.now() - opened < 100) return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+    return respond(new Uint8Array(POINT));
+  };
+  const first = createForecastResponse(req("product=point&lat=51.5&lon=-0.5"), { fetchImpl, now: NOW, deadlineMs: 120 });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const second = createForecastResponse(req("product=point&lat=51.52&lon=-0.45"), { fetchImpl, now: NOW, deadlineMs: 4000 });
+  const [a, b] = await Promise.all([first, second]);
+  const leads = pointLeads(RUN, NOW).length;
+  assert.notEqual(a.status, 200, "the first request ran out of time");
+  assert.equal(b.status, 200, "the second had time left and is not failed by the first one's deadline");
+  assert.equal((await b.json()).steps.length, 1);
+  assert.equal(nomads, 6 + leads, "six requests hung in the first build; then one further build");
+});
+
 test("NOMADS requests have a per-minute budget; when it is spent the reply is a retryable 503, not data", async () => {
   clearForecastCache();
   let nomads = 0;
