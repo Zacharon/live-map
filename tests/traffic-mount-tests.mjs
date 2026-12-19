@@ -23,6 +23,7 @@ const mount = (dom, extra = {}) => {
   patch(dom);
   globalThis.CustomEvent ??= class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } };
   globalThis.dispatchEvent ??= () => true;
+  globalThis.cancelAnimationFrame ??= () => {};
   const specs = new Map();
   const commands = {
     register: (spec) => { specs.set(spec.name, spec); return () => specs.delete(spec.name); },
@@ -98,5 +99,61 @@ test('a failed airport lookup shows an error with Retry; an aborted one leaves n
     pending.at(-1)({metar: {status: 'ok', data: {rawOb: 'KJFK 170851Z', metarType: 'METAR'}}});
     const done = await second;
     assert.equal(done.data.metar.observedAt, null, 'no 1970 date');
+  });
+});
+
+test('airport briefing validates source URLs and renders unsafe URLs as plain text', async () => {
+  await withDom(async (dom) => {
+    const fetchJson = async (url) => {
+      if (!url.includes('/api/traffic')) return SNAPSHOT;
+      return {
+        metar: {status: 'none'},
+        taf: {status: 'none'},
+        faa: {status: 'ok', data: {updatedAt: null, updatedText: '', items: []}},
+        sources: [
+          {name: 'Safe Source', url: 'https://aviationweather.gov/'},
+          {name: 'Bad Source', url: 'javascript:alert(1)'},
+        ],
+      };
+    };
+    const {commands} = mount(dom, {fetchJson});
+    await commands.run('traffic.airport', {query: 'KJFK'});
+    const sourceLine = dom.host.querySelector('.lm-traffic-source');
+    const links = sourceLine.querySelectorAll('a');
+    assert.equal(links.length, 1);
+    assert.equal(links[0].getAttribute('href'), 'https://aviationweather.gov/');
+    assert.match(sourceLine.textContent, /Bad Source/);
+  });
+});
+
+test('loadNational aborts superseded or post-destroy requests and ensureAirports ignores post-destroy resolution', async () => {
+  await withDom(async (dom) => {
+    const nasSignals = [];
+    const nasResolvers = [];
+    let resolveAirports;
+    const fetchJson = (url, options = {}) => {
+      if (url.includes('kind=nas')) {
+        nasSignals.push(options.signal);
+        return new Promise((resolve) => { nasResolvers.push(resolve); });
+      }
+      return new Promise((resolve) => { resolveAirports = resolve; });
+    };
+    const {view} = mount(dom, {fetchJson});
+    const nasButton = dom.host.querySelectorAll('button').find((b) => b.textContent === 'US delays and closures now');
+    const airportSearch = dom.host.querySelectorAll('input[type="search"]').find((i) => i.getAttribute('aria-label') === 'Search airports');
+    airportSearch.dispatchEvent({type: 'focus'});
+    nasButton.dispatchEvent({type: 'click'});
+    nasButton.dispatchEvent({type: 'click'});
+    assert.equal(nasSignals.length, 2);
+    assert.equal(nasSignals[0].aborted, true, 'first NAS request aborted by second');
+    assert.equal(nasSignals[1].aborted, false);
+    view.destroy();
+    assert.equal(nasSignals[1].aborted, true, 'second NAS request aborted on destroy');
+    // Resolving after destroy must not throw or mutate detached nodes
+    nasResolvers[0]({data: {items: [{type: 'closure', airport: 'JFK'}]}});
+    nasResolvers[1]({data: {items: [{type: 'closure', airport: 'LAX'}]}});
+    resolveAirports(SNAPSHOT);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(dom.host.children.length, 0);
   });
 });

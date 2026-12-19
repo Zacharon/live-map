@@ -63,7 +63,6 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
   const requests = new Map();
   let built = false;
   let destroyed = false;
-  let globeTimer = null;
   let globeWatch = null;
   let clock = null;
   let dom = null;
@@ -134,6 +133,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     let product = null;
     let error = null;
     let lastLoadedAt = null;
+    let globeTimer = null;
     const globeKey = kind;
     const coverage = kind === "radar" ? L.rectangle([[RADAR.coverage.south, RADAR.coverage.west], [RADAR.coverage.north, RADAR.coverage.east]], { fill: false, weight: 1.5, dashArray: "6 6", interactive: false, className: "weather-coverage-outline" }) : null;
 
@@ -146,15 +146,21 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     }
 
     function pushGlobe(time) {
+      clearTimeout(globeTimer);
+      globeTimer = null;
       if (time == null) {
         globe.set(globeKey, null);
         return;
       }
       const spec = { url: urlFor(time), maxLevel: kind === "radar" ? RADAR.maxNativeZoom : product.maxNativeZoom, alpha: kind === "radar" ? prefs.radar.opacity : prefs.satellite.opacity, credit: kind === "radar" ? RADAR.attribution : product.attribution, order: kind === "radar" ? 2 : 1 };
       // While playing, only the frame the player settles on reaches the globe.
-      clearTimeout(globeTimer);
-      if (player?.state().playing) globeTimer = setTimeout(() => globe.set(globeKey, spec), 900);
-      else globe.set(globeKey, spec);
+      if (player?.state().playing) {
+        globeTimer = setTimeout(() => {
+          globeTimer = null;
+          if (!player || destroyed) return;
+          globe.set(globeKey, spec);
+        }, 900);
+      } else globe.set(globeKey, spec);
     }
 
     function start(selected) {
@@ -213,6 +219,8 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
 
     function stop() {
       stopTimer(kind);
+      clearTimeout(globeTimer);
+      globeTimer = null;
       requests.get(kind)?.abort();
       player?.destroy();
       renderer?.destroy();
@@ -285,6 +293,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     let error = null;
     let lastLoadedAt = null;
     let frames = [];
+    let globeTimer = null;
     const parts = new Map(); // member key -> { member, renderer }
     const product = { id: "regional", period: "PT10M", name: "Radar outside the lower 48" };
 
@@ -297,9 +306,15 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
 
     function pushGlobe(slot) {
       clearTimeout(globeTimer);
+      globeTimer = null;
       const apply = () => { for (const { member } of parts.values()) globe.set(`regional:${member.key}`, slot == null ? null : globeSpec(member, slot)); };
-      if (player?.state().playing) globeTimer = setTimeout(apply, 900);
-      else apply();
+      if (player?.state().playing) {
+        globeTimer = setTimeout(() => {
+          globeTimer = null;
+          if (!player || destroyed) return;
+          apply();
+        }, 900);
+      } else apply();
     }
 
     function rebuild(loaded) {
@@ -394,6 +409,8 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
 
     function stop() {
       stopTimer("regional");
+      clearTimeout(globeTimer);
+      globeTimer = null;
       for (const id of REGION_IDS) requests.get(`regional:${id}`)?.abort();
       player?.destroy();
       player = null;
@@ -472,6 +489,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
       map.on("click", onProbe);
       reduceQuery?.addEventListener?.("change", onMotionChange);
       await this.refresh();
+      if (!prefs.wind.on || destroyed) return;
       every("wind", REFRESH.wind, () => this.refresh());
     },
     async refresh() {
@@ -480,7 +498,7 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
         const check = checkWindField(body.field);
         if (!check.valid) throw new Error(`wind field rejected: ${check.errors.join(", ")}`);
         if (body.field.synthetic) throw new Error("synthetic field refused on the live path");
-        if (!prefs.wind.on) return;
+        if (!prefs.wind.on || destroyed) return;
         this.field = body.field;
         this.error = null;
         if (!this.particles) {
@@ -557,12 +575,13 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     error: null,
     async start() {
       await this.refresh();
+      if (!prefs.alerts.on || destroyed) return;
       every("alerts", REFRESH.alerts, () => this.refresh());
     },
     async refresh() {
       try {
         const body = await api("alerts", "product=alerts");
-        if (!prefs.alerts.on) return;
+        if (!prefs.alerts.on || destroyed) return;
         alertLayer.set(body.collection);
         this.info = { total: body.total, drawn: body.collection.features.length, withoutPolygon: body.withoutPolygon, loadedAt: body.generatedAt, stale: body.stale === true, staleSince: body.staleSince || null, refreshError: body.refreshError || null };
         this.error = null;
@@ -811,7 +830,11 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
     dom.satSelect.value = product?.id || "";
     if (product) {
       dom.satCoverage.textContent = `${product.coverage}${satellite.note ? ` ${satellite.note}` : ""}`;
-      dom.satLegend.replaceChildren(...(product.legend ? [el("img", { src: product.legend, alt: `Colour scale, ${product.units}`, loading: "lazy", class: "weather-legend-img" }), el("p", { class: "weather-unit", text: `Units: ${product.units}. Legend image from NASA GIBS.` })] : [el("p", { class: "weather-unit", text: `Shows ${product.units}.` })]));
+      const legendKey = `${product.id}|${product.legend || ""}|${product.units || ""}`;
+      if (dom.satLegend.dataset.key !== legendKey) {
+        dom.satLegend.dataset.key = legendKey;
+        dom.satLegend.replaceChildren(...(product.legend ? [el("img", { src: product.legend, alt: `Colour scale, ${product.units}`, loading: "lazy", class: "weather-legend-img" }), el("p", { class: "weather-unit", text: `Units: ${product.units}. Legend image from NASA GIBS.` })] : [el("p", { class: "weather-unit", text: `Shows ${product.units}.` })]));
+      }
       const frames = satellite.frames;
       if (frames.length) {
         dom.satInput.min = toUtcInputValue(frames[0]);
@@ -965,7 +988,6 @@ export function mountWeather({ map, L, getGlobe = () => null, host, getState = (
       requests.clear();
       clearInterval(globeWatch);
       clearInterval(clock);
-      clearTimeout(globeTimer);
       globe.destroy();
       for (const off of registered) off?.();
       destroyed = true;

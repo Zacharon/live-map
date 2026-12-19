@@ -14,10 +14,12 @@ const coordinate = (value, max) => {
   return Number.isFinite(number) && Math.abs(number) <= max ? number : null;
 };
 
-const timeOf = (value, fallback) => {
-  if (value === null || value === undefined || value === '') return fallback;
+const MAX_DATE_MS = 8.64e15;
+
+const timeOf = (value) => {
+  if (value === null || value === undefined || value === '') return null;
   const ms = typeof value === 'number' ? value : Date.parse(value);
-  return Number.isFinite(ms) ? ms : fallback;
+  return Number.isFinite(ms) && Math.abs(ms) <= MAX_DATE_MS ? ms : null;
 };
 
 /**
@@ -36,7 +38,7 @@ export function normalizeAlert(raw, now = Date.now()) {
     id,
     title,
     body: cleanText(raw.body, 400),
-    at: timeOf(raw.at, now),
+    at: timeOf(raw.at),
     receivedAt: now,
     sourceUrl: safeSourceUrl(raw.sourceUrl),
     lat,
@@ -84,7 +86,7 @@ export function createInbox({ storage, now = () => Date.now() } = {}) {
       const item = normalizeAlert(raw, now());
       if (!item || known.has(item.id)) return null;
       known.add(item.id);
-      items = [item, ...items].sort((a, b) => b.at - a.at);
+      items = [item, ...items].sort((a, b) => (b.at ?? b.receivedAt) - (a.at ?? a.receivedAt));
       if (items.length > INBOX_LIMIT) {
         forget(items.slice(INBOX_LIMIT).map((old) => old.id));
         items = items.slice(0, INBOX_LIMIT);

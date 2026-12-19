@@ -111,8 +111,10 @@ export function sortItems(items, key = 'time', direction = 'desc') {
 /** UCDP publishes days, not times, so a conflict event never shows a clock time. */
 export const formatItemTime = (item, ms = item.time) => formatTime(ms, { withTime: item.kind !== 'conflict' });
 
+const MAX_DATE_MS = 8.64e15;
+
 export function formatTime(ms, { withTime = true } = {}) {
-  if (!Number.isFinite(ms)) return 'Time not given';
+  if (!Number.isFinite(ms) || Math.abs(ms) > MAX_DATE_MS) return 'Time not given';
   const iso = new Date(ms).toISOString();
   return withTime ? `${iso.slice(0, 16).replace('T', ' ')} UTC` : iso.slice(0, 10);
 }

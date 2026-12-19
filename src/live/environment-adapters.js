@@ -2,6 +2,7 @@
 //   tsunami: the two NWS Tsunami Warning Center Atom feeds (latest message of each)
 //   buoys:   NDBC latest observations, with station names from the NDBC active stations list
 // Both return plain records: { id, name, lat, lon, ... }. Nothing here copies free text beyond a short region name.
+import { safeSourceUrl } from '../sources/source-url.js';
 import { cleanLabel } from './privacy.js';
 import { decodeXml } from './xml.js';
 import { roundCoordinate, finiteNumber, validPoint } from './geo.js';
@@ -20,6 +21,13 @@ export const environmentSourceById = (id) => ENVIRONMENT_SOURCES.find((source) =
 
 const CATEGORY = /^(information|advisory|watch|warning|threat|cancellation)$/i;
 
+function safeTsunamiUrl(raw) {
+  const clean = safeSourceUrl(decodeXml(raw || ''));
+  if (!clean) return null;
+  const parsed = new URL(clean);
+  return parsed.protocol === 'https:' && parsed.hostname === 'www.tsunami.gov' && !parsed.port ? parsed.href : null;
+}
+
 // Each feed holds the newest message with an epicentre. Category, issue time, region and magnitude are read; the
 // bulletin text and the contact address are not.
 export function normaliseTsunami(texts) {
@@ -36,7 +44,7 @@ export function normaliseTsunami(texts) {
       const issued = pick(/<updated>\s*([^<]+?)\s*<\/updated>/);
       const category = decodeXml(pick(/<strong>Category:<\/strong>\s*([^<]+)/) || '');
       const magnitude = decodeXml(pick(/<strong>Preliminary Magnitude: <\/strong>\s*([^<]+)/) || '');
-      const bulletin = pick(/<link rel="alternate" title="Bulletin" href="(https:\/\/www\.tsunami\.gov\/[^"]+)"/);
+      const bulletin = safeTsunamiUrl(pick(/<link rel="alternate" title="Bulletin" href="([^"]+)"/));
       const id = pick(/<id>urn:uuid:([0-9a-f-]+)<\/id>/i);
       if (!point || !id || !Number.isFinite(Date.parse(issued || '')) || !CATEGORY.test(category)) continue;
       items.push({
@@ -72,9 +80,11 @@ export function normaliseBuoys(latestText, stationsXml) {
     const observed = Date.UTC(Number(row.YYYY), Number(row.MM) - 1, Number(row.DD), Number(row.hh), Number(row.mm));
     const values = { waveHeightM: num('WVHT'), windMs: num('WSPD'), gustMs: num('GST'), waterC: num('WTMP'), airC: num('ATMP'), pressureHpa: num('PRES') };
     if (!point || !Number.isFinite(observed) || !Object.values(values).some((value) => value !== null)) continue;
+    const id = row.STN.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!id) continue;
     const known = names.get(row.STN.toUpperCase());
     items.push({
-      id: row.STN.toUpperCase().replace(/[^A-Z0-9]/g, ''), name: known?.name || '', stationType: known?.type || '',
+      id, name: known?.name || '', stationType: known?.type || '',
       lat: roundCoordinate(point.lat), lon: roundCoordinate(point.lon), observedAt: new Date(observed).toISOString(), ...values,
     });
   }

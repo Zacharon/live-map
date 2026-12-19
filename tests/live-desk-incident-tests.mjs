@@ -152,8 +152,11 @@ test('timeline bins rows by time and counts only stated statuses', () => {
 });
 
 test('feed text cannot carry markup into a popup, and a collision does not say whether an ambulance was called', () => {
-  const row = { cad_number: '9', call_type_final_desc: '<img src=x onerror=alert(1) a=', intersection_name: 'MARKET ST > 5TH ST', received_datetime: '2026-12-16T11:00:00.000' };
+  const pureMarkup = { cad_number: '8', call_type_final_desc: '<img src=x onerror=alert(1) a=', intersection_name: 'MARKET ST > 5TH ST', received_datetime: '2026-12-16T11:00:00.000' };
+  assert.equal(normaliseIncidents('sf-police', [pureMarkup], { now: NOW }).items.length, 0);
+  const row = { cad_number: '9', call_type_final_desc: 'Alarm <img src=x onerror=alert(1) a=', intersection_name: 'MARKET ST > 5TH ST', received_datetime: '2026-12-16T11:00:00.000' };
   const [item] = normaliseIncidents('sf-police', [row], { now: NOW }).items;
+  assert.equal(item.type, 'Alarm');
   assert.doesNotMatch(item.type + item.place, /[<>]/);
   const types = normaliseIncidents('chp-california', fixture('chp-california.xml'), { now: NOW }).items.map((entry) => entry.type);
   assert.ok(types.includes('Trfc Collision'), types.join(' | '));
@@ -289,4 +292,37 @@ test('self-closing tags with a space or attributes do not hide the next sibling 
   const started = Date.now();
   for (const hostile of ['<e>'.repeat(100_000), '<e <e '.repeat(100_000), '<e><a:'.repeat(100_000), '<<<<'.repeat(100_000)]) readXmlRecords(hostile, 'e');
   assert.ok(Date.now() - started < 3000, 'linear time on unterminated tags');
+});
+
+test('blockAddress masks suffixed/ranged house numbers and strips trailing unit designators', () => {
+  assert.equal(blockAddress('5027A 46th Ave S'), '5000 block 46th Ave S');
+  assert.equal(blockAddress('5027-5029 46th Ave S'), '5000 block 46th Ave S');
+  assert.equal(blockAddress('5027 46th Ave S Apt 4B'), '5000 block 46th Ave S');
+  assert.equal(blockAddress('5027 46th Ave S, Unit 12'), '5000 block 46th Ave S');
+  assert.equal(blockAddress('5027 46th Ave S Ste 200'), '5000 block 46th Ave S');
+  assert.equal(blockAddress('5027 46th Ave S #205'), '5000 block 46th Ave S');
+  assert.equal(cleanLabel('<b>Fire</b> <script>alert(1)</script>'), 'Fire');
+});
+
+test('incidents sort newest-first before slicing to MAX_ROWS, CHP decodes XML entities, and unclosed XML comments are dropped', () => {
+  const rows = Array.from({ length: 650 }, (_, i) => ({
+    incident_number: `F${i}`,
+    type: 'Alarm',
+    datetime: new Date(NOW - (650 - i) * 60_000).toISOString().replace('Z', ''),
+    latitude: 47.6,
+    longitude: -122.3,
+    address: '100 Main St',
+  }));
+  const res = normaliseIncidents('seattle-fire', rows, { now: NOW + 12 * 3600_000 });
+  assert.equal(res.items.length, 300);
+  assert.equal(res.items[0].id, 'seattle-fire:F649', 'newest row past index 600 is preserved');
+
+  const chp = parseChpXml('<Log ID="1"><LogTime>Dec 16 2026 11:00AM</LogTime><LogType>1125-Traffic &amp; Hazard</LogType><Location>I-5 &amp; Main</Location><Area>LA &apos;Central&apos;</Area><LATLON>34050000:118250000</LATLON></Log>');
+  assert.equal(chp[0].type, '1125-Traffic & Hazard');
+  assert.equal(chp[0].location, 'I-5 & Main');
+  assert.equal(chp[0].area, "LA 'Central'");
+
+  const records = readXmlRecords('<r><e><a>Keep</a></e><e><a>Prefix<!-- unclosed comment secret</e></r>', 'e');
+  assert.deepEqual(records, [{ _attrs: {}, a: 'Keep' }]);
+  assert.deepEqual(readXmlRecords('<r><e><a>Before<!-- secret', 'e'), []);
 });

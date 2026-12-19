@@ -89,11 +89,11 @@ export async function fetchResearch(url, { fetchImpl = globalThis.fetch, headers
   if (SEC_HOSTS.has(target.hostname)) {
     const at = now(), wait = Math.max(0, secNext - at);
     // A request that could only be sent after the deadline is refused without taking a slot.
-    if (Date.now() + wait >= deadline) throw abortError();
+    if (at + wait >= deadline) throw abortError();
     secNext = Math.max(at, secNext) + SEC_GAP_MS;
     if (wait) await sleep(wait);
   }
-  const left = Math.min(TIMEOUT_MS, deadline - Date.now());
+  const left = Math.min(TIMEOUT_MS, deadline - now());
   if (left <= 0) throw abortError();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), left);
@@ -105,10 +105,23 @@ export async function fetchResearch(url, { fetchImpl = globalThis.fetch, headers
   } finally { clearTimeout(timer); }
 }
 
+const RETRY_BUDGET_MS = 1500;
+
 /** Cached, de-duplicated work. A failed job is not cached. */
-async function remember(key, ttl, now, job) {
+async function remember(key, ttl, now, job, deadline = Infinity, retried = false) {
   const hit = memo.get(key);
-  if (hit && (hit.promise || now() - hit.at < ttl)) return hit.promise ?? hit.value;
+  if (hit?.promise) {
+    try {
+      return await hit.promise;
+    } catch (error) {
+      if (!retried && error?.name === "AbortError" && deadline - now() >= RETRY_BUDGET_MS) {
+        if (memo.get(key)?.promise === hit.promise) memo.delete(key);
+        return remember(key, ttl, now, job, deadline, true);
+      }
+      throw error;
+    }
+  }
+  if (hit && now() - hit.at < ttl) return hit.value;
   const promise = job();
   memo.set(key, { promise });
   try {
@@ -118,7 +131,9 @@ async function remember(key, ttl, now, job) {
     while (memo.size > MEMO_ENTRIES) memo.delete(memo.keys().next().value);
     return value;
   } catch (error) {
-    if (hit?.value !== undefined) memo.set(key, hit); else memo.delete(key);
+    if (memo.get(key)?.promise === promise) {
+      if (hit?.value !== undefined) memo.set(key, hit); else memo.delete(key);
+    }
     throw error;
   }
 }
@@ -158,12 +173,12 @@ const secDisabled = (what) => ({ disabled: true, ttl: 60e3, source: RESEARCH_SOU
 async function secJson(ctx, sec, url, opts = {}) {
   return JSON.parse(await ctx.fetch(url, { headers: sec.headers, ...opts }));
 }
-const tickers = (ctx, sec) => remember("sec:tickers", TTL.tickers, ctx.now, async () => reduceTickers(await secJson(ctx, sec, "https://www.sec.gov/files/company_tickers.json")));
+const tickers = (ctx, sec) => remember("sec:tickers", TTL.tickers, ctx.now, async () => reduceTickers(await secJson(ctx, sec, "https://www.sec.gov/files/company_tickers.json")), ctx.deadline);
 const submissions = (ctx, sec, cik) => remember("sec:sub:" + cik, TTL.submissions, ctx.now, async () => {
   const s = await secJson(ctx, sec, "https://data.sec.gov/submissions/CIK" + cik + ".json");
   return { cik: Number(s.cik), name: String(s.name || "").slice(0, 120), tickers: (s.tickers || []).slice(0, 6), exchanges: (s.exchanges || []).slice(0, 6), sic: s.sic || null, sicDescription: s.sicDescription || null,
     fiscalYearEnd: /^\d{4}$/.test(s.fiscalYearEnd || "") ? s.fiscalYearEnd : null, filings: { recent: trimRecent(s.filings?.recent) } };
-});
+}, ctx.deadline);
 function trimRecent(r) {
   if (!r?.form) return {};
   const keep = [];
@@ -227,7 +242,7 @@ const DATASETS = {
           throw error;
         }
         return compactStatements(buildStatements(facts, { span }));
-      }),
+      }, ctx.deadline),
     ]);
     const filings = recentFilings(sub, { limit: 12 });
     const asOf = filings.find((f) => /^10-[KQ]/.test(f.form))?.filed ?? null;
@@ -248,7 +263,7 @@ const DATASETS = {
       if (!url) return null;
       const parsed = parseForm4(await ctx.fetch(url, { headers: { ...sec.headers, accept: "application/xml,text/xml" } }));
       return parsed && { ...parsed, transactions: parsed.transactions.slice(0, 30) };
-    })));
+    }, ctx.deadline)));
     const filings = entries.map((e, i) => ({ ...e, indexUrl: filingIndexUrl(cik, e.accn), ...(settled[i].status === "fulfilled" && settled[i].value ? { document: settled[i].value } : { unavailable: true }) }));
     if (entries.length && filings.every((f) => f.unavailable)) throw new Error("No Form 4 document could be read");
     return { ttl: TTL.submissions, source: RESEARCH_SOURCES.sec, asOf: entries[0]?.filed ?? null, company: { cik: Number(cik), name: sub.name, tickers: sub.tickers }, filings };
@@ -284,13 +299,13 @@ const DATASETS = {
                 if (error instanceof NotFound) return new Map();
                 throw error;
               }
-            }).then((map) => { frames[metric][tag][which] = map; }));
+            }, ctx.deadline).then((map) => { frames[metric][tag][which] = map; }));
           }
         }
       }
       await Promise.all(jobs);
       return buildScreenRows(frames);
-    });
+    }, ctx.deadline);
     const result = screen(rows, { sort, order, min, max, query, usOnly, limit });
     return { ttl: TTL.screen, source: RESEARCH_SOURCES.sec, asOf: null, year, period: "CY" + year, sort, order, total: result.total, universe: rows.length, rows: result.rows,
       notes: ["Calendar-year frames: the SEC places each company's fiscal year in the calendar year it overlaps most, so a June or September year end is included as filed.",
@@ -328,7 +343,7 @@ const DATASETS = {
     if (wanted && !ids.includes(wanted)) throw new RequestError(400, "Unknown BLS series");
     const parsed = await remember("bls:" + from, TTL.bls, ctx.now, async () => parseBls(JSON.parse(await ctx.fetch("https://api.bls.gov/publicAPI/v1/timeseries/data/", {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ seriesid: ids, startyear: String(Math.max(from, nowYear - 9)), endyear: String(nowYear) }),
-    }))));
+    }))), ctx.deadline);
     const series = wanted ? parsed.series.filter((s) => s.id === wanted) : parsed.series;
     return { ttl: TTL.bls, source: meta, asOf: series.map((s) => s.points.at(-1)?.date).filter(Boolean).sort().at(-1) ?? null, sourceId: source, seriesId: wanted || "all", curated: true, series, messages: parsed.messages };
   },
@@ -344,11 +359,12 @@ const DATASETS = {
           : "Stock quotes need the operator's own provider key, a provider name and the operator's confirmation that they read the provider's terms. Set these server variables:" };
     }
     const { provider, key } = gate;
-    const settled = await Promise.allSettled([...new Set(symbols)].map((symbol) => remember("quote:" + provider.id + ":" + symbol, TTL.quote, ctx.now, async () => {
+    const unique = [...new Set(symbols)];
+    const settled = await Promise.allSettled(unique.map((symbol) => remember("quote:" + provider.id + ":" + symbol, TTL.quote, ctx.now, async () => {
       const { url, headers } = provider.request(symbol, key);
       return provider.parse(JSON.parse(await ctx.fetch(url, { headers })), symbol);
-    })));
-    const quotes = settled.map((r, i) => (r.status === "fulfilled" ? (r.value ?? { symbol: symbols[i], notFound: true }) : { symbol: symbols[i], error: "unavailable" }));
+    }, ctx.deadline)));
+    const quotes = settled.map((r, i) => (r.status === "fulfilled" ? (r.value ?? { symbol: unique[i], notFound: true }) : { symbol: unique[i], error: "unavailable" }));
     if (quotes.every((q) => q.error)) throw new Error("All quote requests failed");
     return { ttl: TTL.quote, noCache: true, private: true, source: { name: provider.name, url: provider.docsUrl, terms: "Personal use under the provider's terms; shown to the site owner only", termsUrl: provider.termsUrl },
       asOf: quotes.map((q) => q.time).filter(Boolean).sort().at(-1) ?? null, provider: provider.id, quotes,
@@ -387,8 +403,8 @@ export async function createResearchResponse(request, options = {}) {
   }
   // Only the platform-reported address counts (Netlify context.ip). Request headers can be forged.
   const budget = options.deadlineMs ?? REPLY_DEADLINE_MS;
-  const deadline = Date.now() + budget;
-  const ctx = { env, now, ip: String(options.context?.ip || "").trim(), fetch: (target, opts = {}) => fetchResearch(target, { fetchImpl, now, sleep: options.sleep, deadline, ...opts }) };
+  const deadline = now() + budget;
+  const ctx = { env, now, deadline, ip: String(options.context?.ip || "").trim(), fetch: (target, opts = {}) => fetchResearch(target, { fetchImpl, now, sleep: options.sleep, deadline, ...opts }) };
   const key = dataset + "?" + params.toString();
   const hit = results.get(key);
   try {

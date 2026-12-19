@@ -68,7 +68,7 @@ export function withWorldBankSnapshot(client, fetchJson, { base = SNAPSHOT_PATH 
     try {
       if (!files.has(id)) files.set(id, Promise.resolve(fetchJson(base + snapshotFile(id))).catch((error) => { files.delete(id); throw error; }));
       const snapshot = await files.get(id);
-      const countries = String(params.countries || "USA,CHN,DEU,JPN,GBR").split(",").filter(Boolean);
+      const countries = String(params.countries || "USA,CHN,DEU,JPN,GBR").split(",").map((c) => c.trim()).filter(Boolean);
       const from = Number(params.from) || SNAPSHOT_FROM;
       const { series } = seriesFromSnapshot(snapshot, countries, from);
       return { state: "stale", fetchedAt: Date.parse(snapshot.fetchedAt) || null, data: {

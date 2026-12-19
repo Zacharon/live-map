@@ -147,3 +147,99 @@ test("ticking a second region while the first list loads does not let the aborte
     [globalThis.document, globalThis.requestAnimationFrame] = saved;
   }
 });
+
+test("globe imagery skips sync when hidden and avoids redundant raiseToTop/requestRender", async () => {
+  const { createGlobeImagery } = await import("../src/weather/globe.js");
+  let raises = 0;
+  let renders = 0;
+  const layers = [];
+  const viewer = {
+    isDestroyed: () => false,
+    imageryLayers: {
+      addImageryProvider: (provider) => {
+        const layer = { provider, alpha: 1 };
+        layers.push(layer);
+        return layer;
+      },
+      remove: (layer) => {
+        const i = layers.indexOf(layer);
+        if (i >= 0) layers.splice(i, 1);
+      },
+      raiseToTop: () => { raises += 1; },
+    },
+    scene: { requestRender: () => { renders += 1; } },
+  };
+  const Cesium = {
+    UrlTemplateImageryProvider: class { constructor(opts) { this.opts = opts; } },
+    WebMercatorTilingScheme: class {},
+    Credit: class { constructor(text) { this.text = text; } },
+  };
+  const savedDoc = globalThis.document;
+  globalThis.document = { hidden: false };
+  try {
+    const globe = createGlobeImagery(() => ({ ok: true, viewer, Cesium }));
+    globe.set("radar", { url: "https://example.test/{z}/{x}/{y}.png", maxLevel: 8, alpha: 0.75, credit: "test", order: 2 });
+    assert.equal(raises, 1);
+    assert.equal(renders, 1);
+    // Repeated no-op sync should not raiseToTop or requestRender
+    assert.equal(globe.sync(), true);
+    assert.equal(raises, 1);
+    assert.equal(renders, 1);
+    // Hidden document skips sync
+    globalThis.document.hidden = true;
+    assert.equal(globe.sync(), false);
+    assert.equal(raises, 1);
+    assert.equal(renders, 1);
+    // Changing alpha triggers an update
+    globalThis.document.hidden = false;
+    globe.set("radar", { url: "https://example.test/{z}/{x}/{y}.png", maxLevel: 8, alpha: 0.5, credit: "test", order: 2 });
+    assert.equal(raises, 2);
+    assert.equal(renders, 2);
+    globe.destroy();
+  } finally {
+    globalThis.document = savedDoc;
+  }
+});
+
+test("weather wind/alerts start does not leak polling timers if stopped while loading", async () => {
+  const saved = [globalThis.document, globalThis.requestAnimationFrame, globalThis.setInterval, globalThis.clearInterval];
+  const activeIntervals = new Set();
+  let nextId = 1;
+  globalThis.setInterval = (fn, intervalMs) => {
+    const id = nextId++;
+    activeIntervals.add({ id, intervalMs });
+    return id;
+  };
+  globalThis.clearInterval = (id) => {
+    for (const item of activeIntervals) if (item.id === id) activeIntervals.delete(item);
+  };
+  const fakeNode = (extra = {}) => {
+    const own = { dataset: {}, style: {}, classList: { add() {}, remove() {} }, hidden: false, parentElement: { hidden: false }, ...extra };
+    return new Proxy(own, { get: (o, k) => (k in o ? o[k] : typeof k === "symbol" ? undefined : () => fakeNode()), set: (o, k, v) => { o[k] = v; return true; } });
+  };
+  globalThis.document = fakeNode({ hidden: false });
+  globalThis.requestAnimationFrame = () => 0;
+
+  let releaseAlerts;
+  const alertsPromise = new Promise((resolve) => { releaseAlerts = resolve; });
+  const commands = {};
+  const { mountWeather } = await import("../src/weather/index.js");
+  const api = mountWeather({
+    map: fakeNode(),
+    L: fakeNode(),
+    host: fakeNode(),
+    commands: { register: (spec) => { commands[spec.name] = spec; } },
+    fetchJson: () => alertsPromise,
+  });
+  try {
+    commands["weather.show"].run({ layers: ["alerts"] });
+    // Stop alerts before the initial fetch resolves
+    commands["weather.hide"].run({ layers: ["alerts"] });
+    releaseAlerts({ ok: true, total: 0, withoutPolygon: 0, generatedAt: "2026-12-17T00:00:00Z", collection: { type: "FeatureCollection", features: [] } });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(activeIntervals.size, 0, "no immortal alerts interval left after hide");
+  } finally {
+    api.destroy();
+    [globalThis.document, globalThis.requestAnimationFrame, globalThis.setInterval, globalThis.clearInterval] = saved;
+  }
+});

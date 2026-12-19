@@ -112,6 +112,7 @@ async function main() {
   const records = [...byId.values()];
   // Both files share one date range, so the two layers never disagree about the data date.
   const all = reduceRows(records, WINDOW);
+  if (!all.rows.length) throw new Error(`UCDP: no events in the window ${WINDOW.from} to ${WINDOW.to}`);
   const dateFrom = all.rows[0][5];
   const dateTo = all.rows.map((row) => row[6] || row[5]).sort().at(-1);
   for (const split of SPLITS) {

@@ -4,6 +4,7 @@
 // something) reads the same list every 15 s. The airport panel calls /api/traffic only when an airport is
 // picked. No new position provider, no global polling, no owner names.
 import {h, clear, download, fmtTime, tabs} from '../motion/dom.js';
+import {safeSourceUrl} from '../sources/source-url.js';
 import {tableModel, cleanFilter, DEFAULT_FILTER, contactRow, AGE_LIMITS_MIN, ageText} from './contacts.js';
 import {createContactTable, altitudeCell} from './table.js';
 import {SELECT_CONTACT_EVENT, setTrafficMapFilter} from './map-filter.js';
@@ -325,6 +326,8 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
   let airports = null;
   let airportsLoading = null;
   let airportAbort = null;
+  let nasAbort = null;
+  let nasSeq = 0;
   let currentAirport = null;
   const airportSearch = h('input', {type: 'search', placeholder: 'ICAO, IATA or name', 'aria-label': 'Search airports', maxlength: 60,
     onfocus: () => { ensureAirports().catch(() => {}); }, oninput: () => renderAirportResults()});
@@ -335,7 +338,7 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
   sections.airport.append(
     h('div', {class: 'lm-row'}, airportSearch),
     airportResults, airportStatus, briefing,
-    h('div', {class: 'lm-row'}, h('button', {type: 'button', onclick: () => loadNational().catch((error) => { nasBox.textContent = error.message; })}, 'US delays and closures now')),
+    h('div', {class: 'lm-row'}, h('button', {type: 'button', onclick: () => loadNational().catch((error) => { if (!destroyed && error?.name !== 'AbortError') nasBox.textContent = error.message; })}, 'US delays and closures now')),
     nasBox,
     h('p', {class: 'lm-traffic-note'}, 'Weather: NOAA Aviation Weather Center (public domain). FAA status: FAA NAS Status, US airports only. Airport list: OurAirports (public domain). Not for flight planning.'),
   );
@@ -345,12 +348,14 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
     if (!airportsLoading) {
       airportStatus.textContent = 'Loading the airport list…';
       airportsLoading = fetchJson(AIRPORTS_URL, {maxBytes: 3 * 1024 * 1024}).then((snapshot) => {
+        if (destroyed) return null;
         airports = airportsFromSnapshot(snapshot);
         airportStatus.textContent = `${airports.airports.length.toLocaleString('en')} airports (${airports.attribution}, as of ${airports.asOf || 'unknown date'}).`;
         renderAirportResults();
         return airports;
       }, (error) => {
         airportsLoading = null;
+        if (destroyed) return null;
         airportStatus.textContent = `Airport list unavailable: ${error.message}`;
         throw error;
       });
@@ -410,11 +415,15 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
         else briefing.append(h('p', {class: 'lm-traffic-note'}, `FAA status updated ${when}:`), h('ul', {class: 'lm-traffic-nas-list'}, data.items.map((item) => h('li', {}, h('strong', {}, NAS_TYPE_WORDS[item.type] || item.typeName), `. ${nasItemWords(item)}`))));
       }
     }
-    briefing.append(h('p', {class: 'lm-traffic-source'}, 'Sources: ', ...(body.sources || []).flatMap((s, i) => [i ? ', ' : '', h('a', {href: s.url, target: '_blank', rel: 'noopener noreferrer'}, s.name)]), '. Not for flight planning.'));
+    briefing.append(h('p', {class: 'lm-traffic-source'}, 'Sources: ', ...(body.sources || []).flatMap((s, i) => {
+      const url = safeSourceUrl(s?.url);
+      return [i ? ', ' : '', url ? h('a', {href: url, target: '_blank', rel: 'noopener noreferrer'}, s.name) : String(s?.name || '')];
+    }), '. Not for flight planning.'));
   }
 
   async function loadAirport(query) {
     const list = await ensureAirports();
+    if (!list || destroyed) return null;
     const airport = searchAirports(list.airports, query, 1)[0];
     if (!airport) throw new Error(`No airport matches "${String(query).slice(0, 40)}"`);
     if (!/^[A-Z0-9]{3,4}$/.test(airport.icao)) throw new Error(`${airport.name} has no station code that the weather service accepts`);
@@ -451,9 +460,15 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
   }
 
   async function loadNational() {
+    if (destroyed) return null;
+    const seq = ++nasSeq;
+    nasAbort?.abort();
+    nasAbort = new AbortController();
+    const {signal} = nasAbort;
     clear(nasBox);
     nasBox.append(h('p', {class: 'lm-traffic-note'}, 'Loading FAA status…'));
-    const body = await fetchJson(`${API}?kind=nas`, {maxBytes: 512 * 1024});
+    const body = await fetchJson(`${API}?kind=nas`, {signal, maxBytes: 512 * 1024});
+    if (destroyed || signal.aborted || seq !== nasSeq) return null;
     clear(nasBox);
     const data = body.data;
     const when = data?.updatedAt ? fmtTime(Date.parse(data.updatedAt)) : data?.updatedText || 'unknown time';
@@ -599,6 +614,7 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
       timers.clearInterval(refreshTimer);
       timers.clearInterval(followTimer);
       airportAbort?.abort();
+      nasAbort?.abort();
       if (hideOnMap) setTrafficMapFilter(null);
       for (const dispose of disposers) dispose();
       table.destroy();

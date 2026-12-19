@@ -50,17 +50,25 @@ function path(points) {
   return d;
 }
 
+const MAX_TIME_MS = 8.64e15;
+const MAX_HOUR_STEPS = 500;
+
+function validMs(value) {
+  const ms = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(ms) && Math.abs(ms) <= MAX_TIME_MS ? ms : null;
+}
+
 /**
  * @param {object} series the /api/forecast?product=point body
  * @param {object} options { units: 'metric'|'us', locale, timeZone }
  */
 export function buildPointChart(series, { units = "metric", locale, timeZone } = {}) {
-  const steps = series.steps || [];
+  const steps = (series.steps || []).filter((s) => validMs(s.validTime) != null);
   const totalHeight = PANELS.reduce((sum, p) => sum + p.height + GAP, 0) + 14;
   const root = svg("svg", { viewBox: `0 0 ${WIDTH} ${totalHeight}`, class: "forecast-chart", role: "img", "aria-label": `Forecast chart for ${series.lat}, ${series.lon}: temperature, precipitation, cloud, wind, gust and pressure. The same values are in the table below.` });
   if (!steps.length) return root;
-  const t0 = Date.parse(steps[0].validTime);
-  const t1 = Date.parse(steps.at(-1).validTime);
+  const t0 = validMs(steps[0].validTime);
+  const t1 = validMs(steps.at(-1).validTime);
   const span = Math.max(1, t1 - t0);
   const plotW = WIDTH - LEFT - RIGHT;
   const xAt = (ms) => LEFT + ((ms - t0) / span) * plotW;
@@ -70,7 +78,7 @@ export function buildPointChart(series, { units = "metric", locale, timeZone } =
   const dayFmt = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", timeZone });
   const hourFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", hourCycle: "h23", timeZone });
   const days = [];
-  for (let ms = t0; ms <= t1; ms += 3_600_000) {
+  for (let ms = t0, count = 0; ms <= t1 && count < MAX_HOUR_STEPS; ms += 3_600_000, count += 1) {
     if (Number(hourFmt.format(ms)) === 0) days.push(ms);
   }
 
@@ -151,8 +159,9 @@ export function buildPointTable(series, { units = "metric", locale, timeZone } =
   const tbody = document.createElement("tbody");
   for (const s of series.steps || []) {
     const row = document.createElement("tr");
+    const ms = validMs(s.validTime);
     const cells = [
-      fmt.format(Date.parse(s.validTime)),
+      ms == null ? "invalid time" : fmt.format(ms),
       formatValue(s.temp, "C", units),
       s.wind == null ? "no value" : `${formatValue(s.wind, "ms", units)}${s.windFrom == null ? "" : ` from ${s.windFrom}°`}`,
       formatValue(s.gust, "ms", units),

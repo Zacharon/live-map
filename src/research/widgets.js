@@ -170,11 +170,12 @@ export const screenerWidget = {
 export const insidersWidget = {
   type: "insiders", title: "Insider filings (Form 4)", w: 7, h: 7, minW: 4, minH: 4,
   mount(api) {
-    let query = "", results = null, setup = null;
+    let query = "", results = null, setup = null, searchError = "";
     const current = () => api.session.get("company") || (api.options.cik ? { cik: api.options.cik, ticker: api.options.ticker || "" } : null);
     const run = async () => {
       const c = current();
-      const picker = (setup ? messageHtml("needs-setup", setup.message, { names: setup.needs }) : "") + pickerHtml(api.id + "-i", results, query);
+      const head = setup ? messageHtml("needs-setup", setup.message, { names: setup.needs }) : searchError ? '<p class="mw-warn" role="alert">Search failed: ' + esc(searchError) + "</p>" : "";
+      const picker = head + pickerHtml(api.id + "-i", results, query);
       if (!c) { api.body.innerHTML = picker + messageHtml("empty", "Pick a company. Its latest Form 4 filings are read from the SEC."); api.status({ state: setup ? "needs-setup" : "empty", source: { name: "SEC EDGAR" } }); return; }
       await loadInto(viaResearch(api), {
         dataset: "insiders", params: { cik: c.cik, limit: 8 },
@@ -183,7 +184,7 @@ export const insidersWidget = {
       });
       if (!api.body.querySelector("[data-search]")) api.body.insertAdjacentHTML("afterbegin", picker);
     };
-    wirePicker(api, (c) => { results = null; api.session.set("company", c); api.setOption("cik", c.cik); api.setOption("ticker", c.ticker); }, (q) => { query = q; }, (out) => { setup = out.setup || null; results = out.results || null; run(); });
+    wirePicker(api, (c) => { results = null; api.session.set("company", c); api.setOption("cik", c.cik); api.setOption("ticker", c.ticker); }, (q) => { query = q; }, (out) => { setup = out.setup || null; searchError = out.error || ""; results = out.results || null; run(); });
     retry(api);
     api.onDestroy(api.session.on("company", run));
     run();
@@ -330,7 +331,7 @@ export const studyWidget = {
             notes.push(out.label + ": " + out.formula);
             if (out.panel === "price") for (const l of out.lines) priceLines.push({ name: l.name, values: l.values, style: style++ });
             else lower.push({ title: out.lines[0].name, height: 90, guides: st.id === "rsi" ? [30, 70] : st.id === "drawdown" || st.id === "change" || st.id === "macd" ? [0] : [], lines: out.lines.map((l, k) => ({ name: l.name, values: l.values, bars: l.bars, style: l.bars ? undefined : k + 1 })) });
-          } catch (error) { notes.push(esc(error.message)); }
+          } catch (error) { notes.push(error.message); }
         }
         model = { label: s.symbol + " with studies", dates, places: closes.some((v) => v < 10) ? 4 : 2, panels: [{ height: 190, lines: priceLines }, ...lower] };
       }
@@ -347,7 +348,7 @@ export const studyWidget = {
       const source = String(f.get("source")), symbol = String(f.get("symbol"));
       const cmp = f.getAll("compare").map(String).filter((k) => k !== source + ":" + symbol).slice(0, 3);
       s = { source, symbol, studies: formatStudyList(chosen), compare: cmp.join("|") };
-      for (const k of ["source", "symbol", "studies", "compare"]) api.setOption(k, s[k].slice(0, 40));
+      for (const k of ["source", "symbol", "studies", "compare"]) api.setOption(k, s[k].slice(0, 160));
       run();
     });
     api.body.addEventListener("change", (e) => {

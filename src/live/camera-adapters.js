@@ -9,7 +9,7 @@ import { readXmlRecords } from './xml.js';
 function safeImage(source, url) {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) return null;
     if (!source.imageHosts.includes(parsed.hostname)) return null;
     // A shared host such as an S3 endpoint is limited to the operator's own path as well.
     return source.imagePrefix && !parsed.href.startsWith(source.imagePrefix) ? null : parsed.href;

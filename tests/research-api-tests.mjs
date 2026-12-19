@@ -86,7 +86,7 @@ test("an SEC request that would wait past its deadline is refused without taking
   const sleep = async (ms) => { waits.push(ms); };
   const fetchImpl = async () => ok("{}");
   await fetchResearch("https://data.sec.gov/a.json", { fetchImpl, now, sleep });
-  for (let i = 0; i < 3; i++) await assert.rejects(fetchResearch("https://data.sec.gov/b.json", { fetchImpl: async () => assert.fail("no fetch"), now, sleep, deadline: Date.now() + 50 }), { name: "AbortError" });
+  for (let i = 0; i < 3; i++) await assert.rejects(fetchResearch("https://data.sec.gov/b.json", { fetchImpl: async () => assert.fail("no fetch"), now, sleep, deadline: now() + 50 }), { name: "AbortError" });
   await fetchResearch("https://data.sec.gov/c.json", { fetchImpl, now, sleep });
   assert.deepEqual(waits, [120], "refused requests did not push the queue back");
 });
@@ -245,4 +245,39 @@ test("every reply is sent within the deadline: a hung upstream gives 502 timeout
 test("the default deadline leaves room under Netlify's 10 s limit", async () => {
   const { REPLY_DEADLINE_MS } = await import("../src/api/research-response.js");
   assert.ok(REPLY_DEADLINE_MS <= 8500, String(REPLY_DEADLINE_MS));
+});
+
+test("quotes deduplicate symbols accurately and Cloudflare Worker forwards cf-connecting-ip", async () => {
+  const env = { FINANCE_API_KEY: KEY, FINANCE_QUOTES_PROVIDER: "twelvedata", FINANCE_QUOTES_TERMS_REVIEWED: "true", FINANCE_QUOTES_OWNER_IPS: "203.0.113.7" };
+  const routes = [[/api\.twelvedata\.com\/quote\?symbol=AAPL$/, fx("twelvedata-quote-aapl-demo.json")], [/api\.twelvedata\.com/, JSON.stringify({ code: 404, status: "error", message: "not found" })]];
+  const res = await call("dataset=quotes&symbols=AAPL,AAPL,ZZZZ", { env, routes, ip: "203.0.113.7" });
+  assert.equal(res.res.status, 200);
+  assert.deepEqual(res.body.data.quotes.map((q) => q.symbol), ["AAPL", "ZZZZ"]);
+  assert.equal(res.body.data.quotes[1].notFound, true);
+
+  const worker = (await import("../src/worker.js")).default;
+  const statusRes = await worker.fetch(new Request("https://live.example/api/research?dataset=status", { headers: { "cf-connecting-ip": "203.0.113.7" } }), env);
+  assert.equal(statusRes.status, 200);
+  assert.equal((await statusRes.json()).data.quotes.ownerAccess, true);
+});
+
+test("a caller joining an aborted in-flight build retries once if it still has budget", async () => {
+  clearResearchCache();
+  let calls = 0;
+  const fetchImpl = async (_url, { signal }) => {
+    calls += 1;
+    if (calls === 1) {
+      return new Promise((_, reject) => {
+        signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })), { once: true });
+      });
+    }
+    return ok(fx("bls-v1-cpi-unemployment.json"));
+  };
+  const req = () => new Request("https://live.example/api/research?dataset=macro&source=bls&series=LNS14000000");
+  const shortReq = createResearchResponse(req(), { fetchImpl, deadlineMs: 40 });
+  const longReq = createResearchResponse(req(), { fetchImpl, deadlineMs: 4000 });
+  const [r1, r2] = await Promise.all([shortReq, longReq]);
+  assert.equal(r1.status, 502);
+  assert.equal(r2.status, 200);
+  assert.equal(calls, 2);
 });

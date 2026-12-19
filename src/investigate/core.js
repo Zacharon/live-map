@@ -74,6 +74,8 @@ export function createInvestigation({ getState = () => ({}), getOverlayStore = (
     s.range = null;
     s.facets = {};
     s.focus = null;
+    s.caseId = null;
+    s.caseName = '';
     s.fromCase = false;
     return { ...summary(), warning };
   }

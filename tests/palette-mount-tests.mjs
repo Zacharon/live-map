@@ -280,3 +280,26 @@ test('it registers palette.open as a view command and destroy removes everything
     assert.equal(dialog.open, false);
   });
 });
+
+test('tool titles exclude [data-alerts-badge] text', async () => {
+  await withDom(async (dom) => {
+    const tool = dom.doc.createElement('button');
+    tool.setAttribute('data-tool', 'alerts');
+    tool.setAttribute('aria-controls', 'toolDesk');
+    const badge = dom.doc.createElement('span');
+    badge.setAttribute('data-alerts-badge', '');
+    badge.append('0 unread alerts');
+    tool.append('Alerts', badge);
+    dom.doc.body.append(tool);
+    const commands = createCommands();
+    commands.register({ name: 'tools.open', title: 'Open a tool', description: 'Open a tool panel.', effect: 'view',
+      input: { type: 'object', required: ['tool'], properties: { tool: { type: 'string', enum: ['alerts'] } } },
+      run: ({ tool: name }) => ({ tool: name }) });
+    const palette = mountPalette({ map: null, getState: () => ({ events: [] }), host: dom.host, commands, storage: memory() });
+    palette.open();
+    const titles = dom.host.querySelectorAll('.lm-pal-title').map((el) => el.textContent);
+    assert.ok(titles.includes('Open Alerts'));
+    assert.equal(titles.some((t) => /unread/i.test(t)), false);
+    palette.destroy();
+  });
+});

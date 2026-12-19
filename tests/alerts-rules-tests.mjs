@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alertForMatch, describeRule, eventMagnitude, matchEvent, normalizeRules, ruleNeeds, validateRule } from '../src/alerts/rules.js';
+import { alertForMatch, describeRule, eventMagnitude, eventTime, matchEvent, normalizeRules, ruleNeeds, validateRule } from '../src/alerts/rules.js';
 import { haversineKm } from '../src/alerts/place-watch.js';
 import { cleanFeature } from '../src/annotate/model.js';
 import { fenceFromFeature } from '../src/annotate/geofence.js';
@@ -107,4 +107,8 @@ test('the alert text is cleaned, has a stable id and a safe link', () => {
   assert.equal(alert.sourceUrl, 'https://example.org/p');
   assert.equal(alert.lat, 48.9);
   assert.match(describeRule(rule), /mentioning "flood"/);
+  const undated = alertForMatch(rule, report({ occurredAt: null, startedAt: null, time: null, updatedAt: null }), 'e2');
+  assert.equal(undated.at, null, 'missing report timestamps are never fabricated');
+  assert.equal(eventTime({ occurredAt: 1e20 }), null, 'out-of-range finite timestamps are rejected');
+  assert.equal(eventTime({ occurredAt: -1e20 }), null);
 });

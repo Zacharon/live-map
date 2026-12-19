@@ -8,9 +8,13 @@ export const MIN_RETURNS = 20;
 
 /** Allocation by value, per currency. Lines with an unknown value are listed but get no weight. */
 export function allocation(lines) {
-  const byCurrency = {};
-  for (const l of lines) (byCurrency[l.currency] ??= []).push(l);
-  return Object.entries(byCurrency).map(([currency, group]) => {
+  const byCurrency = new Map();
+  for (const l of lines) {
+    let group = byCurrency.get(l.currency);
+    if (!group) { group = []; byCurrency.set(l.currency, group); }
+    group.push(l);
+  }
+  return [...byCurrency.entries()].map(([currency, group]) => {
     const total = group.reduce((s, l) => s + (isNum(l.value) ? l.value : 0), 0);
     const rows = group.map((l) => ({ symbol: l.symbol, value: isNum(l.value) ? l.value : null, weight: isNum(l.value) && total > 0 ? l.value / total : null }));
     const weights = rows.map((r) => r.weight).filter(isNum);

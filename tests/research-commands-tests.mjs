@@ -77,6 +77,9 @@ test("markets.study: RSI on file closes; missing data is said, not invented", as
   assert.equal((await commands.run("markets.study", { source: "file", symbol: "NONE", study: "rsi" })).result.available, false);
   const off = setup({ client: { "crypto-candles": async () => ({ state: "needs-setup", data: { needs: ["MARKET_DATA_CRYPTO_ENABLED"] } }) } });
   assert.equal((await off.run("markets.study", { source: "crypto", symbol: "BTC-USD", study: "sma" })).result.reason, "needs-setup");
+  const badMacd = await commands.run("markets.study", { source: "file", symbol: "acme", study: "macd", period: 26 });
+  assert.equal(badMacd.result.ok, false);
+  assert.match(badMacd.result.error, /shorter/);
 });
 
 test("markets.screen and markets.insiders stay under the cap with large replies", async () => {

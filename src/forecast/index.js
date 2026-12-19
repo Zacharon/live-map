@@ -3,6 +3,7 @@
 // mountForecast() builds the panel, and nothing loads until a map layer is switched on or a
 // point forecast is asked for.
 
+import { safeSourceUrl } from "../sources/source-url.js";
 import { createFramePlayer, SPEEDS } from "../weather/frames.js";
 import { createGlobeImagery } from "../weather/globe.js";
 import { ensurePane } from "../weather/raster.js";
@@ -39,12 +40,17 @@ function el(tag, attrs = {}, ...children) {
 }
 
 function link(href, text) {
-  return el("a", { href, target: "_blank", rel: "noopener noreferrer", text });
+  const url = safeSourceUrl(href);
+  return url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text }) : el("span", { text });
 }
 
-const utc = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+const MAX_TIME_MS = 8.64e15;
+function isValidTimeMs(ms) {
+  return Number.isFinite(ms) && Math.abs(ms) <= MAX_TIME_MS;
+}
+const utc = (ms) => (isValidTimeMs(ms) ? `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC` : "unknown time");
 function local(ms) {
-  return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(ms);
+  return isValidTimeMs(ms) ? new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(ms) : "unknown time";
 }
 
 export function inNwsArea(lat, lon) {
@@ -85,6 +91,8 @@ export function mountForecast({ map, L, getGlobe = () => null, host, getState = 
   let globeWatch = null;
   let themeWatch = null;
   let picking = false;
+  let lastChartState = null;
+  let lastNwsState = null;
   const point = { series: null, nws: null, error: null, loading: false, nwsError: null };
 
   ensurePane(map, "forecast-field", 335);
@@ -499,15 +507,22 @@ export function mountForecast({ map, L, getGlobe = () => null, host, getState = 
       const gaps = s.missing?.length ? ` ${s.missing.length} step${s.missing.length === 1 ? "" : "s"} could not be read and are left out.` : "";
       dom.pointStatus.textContent = `${s.lat.toFixed(2)}, ${s.lon.toFixed(2)}: ${s.model}, run ${utc(Date.parse(s.runTime))}. Times in your time zone.${gaps}`;
     } else dom.pointStatus.textContent = "Use the map centre or pick a point for a five-day chart.";
-    if (point.series && !point.loading) {
-      const table = buildPointTable(point.series, { units: prefs.units });
-      dom.chartHost.replaceChildren(buildPointChart(point.series, { units: prefs.units }), el("details", { class: "forecast-table-wrap" }, el("summary", { text: "Show the numbers as a table" }), table), el("p", { class: "forecast-note", text: point.series.derived }));
-    } else if (!point.series) dom.chartHost.replaceChildren();
+    const chartChanged = !lastChartState || lastChartState.series !== point.series || lastChartState.loading !== point.loading || lastChartState.units !== prefs.units;
+    if (chartChanged) {
+      lastChartState = { series: point.series, loading: point.loading, units: prefs.units };
+      if (point.series && !point.loading) {
+        const table = buildPointTable(point.series, { units: prefs.units });
+        dom.chartHost.replaceChildren(buildPointChart(point.series, { units: prefs.units }), el("details", { class: "forecast-table-wrap" }, el("summary", { text: "Show the numbers as a table" }), table), el("p", { class: "forecast-note", text: point.series.derived }));
+      } else if (!point.series) dom.chartHost.replaceChildren();
+    }
     renderNws();
   }
 
   function renderNws() {
     const n = point.nws;
+    const nwsChanged = !lastNwsState || lastNwsState.nws !== n || lastNwsState.nwsError !== point.nwsError || lastNwsState.loading !== point.loading;
+    if (!nwsChanged) return;
+    lastNwsState = { nws: n, nwsError: point.nwsError, loading: point.loading };
     if (point.nwsError) {
       dom.nwsHost.replaceChildren(el("p", { class: "forecast-error", text: point.nwsError }));
       return;

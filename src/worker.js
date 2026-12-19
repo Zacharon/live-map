@@ -118,7 +118,10 @@ export default {
 
     if (url.pathname === "/api/research") {
       const { createResearchResponse } = await import("./api/research-response.js");
-      return createResearchResponse(request, { env });
+      return createResearchResponse(request, {
+        env,
+        context: { ip: request.headers.get("cf-connecting-ip") || "" },
+      });
     }
 
     if (url.pathname.startsWith("/api/")) {

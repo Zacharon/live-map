@@ -6,6 +6,8 @@
 export function createGlobeImagery(getGlobe) {
   const specs = new Map(); // key -> { url, maxLevel, alpha, credit, order }
   const applied = new Map(); // key -> { layer, url, viewer }
+  let lastOrderKey = "";
+  let lastViewer = null;
 
   function handle() {
     try {
@@ -28,17 +30,33 @@ export function createGlobeImagery(getGlobe) {
   }
 
   function sync() {
+    if (globalThis.document?.hidden) return false;
     const globe = handle();
+    let changed = false;
     for (const [key, entry] of applied) {
-      if (!globe || entry.viewer !== globe.viewer || !specs.has(key)) removeApplied(key);
+      if (!globe || entry.viewer !== globe.viewer || !specs.has(key)) {
+        removeApplied(key);
+        changed = true;
+      }
     }
-    if (!globe) return false;
+    if (!globe) {
+      lastOrderKey = "";
+      lastViewer = null;
+      return false;
+    }
     const { viewer, Cesium } = globe;
+    if (lastViewer !== viewer) {
+      lastViewer = viewer;
+      lastOrderKey = "";
+    }
     const ordered = [...specs.entries()].sort((a, b) => a[1].order - b[1].order);
     for (const [key, spec] of ordered) {
       const entry = applied.get(key);
       if (entry && entry.url === spec.url) {
-        entry.layer.alpha = spec.alpha;
+        if (entry.layer.alpha !== spec.alpha) {
+          entry.layer.alpha = spec.alpha;
+          changed = true;
+        }
         continue;
       }
       let layer;
@@ -61,13 +79,19 @@ export function createGlobeImagery(getGlobe) {
       // Swap after adding so the globe never flashes empty between frames.
       if (entry) removeApplied(key);
       applied.set(key, { layer, url: spec.url, viewer });
+      changed = true;
     }
-    // Keep the stacking order stable however the layers arrived: satellite under radar.
-    for (const [key] of ordered) {
-      const entry = applied.get(key);
-      if (entry) viewer.imageryLayers.raiseToTop(entry.layer);
+    const orderKey = ordered.map(([key]) => key).join(",");
+    const orderChanged = orderKey !== lastOrderKey;
+    if (changed || orderChanged) {
+      // Keep the stacking order stable however the layers arrived: satellite under radar.
+      for (const [key] of ordered) {
+        const entry = applied.get(key);
+        if (entry) viewer.imageryLayers.raiseToTop(entry.layer);
+      }
+      lastOrderKey = orderKey;
+      viewer.scene?.requestRender?.();
     }
-    viewer.scene?.requestRender?.();
     return true;
   }
 
@@ -82,6 +106,8 @@ export function createGlobeImagery(getGlobe) {
     destroy() {
       specs.clear();
       for (const key of applied.keys()) removeApplied(key);
+      lastOrderKey = "";
+      lastViewer = null;
     },
   };
 }

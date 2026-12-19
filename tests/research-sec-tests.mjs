@@ -167,5 +167,42 @@ test("macro parsers: World Bank, Eurostat flags, BLS months; gaps stay null", ()
 test("broken or nested tags in a filing leave no markup behind", () => {
   const doc = parseForm4("<ownershipDocument><issuerName>Acme <scr<b>ipt>Corp <script</issuerName></ownershipDocument>");
   assert.ok(!doc.issuer.name.includes("<"), doc.issuer.name);
-  assert.match(doc.issuer.name, /^Acme /);
+  assert.equal(doc.issuer.name, "Acme ipt>Corp");
+});
+
+test("negative or zero shareholders' equity yields null ROE and Debt-to-Equity", () => {
+  const negEquity = {
+    facts: {
+      "us-gaap": {
+        Revenues: { units: { USD: [fact({ start: "2024-01-01", end: "2024-12-31", val: 500, accn: "0000000001-25-000001", fy: 2024, filed: "2025-02-01" })] } },
+        NetIncomeLoss: { units: { USD: [fact({ start: "2024-01-01", end: "2024-12-31", val: 50, accn: "0000000001-25-000001", fy: 2024, filed: "2025-02-01" })] } },
+        LongTermDebtNoncurrent: { units: { USD: [fact({ end: "2024-12-31", val: 200, accn: "0000000001-25-000001", fy: 2024, filed: "2025-02-01" })] } },
+        StockholdersEquity: { units: { USD: [fact({ end: "2024-12-31", val: -100, accn: "0000000001-25-000001", fy: 2024, filed: "2025-02-01" })] } },
+      },
+    },
+  };
+  const s = buildStatements(negEquity, { span: "annual" });
+  assert.equal(s.ratios.find((r) => r.id === "roe").values[0], null);
+  assert.equal(s.ratios.find((r) => r.id === "debtToEquity").values[0], null);
+});
+
+test("Form 4 self-closing tags with whitespace do not swallow following siblings", () => {
+  const xml = `<ownershipDocument>
+    <issuerName>Test Co</issuerName>
+    <nonDerivativeTransaction />
+    <nonDerivativeTransaction>
+      <securityTitle><value />Common Stock</securityTitle>
+      <transactionDate><value>2026-12-01</value></transactionDate>
+      <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+      <transactionAmounts>
+        <transactionShares><value>100</value></transactionShares>
+        <transactionPricePerShare><value /></transactionPricePerShare>
+      </transactionAmounts>
+    </nonDerivativeTransaction>
+  </ownershipDocument>`;
+  const doc = parseForm4(xml);
+  assert.equal(doc.transactions.length, 1);
+  assert.equal(doc.transactions[0].code, "P");
+  assert.equal(doc.transactions[0].shares, 100);
+  assert.equal(doc.transactions[0].price, null);
 });

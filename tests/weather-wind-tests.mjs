@@ -103,3 +103,83 @@ test("validation is shared with wind-field.js and rejects malformed or synthetic
   assert.match(checkWindField({ ...field, cache: "synthetic" }).errors.join(), /recorded field cannot use the synthetic cache/);
   assert.match(checkWindField({ ...field, grid: { ...field.grid, lons: [0, 2, 5, ...field.grid.lons.slice(3)] } }).errors.join(), /evenly spaced/);
 });
+
+function gribSection(num, payloadLen, fill) {
+  const buf = new Uint8Array(5 + payloadLen);
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(0, buf.length, false);
+  buf[4] = num;
+  if (fill) fill(dv, buf);
+  return buf;
+}
+
+function gribMessage(sections) {
+  const total = 16 + sections.reduce((sum, s) => sum + s.length, 0) + 4;
+  const out = new Uint8Array(total);
+  out.set([0x47, 0x52, 0x49, 0x42, 0, 0, 0, 2], 0);
+  new DataView(out.buffer).setUint32(12, total, false);
+  let p = 16;
+  for (const s of sections) {
+    out.set(s, p);
+    p += s.length;
+  }
+  out.set([0x37, 0x37, 0x37, 0x37], p);
+  return out;
+}
+
+function validSec3(ni = 2, nj = 2, basicAngle = 0, subdivisions = 0) {
+  return gribSection(3, 67, (dv) => {
+    dv.setUint16(12, 0, false);
+    dv.setUint32(30, ni, false);
+    dv.setUint32(34, nj, false);
+    dv.setUint32(38, basicAngle, false);
+    dv.setUint32(42, subdivisions, false);
+    dv.setUint32(63, 1_000_000, false);
+    dv.setUint32(67, 1_000_000, false);
+  });
+}
+
+test("GRIB2 decoder enforces section lengths, allocation caps, subdivisions, order and section 7 bounds", () => {
+  // Truncated sections 1, 3, 4, 5, 6
+  assert.throws(() => decodeGrib2(gribMessage([gribSection(1, 5)])), /section 1 is truncated/);
+  assert.throws(() => decodeGrib2(gribMessage([gribSection(3, 20)])), /template 3\.0 is truncated/);
+  assert.throws(() => decodeGrib2(gribMessage([gribSection(4, 10)])), /template 4\.0 is truncated/);
+  assert.throws(() => decodeGrib2(gribMessage([gribSection(5, 10)])), /section 5 is truncated/);
+  assert.throws(() => decodeGrib2(gribMessage([gribSection(6, 0)])), /section 6 is truncated/);
+
+  // subdivisions === 0 with non-zero basicAngle
+  assert.throws(() => decodeGrib2(gribMessage([validSec3(2, 2, 1, 0)])), /subdivisions cannot be zero/);
+
+  // Simple packing point count cap
+  const bigSimple = gribSection(5, 16, (dv) => {
+    dv.setUint32(5, 5_000_000, false);
+    dv.setUint16(9, 0, false);
+  });
+  assert.throws(() => decodeGrib2(gribMessage([validSec3(2, 2), bigSimple, gribSection(7, 4)])), /exceeds limit/);
+
+  // Complex packing group count cap and spatial differencing order > 2
+  const bigGroups = gribSection(5, 44, (dv, buf) => {
+    dv.setUint32(5, 4, false);
+    dv.setUint16(9, 3, false);
+    dv.setUint32(31, 5_000_000, false);
+    buf[47] = 1;
+  });
+  assert.throws(() => decodeGrib2(gribMessage([validSec3(2, 2), bigGroups, gribSection(7, 4)])), /group count .* exceeds limit/);
+
+  const badOrder = gribSection(5, 44, (dv, buf) => {
+    dv.setUint32(5, 4, false);
+    dv.setUint16(9, 3, false);
+    dv.setUint32(31, 1, false);
+    buf[47] = 5;
+    buf[48] = 1;
+  });
+  assert.throws(() => decodeGrib2(gribMessage([validSec3(2, 2), badOrder, gribSection(7, 4)])), /spatial differencing order 5 is not supported/);
+
+  // Truncated section 7 must not read into trailing bytes (like the '7777' end marker)
+  const simple4 = gribSection(5, 16, (dv, buf) => {
+    dv.setUint32(5, 4, false);
+    dv.setUint16(9, 0, false);
+    buf[19] = 8; // 4 points * 8 bits = 4 bytes required
+  });
+  assert.throws(() => decodeGrib2(gribMessage([validSec3(2, 2), simple4, gribSection(7, 2)])), /data section ended early/);
+});

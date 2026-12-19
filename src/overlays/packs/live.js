@@ -1,5 +1,6 @@
 // Live overlays the browser fetches straight from public GeoJSON/JSON services that allow CORS and need no key.
 // Hosts for connect-src: services3.arcgis.com, volcanoes.usgs.gov, mapservices.weather.noaa.gov.
+import { safeSourceUrl } from '../../sources/source-url.js';
 import { LICENSES, epochToIso } from './_snapshot.js';
 
 export const LIVE_HOSTS = Object.freeze(['https://services3.arcgis.com', 'https://volcanoes.usgs.gov', 'https://mapservices.weather.noaa.gov']);
@@ -74,7 +75,7 @@ export const LIVE_PACK = [
         if (!volcano || !Number.isFinite(volcano.longitude) || !Number.isFinite(volcano.latitude)) continue;
         features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [volcano.longitude, volcano.latitude] }, properties: {
           id: `usgs-volcano-${alert.vnum}`, name: alert.volcano_name, type: `volcano, alert ${alert.alert_level}, aviation ${alert.color_code}`, operator: alert.obs_fullname,
-          status: alert.alert_level, observedAt: alert.sent_unixtime ? new Date(alert.sent_unixtime * 1000).toISOString() : undefined, sourceUrl: alert.notice_url,
+          status: alert.alert_level, observedAt: alert.sent_unixtime ? new Date(alert.sent_unixtime * 1000).toISOString() : undefined, sourceUrl: safeSourceUrl(alert.notice_url) ?? undefined,
         } });
       }
       return { type: 'FeatureCollection', fetchedAt: new Date().toISOString(), features };

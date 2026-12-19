@@ -2,6 +2,7 @@
 // Aurora, river gauges and AQHI are fetched straight from CORS services; tsunami messages and buoys come through the
 // same-origin /api/live-desk?kind=environment route because their publishers send no CORS header.
 // Importing this file loads nothing. See docs/ENVIRONMENT_LAYERS.md for sources, licences and rejected sources.
+import { safeSourceUrl } from '../../sources/source-url.js';
 import { outlineCells } from '../cells.js';
 import { LICENSES } from './_snapshot.js';
 
@@ -31,6 +32,12 @@ const point = (lon, lat, properties) => ({ type: 'Feature', geometry: { type: 'P
 const isoOrUndefined = (value) => {
   const time = Date.parse(value ?? '');
   return Number.isFinite(time) ? new Date(time).toISOString() : undefined;
+};
+const safeHostUrl = (value, host, fallback) => {
+  const clean = safeSourceUrl(value);
+  if (!clean) return fallback;
+  const parsed = new URL(clean);
+  return parsed.protocol === 'https:' && parsed.hostname === host && !parsed.port ? parsed.href : fallback;
 };
 // NWPS stamps are "YYYY-MM-DD HH:MM:SS" in UTC with no zone marker.
 const utcStamp = (value) => (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value ?? '') ? isoOrUndefined(`${value.replace(' ', 'T')}Z`) : isoOrUndefined(value));
@@ -79,7 +86,7 @@ export function gaugeFeatures(body, now = Date.now()) {
     features.push(point(lon, lat, {
       id: `nwps-gauge-${p.gaugelid}`.toLowerCase(), name: [p.location, p.waterbody].filter(Boolean).join(', ') || p.gaugelid,
       type: `river gauge, ${String(p.status).toLowerCase()} flooding${observed ? `, ${observed}` : ''}`, country: 'US', status: String(p.status).toLowerCase(),
-      observedAt, sourceUrl: typeof p.url === 'string' && p.url.startsWith('https://water.noaa.gov/') ? p.url : 'https://water.noaa.gov/',
+      observedAt, sourceUrl: safeHostUrl(p.url, 'water.noaa.gov', 'https://water.noaa.gov/'),
     }));
   }
   return features;
@@ -96,9 +103,11 @@ export function aqhiFeatures(body, now = Date.now()) {
   for (const feature of body?.features ?? []) {
     const p = feature?.properties ?? {};
     const [lon, lat] = feature?.geometry?.coordinates ?? [];
-    const value = Number(p.aqhi);
+    const rawAqhi = p.aqhi;
+    if (typeof rawAqhi !== 'number' && (typeof rawAqhi !== 'string' || rawAqhi.trim() === '')) continue;
+    const value = Number(rawAqhi);
     const seen = Date.parse(p.observation_datetime ?? '');
-    if (!Number.isFinite(lon) || !Number.isFinite(lat) || !Number.isFinite(value) || p.aqhi === null || value < 0) continue;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || !Number.isFinite(value) || value < 0) continue;
     if (!Number.isFinite(seen) || now - seen > AQHI_STALE_MS) continue;
     features.push(point(lon, lat, {
       id: `eccc-aqhi-${feature.id ?? p.location_id ?? `${lat}-${lon}`}`, name: p.location_name_en || 'Air quality station',
@@ -116,7 +125,7 @@ export function tsunamiFeatures(body, now = Date.now()) {
   return (body?.items ?? []).filter((item) => now - Date.parse(item?.issuedAt ?? '') <= TSUNAMI_MAX_AGE_MS && Number.isFinite(item?.lat) && Number.isFinite(item?.lon) && item.id).map((item) => point(item.lon, item.lat, {
     id: `tsunami-${item.id}`, name: item.name, type: `tsunami message, ${String(item.category).toLowerCase()}${item.magnitude ? `, ${item.magnitude}` : ''}`,
     operator: 'NWS Tsunami Warning Center', status: item.category, observedAt: isoOrUndefined(item.issuedAt),
-    sourceUrl: typeof item.bulletinUrl === 'string' && item.bulletinUrl.startsWith('https://www.tsunami.gov/') ? item.bulletinUrl : 'https://www.tsunami.gov/',
+    sourceUrl: safeHostUrl(item.bulletinUrl, 'www.tsunami.gov', 'https://www.tsunami.gov/'),
   }));
 }
 

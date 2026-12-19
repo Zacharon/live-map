@@ -33,6 +33,9 @@ export function newCaseId(now = Date.now(), random = Math.random) {
 
 /** The part of an item a case keeps. Nothing else of the feed record is stored. */
 export function snapshotItem(item) {
+  const lat = num(item.lat, -90, 90);
+  const lon = num(item.lon, -180, 180);
+  const hasCoords = lat !== null && lon !== null;
   const out = {
     uid: plain(item.uid, 200),
     kind: item.kind,
@@ -43,8 +46,8 @@ export function snapshotItem(item) {
     sourceUrl: safeSourceUrl(item.sourceUrl) || '',
     country: plain(item.country, 80),
     place: plain(item.place, 160),
-    lat: num(item.lat, -90, 90),
-    lon: num(item.lon, -180, 180),
+    lat: hasCoords ? lat : null,
+    lon: hasCoords ? lon : null,
     time: num(item.time, TIME_MIN, TIME_MAX),
     timeEnd: num(item.timeEnd, TIME_MIN, TIME_MAX),
     severity: SEVERITIES.has(item.severity) ? item.severity : null,
