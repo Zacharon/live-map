@@ -2,7 +2,7 @@
 // remove / reload-from-storage against a tiny reference model.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   checkPlaceWatch,
   createPlaceWatch,
@@ -87,12 +87,12 @@ const command = (poolSize) => fc.oneof(
   { weight: 2, arbitrary: fc.constant(/** @type {Command} */ ({ kind: "reload" })) },
 );
 
-test("watch lifecycle: each (watch, event) alerts at most once, priming never alerts, disabled and unmapped never alert", () => {
+test("watch lifecycle: each (watch, event) alerts at most once, priming never alerts, disabled and unmapped never alert", async () => {
   // Priming needs real data: a watch created while nothing is loaded stays
   // unprimed and primes, silently, on the first non-empty load.
   let totalAlerts = 0, reloads = 0;
   const scenario = eventPool.chain((pool) => fc.tuple(fc.constant(pool), fc.array(command(pool.length), { maxLength: 40, size: "large" })));
-  fc.assert(fc.property(scenario, ([pool, commands]) => {
+  await fc.assert(fc.property(scenario, ([pool, commands]) => {
     const memory = new Map();
     const storage = { getItem: (/** @type {string} */ k) => memory.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { memory.set(k, v); return true; } };
     /** @type {any[]} */
@@ -181,11 +181,11 @@ test("watch lifecycle: each (watch, event) alerts at most once, priming never al
   assert.ok(totalAlerts > 300 && reloads > 50, `the scenarios are not vacuous (${totalAlerts} alerts, ${reloads} reloads)`);
 });
 
-test("a stored watch with corrupt fields loads without throwing and never alerts on its first check", () => {
+test("a stored watch with corrupt fields loads without throwing and never alerts on its first check", async () => {
   const garbage = fc.oneof(fc.anything(), fc.array(fc.oneof(fc.string(), fc.integer(), fc.constant(null), fc.object())));
   const site = SITES[0];
   const events = Array.from({ length: 30 }, (_, i) => ({ id: `ev-${i}`, title: "x", lat: site.lat + (i % 5) * 0.01, lon: site.lon }));
-  fc.assert(fc.property(fc.record({ primed: garbage, seenEventIds: garbage, enabled: garbage, lastAlertAt: garbage, id: garbage }, { requiredKeys: [] }), (fields) => {
+  await fc.assert(fc.property(fc.record({ primed: garbage, seenEventIds: garbage, enabled: garbage, lastAlertAt: garbage, id: garbage }, { requiredKeys: [] }), (fields) => {
     const memory = new Map();
     const storage = { getItem: (/** @type {string} */ k) => memory.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { memory.set(k, v); return true; } };
     const watch = { ...createPlaceWatch({ name: "Site", lat: site.lat, lon: site.lon, radiusKm: 25, now: 1 }), ...fields };
@@ -205,9 +205,9 @@ test("a stored watch with corrupt fields loads without throwing and never alerts
   }), { numRuns: 500 });
 });
 
-test("haversine agrees with an independent reference, including antimeridian and poles", () => {
+test("haversine agrees with an independent reference, including antimeridian and poles", async () => {
   const anyPoint = fc.record({ lat: fc.double({ min: -90, max: 90, noNaN: true }), lon: fc.double({ min: -180, max: 180, noNaN: true }) });
-  fc.assert(fc.property(fc.oneof(anyPoint, pointNear), fc.oneof(anyPoint, pointNear), (a, b) => {
+  await fc.assert(fc.property(fc.oneof(anyPoint, pointNear), fc.oneof(anyPoint, pointNear), (a, b) => {
     const d = haversineKm(a, b);
     assert.ok(Math.abs(d - referenceKm(a, b)) < 1e-6 * Math.max(1, d) + 1e-6, `${JSON.stringify([a, b])}`);
     assert.ok(Math.abs(d - haversineKm(b, a)) < 1e-9 * Math.max(1, d));
@@ -218,9 +218,9 @@ test("haversine agrees with an independent reference, including antimeridian and
   assert.ok(Math.abs(haversineKm({ lat: 90, lon: 0 }, { lat: -90, lon: 0 }) - Math.PI * 6371.0088) < 1e-6);
 });
 
-test("matching across the antimeridian and near the poles agrees with the reference", () => {
+test("matching across the antimeridian and near the poles agrees with the reference", async () => {
   const watchArb = fc.record({ site: fc.integer({ min: 0, max: SITES.length - 1 }), radius: fc.constantFrom(...PLACE_WATCH_RADII_KM) });
-  fc.assert(fc.property(watchArb, fc.array(pointNear, { maxLength: 30 }), ({ site, radius }, points) => {
+  await fc.assert(fc.property(watchArb, fc.array(pointNear, { maxLength: 30 }), ({ site, radius }, points) => {
     const watch = createPlaceWatch({ name: "Site", lat: SITES[site].lat, lon: SITES[site].lon, radiusKm: radius, now: 1 });
     const events = points.map((point, i) => ({ id: `p${i}`, title: "x", lat: point.lat, lon: point.lon }));
     const matched = new Set(eventsInPlaceWatch(watch, events).map((m) => m.event.id));

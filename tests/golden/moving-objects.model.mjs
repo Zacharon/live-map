@@ -2,7 +2,7 @@
 // Fake clocks only; every upstream is a local stub.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { createRequestCoordinator } from "../../src/moving-objects/request-coordinator.js";
 import { fetchBoundedPublicJson } from "../../src/data/providers/public-tracking-fetch.js";
 import { fetchAdsbLolAircraft } from "../../src/data/providers/adsb-lol.js";

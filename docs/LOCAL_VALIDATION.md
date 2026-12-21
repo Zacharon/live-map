@@ -98,7 +98,7 @@ npm run check
 npm run security:scan
 ```
 
-Use Node 22 or newer for `npm run test:unit` and the golden-path browser tests. The Validate, golden and Forge staging jobs use Node 22. To run the change-feed proof locally, install Java 17 and save the [TLC 1.7.4 jar](https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar) as `.cache/tla2tools-1.7.4.jar` or set `TLA_TOOLS_JAR` to its absolute path. The runner verifies its SHA-256 before launching Java. Other workflows still exercise the Node 20 runtime. CI remains the authoritative environment, but local agents should first try the PATH repair above before reporting that local validation is unavailable.
+Use Node 22.12 or newer for the full development install and golden-path tests because fast-check 5 requires it. Run `npm run test:unit` on Node 22.12 or newer as well. The Validate, golden and Forge staging jobs use Node 22. To run the change-feed proof locally, install Java 17 and save the [TLC 1.7.4 jar](https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar) as `.cache/tla2tools-1.7.4.jar` or set `TLA_TOOLS_JAR` to its absolute path. The runner verifies its SHA-256 before launching Java. Other workflows still exercise the Node 20 runtime. CI remains the authoritative environment, but local agents should first try the PATH repair above before reporting that local validation is unavailable.
 # Open News and Social Validation
 
 Run `npm run test:platform` to exercise observation URL normalization, source independence, deterministic storyline grouping, and metadata-only social normalizers. Keep provider feature flags unset during ordinary validation so no external social/video polling occurs.
