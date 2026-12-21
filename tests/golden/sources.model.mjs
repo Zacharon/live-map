@@ -3,7 +3,7 @@
 // Run: node tests/golden/sources.model.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   IMPLEMENTATION_STATUSES,
   MASTER_SOURCE_REGISTRY,
@@ -187,9 +187,9 @@ test("an empty filter returns the whole registry", () => {
   assert.deepEqual(filterSources(MASTER_SOURCE_REGISTRY, { q: "   " }), MASTER_SOURCE_REGISTRY);
 });
 
-test("property: filterSources returns exactly the registry sources that satisfy every given filter", () => {
+test("property: filterSources returns exactly the registry sources that satisfy every given filter", async () => {
   let nonEmpty = 0;
-  fc.assert(fc.property(filtersArb, (filters) => {
+  await fc.assert(fc.property(filtersArb, (filters) => {
     const result = filterSources(MASTER_SOURCE_REGISTRY, filters);
     if (result.length) nonEmpty += 1;
     for (const source of result) assert.ok(MASTER_SOURCE_REGISTRY.includes(source), "result is a registry record");
@@ -199,18 +199,18 @@ test("property: filterSources returns exactly the registry sources that satisfy 
   assert.ok(nonEmpty >= 100, `generator should exercise non-empty results (got ${nonEmpty}/400)`);
 });
 
-test("property: adding a filter never widens the result", () => {
-  fc.assert(fc.property(filtersArb, filtersArb, (base, extra) => {
+test("property: adding a filter never widens the result", async () => {
+  await fc.assert(fc.property(filtersArb, filtersArb, (base, extra) => {
     const narrow = filterSources(MASTER_SOURCE_REGISTRY, { ...extra, ...base });
     const wide = new Set(filterSources(MASTER_SOURCE_REGISTRY, base).map((source) => source.id));
     for (const source of narrow) assert.ok(wide.has(source.id));
   }), { numRuns: 200 });
 });
 
-test("property: a boolean filter and its opposite split the result exactly", () => {
+test("property: a boolean filter and its opposite split the result exactly", async () => {
   /** @type {fc.Arbitrary<"official" | "implemented" | "credentialRequired" | "legalReviewRequired">} */
   const booleanKeyArb = fc.constantFrom("official", "implemented", "credentialRequired", "legalReviewRequired");
-  fc.assert(fc.property(filtersArb, booleanKeyArb, (base, key) => {
+  await fc.assert(fc.property(filtersArb, booleanKeyArb, (base, key) => {
     const { [key]: _dropped, ...rest } = base;
     const all = filterSources(MASTER_SOURCE_REGISTRY, rest).map((source) => source.id);
     const yes = filterSources(MASTER_SOURCE_REGISTRY, { ...rest, [key]: "true" }).map((source) => source.id);

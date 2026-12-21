@@ -7,7 +7,7 @@
 // - a success is never labelled as a failure and a failure never as a success.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   RETRY_BASE_MS, RETRY_CAP_MS, classifyFetchError, createGenerationGate, failureMessage,
   outcomeLabel, retryDelayMs, statusLabel, successOutcome,
@@ -36,8 +36,8 @@ test("only the newest overlapping request is applied, in any arrival order", asy
   }), { numRuns: 200 });
 });
 
-test("a request started after a response arrives makes that response stale only if it is not yet applied", () => {
-  fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 20 }), (startsBeforeResolve) => {
+test("a request started after a response arrives makes that response stale only if it is not yet applied", async () => {
+  await fc.assert(fc.property(fc.array(fc.boolean(), { minLength: 1, maxLength: 20 }), (startsBeforeResolve) => {
     const gate = createGenerationGate();
     for (const startAnother of startsBeforeResolve) {
       const mine = gate.start();
@@ -47,8 +47,8 @@ test("a request started after a response arrives makes that response stale only 
   }));
 });
 
-test("retry backoff starts at the base, never shrinks while failures continue, and is capped", () => {
-  fc.assert(fc.property(fc.integer({ min: 1, max: 1000 }), (failures) => {
+test("retry backoff starts at the base, never shrinks while failures continue, and is capped", async () => {
+  await fc.assert(fc.property(fc.integer({ min: 1, max: 1000 }), (failures) => {
     const delay = retryDelayMs(failures);
     assert.ok(delay >= RETRY_BASE_MS && delay <= RETRY_CAP_MS);
     assert.ok(retryDelayMs(failures + 1) >= delay);
@@ -57,13 +57,13 @@ test("retry backoff starts at the base, never shrinks while failures continue, a
   assert.equal(retryDelayMs(5), RETRY_CAP_MS);
 });
 
-test("every failure classifies into the closed set and has a user-safe message", () => {
+test("every failure classifies into the closed set and has a user-safe message", async () => {
   const anyError = fc.oneof(
     fc.string().map((message) => new Error(message)),
     fc.string().map((message) => Object.assign(new Error(message), { name: "AbortError" })),
     fc.string(), fc.constant(null), fc.integer(),
   );
-  fc.assert(fc.property(anyError, fc.boolean(), (error, online) => {
+  await fc.assert(fc.property(anyError, fc.boolean(), (error, online) => {
     const kind = classifyFetchError(error, online);
     assert.ok(FAILURE_KINDS.includes(kind), kind);
     if (!online) assert.equal(kind, "browser-offline");
@@ -74,14 +74,14 @@ test("every failure classifies into the closed set and has a user-safe message",
   }));
 });
 
-test("success and failure outcomes are labelled consistently", () => {
+test("success and failure outcomes are labelled consistently", async () => {
   const envelope = fc.record({
     systemStatus: fc.constantFrom("operational", "partial-data", "no-current-provider-data", "major-provider-outage"),
     mode: fc.constantFrom("netlify-function", "partial-netlify-function", "cloudflare-workers", "partial-cloudflare-workers"),
     localPreview: fc.option(fc.record({ cacheOnly: fc.boolean() }), { nil: null }),
   });
   const counts = fc.record({ eventCount: fc.nat(50), errorCount: fc.nat(5) });
-  fc.assert(fc.property(envelope, counts, (result, count) => {
+  await fc.assert(fc.property(envelope, counts, (result, count) => {
     const outcome = successOutcome(result, count);
     assert.notEqual(outcome.kind, "failed");
     assert.notEqual(outcomeLabel(outcome), "Refresh failed");

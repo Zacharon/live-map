@@ -25,7 +25,7 @@
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { installUpstream } from "./lib/upstream.mjs";
 import { orchestrateProviders } from "../../src/data/providers/orchestrator.js";
 import { EVENT_PROVIDERS } from "../../src/data/providers/registry.js";
@@ -272,8 +272,8 @@ const nwsClockArb = fc.oneof(
   fc.constant(undefined),
 );
 
-test("NWS never turns an invalid alert clock into a time", () => {
-  fc.assert(
+test("NWS never turns an invalid alert clock into a time", async () => {
+  await fc.assert(
     fc.property(nwsClockArb, nwsClockArb, nwsClockArb, (onset, effective, sent) => {
       const feature = {
         id: "https://api.weather.gov/alerts/golden-clock", type: "Feature", geometry: { type: "Point", coordinates: [-90, 35] },

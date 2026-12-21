@@ -3,7 +3,7 @@
 // Run: node tests/golden/country-risk.model.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { ciiLevel, computeCountryRiskScores, scoreDistributionWarnings } from "../../src/risk/country-risk.js";
 import { COUNTRIES, countryByCode, resolveCountryQuery } from "../../src/data/countries.js";
 
@@ -67,8 +67,8 @@ const pressure = (score) => ({ score: score.score, rawScore: score.rawScore, fac
 /** @param {number} value */
 const percent = (value) => Number.isInteger(value) && value >= 0 && value <= 100;
 
-test("property: every score, confidence and completeness stays within 0-100", () => {
-  fc.assert(fc.property(eventsArb, sourceStatusArb, (events, sourceStatus) => {
+test("property: every score, confidence and completeness stays within 0-100", async () => {
+  await fc.assert(fc.property(eventsArb, sourceStatusArb, (events, sourceStatus) => {
     const scores = computeCountryRiskScores(events, NOW, null, sourceStatus);
     assert.equal(scores.length, COUNTRIES.length);
     assert.equal(new Set(scores.map((score) => score.iso3)).size, COUNTRIES.length);
@@ -92,9 +92,9 @@ test("property: every score, confidence and completeness stays within 0-100", ()
   }), { numRuns: 150 });
 });
 
-test("property: the full output depends only on events, now and source status, not the wall clock", () => {
+test("property: the full output depends only on events, now and source status, not the wall clock", async () => {
   const realNow = Date.now;
-  fc.assert(fc.property(eventsArb, sourceStatusArb, fc.integer({ min: -400 * DAY, max: 400 * DAY }), (events, sourceStatus, clockSkew) => {
+  await fc.assert(fc.property(eventsArb, sourceStatusArb, fc.integer({ min: -400 * DAY, max: 400 * DAY }), (events, sourceStatus, clockSkew) => {
     const first = computeCountryRiskScores(events, NOW, null, sourceStatus);
     Date.now = () => NOW + clockSkew;
     try {
@@ -106,8 +106,8 @@ test("property: the full output depends only on events, now and source status, n
   }), { numRuns: 100 });
 });
 
-test("property: an unknown-severity event changes no severity-weighted factor and counts once", () => {
-  fc.assert(fc.property(eventsArb, eventArb, unknownSeverityArb, fc.constantFrom(...ISO3), (events, template, severity, iso3) => {
+test("property: an unknown-severity event changes no severity-weighted factor and counts once", async () => {
+  await fc.assert(fc.property(eventsArb, eventArb, unknownSeverityArb, fc.constantFrom(...ISO3), (events, template, severity, iso3) => {
     const unknown = { ...template, id: "golden-unknown", incidentId: "golden-unknown", country: iso3, severity };
     const before = scoreFor(events, iso3);
     const after = scoreFor([...events, unknown], iso3);
@@ -117,8 +117,8 @@ test("property: an unknown-severity event changes no severity-weighted factor an
   }), { numRuns: 150 });
 });
 
-test("property: a retracted event adds zero pressure", () => {
-  fc.assert(fc.property(eventsArb, eventArb, knownSeverityArb, fc.constantFrom(...ISO3), (events, template, severity, iso3) => {
+test("property: a retracted event adds zero pressure", async () => {
+  await fc.assert(fc.property(eventsArb, eventArb, knownSeverityArb, fc.constantFrom(...ISO3), (events, template, severity, iso3) => {
     const retracted = { ...template, id: "golden-retracted", incidentId: "golden-retracted", country: iso3, severity, verificationStatus: "retracted" };
     assert.deepEqual(pressure(scoreFor([...events, retracted], iso3)), pressure(scoreFor(events, iso3)));
   }), { numRuns: 150 });
@@ -127,9 +127,9 @@ test("property: a retracted event adds zero pressure", () => {
 // Bound: 0 points. Records sharing an incident identity (incidentId, clusterId, or
 // provider + provider event id) collapse to the single highest-severity record
 // before weighting, so N copies score exactly what the strongest copy scores alone.
-test("property: N duplicates of one incident score exactly the incident alone", () => {
+test("property: N duplicates of one incident score exactly the incident alone", async () => {
   const identityArb = fc.constantFrom(/** @type {const} */ (["incidentId", "clusterId", "providerId"]));
-  fc.assert(fc.property(
+  await fc.assert(fc.property(
     eventsArb, eventArb, fc.integer({ min: 0, max: 100 }), fc.array(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 8 }), identityArb, fc.constantFrom(...ISO3), fc.nat(),
     (events, template, strongest, others, identity, iso3, position) => {
       const { incidentId: _ignored, ...plain } = template;
@@ -148,8 +148,8 @@ test("property: N duplicates of one incident score exactly the incident alone", 
   ), { numRuns: 150 });
 });
 
-test("property: same events and now give the same pressure, and inputs are not mutated", () => {
-  fc.assert(fc.property(eventsArb, (events) => {
+test("property: same events and now give the same pressure, and inputs are not mutated", async () => {
+  await fc.assert(fc.property(eventsArb, (events) => {
     const snapshot = structuredClone(events);
     const first = computeCountryRiskScores(events, NOW);
     const second = computeCountryRiskScores(structuredClone(events), NOW);
@@ -160,7 +160,7 @@ test("property: same events and now give the same pressure, and inputs are not m
   }), { numRuns: 100 });
 });
 
-test("property: the country resolver matches whole values and never truncates", () => {
+test("property: the country resolver matches whole values and never truncates", async () => {
   for (const country of COUNTRIES) {
     for (const value of [country.iso2, country.iso3, country.iso3.toLowerCase(), ` ${country.name} `, country.shortName]) {
       const query = resolveCountryQuery(value);
@@ -171,7 +171,7 @@ test("property: the country resolver matches whole values and never truncates", 
   assert.deepEqual(resolveCountryQuery("  "), { kind: "all" });
   const resolved = resolveCountryQuery("UK");
   assert.equal(resolved.kind === "country" && resolved.country.iso3, "GBR");
-  fc.assert(fc.property(fc.constantFrom(...COUNTRIES), fc.string({ minLength: 1, maxLength: 4 }), (country, suffix) => {
+  await fc.assert(fc.property(fc.constantFrom(...COUNTRIES), fc.string({ minLength: 1, maxLength: 4 }), (country, suffix) => {
     const value = `${country.iso3}${suffix}`;
     const query = resolveCountryQuery(value);
     const expected = countryByCode(value.trim());
