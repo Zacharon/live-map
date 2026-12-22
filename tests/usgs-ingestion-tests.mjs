@@ -52,8 +52,8 @@ try {
     "https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php");
   assert.equal((await readStoredUsgs(db, { now: Date.parse(t2), hours: 24 })).events.length, 1);
 
-  assert.equal((await commitUsgsFeed(db, { jobId: "usgs:3", feed: feed(feature({ mag: 6, updated: t2, status: "reviewed" })), retrievedAt: t2 })).promotedCount, 1);
-  assert.equal((await db.query("SELECT event_json->'metadata'->>'magnitude' AS mag FROM lm_events_current")).rows[0].mag, "6");
+  assert.equal((await commitUsgsFeed(db, { jobId: "usgs:3", feed: feed(feature({ mag: 5.5, updated: t2, status: "reviewed" })), retrievedAt: t2 })).promotedCount, 1);
+  assert.equal((await db.query("SELECT event_json->'metadata'->>'magnitude' AS mag FROM lm_events_current")).rows[0].mag, "5.5");
   const noNetworkOverrides = EVENT_PROVIDERS.filter((provider) => provider.id !== "usgs").map((provider) => ({
     providerId: provider.id, status: "unavailable", events: [], rejectedCount: 0, fetchedAt: t2, cached: false, stale: false,
   }));
@@ -62,13 +62,13 @@ try {
   });
   const apiBody = await apiResponse.json();
   assert.equal(apiResponse.status, 200);
-  assert.equal(apiBody.canonicalEvents.find((event) => event.id === "usgs:test-1")?.metadata.magnitude, 6);
+  assert.equal(apiBody.canonicalEvents.find((event) => event.id === "usgs:test-1")?.metadata.magnitude, 5.5);
   assert.equal(apiBody.canonicalEvents.find((event) => event.id === "usgs:test-1")?.sourcePublishedAt, null);
   assert.equal(apiBody.events.find((event) => event.id === "usgs:test-1")?.firstReportedAt, null);
   assert.equal(apiBody.sourceStatus.usgs.stateStorageMode, "postgres");
   assert.match(apiBody.sourceStatus.usgs.message, /Stored USGS observations/);
   await commitUsgsFeed(db, { jobId: "usgs:4", feed: feed(feature({ mag: 4, updated: t0 })), retrievedAt: t2 });
-  assert.equal((await db.query("SELECT event_json->'metadata'->>'magnitude' AS mag FROM lm_events_current")).rows[0].mag, "6");
+  assert.equal((await db.query("SELECT event_json->'metadata'->>'magnitude' AS mag FROM lm_events_current")).rows[0].mag, "5.5");
   assert.equal((await db.query("SELECT count(*)::int AS n FROM lm_outbox")).rows[0].n, 2);
   assert.equal(materialUsgsChange({ metadata: { magnitude: 6 }, severityLabel: "high" },
     { metadata: { magnitude: 6 }, severityLabel: "high" }, "corrected"), null);

@@ -11,10 +11,20 @@ function usgsSourceUrl(value) {
   return "https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php";
 }
 
+// USGS magnitude classes set the band: minor (under 4) is low, light and
+// moderate (4 to 5.9) medium, strong and major (6 to 7.9) high, great (8 and
+// up) critical. Scores rise evenly between those points.
+const MAGNITUDE_POINTS = [[0, 0], [4, 35], [6, 65], [8, 85], [10, 100]];
+
 export function usgsSeverityScore(magnitude) {
-  const value = Number(magnitude);
-  if (!Number.isFinite(value)) return 15;
-  return Math.max(0, Math.min(100, Math.round((value / 9.5) * 100)));
+  const value = finiteNumber(magnitude);
+  if (value === null) return null;
+  if (value <= 0) return 0;
+  const upper = MAGNITUDE_POINTS.findIndex(([point]) => value <= point);
+  if (upper < 0) return 100;
+  const [[fromMagnitude, fromScore], [toMagnitude, toScore]] = MAGNITUDE_POINTS.slice(upper - 1, upper + 1);
+  // Round down so 5.9 cannot be rounded up into the next class.
+  return Math.floor(fromScore + (value - fromMagnitude) / (toMagnitude - fromMagnitude) * (toScore - fromScore));
 }
 
 export function normalizeUsgsFeature(feature, now = new Date()) {

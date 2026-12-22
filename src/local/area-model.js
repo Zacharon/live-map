@@ -31,9 +31,10 @@ export function isNewsReport(event) {
 
 export const reportKind = (event) => (isWeatherAlert(event) ? 'weather' : isNewsReport(event) ? 'news' : 'other');
 
-// An alert placed at the national fallback point has no mapped area, so it
-// cannot honestly be said to be "in view" anywhere.
-const hasMappedArea = (event) => !/fallback/i.test(String(event?.metadata?.coordinateMethod || ''));
+// An alert with no point of its own (or, in older cached copies, one placed at
+// a national fallback point) has no mapped area, so it cannot honestly be said
+// to be "in view" anywhere.
+const hasMappedArea = (event) => event?.geographic !== false && !/fallback/i.test(String(event?.metadata?.coordinateMethod || ''));
 
 export const alertExpiry = (event) => toMs(details(event).Expires);
 export const reportTime = (event) => toMs(event?.updatedAt) ?? toMs(event?.occurredAt) ?? toMs(event?.sourcePublishedAt) ?? toMs(event?.startedAt);

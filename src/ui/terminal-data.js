@@ -58,6 +58,14 @@ export function activity(events, bins = 60) {
   };
 }
 
+// The window ends at the newest report that has already happened. A notice
+// scheduled for next month must not push every real report off the chart.
+export function timelineOverview(events, hours, now = Date.now()) {
+  const past = events.filter(item => !Number.isFinite(item.occurredAt) || item.occurredAt <= now);
+  const end = past.map(item => item.occurredAt).filter(Number.isFinite).reduce((value,time) => Math.max(value,time), -Infinity);
+  return activity(past.filter(item => !Number.isFinite(item.occurredAt) || item.occurredAt >= end - hours*3600000));
+}
+
 // Share the same segment breaks across accessible chart labels and SVG lines.
 // Isolated observations remain points. Never interpolate a reporting gap.
 export function plot(points, maxGap = Infinity) {

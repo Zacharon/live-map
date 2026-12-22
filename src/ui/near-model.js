@@ -1,0 +1,267 @@
+// What the first screen says about one place. Pure functions: no DOM, no network.
+//
+// The screen answers three questions: what happened near here, how sure is that,
+// and what could not be checked. Every sentence below is built from the feed and
+// from each source's own status, never from an assumption that a source worked.
+import { eventTime } from '../alerts/rules.js';
+import { formatAge, formatDistance, nearbyReports } from '../alerts/nearby.js';
+import { haversineKm } from '../alerts/place-watch.js';
+import { isActualAlert } from '../data/providers/nws.js';
+
+export const RADII_KM = Object.freeze([50, 100, 250, 500]);
+export const DEFAULT_KM = 250;
+export const WINDOW_DAYS = 7;
+const HOUR = 3600000;
+const WINDOW_MS = WINDOW_DAYS * 24 * HOUR;
+
+const US_AREAS = new Set(['United States of America', 'Puerto Rico', 'Guam', 'United States Virgin Islands', 'American Samoa', 'Northern Mariana Islands']);
+const COUNTRY_ALIASES = { us: 'united states of america', usa: 'united states of america', 'united states': 'united states of america', uk: 'united kingdom', uae: 'united arab emirates' };
+
+export const inUnitedStates = (place) => US_AREAS.has(place?.country);
+export const countryLabel = (country) => (country === 'United States of America' ? 'United States' : country || '');
+
+/** Lower case, no accents, no punctuation, so "sao paulo" finds "São Paulo". */
+export function foldText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/đ/g, 'd').replace(/ß/g, 'ss').replace(/æ/g, 'ae')
+    .replace(/['’`.]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+/** Rows of places.json ([lon, lat, name, country], biggest first) as places. */
+export function readPlaces(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter((row) => Array.isArray(row) && Number.isFinite(row[0]) && Number.isFinite(row[1]) && typeof row[2] === 'string')
+    .map(([lon, lat, name, country], rank) => ({ lat, lon, name, country: typeof country === 'string' ? country : '', rank, key: foldText(name) }));
+}
+
+/**
+ * Towns matching what was typed, start of the name first, then bigger first.
+ * "Portland, Maine" searches for Portland: the list holds countries, not states,
+ * so two towns with one name and country each get `near`, the closest bigger town.
+ */
+export function findPlaces(places, query, limit = 6) {
+  const [first, ...rest] = String(query ?? '').split(',');
+  const name = foldText(first);
+  if (name.length < 2) return [];
+  const area = foldText(rest.join(' '));
+  const country = COUNTRY_ALIASES[area] || area;
+  const scored = [];
+  for (const place of places) {
+    const score = place.key === name ? 0 : place.key.startsWith(name) ? 1 : ` ${place.key}`.includes(` ${name}`) ? 2 : -1;
+    if (score < 0) continue;
+    scored.push({ place, score, other: country && !foldText(place.country).startsWith(country) ? 1 : 0 });
+  }
+  scored.sort((a, b) => a.other - b.other || a.score - b.score || a.place.rank - b.place.rank);
+  const found = scored.slice(0, limit).map((entry) => entry.place);
+  return found.map((place) => {
+    const twin = found.some((other) => other !== place && other.key === place.key && other.country === place.country);
+    return twin ? { ...place, near: nearestPlace(places.slice(0, place.rank), place)?.name || '' } : place;
+  });
+}
+
+/** Closest listed town to a point, with its distance. */
+export function nearestPlace(places, point) {
+  let best = null;
+  for (const place of places) {
+    const distanceKm = haversineKm(point, place);
+    if (!best || distanceKm < best.distanceKm) best = { ...place, distanceKm };
+  }
+  return best;
+}
+
+/** True when "Paris, Texas" only found a Paris somewhere else, so nobody is sent there unasked. */
+export function areaMissed(place, query) {
+  const area = foldText(String(query ?? '').split(',').slice(1).join(' '));
+  return Boolean(area) && !foldText(place.country).startsWith(COUNTRY_ALIASES[area] || area);
+}
+
+/** The part of a place worth keeping in this browser. Null when stored text is not a place. */
+export function savedPlace(raw) {
+  let value = raw;
+  if (typeof raw === 'string') { try { value = JSON.parse(raw); } catch { return null; } }
+  if (!value || typeof value.name !== 'string' || !value.name || typeof value.country !== 'string') return null;
+  if (!Number.isFinite(value.lat) || !Number.isFinite(value.lon) || Math.abs(value.lat) > 90 || Math.abs(value.lon) > 180) return null;
+  return { name: value.name.slice(0, 80), country: value.country.slice(0, 80), lat: value.lat, lon: value.lon };
+}
+
+const number = (value) => Number(value).toLocaleString('en-US');
+
+/** Kilometres and miles, with thousands commas, that never splits across two lines. */
+export function distanceText(km) {
+  const miles = km / 1.609344;
+  const metric = km >= 1000 ? `${number(Math.round(km))} km` : formatDistance(km);
+  return `${metric} (${miles < 10 ? miles.toFixed(1) : number(Math.round(miles))} mi)`.replace(/ /g, '\u00a0');
+}
+
+/** A title a person can read without knowing the feed. */
+export function plainTitle(event) {
+  if (event.type === 'earthquake' && Number.isFinite(event.magnitude)) return `Magnitude ${event.magnitude.toFixed(1)} earthquake`;
+  const burn = /^prescribed (?:fire|burn)\s*/i;
+  const title = String(event.title || 'Untitled report');
+  return burn.test(title) ? `Planned burn: ${title.replace(burn, '')}` : title;
+}
+
+/** Who says so, and how far to trust it. `sure` is checked, early or listed. */
+export function howSure(event) {
+  if (event.provider === 'usgs') {
+    return event.review === 'reviewed'
+      ? { sure: 'checked', text: 'Checked by a seismologist' }
+      : { sure: 'early', text: 'Automatic reading, may be corrected' };
+  }
+  if (event.provider === 'eonet') return { sure: 'listed', text: 'Listed by NASA, position approximate' };
+  if (event.provider === 'gdacs') return { sure: 'early', text: 'Automatic estimate, not checked by a person' };
+  if (event.provider === 'nasa-firms') return { sure: 'early', text: 'Heat seen by satellite, may not be a fire' };
+  return { sure: 'listed', text: 'As published by the source, not checked by us' };
+}
+
+const SOURCE_NAMES = { usgs: 'US Geological Survey', eonet: 'NASA EONET', gdacs: 'GDACS', 'nasa-firms': 'NASA FIRMS' };
+
+function toRow(row, now) {
+  const { record } = row;
+  return {
+    id: row.id,
+    title: plainTitle(record),
+    where: record.type === 'earthquake' ? record.locationName || '' : '',
+    distanceKm: row.distanceKm,
+    at: row.at,
+    ongoing: record.provider === 'eonet' && record.status !== 'resolved',
+    recent: row.at !== null && now - row.at <= 24 * HOUR,
+    magnitude: record.type === 'earthquake' && Number.isFinite(record.magnitude) ? record.magnitude : null,
+    felt: record.feltReports > 0 ? `Felt by ${number(record.feltReports)} ${record.feltReports === 1 ? 'person' : 'people'} who reported it` : '',
+    ...howSure(record),
+    source: SOURCE_NAMES[record.provider] || row.source,
+    sourceUrl: row.sourceUrl,
+    lat: row.lat,
+    lon: row.lon,
+  };
+}
+
+const isWarning = (event) => event.provider === 'nws-alerts';
+const inWindow = (event, now) => {
+  const at = eventTime(event);
+  return at !== null && at <= now && now - at <= WINDOW_MS;
+};
+
+/**
+ * Reports near a place, newest first, plus the closest one anywhere.
+ * US weather warnings are left out of the list: they cover areas, and the
+ * distance to the middle of an area says nothing about this place. They are
+ * asked for by position instead (pointAlerts), and counted in `warningsAround`.
+ */
+export function nearSummary(brief, place, { km = DEFAULT_KM, now = Date.now(), alertIds = [] } = {}) {
+  const all = Array.isArray(brief?.events) ? brief.events : [];
+  const reports = all.filter((event) => !isWarning(event) && inWindow(event, now));
+  const rows = nearbyReports(reports, place, { km, sort: 'newest', now, limit: Infinity }).map((row) => toRow(row, now));
+  const closest = rows.length ? null : nearbyReports(reports, place, { km: Infinity, now, limit: 1 }).map((row) => toRow(row, now))[0] || null;
+  const known = new Set(alertIds.map((id) => `nws-alerts:${id}`));
+  const warningsAround = nearbyReports(all.filter((event) => isWarning(event) && !known.has(event.id)), place, { km, now, limit: Infinity }).length;
+  return { rows, closest, warningsAround };
+}
+
+/** Weather warnings in force at one spot, from api.weather.gov/alerts/active?point=. */
+export function pointAlerts(payload, place, now = Date.now()) {
+  const seen = new Set();
+  const out = [];
+  for (const feature of Array.isArray(payload?.features) ? payload.features : []) {
+    if (!isActualAlert(feature)) continue;
+    const { id, event, onset, effective, ends, expires, senderName } = feature.properties || {};
+    const until = Date.parse(ends || expires || '');
+    if (!id || !event || seen.has(id) || (Number.isFinite(until) && until <= now)) continue;
+    seen.add(id);
+    const from = Date.parse(onset || effective || '');
+    out.push({
+      id,
+      title: String(event),
+      from: Number.isFinite(from) ? from : null,
+      until: Number.isFinite(until) ? until : null,
+      office: String(senderName || 'US National Weather Service').replace(/^NWS /, 'National Weather Service, '),
+      sourceUrl: `https://forecast.weather.gov/MapClick.php?lat=${place.lat.toFixed(2)}&lon=${place.lon.toFixed(2)}`,
+    });
+  }
+  return out.sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
+}
+
+const count = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
+const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const answered = (status) => Boolean(status) && status.ok !== false && !status.stale;
+
+// The sources the list depends on. Losing one of these changes the answer itself.
+const CORE = [['usgs', 'earthquakes'], ['eonet', 'storms, wildfires and volcanoes']];
+
+export function uncheckedCore(brief) {
+  return CORE.filter(([id]) => !answered(brief?.sourceStatus?.[id])).map(([, what]) => what);
+}
+
+const what = (rows) => count(rows.length, rows.every((row) => row.magnitude !== null) ? 'earthquake' : 'report');
+
+/**
+ * The one-line answer. Never says "nothing" about something that was not checked,
+ * and never while a weather warning (`alerts`, from pointAlerts) covers the place.
+ */
+export function headline(summary, brief, place, { km = DEFAULT_KM, now = Date.now(), alerts = [] } = {}) {
+  const { rows, closest } = summary;
+  const near = `near ${place.name} this week`;
+  const unchecked = uncheckedCore(brief);
+  const warned = alerts.length === 1 ? alerts[0].title : count(alerts.length, 'weather warning');
+  if (rows.length) {
+    const title = `${alerts.length ? `${warned}, and ` : ''}${what(rows)} ${near}`;
+    const top = rows.filter((row) => row.magnitude !== null).sort((a, b) => b.magnitude - a.magnitude)[0];
+    if (rows.length < 2 || !top) return { title, detail: '' };
+    return { title, detail: `The strongest was magnitude ${top.magnitude.toFixed(1)}, ${distanceText(top.distanceKm)} away, ${formatAge(now - top.at)}.` };
+  }
+  const looked = `within ${distanceText(km)}`;
+  const nearest = closest ? ` The closest report is a ${closest.title.charAt(0).toLowerCase()}${closest.title.slice(1)}, ${distanceText(closest.distanceKm)} away, ${formatAge(now - closest.at)}.` : '';
+  if (unchecked.length) return { title: `${alerts.length ? `${warned}. ` : ''}We could not check ${list(unchecked)} near ${place.name}`, detail: `Nothing from the other sources ${looked}.` };
+  return {
+    title: alerts.length ? `${warned} for ${place.name}, nothing else reported this week` : `Nothing reported ${near}`,
+    detail: `We looked ${looked}.${nearest} No report does not mean nothing happened.`,
+  };
+}
+
+/** What this answer leaves out, in one short paragraph. `alerts` is ok, failed, outside or pending. */
+export function missingText(brief, place, alerts) {
+  const status = brief?.sourceStatus || {};
+  const parts = [];
+  const lost = uncheckedCore(brief);
+  if (alerts === 'failed') lost.push('weather warnings');
+  if (lost.length) parts.push(`We could not check ${list(lost)} just now.`);
+  // The survey records small earthquakes inside the US only. Elsewhere its list is patchy below about 4.5.
+  const uncovered = ['crime', 'traffic', 'power cuts', 'local news', inUnitedStates(place) ? 'earthquakes below magnitude 2.5' : 'most earthquakes below magnitude 4.5'];
+  if (!answered(status['nasa-firms'])) uncovered.unshift('small fires');
+  if (alerts === 'outside') uncovered.unshift('weather warnings');
+  parts.push(`Not covered here: ${list(uncovered)}.`);
+  if (status.gdacs && status.gdacs.status !== 'configuration-required' && !answered(status.gdacs)) parts.push('The UN and EU disaster feed did not answer.');
+  return parts.join(' ');
+}
+
+/** Each source behind this screen, with a plain state. */
+export function checkedSources(brief, alerts, alertCount = 0) {
+  const status = brief?.sourceStatus || {};
+  const rows = [
+    ['usgs', 'Earthquakes', 'US Geological Survey', 'https://earthquake.usgs.gov/'],
+    ['eonet', 'Storms, wildfires, volcanoes, icebergs', 'NASA EONET', 'https://eonet.gsfc.nasa.gov/'],
+    ['gdacs', 'Large disasters', 'GDACS, run by the UN and EU', 'https://www.gdacs.org/'],
+    ['nasa-firms', 'Satellite fire detections', 'NASA FIRMS', 'https://firms.modaps.eosdis.nasa.gov/'],
+    ['reliefweb', 'Humanitarian reports', 'ReliefWeb', 'https://reliefweb.int/'],
+  ].map(([id, subject, who, url]) => {
+    const row = { what: subject, who, url };
+    const one = status[id];
+    if (answered(one)) return { ...row, state: 'ok', text: `Answered with ${count(Number(one.count) || 0, 'report')} worldwide` };
+    if (!one || one.status === 'configuration-required') return { ...row, state: 'off', text: 'Not connected' };
+    return { ...row, state: 'down', text: one.stale ? 'Old copy only' : 'Did not answer' };
+  });
+  const warning = { what: 'Weather warnings', who: 'US National Weather Service', url: 'https://www.weather.gov/' };
+  if (alerts === 'ok') rows.push({ ...warning, state: 'ok', text: alertCount ? `Answered with ${count(alertCount, 'warning')} for this place` : 'Answered, no warning for this place' });
+  else if (alerts === 'failed') rows.push({ ...warning, state: 'down', text: 'Did not answer' });
+  else if (alerts === 'outside') rows.push({ ...warning, state: 'off', text: 'Covers the United States only' });
+  return rows;
+}
+
+/** The strongest earthquakes in the feed, for a visitor who has not picked a place. */
+export function strongestQuakes(brief, { now = Date.now(), limit = 3 } = {}) {
+  return (Array.isArray(brief?.events) ? brief.events : [])
+    .filter((event) => event.type === 'earthquake' && Number.isFinite(event.magnitude) && inWindow(event, now))
+    .sort((a, b) => b.magnitude - a.magnitude || eventTime(b) - eventTime(a))
+    .slice(0, limit)
+    .map((event) => ({ title: plainTitle(event), where: event.locationName || '', at: eventTime(event), ...howSure(event), source: SOURCE_NAMES[event.provider] || event.sourceName || '', sourceUrl: event.sourceUrl }));
+}

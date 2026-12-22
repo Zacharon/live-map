@@ -53,16 +53,23 @@
 .map-workspace .tools-menu .tools-theme{ display:none; }
 .map-workspace #themeToggle{ display:inline-flex; align-items:center; min-height:36px; padding:0 12px; border:1px solid var(--chart-rule-strong); border-radius:var(--radius); background:transparent; color:var(--chart-ink); font-size:.8125rem; }
 
-/* Sensor view modes: a small segmented control on the map. */
-.map-workspace .sensor-modes{ position:absolute; z-index:660; display:flex; gap:0; border:1px solid var(--glass-edge); border-radius:var(--radius); background:var(--glass); overflow:hidden; }
-.map-workspace .sensor-modes button{ min-height:36px; padding:0 12px; border:0; border-right:1px solid var(--glass-edge); background:transparent; color:var(--chart-ink-soft); font-family:var(--font-data); font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; }
-.map-workspace .sensor-modes button:last-child{ border-right:0; }
-.map-workspace .sensor-modes button[aria-pressed=true]{ background:var(--chart-shoal); color:var(--chart-ink); box-shadow:inset 0 -2px 0 var(--hud); }
+/* Sensor view modes and the saved rates are decoration and old data, so they wait inside the Tools menu. */
+.map-workspace .tools-more summary{ min-height:40px; }
+/* On a phone the exchange rates move to the More sheet, which leaves this section empty. */
+.map-workspace .tools-more:not(:has(#rateRail, .sensor-modes)){ display:none; }
+.map-workspace .tools-more>:not(summary){ margin-top:8px; }
+/* styles.css floats every div in this menu, so the groups inside it are set back in the flow. */
+.map-workspace .tools-more :is(div,section){ position:static; width:auto; border:0; box-shadow:none; background:none; padding:0; }
+.map-workspace .tools-menu .sensor-modes{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.map-workspace .tools-menu .sensor-modes button[aria-pressed=true]{ background:var(--chart-shoal); box-shadow:inset 0 -2px 0 var(--hud); }
 
 /* Street tiles are light; in the dark theme they are inverted into a night chart. Markers are untouched. */
 :root:not(.light) #map[data-basemap=street] .leaflet-tile-pane{ filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.92) saturate(.45); }
 :root:not(.light) #map[data-basemap=satellite] .leaflet-tile-pane{ filter:brightness(.82) saturate(.85); }
-/* Phones have no mode control (see the end of this sheet), so a mode chosen on a wider screen does not tint theirs. */
+/* Phones have no mode control, so a mode chosen on a wider screen does not tint theirs. */
+@media (max-width:700px), (max-width:900px) and (max-height:600px){
+  .map-workspace .tools-more:has(.sensor-modes){ display:none; }
+}
 @media (min-width:901px), (min-width:701px) and (min-height:601px){
   .map-stage[data-sensor=night] #map .leaflet-tile-pane{ filter:grayscale(1) brightness(1.05) contrast(1.35) sepia(1) hue-rotate(58deg) saturate(2.6) !important; }
   .map-stage[data-sensor=thermal] #map .leaflet-tile-pane{ filter:grayscale(1) invert(1) contrast(1.55) brightness(.95) !important; }
@@ -106,9 +113,7 @@
   .map-workspace .drawer-left{ top:180px; background:var(--glass); border-color:var(--glass-edge); backdrop-filter:blur(12px); }
   .map-workspace .map-context{ top:186px; padding:12px 14px; }
   .map-workspace .map-context>strong{ font-family:var(--font-data); font-size:1.25rem; letter-spacing:.08em; text-transform:uppercase; color:var(--chart-ink); }
-  .map-workspace .sensor-modes{ top:186px; right:28px; }
-  .map-workspace.right-drawer-open .sensor-modes{ right:calc(var(--feed-width) + 40px); }
-  /* The layer guide and globe buttons sit under the mode strip, clear of the header and the report panel. */
+  /* The layer guide and globe buttons sit clear of the header and the report panel. */
   .map-workspace :is(.lens-guide,.globe-chrome){ top:236px; }
   .map-workspace.right-drawer-open :is(.map-legend-disclosure,.lens-guide,.globe-chrome){ right:calc(var(--feed-width) + 40px); }
   .map-workspace.right-drawer-open .leaflet-bottom.leaflet-right{ right:calc(var(--feed-width) + 32px); }
@@ -116,10 +121,8 @@
   .map-workspace.right-drawer-open .sensor-frame{ right:calc(var(--feed-width) + 24px); }
 }
 
-/* Laptops with display scaling: the map area is too narrow for the modes beside the scope box, so they sit above the bottom bar. */
+/* Laptops with display scaling. */
 @media (min-width:901px) and (max-width:1279px){
-  .map-workspace .sensor-modes,
-  .map-workspace.right-drawer-open .sensor-modes{ top:auto; right:auto; left:22px; bottom:calc(72px + var(--demo-lift, 0px)); }
   /* The scope bar wraps to two rows here, so the context box moves down below it. */
   .map-workspace .map-context{ top:232px; }
 }
@@ -127,12 +130,9 @@
   /* The header has no room for the theme switch, so it lives in the Tools menu (the section tabs keep the full row). */
   .map-workspace #themeToggle{ display:none; }
   .map-workspace .tools-menu .tools-theme{ display:flex; }
-  .map-workspace .sensor-modes{ top:12px; right:12px; }
-  .map-workspace .sensor-modes button{ min-height:44px; padding:0 10px; }
-  .map-workspace[data-mobile-view=detail] .sensor-modes{ display:none; }
 }
-/* Phones keep the map clear: no mode strip or frame over the markers (src/ui/phone-shell.js moves the rest into More). */
+/* Phones keep the map clear: no frame over the markers (src/ui/phone-shell.js moves the rest into More). */
 @media (max-width:700px), (max-width:900px) and (max-height:600px){
-  .map-workspace :is(.sensor-modes,.sensor-frame){ display:none; }
+  .map-workspace .sensor-frame{ display:none; }
 }
 @media (forced-colors:active){ .map-workspace .sensor-frame{ display:none; } }

@@ -1,3 +1,10 @@
+## 2026-12-21 - Follow-ups to the "near a place" screen
+
+- The chip text "Partial data" in the workspace comes from `src/feed/refresh-lifecycle.js`, which the golden lock pins. Changing the words needs a relock and the owner's `guard-approved` label.
+- Weather warnings cover US towns only. Adding another country needs a free official source with real warning areas.
+- Decide which tools behind **All tools** still earn their place. Nothing was removed.
+- Check the first screen on a real iPhone and Android device.
+
 ## 2026-12-07 - Golden paths: review the lock, then do the refactor cuts (branch audit/golden-paths-20261207)
 
 The golden-path bundle is under review. Owner actions:

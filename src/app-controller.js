@@ -10,7 +10,7 @@ import { classifyFetchError, createGenerationGate, failureMessage, isWarning, ou
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
 import { initSensorView, toggleTheme } from './ui/sensor-view.js';
 import { initPhoneShell } from './ui/phone-shell.js';
-import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide } from './ui/watch-workspace.js';
+import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide, shownCount } from './ui/watch-workspace.js';
 import { normalizeVerificationStatus } from './events/event-quality.js';
 import { workspaceStorage } from './ui/workspace-storage.js';
 import { nearbyContacts, updateContactRoster, renderContactDetail } from './map/contact-roster.js';
@@ -52,7 +52,7 @@ import { renderSourcesStatusPanel, emptyDomainMessage } from "./ui/sources-statu
 import { loadSavedViews, saveView, serializeView } from "./ui/saved-views.js";
 import { openEventDialog, openMethodologyDialog } from "./ui/dialogs.js";
 import { renderDashboardPanel, applyDashboardTitle } from "./dashboards/dashboard-renderer.js";
-import { CONSUMER_PRESETS, PRESET_ORDER, presetById, severitySetFromMinimum } from "./consumer/presets.js";
+import { CONSUMER_PRESETS, PRESET_ORDER, presetById, severitySetFromMinimum, shownPresetId } from "./consumer/presets.js";
 import { buildGlobalSearchResults, groupSearchResults } from "./search/global-search.js";
 import { renderOsintDashboardShell, renderOsintEventDetailDrawer } from "./ui/osint-dashboard-v2/shell.js";
 import { buildEventClusters, clusterMemberIds, findClusterById } from "./events/clustering.js";
@@ -160,8 +160,8 @@ function renderList(els, events) {
   const groups = groupEvents(events.slice(state.listPage*60,(state.listPage+1)*60), state.groupBy, state.sourceStatus);
   const markup = groups.map((group) => {
     const collapsed = state.collapsedGroups.has(group.id);
-    const warning = group.stats.providerWarning ? '<span class="group-warning">provider warning</span>' : "";
-    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.highCount} high, ${group.stats.newCount} new, updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
+    const warning = group.stats.providerWarning ? '<span class="group-warning">a source here is late or incomplete</span>' : "";
+    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.criticalCount ? `${group.stats.criticalCount} critical, ` : ""}${group.stats.highCount} high, ${group.stats.newCount} new, updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
   }).join("");
   updateFeedMarkup(els.eventList, markup + `<div class="list-pagination"><button data-list-page="prev" ${state.listPage===0?'disabled':''}>Previous</button><span>${state.listPage+1} / ${pageCount} · ${events.length} ${events.length===1?"record":"records"}</span><button data-list-page="next" ${state.listPage===pageCount-1?'disabled':''}>Next</button></div>`);
 }
@@ -333,6 +333,10 @@ function applyPreset(presetId, renderAfter = true) {
   return state.hours !== previousHours;
 }
 
+function litPreset() {
+  return state.spaceLens ? null : shownPresetId(state.selectedPreset, dashboardFilters());
+}
+
 function standardEventVisible(event) {
   if (state.interfaceMode === "advanced") return true;
   const recordKind = event.recordKind || "event";
@@ -345,7 +349,7 @@ function standardEventVisible(event) {
 function renderPresetList() {
   return PRESET_ORDER.map((id) => {
     const preset = CONSUMER_PRESETS[id];
-    return `<button type="button" class="preset-chip ${state.selectedPreset === id ? "active" : ""}" data-preset="${escapeHtml(id)}">${escapeHtml(preset.label)}</button>`;
+    return `<button type="button" class="preset-chip ${litPreset() === id ? "active" : ""}" data-preset="${escapeHtml(id)}">${escapeHtml(preset.label)}</button>`;
   }).join("");
 }
 
@@ -433,7 +437,7 @@ function applyShellState(els) {
   if (mapStage) mapStage.inert = narrow && (state.mobilePane === 'feed' || state.leftDrawerOpen);
   document.querySelectorAll('[data-mobile-pane]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mobilePane === state.mobilePane)));
   document.querySelector('[data-space-lens]')?.setAttribute('aria-pressed',String(Boolean(state.spaceLens)));
-  document.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed',String(!state.spaceLens && button.dataset.preset===state.selectedPreset)));
+  document.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.preset===litPreset())));
   renderLensGuide(document.getElementById('lensGuide'), state);
   if (els.advancedMode) els.advancedMode.checked = state.interfaceMode === "advanced";
   if (els.aircraftToggle) els.aircraftToggle.checked = state.tracking.aircraft;
@@ -912,7 +916,7 @@ export function bootLiveMap() {
     const presentation = selectMapEvents(events,{zoom:viewport.zoom,bbox:viewport.bbox,selectedId:state.selectedEventId});
     state.visibleMapEvents = presentation.displayed.length;
     document.getElementById('mapScale').textContent = presentation.band;
-    document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : `Showing ${presentation.displayed.length} of ${presentation.eligible} mapped ${presentation.eligible===1?"report":"reports"}`;
+    document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : shownCount(presentation.displayed.length, presentation.eligible);
     renderWorkspaceSummary(document.getElementById('workspaceSummary'), { state, events, band: presentation.band });
     document.getElementById('attentionNote').textContent = `${presentation.hiddenByScale} hidden until closer zoom; ${presentation.hiddenByBudget} hidden by the ${presentation.budget}-marker limit. ${events.length} records available in the list. ${presentation.explanation}`;
     const markerStats = renderMarkers(mapController.markerLayer, presentation.displayed, (event) => {
@@ -1039,7 +1043,7 @@ export function bootLiveMap() {
       const el = document.getElementById(id);
       if (el) el.checked = Boolean(state.mapView[key]);
     }
-    document.querySelectorAll('[data-preset]').forEach(el => { el.classList.toggle('active',el.dataset.preset===state.selectedPreset); el.setAttribute('aria-pressed',String(el.dataset.preset===state.selectedPreset)); });
+    document.querySelectorAll('[data-preset]').forEach(el => { el.classList.toggle('active',el.dataset.preset===litPreset()); el.setAttribute('aria-pressed',String(el.dataset.preset===litPreset())); });
     document.querySelectorAll('[data-open-drawer]').forEach(el=>el.setAttribute('aria-expanded',String(el.dataset.openDrawer==='left'?state.leftDrawerOpen:state.rightDrawerOpen)));
     if (mapController.map.getZoom()<7 && (state.tracking.aircraft || state.tracking.vessels)) els.trackingStatus.textContent = 'Zoom to local scale to request positions. No global fleet is loaded.';
     if (els.presetList) els.presetList.innerHTML = renderPresetList();
@@ -1613,7 +1617,7 @@ export function bootLiveMap() {
   renderChokepointControls();
   const startupParams = new URLSearchParams(window.location.search);
   state.mobilePane = state.selectedEventId ? 'detail' : investigation.open || state.activeArea==='feed' ? 'feed' : 'map';
-  if (state.selectedPreset === "explore" && !startupParams.has("tracking") && !startupParams.has("view") && !startupParams.has('mapState') && !state.selectedEventId && !investigation.open) applyPreset("explore", false);
+  if (!startupParams.has("tracking") && !startupParams.has("view") && !startupParams.has('mapState') && !state.selectedEventId && !investigation.open) applyPreset(state.selectedPreset, false);
   if (els.timeWindow) els.timeWindow.value = String(state.hours);
   els.search.value = dashboardFilters().query;
   if (els.globalSearch) els.globalSearch.value = dashboardFilters().query;

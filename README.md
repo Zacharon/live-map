@@ -1,6 +1,6 @@
 # Live Map
 
-**See where an event was reported, when it happened and who reported it.** Live Map puts public alerts, news and transport observations on a map you can explore in 2D or on a 3D globe. Open a report to read the original source or save the evidence for later.
+**What happened near a place you care about, how sure are we, and what is missing?** Type a town and Live Map gives you a short list with the time, the distance and the source of each report. Behind **All tools**, it puts public alerts, news and transport observations on a map you can explore in 2D or on a 3D globe. Open a report to read the original source or save the evidence for later.
 
 [Open the public map](https://liveworldmap.netlify.app/) · [Try the local demo](#run-the-demo) · [Pick a first contribution](docs/STARTER_ISSUES.md) · [12-week roadmap](ROADMAP.md)
 
@@ -10,11 +10,13 @@
 
 ## Try it in 30 seconds
 
+Type a town on the first screen. Read the list, then the box that says what could not be checked. Choose **All tools** for the full map, where you can:
+
 1. Choose **Hazards**. Open a report with **Inspect**. Compare its event time and source, then return to the map.
 2. Choose **Space** on the globe. Move the time slider to see the calculated position change. The orbit has its own clock.
 3. Choose **Aircraft** or **Vessels** in the demo. Pick a nearby contact and press **Play** to step through its recorded samples. **Latest** returns to the newest sample. [See the contact replay screen](docs/images/contact-replay.png).
 
-4. Select **EUR/JPY** in the bottom row. Compare the seven currency pairs in the FX performance table and open another chart. The published date identifies the saved ECB data.
+4. Under **Tools**, open **Saved exchange rates** and select **EUR/JPY**. Compare the seven currency pairs in the FX performance table and open another chart. The published date identifies the saved ECB data.
 5. Open **Local** and switch between mapped reports, weather, news and historical city totals. Select a report to open its source details. [See Local](docs/images/local.png).
 
 6. Under **Tools**, open **Data layers** and turn on any mix of 46 layers, play radar in **Radar & wind**, open a five-day **Forecast**, or press Alt+P to find any command. [What each tool does](docs/EXPLORER.md#use-the-tools).

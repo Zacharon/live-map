@@ -53,7 +53,7 @@ export function sortEvents(events, sortBy = "highest-severity") {
     else if (sortBy === "attention-priority") result = (finiteNumber(b.attentionScore) ?? -1) - (finiteNumber(a.attentionScore) ?? -1);
     else if (sortBy === "source-freshness") result = (finiteNumber(b.freshnessScore) ?? -1) - (finiteNumber(a.freshnessScore) ?? -1);
     else if (sortBy === "country") result = String(a.country || "").localeCompare(String(b.country || ""));
-    else if (sortBy === "distance") result = Number(a.distanceKm || 999999) - Number(b.distanceKm || 999999);
+    else if (sortBy === "distance") result = (finiteNumber(a.distanceKm) ?? 999999) - (finiteNumber(b.distanceKm) ?? 999999);
     if (!Number.isFinite(result) && !Number.isNaN(result)) return result;
     if (Number.isNaN(result)) result = 0;
     if (result === 0) result = (timestamp(b, "occurredAt") === timestamp(a, "occurredAt")) ? 0 : timestamp(b, "occurredAt") - timestamp(a, "occurredAt");
@@ -105,8 +105,12 @@ export function groupStats(events, providerWarnings = {}) {
   const providerWarning = events.some((event) => providerWarnings[event.provider]?.ok === false || providerWarnings[event.provider]?.stale);
   return {
     total: events.length,
-    highCount: events.filter((event) => ["critical", "high"].includes(event.severity)).length,
-    newCount: events.filter((event) => Date.now() - Number(event.firstReportedAt || event.occurredAt) < 3600000).length,
+    criticalCount: events.filter((event) => event.severity === "critical").length,
+    highCount: events.filter((event) => event.severity === "high").length,
+    newCount: events.filter((event) => {
+      const age = Date.now() - Number(event.firstReportedAt || event.occurredAt);
+      return age >= 0 && age < 3600000;
+    }).length,
     newestUpdate: newest === null ? "unknown" : relativeTime(newest),
     providerWarning,
   };

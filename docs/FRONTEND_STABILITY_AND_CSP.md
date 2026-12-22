@@ -28,6 +28,8 @@ On Cloudflare, `src/worker.js` adds the same headers to pages. `src/security-hea
 
 `frame-src 'self' https://app.netlify.com` exists for the optional Netlify deploy-preview toolbar frame. It is separate from the map.
 
+`boot.js` copies the workspace out of its `<template>` elements and adds its scripts one by one in order. Every script is a same-origin file, so the policy needs no exception for it. The first screen calls `/api/events`, `api.weather.gov` (US towns only) and OpenStreetMap tiles, all already allowed.
+
 ## Extension and Preview-Tooling Warnings
 
 Repository tests search for `eval(`, `new Function(`, `setTimeout("`, and `setInterval("`. The app does not use those patterns. A console warning from `content.js` is therefore treated as extension or preview-tooling noise unless a future repository change introduces an eval-like pattern. Do not add an `unsafe-eval` CSP exception for that warning.

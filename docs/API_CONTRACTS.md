@@ -42,6 +42,7 @@ Query params:
 
 - `hours`: clamped to 24-720; default `168`.
 - `recordKind`, `verification`, `domain`, `country`: optional filters.
+- `fields=brief`: optional. Returns the small body described under "Brief response". Any other value is ignored. Error responses are the same with or without it.
 
 Response fields:
 
@@ -56,6 +57,15 @@ Response fields:
 - `systemStatus`, `mode`, `errors`.
   - `systemStatus` is `operational` (events, every provider healthy or not attempted), `partial-data` (events, but some provider is `unavailable` or `degraded`), `no-current-provider-data` (no events, but some provider answered) or `major-provider-outage` (no events, and every provider that sent an upstream request failed). Providers that made no request (activation gate, no configured targets) neither cause nor prevent an outage.
 - `changeCursor`: optional opaque cursor from the same stored-USGS snapshot as the event read model; null outside stored mode. Use it for subsequent `/api/changes` polling.
+
+### Brief response
+
+`fields=brief` (`src/api/events-brief.js`) is what the "near a place" first screen reads. A week of reports is about 20 KB compressed instead of about 500 KB.
+
+- `fields`: always `brief`. `generatedAt`, `hours`, `systemStatus`: as above.
+- `events`: only reports with a usable position. Each has `id`, `provider`, `title`, `category`, `type`, `latitude`, `longitude`, `locationName`, `startedAt`, `updatedAt`, `severity`, `status`, `review` (the source's own review state), `magnitude`, `depthKm`, `feltReports`, `sourceName` and `sourceUrl`. A value the source did not give is `null`.
+- `unplaced`: how many reports without a position were left out, per provider.
+- `sourceStatus`: per provider `ok`, `status`, `count`, `message`, `lastSuccessfulAt`, `stale`, `name` and `url`.
 
 The optional stored-USGS path uses the same envelope and a PostgreSQL current-event read model. `sourceStatus.usgs` reports storage mode, last successful collection, staleness, and unavailable state. The browser never fetches USGS directly after an API error. See [durable ingestion](DURABLE_INGESTION_LOCAL.md).
 

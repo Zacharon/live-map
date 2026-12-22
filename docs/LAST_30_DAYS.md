@@ -1,3 +1,15 @@
+## 2026-12-21 - One job first: what happened near a place (branch t3/live-map-nearby-clarity)
+
+The bare address now opens a short "near a place" screen. The full workspace is unchanged in scope and sits behind **All tools** (`/?view=explore`); saved and shared links still open it. No tool was deleted. `/api/events` gained `fields=brief`.
+
+Fixes, each with a test in `tests/nearby-clarity-tests.mjs` or `tests/near-page-tests.mjs` that fails on the old behaviour:
+- Group headers count critical and high reports separately.
+- An advance notice dated weeks ahead no longer stretches the report timeline into the future.
+- A remembered topic tab is applied, not only highlighted, so Conflict no longer lists weather bulletins.
+- Two different earthquakes close in time and place stay two reports, and magnitudes use one severity scale. Stored USGS records may show one `severity-band-change` after this.
+- US weather alerts without a shape are no longer drawn at a made-up point in Kansas. Weather service test messages are dropped. Planned burns are not rated high.
+- Weather titles name the warning and the area instead of the raw bulletin text.
+
 ## 2026-12-17 - Professional features (branch feature/pro-features-20261217)
 
 Four tools join the Tools panel: forecast, flights and ships, investigate, and alerts, plus a command search (Alt+P). Market widgets gain company accounts, insider filings, a screener, country statistics and chart studies. Data layers gain UCDP conflict events and six environment layers; the live desk gains six incident feeds and three camera networks. New routes: `/api/forecast`, `/api/traffic`, `/api/research`. The page policy gained the hosts those layers and cameras read. An ECB rate series that is slow or down no longer takes the other rates with it. The plan and what stays out is in [PRO_GAPS_PLAN](PRO_GAPS_PLAN.md).

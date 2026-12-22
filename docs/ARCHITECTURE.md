@@ -4,8 +4,8 @@ Live Map remains a Netlify-compatible static application with serverless functio
 
 ## Current structure
 
-- `index.html` provides the map-first shell.
-- `app.js` bootstraps native JavaScript modules.
+- `index.html` holds two pages: the "near a place" first screen and, inside `<template>` elements, the full workspace. `boot.js` chooses one before the first paint: the bare address gets the first screen (`src/ui/near-page.js`), and any address with a view, filter or hash gets the workspace.
+- `app.js` bootstraps the workspace's native JavaScript modules.
 - `src/` contains frontend configuration, state, map, dashboard, event, risk, finance, alert, AI, and UI modules.
 - `netlify/functions/events.mjs` preserves the working event feed for USGS, NASA EONET, NOAA/NWS, and GDACS through server-side provider orchestration.
 - `netlify/functions/provider-health.mjs` exposes sanitized provider diagnostics for `/diagnostics`.

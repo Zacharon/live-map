@@ -29,6 +29,7 @@ export function nearbyReports(events, origin, { km = 100, sort = 'distance', now
       category: cleanText(event.categoryLabel || event.category || '', 40),
       lat: point.lat,
       lon: point.lon,
+      record: event,
     });
   }
   const byTime = (a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity);

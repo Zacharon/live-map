@@ -1,0 +1,106 @@
+/* The first screen: what happened near one place. Loads on every version of the
+   page, so every rule sits under .near. Tokens come from chart-tokens.css. */
+html[data-page="tools"] body{visibility:hidden}
+html[data-page="near"],html[data-page="near"] body,html:not([data-page]) body{margin:0;background:var(--chart-paper)}
+.near{box-sizing:border-box;min-height:100vh;color:var(--chart-ink);font:400 1rem/1.5 var(--font-body);-webkit-text-size-adjust:100%}
+.near *,.near *::before,.near *::after{box-sizing:border-box}
+.near [hidden]{display:none!important}
+.near h1,.near h2,.near h3,.near p,.near ol,.near ul{margin:0;padding:0}
+.near ol,.near ul{list-style:none}
+.near a{color:var(--chart-sounding);text-underline-offset:3px}
+.near :focus-visible{outline:3px solid var(--chart-overprint);outline-offset:2px}
+.near button,.near input,.near select{font:inherit;color:inherit}
+
+.near-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0 1.5rem;min-height:60px;border-bottom:1px solid var(--chart-rule-strong)}
+.near-bar a{display:inline-flex;align-items:center;min-height:var(--tick)}
+.near-brand{font:800 1.125rem/1 var(--font-display);color:var(--chart-ink)!important;text-decoration:none}
+.near-main{max-width:1160px;margin:0 auto;padding:2.5rem 1.5rem 3rem}
+
+/* Picking a place */
+.near-pick{max-width:640px}
+.near-pick h1{font:800 clamp(1.75rem,1.2rem + 2.4vw,2.75rem)/1.12 var(--font-display);text-wrap:balance}
+.near-lede{margin-top:.75rem!important;max-width:58ch;color:var(--chart-ink-soft);font-size:1.0625rem}
+.near-search{position:relative;margin-top:1.5rem}
+.near-search label{display:block;font-weight:700;margin-bottom:.375rem}
+.near-search input{width:100%;min-height:54px;padding:0 1rem;font-size:1.125rem;background:var(--surface-input);border:2px solid var(--chart-ink);border-radius:var(--radius)}
+.near-search input::placeholder{color:var(--chart-ink-soft)}
+.near-matches{margin-top:.375rem!important;background:var(--chart-sheet);border:1px solid var(--chart-rule-strong);border-radius:var(--radius)}
+.near-matches li+li{border-top:1px solid var(--chart-rule)}
+.near-matches button{display:flex;flex-wrap:wrap;gap:0 .5rem;align-items:baseline;width:100%;min-height:var(--tick);padding:.625rem 1rem;text-align:left;background:none;border:0;cursor:pointer}
+.near-matches button:hover,.near-matches button:focus-visible{background:var(--chart-shoal)}
+.near-matches small{color:var(--chart-ink-soft);font-size:.9375rem}
+.near-help{margin-top:.5rem!important;color:var(--chart-ink-soft)}
+.near-tries{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.5rem}
+.near-link{display:inline-flex;align-items:center;min-height:var(--tick);padding:0;background:none;border:0;color:var(--chart-sounding)!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#nearPick{display:grid;grid-template-columns:minmax(0,640px) minmax(280px,1fr);gap:2.25rem 4rem;align-items:start}
+.near-world h2{padding-bottom:.5rem;border-bottom:1px solid var(--chart-rule-strong)}
+.near-world h2,.near-side h2{font:700 1.0625rem/1.3 var(--font-display)}
+
+/* The answer */
+.near-place{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.25rem}
+.near .near-place p{font:700 1.0625rem/1.3 var(--font-display)}
+.near-place label{display:inline-flex;align-items:center;gap:.5rem}
+.near-place select{min-height:var(--tick);padding:0 .625rem;background:var(--surface-input);border:1px solid var(--chart-rule-strong);border-radius:var(--radius)}
+.near-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:0 2.5rem;margin-top:1rem;align-items:start}
+.near-head{grid-column:1}
+.near-head h1{font:800 clamp(1.5rem,1.1rem + 1.6vw,2.125rem)/1.18 var(--font-display);text-wrap:balance}
+.near .near-head p{margin-top:.625rem}
+/* Focus is moved here when a place opens, so a screen reader starts at the answer. It is not a control. */
+.near .near-head h1:focus-visible,.near .near-row:focus-visible{outline:0}
+.near .near-missing{margin-top:.625rem;padding:.75rem .875rem;background:var(--chart-buff);border-radius:var(--radius);color:var(--chart-ink)}
+.near .near-missing.is-warn{background:var(--state-down-bg);color:var(--state-down)}
+.near-alerts{margin-top:1.25rem!important}
+.near-alerts li{padding:.75rem .875rem;background:var(--state-warn-bg);border-radius:var(--radius)}
+.near-alerts li+li{margin-top:.5rem}
+.near-alerts strong{display:block;color:var(--state-warn);font:700 1.0625rem/1.3 var(--font-display)}
+.near-list{grid-column:1;min-width:0}
+.near-list h3{margin-top:1.75rem;padding-bottom:.375rem;border-bottom:1px solid var(--chart-rule-strong);font:700 1.0625rem/1.3 var(--font-display)}
+.near-row{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:0 .625rem;padding:.875rem 0;border-bottom:1px solid var(--chart-rule);scroll-margin-top:1rem}
+.near-row:target,.near-row.is-picked{background:var(--chart-shoal)}
+.near .near-number{display:grid;place-items:center;width:1.875rem;height:1.875rem;border-radius:50%;background:var(--chart-ink);color:var(--chart-sheet);font:600 .8125rem/1 var(--font-data)}
+.near-row strong{display:block;font:700 1.0625rem/1.35 var(--font-display);overflow-wrap:anywhere}
+.near-row span,.near-world-row span{display:block}
+.near .near-who{display:flex;flex-wrap:wrap;gap:0 .75rem;align-items:baseline}
+.near-world-row{padding:.75rem 0;border-bottom:1px solid var(--chart-rule)}
+.near-world-row strong{display:block;font:700 1rem/1.35 var(--font-display)}
+.near-soft{color:var(--chart-ink-soft)}
+.near-sure::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.375em;vertical-align:-.14em;background:currentColor;-webkit-mask:var(--near-icon) center/contain no-repeat;mask:var(--near-icon) center/contain no-repeat}
+.near-sure[data-sure="checked"]{--near-icon:var(--icon-ok);color:var(--state-ok)}
+.near-sure[data-sure="early"]{--near-icon:var(--icon-clock);color:var(--state-warn)}
+.near-sure[data-sure="listed"]{--near-icon:var(--icon-off);color:var(--state-off)}
+.near-sure[data-sure="down"]{--near-icon:var(--icon-down);color:var(--state-down)}
+.near-more{margin-top:1rem;min-height:var(--tick);padding:0 1rem;background:var(--chart-sheet);border:1px solid var(--chart-rule-strong);border-radius:var(--radius);cursor:pointer}
+.near-more:hover{background:var(--chart-shoal)}
+
+.near-side{grid-column:2;grid-row:1 / span 2;position:sticky;top:1rem}
+.near-map{height:420px;background:var(--chart-shoal);border:1px solid var(--chart-ink);z-index:0}
+.near-map .leaflet-control-attribution{font:400 .75rem/1.4 var(--font-body)}
+.near .near-pin{display:grid;place-items:center;border-radius:50%;background:var(--chart-ink);color:var(--chart-sheet);border:2px solid var(--chart-sheet);font:600 .75rem/1 var(--font-data)}
+.near .near-pin.is-home{background:var(--chart-overprint);border-width:3px}
+.near-caption{margin-top:.5rem!important;font-size:.9375rem;color:var(--chart-ink-soft)}
+
+.near-checked{margin-top:2rem;border-top:1px solid var(--chart-rule-strong)}
+.near-checked summary{display:flex;align-items:center;min-height:var(--tick);font-weight:700;cursor:pointer}
+.near-checked summary::before{content:"";width:1em;height:1em;margin-right:.5rem;background:currentColor;-webkit-mask:var(--icon-caret) center/contain no-repeat;mask:var(--icon-caret) center/contain no-repeat;transform:rotate(-90deg)}
+.near-checked[open] summary::before{transform:none}
+.near-checked li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 1rem;padding:.625rem 0;border-bottom:1px solid var(--chart-rule)}
+.near-checked span{display:block}
+.near-foot{max-width:1160px;margin:0 auto;padding:1rem 1.5rem 2rem;border-top:1px solid var(--chart-rule);color:var(--chart-ink-soft);font-size:.9375rem}
+.near-foot nav{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+.near-foot nav a{display:inline-flex;align-items:center;min-height:var(--tick)}
+
+@media (max-width:900px){
+  .near-bar{padding:0 1rem;min-height:52px}
+  .near-main{padding:1.25rem 1rem 2rem}
+  .near-foot{padding-inline:1rem}
+  #nearPick,.near-grid{display:block}
+  .near-world{margin-top:2rem}
+  .near-grid{margin-top:.75rem}
+  .near-side{position:static;margin-top:1.25rem}
+  .near-map{height:200px}
+  .near-checked li{display:block}
+}
+@media (forced-colors:active){
+  .near-number,.near-pin{border:1px solid}
+  .near-sure::before,.near-checked summary::before{background:CanvasText}
+}

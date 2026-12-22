@@ -41,6 +41,9 @@ test('map, local inspector, time, layers, contacts and ECB charts share one sess
   await seek(1);
   assert.equal(await page.evaluate("document.querySelector('[data-sample=\"1\"]').getAttribute('aria-pressed')"),'true');
   await page.click('[data-latest]');
+  // The rates are old, so they wait inside the Tools menu instead of sitting on the map.
+  await page.click('#toolsMenu > summary');
+  await page.click('.tools-more:has(#rateRail) > summary');
   await page.click('[data-rate=JPY]');
   await page.waitFor("document.querySelector('[data-published-chart]').innerText.includes('JPY')");
   await page.click('[data-compare=CAD]');

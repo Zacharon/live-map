@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { briefPayload, withBriefOption } from "../src/api/events-brief.js";
+import { fetchEonetEvents } from "../src/data/providers/eonet.js";
+import { fetchNwsAlerts } from "../src/data/providers/nws.js";
+import { shownCount, workspaceCoverage } from "../src/ui/watch-workspace.js";
+import {
+  areaMissed, checkedSources, distanceText, findPlaces, headline, missingText, nearSummary, plainTitle, pointAlerts, readPlaces, savedPlace, strongestQuakes,
+} from "../src/ui/near-model.js";
+
+const HOUR = 3600000;
+const NOW = Date.parse("2026-12-21T23:00:00Z");
+const OK = { ok: true, status: "healthy", stale: false, count: 3 };
+const DOWN = { ok: false, status: "unavailable", stale: false, count: 0 };
+const LA = { name: "Los Angeles", country: "United States of America", lat: 34.05, lon: -118.24 };
+const PARIS = { name: "Paris", country: "France", lat: 48.86, lon: 2.35 };
+const quake = (id, magnitude, lat, lon, hoursAgo = 2) => ({
+  id: `usgs:${id}`, provider: "usgs", type: "earthquake", category: "earthquake", title: `M ${magnitude}`, magnitude,
+  latitude: lat, longitude: lon, locationName: "somewhere", startedAt: NOW - hoursAgo * HOUR, updatedAt: NOW, review: "automatic", sourceUrl: "https://earthquake.usgs.gov/x",
+});
+const brief = (events, sourceStatus = { usgs: OK, eonet: OK }) => ({ fields: "brief", events, sourceStatus });
+const say = (feed, place, options = {}) => headline(nearSummary(feed, place, { now: NOW, ...options }), feed, place, { now: NOW, ...options });
+
+const places = readPlaces([
+  [2.35, 48.86, "Paris", "France"], [-46.63, -23.55, "São Paulo", "Brazil"], [-122.67, 45.52, "Portland", "United States of America"],
+  [-71.06, 42.36, "Boston", "United States of America"], [-70.26, 43.66, "Portland", "United States of America"], ["bad"],
+]);
+
+test("Town search ignores accents, puts whole names first and tells twins apart", () => {
+  assert.equal(places.length, 5);
+  assert.equal(findPlaces(places, "sao paulo")[0].name, "São Paulo");
+  assert.deepEqual(findPlaces(places, "portland").map((place) => place.near), ["Paris", "Boston"]);
+  assert.deepEqual(findPlaces(places, "p"), []);
+  assert.deepEqual(findPlaces(places, "zzzz"), []);
+});
+
+test("Paris, Texas never opens Paris, France without asking", () => {
+  const [first] = findPlaces(places, "Paris, Texas");
+  assert.equal(areaMissed(first, "Paris, Texas"), true);
+  assert.equal(areaMissed(first, "Paris, France"), false);
+  assert.equal(areaMissed(findPlaces(places, "boston, usa")[0], "boston, usa"), false);
+});
+
+test("Stored text that is not a place is ignored", () => {
+  for (const bad of ["", "{", "null", '{"name":"X"}', '{"name":"X","country":"Y","lat":200,"lon":0}']) assert.equal(savedPlace(bad), null);
+  assert.deepEqual(savedPlace(JSON.stringify({ ...PARIS, extra: 1 })), PARIS);
+});
+
+test("Only reports inside the radius and the last 7 days are listed, newest first", () => {
+  const feed = brief([quake("old", 5, 34.1, -118.2, 24 * 8), quake("a", 3, 34.1, -118.2, 30), quake("b", 2.6, 34.2, -118.3, 1), quake("far", 6, 10, 10), quake("future", 5, 34.1, -118.2, -5)]);
+  const { rows, closest } = nearSummary(feed, LA, { now: NOW });
+  assert.deepEqual(rows.map((row) => row.id), ["usgs:b", "usgs:a"]);
+  assert.deepEqual(rows.map((row) => row.recent), [true, false]);
+  assert.equal(closest, null);
+  const answer = say(feed, LA);
+  assert.equal(answer.title, "2 earthquakes near Los Angeles this week");
+  assert.match(answer.detail, /strongest was magnitude 3\.0/);
+  assert.equal(nearSummary(brief([quake("far", 6, 10, 10)]), LA, { now: NOW }).closest.id, "usgs:far");
+});
+
+test("The headline never says nothing happened when a main source failed", () => {
+  assert.equal(say(brief([]), PARIS).title, "Nothing reported near Paris this week");
+  assert.match(say(brief([]), PARIS).detail, /does not mean nothing happened/);
+  for (const broken of [{ usgs: DOWN, eonet: OK }, { usgs: { ...OK, stale: true }, eonet: OK }, { eonet: OK }]) {
+    const answer = say(brief([], broken), PARIS);
+    assert.equal(answer.title, "We could not check earthquakes near Paris");
+    assert.match(missingText(brief([], broken), PARIS, "outside"), /^We could not check earthquakes just now\./);
+  }
+});
+
+test("A weather warning in force is in the headline, even with no other report", () => {
+  const alerts = [{ id: "1", title: "Wind Advisory" }];
+  assert.match(say(brief([]), LA, { alerts }).title, /^Wind Advisory for Los Angeles/);
+  assert.match(say(brief([quake("a", 3, 34.1, -118.2)]), LA, { alerts }).title, /^Wind Advisory, and 1 earthquake near/);
+});
+
+test("The missing line names weather warnings when they failed or do not cover the place", () => {
+  assert.match(missingText(brief([]), LA, "failed"), /could not check weather warnings just now/);
+  assert.doesNotMatch(missingText(brief([]), LA, "ok"), /weather warnings/);
+  assert.match(missingText(brief([]), PARIS, "outside"), /Not covered here: .*weather warnings/);
+  const states = checkedSources(brief([], { usgs: OK, eonet: DOWN }), "failed").map((row) => row.state);
+  assert.deepEqual(states, ["ok", "down", "off", "off", "off", "down"]);
+});
+
+test("Point alerts drop tests, ended alerts and repeats", () => {
+  const feature = (id, extra = {}) => ({ properties: { id, event: "Wind Advisory", status: "Actual", onset: "2026-12-21T20:00:00Z", ends: "2026-12-22T20:00:00Z", senderName: "NWS Los Angeles", ...extra } });
+  const out = pointAlerts({ features: [feature("a"), feature("a"), feature("b", { status: "Test" }), feature("c", { ends: "2026-12-21T22:00:00Z" })] }, LA, NOW);
+  assert.deepEqual(out.map((alert) => alert.id), ["a"]);
+  assert.equal(out[0].office, "National Weather Service, Los Angeles");
+  assert.deepEqual(pointAlerts(null, LA, NOW), []);
+});
+
+test("Distances and titles read plainly", () => {
+  assert.equal(distanceText(2264).replace(/\u00a0/g, " "), "2,264 km (1,407 mi)");
+  assert.doesNotMatch(distanceText(250), / /);
+  assert.equal(plainTitle({ title: "Prescribed Fire Oak Ridge" }), "Planned burn: Oak Ridge");
+  assert.deepEqual(strongestQuakes(brief([quake("a", 4, 0, 0), quake("b", 6, 0, 0), quake("c", 7, 0, 0, 200)]), { now: NOW }).map((row) => row.title), ["Magnitude 6.0 earthquake", "Magnitude 4.0 earthquake"]);
+});
+
+const full = {
+  generatedAt: NOW, hours: 168, systemStatus: "partial", sourceStatus: { usgs: OK }, sourceRegistry: { usgs: { name: "USGS", url: "https://earthquake.usgs.gov/" } },
+  events: [
+    { id: "a", provider: "usgs", title: "M 5", latitude: 0, longitude: 0, sourceUrl: "javascript:alert(1)", summary: "long", metadata: { magnitude: 5, rawStatus: "reviewed", details: {} } },
+    { id: "b", provider: "nws-alerts", title: "Gale Warning", latitude: null, longitude: null },
+  ],
+};
+
+test("The brief feed keeps placed reports, counts the rest and drops unsafe links", () => {
+  const out = briefPayload(full);
+  assert.equal(out.events.length, 1);
+  assert.equal(out.events[0].magnitude, 5);
+  assert.equal(out.events[0].review, "reviewed");
+  assert.ok(!out.events[0].sourceUrl);
+  assert.ok(!("summary" in out.events[0]));
+  assert.deepEqual(out.unplaced, { "nws-alerts": 1 });
+  assert.equal(out.sourceStatus.usgs.name, "USGS");
+});
+
+test("The brief option leaves the default answer and errors alone, and keeps headers", async () => {
+  const reply = (status = 200) => new Response(JSON.stringify(full), { status, headers: { "cache-control": "public, max-age=60", "content-length": "5" } });
+  const plain = reply();
+  assert.equal(await withBriefOption(new Request("https://x.test/api/events?hours=168"), plain), plain);
+  const failed = reply(503);
+  assert.equal(await withBriefOption(new Request("https://x.test/api/events?fields=brief"), failed), failed);
+  const cut = await withBriefOption(new Request("https://x.test/api/events?fields=brief"), reply());
+  assert.equal(cut.headers.get("cache-control"), "public, max-age=60");
+  assert.equal(cut.headers.get("content-length"), null);
+  assert.equal((await cut.json()).fields, "brief");
+});
+
+const upstream = (payload) => ({ hours: 24 * 3650, now: new Date(NOW), fetchJson: async () => payload });
+
+test("Weather service test messages are not shown as warnings", async () => {
+  const feature = (id, status) => ({ id: `https://api.weather.gov/alerts/${id}`, geometry: null, properties: { id, status, event: "Tornado Warning", headline: "Tornado Warning", areaDesc: "Somewhere", severity: "Extreme", sent: "2026-12-21T19:00:00Z", expires: "2030-12-22T20:00:00Z" } });
+  const { events } = await fetchNwsAlerts(upstream({ features: [feature("real", "Actual"), feature("drill", "Test")] }));
+  assert.equal(events.length, 1);
+});
+
+test("A planned burn is low severity and a wildfire is still high", async () => {
+  const entry = (id, title) => ({ id, title, link: "https://eonet.gsfc.nasa.gov/x", closed: null, categories: [{ id: "wildfires", title: "Wildfires" }], sources: [], geometry: [{ date: "2026-12-21T10:00:00Z", type: "Point", coordinates: [-100, 40] }] });
+  const { events } = await fetchEonetEvents(upstream({ events: [entry("1", "Prescribed Fire Oak"), entry("2", "Oak Wildfire")] }));
+  assert.deepEqual(events.map((event) => event.severity), [20, 70]);
+});
+
+test("The full map says how many reports it left out and which source is missing", () => {
+  assert.equal(shownCount(60, 416), "Showing the 60 most serious of 416 reports in view. Zoom in for the rest.");
+  assert.equal(shownCount(1, 1), "Showing all 1 report in view");
+  assert.equal(shownCount(0, 0), "No reports to draw here");
+  assert.equal(workspaceCoverage({ apiStatus: "ready", sourceStatus: { usgs: OK, gdacs: DOWN } }).label, "Missing: disaster alerts (GDACS)");
+  assert.equal(workspaceCoverage({ apiStatus: "ready", sourceStatus: { usgs: OK, eonet: OK } }).label, "All 2 sources answered");
+});
+
+// Runs boot.js against a stand-in page and returns which page it chose before first paint.
+function bootPage(search, { hash = "", globe = false } = {}) {
+  const root = { dataset: {} };
+  const link = {};
+  const template = { content: {} };
+  vm.runInNewContext(readFileSync(new URL("../boot.js", import.meta.url), "utf8"), {
+    URLSearchParams, Promise, Array, Object, Boolean, location: { search, hash },
+    document: {
+      documentElement: root, head: { append() {} }, addEventListener() {}, getElementById: () => template,
+      importNode: () => ({ querySelectorAll: () => [link] }), querySelector: () => (globe ? {} : null),
+    },
+  });
+  return root.dataset.page;
+}
+
+test("The bare address opens the place screen, and any saved view opens the full map", () => {
+  for (const search of ["", "?utm_source=mail", "?fbclid=1&gclid=2"]) assert.equal(bootPage(search), "near");
+  for (const search of ["?view=explore", "?demo=foundation", "?event=usgs:1&utm_source=mail"]) assert.equal(bootPage(search), "tools");
+  assert.equal(bootPage("", { hash: "#sources" }), "tools");
+  assert.equal(bootPage("", { hash: "#" }), "near");
+  assert.equal(bootPage("", { globe: true }), "tools");
+});

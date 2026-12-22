@@ -480,15 +480,16 @@ test("Coverage chip counts live, partial and down sources once each and keeps sw
   status.bluesky = { ok: false, status: "unavailable", stale: false };
   for (let i = 0; i < 11; i += 1) status[`off-${i}`] = { ok: false, status: "configuration-required", stale: false };
   const coverage = workspaceCoverage({ apiStatus: "ready", sourceStatus: status });
-  assert.equal(coverage.label, "12 live · 4 partial · 1 down");
+  assert.equal(coverage.label, "Missing: Bluesky posts");
   assert.equal(coverage.status, "partial");
+  assert.match(coverage.detail, /Older or incomplete reports from security news, weather news/);
   assert.match(coverage.detail, /11 switched off or awaiting setup/);
   assert.deepEqual(coverageCounts(Object.values(status)), { live: 12, partial: 4, down: 1, off: 11 });
   // A failed provider still serving cached records is partial, not live and not down.
   assert.deepEqual(coverageCounts([{ ok: false, status: "degraded", stale: true, cached: true }]), { live: 0, partial: 1, down: 0, off: 0 });
   // Switched-off sources alone never make the chip partial and are never counted as live.
   const quiet = workspaceCoverage({ apiStatus: "ready", sourceStatus: { a: { ok: true, status: "healthy" }, b: { ok: false, status: "disabled" } } });
-  assert.equal(quiet.label, "1 live");
+  assert.equal(quiet.label, "1 source answered");
   assert.equal(quiet.status, "available");
   assert.equal(workspaceCoverage({ apiStatus: "ready", sourceStatus: { b: { ok: false, status: "configuration-required" } } }).status, "unknown");
 });

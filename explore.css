@@ -16,10 +16,8 @@
 .map-workspace .topbar .dashboard-tab {font-weight:600;font-size:14px;padding-inline:12px}
 .map-workspace .dashboard-nav {gap:0}
 .map-workspace .topbar .global-search {max-width:280px}
-.map-workspace .workspace-presets button,
-.map-workspace .sensor-modes button {font-weight:550}
+.map-workspace .workspace-presets button {font-weight:550}
 .map-workspace .workspace-presets button[aria-pressed=true],
-.map-workspace .sensor-modes button[aria-pressed=true],
 .map-workspace .track-list button[aria-pressed=true],
 .map-workspace .contact-row[aria-pressed=true] {background:#144544;color:#c0fff0;border-color:#58cebc}
 .map-workspace .source-options {border-bottom:1px solid var(--glass-edge);padding:0 18px;flex:none}
@@ -64,9 +62,6 @@
   .map-workspace .map-context {top:auto;bottom:calc(74px + var(--demo-lift,0px));left:20px;padding:10px 14px;gap:4px;border-radius:8px}
   .map-workspace .map-context>strong {font-size:13px;color:var(--hud)}
   .map-workspace .map-context summary {font-weight:500;font-size:12px}
-  .map-workspace .sensor-modes, .map-workspace.right-drawer-open .sensor-modes {top:auto;bottom:calc(101px + var(--demo-lift,0px));left:auto;right:26px;border-radius:6px;overflow:hidden}
-  .map-workspace.right-drawer-open .sensor-modes {right:calc(var(--feed-width) + 42px)}
-  .map-workspace .sensor-modes button {font-size:11px;padding-inline:10px;letter-spacing:.04em}
   .map-workspace #eventDrawer {border-radius:12px;background:#0d1c29;border:1px solid var(--glass-edge);box-shadow:0 12px 48px #020b1144}
   .map-workspace #eventList,.map-workspace #eventList .event-card {background:#0b1925}
 }
@@ -95,7 +90,6 @@
 .map-workspace #contactsPanel dl {line-height:1.5}
 .map-workspace .leaflet-container .moving-symbol.selected span {color:#ffcf69!important;filter:drop-shadow(0 0 4px #ffe5a4)}
 @media(min-width:1101px) {
-  .map-workspace .sensor-modes {transform:translateX(-64px)}
   .map-workspace.right-drawer-open .globe-stage:not(.globe-fallback) {width:calc(100% - var(--feed-width) - 24px)}
   .map-workspace.right-drawer-open .globe-stage .globe-chrome {right:20px}
   .map-workspace #workspaceSummary:has(.demo-switch) {height:auto}

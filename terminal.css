@@ -70,7 +70,7 @@ html.light #rateRail button:not(:hover) .down {color:#a72a43}
 #timeDock option {background:var(--instrument)}
 #timeDock button:disabled {opacity:.6}
 @media(min-width:1101px) {
-  .map-workspace {--map-gutter:16px;--dock-bottom:54px}
+  .map-workspace {--map-gutter:16px;--dock-bottom:12px}
   .map-workspace.right-drawer-open {--map-gutter:calc(var(--feed-width) + 32px)}
   .map-workspace .topbar {background:var(--instrument);border-bottom:1px solid var(--glass-edge);padding-inline:16px}
   .map-workspace .topbar .brand strong {letter-spacing:.09em;text-transform:uppercase;font-size:17px}
@@ -91,14 +91,12 @@ html.light #rateRail button:not(:hover) .down {color:#a72a43}
   .map-workspace .workspace-presets [data-preset=flights] svg {color:#ffca50}
   .map-workspace .workspace-presets [data-preset=disasters] svg {color:#ff936a}
   .map-workspace .workspace-scope {left:242px;top:76px;max-width:calc(100% - var(--map-gutter) - 245px);flex-wrap:wrap}
-  .map-workspace .map-stage :is(#timeDock,#rateRail) {position:absolute;margin:0;z-index:675;left:16px;right:var(--map-gutter);border-radius:6px}
+  .map-workspace .map-stage #timeDock {position:absolute;margin:0;z-index:675;left:16px;right:var(--map-gutter);border-radius:6px}
   .map-workspace .map-stage #timeDock:not([hidden]) {display:flex;bottom:var(--dock-bottom)}
-  .map-workspace .map-stage #rateRail {display:flex;bottom:0;max-height:51px;overflow:hidden;border-radius:0}
-  .map-workspace .map-stage #demoBanner:not([hidden]) {margin:0;bottom:111px;left:auto;right:var(--map-gutter);width:fit-content;max-width:calc(100% - var(--map-gutter) - 20px);font-size:11px}
-  .map-workspace .map-stage:has(#timeDock) :is(.map-toolbar,.floating-controls,.map-legend-disclosure) {bottom:145px}
-  .map-workspace .map-stage .map-context {bottom:194px;left:16px}
-  .map-workspace .map-stage .sensor-modes {bottom:194px}
-  .map-workspace .map-stage:has(#timeDock) .leaflet-bottom.leaflet-right {bottom:187px}
+  .map-workspace .map-stage #demoBanner:not([hidden]) {margin:0;bottom:69px;left:auto;right:var(--map-gutter);width:fit-content;max-width:calc(100% - var(--map-gutter) - 20px);font-size:11px}
+  .map-workspace .map-stage:has(#timeDock) :is(.map-toolbar,.floating-controls,.map-legend-disclosure) {bottom:103px}
+  .map-workspace .map-stage .map-context {bottom:152px;left:16px}
+  .map-workspace .map-stage:has(#timeDock) .leaflet-bottom.leaflet-right {bottom:145px}
   .map-workspace .map-stage:has(#timeDock) .leaflet-control-attribution {position:absolute;bottom:-78px;right:auto;left:calc(-100vw + var(--map-gutter) + 74px);width:max-content}
   .map-workspace .map-stage:has(#timeDock) #priceStrip:not([hidden]) {top:125px;left:242px}
   .map-workspace .map-stage .leaflet-control-attribution {max-width:420px;font-size:10px}
@@ -126,6 +124,9 @@ html.light #rateRail button:not(:hover) .down {color:#a72a43}
 .map-workspace #moreSheet .workspace-presets [data-tool-body=chart]:not([hidden]) {display:block;grid-column:1/-1}
 .map-workspace #moreSheet .workspace-presets [data-overlay] {display:flex;align-items:center;gap:4px}
 .map-workspace #moreSheet .workspace-presets [data-tool-body=layers] p {grid-column:1/-1}
+.map-workspace .tools-menu #rateRail {display:block}
+.map-workspace .tools-menu #rateRail .rate-cards {display:grid}
+.map-workspace .tools-menu #rateRail button {border-left:0;border-top:1px solid var(--glass-edge)}
 .map-workspace #moreSheet #rateRail .rate-cards {flex-basis:100%;min-width:0}
 .map-workspace #moreSheet #rateRail .rate-cards button {min-width:136px}
 .map-workspace #moreSheet #timeDock .sample-actions {flex-wrap:wrap;min-width:0}
@@ -150,7 +151,7 @@ html.light #rateRail button:not(:hover) .down {color:#a72a43}
 #marketsDialog .rate-matrix button {min-height:28px;font:600 11px var(--font-data);padding:2px 5px}
 @media(min-width:1101px) {
   /* Cesium owns inline bottom and left. Keep its credit link above both instruments. */
-  .map-workspace .globe-stage .cesium-viewer-bottom {transform:translate(12px,-109px)}
+  .map-workspace .globe-stage .cesium-viewer-bottom {transform:translate(12px,-67px)}
   #marketsDialog[data-terminal] .mkt-term .mkt-tape .mkt-tick {font-size:11px;gap:5px;padding-inline:7px}
   .map-workspace .workspace-presets .map-tool-body .active[aria-pressed=false] {background:transparent;border-color:transparent;color:var(--chart-ink)}
   .map-workspace .workspace-presets .map-tool-body button:hover {background:#548bc22e}
@@ -166,7 +167,7 @@ html.light #rateRail button:not(:hover) .down {color:#a72a43}
 .map-workspace #focusMap {display:none}
 @media (min-width:1101px) {
   .map-workspace .map-toolbar #focusMap {display:block}
-  .map-workspace.map-focus .app-shell :is(.workspace-presets,.workspace-scope,.map-context,.sensor-modes,.floating-controls,.map-legend-disclosure,.lens-guide,#rateRail,#timeDock,.map-toolbar button:not(#focusMap)) {display:none}
+  .map-workspace.map-focus .app-shell :is(.workspace-presets,.workspace-scope,.map-context,.floating-controls,.map-legend-disclosure,.lens-guide,#timeDock,.map-toolbar button:not(#focusMap)) {display:none}
   .map-workspace.map-focus .map-stage:has(#timeDock) .map-toolbar {left:20px;bottom:64px}
   .map-workspace.map-focus .map-stage:has(#timeDock) #demoBanner:not([hidden]) {bottom:6px}
   .map-workspace.map-focus .globe-stage .cesium-viewer-bottom {transform:translate(12px,-12px)}

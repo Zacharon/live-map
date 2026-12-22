@@ -30,6 +30,13 @@ export function renderWatchEventCard(event, { cardMode = "compact", selectedEven
   </article>`;
 }
 
+// What a person loses when a feed is missing, in words. Other ids are shown as they are.
+const SOURCE_LABELS = {
+  usgs: 'earthquakes (USGS)', 'nws-alerts': 'US weather warnings', eonet: 'natural events (NASA)', gdacs: 'disaster alerts (GDACS)',
+  'nasa-firms': 'satellite fires (NASA)', reliefweb: 'humanitarian reports', bluesky: 'Bluesky posts', 'nhc-current-storms': 'hurricanes (NHC)',
+};
+const sourceLabel = (id) => SOURCE_LABELS[id] || (id.endsWith('-rss') ? `${id.slice(0, -4)} news` : id);
+
 export function workspaceCoverage({ demo, dataMode, sourceStatus = {}, apiStatus, apiFailure,localPreview }) {
   if (demo || dataMode === "mixed") return { label: "Synthetic demo", detail: "Invented map reports. Historical measurements are labeled separately.", status: "synthetic" };
   if (apiStatus === "loading") return { label: "Loading coverage", detail: "Awaiting the event API. No coverage claim yet.", status: "loading" };
@@ -42,23 +49,35 @@ export function workspaceCoverage({ demo, dataMode, sourceStatus = {}, apiStatus
   if (dataMode === "public" && !providers.length) return { label: "Historical snapshots", detail: "Saved public extracts; current operating conditions and unreported areas remain unknown.", status: "historical" };
   if (!providers.length) return { label: "Coverage unknown", detail: "No source diagnostics are available. Loaded records do not establish current coverage.", status: "unknown" };
   const { live, partial, down, off } = coverageCounts(providers);
-  // Short enough for one line on a phone; the breakdown is in the popover and on /diagnostics.
-  const label = [`${live} live`, partial && `${partial} partial`, down && `${down} down`].filter(Boolean).join(' · ');
-  return { label, detail: `${live} reporting, ${partial} partial (some feeds failed, or older cached data shown), ${down} down, ${off} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: partial || down ? "partial" : live ? "available" : "unknown" };
+  // Say what is missing, by name when it is one source. The rest is in the popover and on /diagnostics.
+  const named = (bucket) => Object.entries(sourceStatus).filter(([, item]) => sourceBucket(item) === bucket).map(([id, item]) => item.name || sourceLabel(id));
+  const gone = named('down'), thin = named('partial');
+  const list = (names) => names.length === 1 ? names[0] : `${names.length} sources`;
+  const label = gone.length ? `Missing: ${list(gone)}` : thin.length ? `Incomplete: ${list(thin)}` : live ? (live === 1 ? '1 source answered' : `All ${live} sources answered`) : 'No sources switched on';
+  const names = [gone.length && `No reports from ${gone.join(', ')}.`, thin.length && `Older or incomplete reports from ${thin.join(', ')}.`].filter(Boolean).join(' ');
+  return { label, detail: `${names ? names + ' ' : ''}${live} reporting, ${partial} partial (some feeds failed, or older cached data shown), ${down} down, ${off} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: partial || down ? "partial" : live ? "available" : "unknown" };
 }
 
 // Each source lands in exactly one bucket. Switched-off sources are a setup choice, not a fault, so they
 // never make the summary read as partial. A source that still returned records (fresh or cached) after a
 // failure is partial, as "delayed or partial" on /diagnostics; one with nothing to show is down.
+function sourceBucket(item) {
+  if (['configuration-required', 'disabled'].includes(item.status)) return 'off';
+  if (item.ok && !item.stale && !['degraded', 'unavailable', 'stale'].includes(item.status)) return 'live';
+  return item.ok || item.stale ? 'partial' : 'down';
+}
+
 export function coverageCounts(providers) {
   const counts = { live: 0, partial: 0, down: 0, off: 0 };
-  for (const item of providers) {
-    if (['configuration-required', 'disabled'].includes(item.status)) counts.off += 1;
-    else if (item.ok && !item.stale && !['degraded', 'unavailable', 'stale'].includes(item.status)) counts.live += 1;
-    else if (item.ok || item.stale) counts.partial += 1;
-    else counts.down += 1;
-  }
+  for (const item of providers) counts[sourceBucket(item)] += 1;
   return counts;
+}
+
+// The map draws the most serious reports first and keeps the rest for closer zoom.
+export function shownCount(shown, total) {
+  if (!total) return 'No reports to draw here';
+  if (shown >= total) return `Showing all ${total} ${total === 1 ? 'report' : 'reports'} in view`;
+  return `Showing the ${shown} most serious of ${total} reports in view. Zoom in for the rest.`;
 }
 
 export function renderWorkspaceSummary(container, { state, events, band }) {

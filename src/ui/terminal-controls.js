@@ -1,5 +1,5 @@
 import {CATEGORIES} from '../config.js';
-import {activity, periodChanges, contactPlots, plot, rateCards, rateMatches} from './terminal-data.js';
+import {timelineOverview, periodChanges, contactPlots, plot, rateCards, rateMatches} from './terminal-data.js';
 
 const cards = rateCards();
 export const searchRates = query => rateMatches(query,cards);
@@ -146,9 +146,7 @@ export function createTerminal({openRate, browse, seek, speed, follow}) {
     hours = state.hours;
     if (changed) {
       events = state.events;
-      const dated = events.map(item=>item.occurredAt).filter(Number.isFinite);
-      const end = dated.reduce((value,time)=>Math.max(value,time),-Infinity);
-      overview = activity(events.filter(item=>!Number.isFinite(item.occurredAt) || item.occurredAt >= end - state.hours*3600000));
+      overview = timelineOverview(events, state.hours);
     }
     const samples = contact?.observedTrack;
     sampleMode = samples?.length > 1;

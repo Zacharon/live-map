@@ -18,12 +18,24 @@ Tokens live in `chart-tokens.css`. Components live in `chart.css`, which loads l
 
 Magenta is the overprint colour on real charts. Keep it for "you are here": the current tab, the selected record and the focus ring. Never use it for a severity or a status.
 
+## First screen: near a place
+
+The bare address (`/`) answers one question: what happened near a place I care about, how sure are we, and what is missing. `boot.js` picks it before the first paint. Any address with a view, filter or hash, and the globe page, opens the full workspace instead; tracking tags such as `utm_source` do not count. The door is one link, **All tools** (`/?view=explore`).
+
+- Code: `src/ui/near-model.js` (words, sorting and distances, no page access), `src/ui/near-page.js` (the page), `near.css`. It uses the light chart theme.
+- Order: the place, one headline, one sentence, any weather warning in force, one box saying what is missing, the list, then the map. The map repeats the list: the same numbers, a dot for the place and a ring for the distance.
+- Every row says what, how far, how long ago, who says so and how sure they are, in words.
+- No reports never reads as safe. The page says "No report does not mean nothing happened" and names the nearest report.
+- A source that failed is named in the missing box. A source that was never connected is listed under "What was checked".
+- The town list is `vendor/natural-earth/places.json`. The chosen place stays in this browser. Only a US town's position, rounded to two decimals, goes to the National Weather Service.
+- The workspace waits in `<template>` elements in `index.html`, so the first screen loads none of its scripts, styles or data. Keep new workspace parts inside those templates.
+
 ## Sensor console theme
 
-The map page opens in a dark sensor theme (`sensor.css`, loaded after `chart.css`). It overrides the chart tokens under `:root:not(.light)`, so every component that already uses tokens turns dark with no new rules. The Light/Dark button (`#themeToggle`) adds `html.light` to return to the chart theme and saves the choice in this browser.
+The full workspace opens in a dark sensor theme (`sensor.css`, loaded after `chart.css`). It overrides the chart tokens under `:root:not(.light)`, so every component that already uses tokens turns dark with no new rules. The Light/Dark button (`#themeToggle`) adds `html.light` to return to the chart theme and saves the choice in this browser.
 
 - On desktop the map fills the window and every panel floats over it as glass (`--glass`, `--glass-edge`). Labels in panels use the data font in upper case, in `--hud`.
-- View modes (Normal, Night vision, Thermal, Scanlines) filter the basemap tiles only. Markers, severity colours and text keep their meaning in every mode.
+- View modes (Normal, Night vision, Thermal, Scanlines) are decoration and wait under Tools, Map look. The saved exchange rates wait there too. The modes filter the basemap tiles only. Markers, severity colours and text keep their meaning in every mode.
 - The corner frame and scanlines are decoration: `aria-hidden`, no pointer events, hidden under forced colours.
 - Phones (700px wide and below, or landscape phones) have no mode control and no frame, and the basemap stays in Normal there, so nothing floats over the markers. At 900px and below the theme switch is the last item in the Tools menu. A feed or basemap error card replaces the map title box while it shows.
 - The 2D map never zooms out past the point where the world fills its height, and panning stops at the poles, so no empty band shows above or below the tiles. Zoom moves in quarter steps so the world view fits the free map area.

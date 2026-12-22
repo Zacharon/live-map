@@ -31,6 +31,9 @@ function titleSimilarity(a, b) {
 
 export function arePotentialDuplicates(a, b) {
   if (a.provider === b.provider && a.providerEventId && a.providerEventId === b.providerEventId) return true;
+  // A seismic network gives each earthquake its own id, so two ids are two
+  // quakes however close together they are. Aftershocks must not disappear.
+  if (a.category === "earthquake" && a.provider === b.provider && a.providerEventId && b.providerEventId) return false;
   if (!validCoordinates(a.latitude ?? a.lat, a.longitude ?? a.lon) || !validCoordinates(b.latitude ?? b.lat, b.longitude ?? b.lon)) return false;
   if (timestampMs(a.startedAt) === null || timestampMs(b.startedAt) === null) return false;
   if (a.category !== b.category) return false;
@@ -44,6 +47,11 @@ export function arePotentialDuplicates(a, b) {
   if (timeDelta > 6 * 3600000) return false;
   if (distanceKm(a, b) > 35) return false;
   return titleSimilarity(a.title, b.title) >= 0.55;
+}
+
+function highestScore(...values) {
+  const scores = values.map(nullableScore).filter((value) => value !== null);
+  return scores.length ? Math.max(...scores) : null;
 }
 
 export function mergeDuplicateEvents(events) {
@@ -64,9 +72,8 @@ export function mergeDuplicateEvents(events) {
     const latest = [timestampMs(existing.updatedAt), timestampMs(event.updatedAt)].filter((value) => value !== null);
     existing.startedAt = earliest.length ? new Date(Math.min(...earliest)).toISOString() : null;
     existing.updatedAt = latest.length ? new Date(Math.max(...latest)).toISOString() : null;
-    existing.severity = Math.max(existing.severity, event.severity);
-    const confidenceScores = [nullableScore(existing.confidence), nullableScore(event.confidence)].filter((value) => value !== null);
-    existing.confidence = confidenceScores.length ? Math.max(...confidenceScores) : null;
+    existing.severity = highestScore(existing.severity, event.severity);
+    existing.confidence = highestScore(existing.confidence, event.confidence);
     existing.metadata.mergedSources = [
       ...(existing.metadata.mergedSources || []),
       { provider: event.provider, providerEventId: event.providerEventId, sourceUrl: event.sourceUrl },
