@@ -78,7 +78,7 @@ export function successOutcome(result, { eventCount, errorCount }) {
 export function outcomeLabel(outcome) {
   switch (outcome.kind) {
     case "fresh": return "Reports refreshed";
-    case "partial": return "Partial data refreshed";
+    case "partial": return "Refreshed, some sources missing";
     case "no-data": return "No provider data";
     case "local-preview": return outcome.cacheOnly ? "Saved public reads reloaded" : "Local public data refreshed";
     case "snapshots": return "Public snapshots";
@@ -90,7 +90,7 @@ export function outcomeLabel(outcome) {
 export function statusLabel(outcome) {
   switch (outcome.kind) {
     case "fresh": return "Feed online";
-    case "partial": return "Partial data";
+    case "partial": return "Some sources missing";
     case "no-data": return "No provider data";
     case "local-preview": return outcome.cacheOnly ? "Saved public reads" : "Local public data";
     case "snapshots": return "Public snapshots";

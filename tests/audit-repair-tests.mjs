@@ -380,7 +380,7 @@ test("Failure without cached reports keeps an empty recoverable state", async ()
 });
 
 for (const [payload, button, status] of [
-  [{ events: [{ id: "synthetic" }], systemStatus: "partial-data" }, "Partial data refreshed", "Partial data"],
+  [{ events: [{ id: "synthetic" }], systemStatus: "partial-data" }, "Refreshed, some sources missing", "Some sources missing"],
   [{ events: [] }, "No provider data", "No provider data"],
   [{ events: [{ id: "synthetic" }], localPreview: { cacheOnly: true } }, "Saved public reads reloaded", "Saved public reads"],
 ]) {
