@@ -119,6 +119,10 @@ test("The world line says what failed, what is old and what has no position", ()
   assert.match(text, /^We could not check floods and other large disasters just now\./);
   assert.match(text, /last saved list of storms.*newer ones may be missing/);
   assert.match(text, /893 US weather warnings name an area but have no position/);
+  assert.doesNotMatch(text, /only if they began this week/);
+  const heard = { usgs: OK, eonet: OK, "nws-alerts": OK, gdacs: OK };
+  assert.match(worldMissing(brief([], heard)), /Floods, droughts and other long events are listed only if they began this week/);
+  assert.match(missingText(brief([], heard), PARIS, "outside"), /only if they began this week/);
   assert.equal(kindAnswered(brief([], state), "flood"), false, "a silent source is not a zero");
   assert.equal(kindAnswered(brief([], state), "earthquake"), true);
 });

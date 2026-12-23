@@ -210,6 +210,9 @@ const count = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const answered = (status) => Boolean(status) && status.ok !== false && !status.stale;
 
+// The feed keeps what started inside the week, so a flood from last month is absent even while it lasts.
+const LONG_EVENTS = 'Floods, droughts and other long events are listed only if they began this week.';
+
 // The sources the list depends on. Losing one of these changes the answer itself.
 const CORE = [['usgs', 'earthquakes'], ['eonet', 'storms, wildfires and volcanoes']];
 
@@ -256,6 +259,7 @@ export function missingText(brief, place, alerts) {
   if (alerts === 'outside') uncovered.unshift('weather warnings');
   parts.push(`Not covered here: ${list(uncovered)}.`);
   if (status.gdacs && status.gdacs.status !== 'configuration-required' && !answered(status.gdacs)) parts.push('The UN and EU disaster feed did not answer.');
+  else if (answered(status.gdacs)) parts.push(LONG_EVENTS);
   return parts.join(' ');
 }
 
@@ -269,6 +273,7 @@ export function worldMissing(brief) {
   if (old.length) parts.push(`We show the last saved list of ${list(old)}, so newer ones may be missing.`);
   const unplaced = Number(brief?.unplaced?.['nws-alerts']) || 0;
   if (unplaced) parts.push(`${count(unplaced, 'US weather warning')} ${unplaced === 1 ? 'names an area but has' : 'name an area but have'} no position to draw.`);
+  if (answered(status.gdacs)) parts.push(LONG_EVENTS);
   parts.push('Not covered here: war, crime, traffic, power cuts, local news, weather warnings outside the US and most earthquakes below magnitude 4.5.');
   return parts.join(' ');
 }

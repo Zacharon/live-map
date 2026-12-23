@@ -7,6 +7,7 @@
 - CARTO's dark tiles stopped working without a key and were replaced by Esri's keyless tiles.
 - Searching "M5" or "M6.2" finds earthquakes of that magnitude.
 - The header names the missing sources instead of saying "Partial data".
+- Floods, droughts, storms and tsunami alerts from GDACS are back. Its old address had moved, and the old request only ever returned its serious alerts. One cyclone or quake reported by two agencies counts once, and the page says that long events are listed only if they began this week.
 
 ## 2026-12-21 - One job first: what happened near a place (branch t3/live-map-nearby-clarity)
 
