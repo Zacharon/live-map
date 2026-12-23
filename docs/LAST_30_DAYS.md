@@ -1,3 +1,13 @@
+## 2026-12-23 - One Earth, one console (branch t3/live-map-nearby-clarity)
+
+- Every map now shows the same planet: relief, sea floor, and night where it is night, with NASA's 2016 city lights. It follows the time control. The first screen's Earth costs 191 KB in two requests, where the old picture took 358 KB in 32.
+- The first screen has a globe with the week's reports, a time strip that plays the week, and a list by seriousness or time.
+- The workspace is docked: tool rail, map, report column, time strip. An open report leads with its numbers, then what else happened within 300 km.
+- Sources, Countries, Diagnostics, About and the 404 page use the same dark theme as the map.
+- CARTO's dark tiles stopped working without a key and were replaced by Esri's keyless tiles.
+- Searching "M5" or "M6.2" finds earthquakes of that magnitude.
+- The header names the missing sources instead of saying "Partial data".
+
 ## 2026-12-21 - One job first: what happened near a place (branch t3/live-map-nearby-clarity)
 
 The bare address now opens a short "near a place" screen. The full workspace is unchanged in scope and sits behind **All tools** (`/?view=explore`); saved and shared links still open it. No tool was deleted. `/api/events` gained `fields=brief`.

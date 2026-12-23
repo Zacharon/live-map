@@ -136,7 +136,7 @@ export function createTerminal({openRate, browse, seek, speed, follow}) {
     const histogram = [...tally].sort((a,b)=>b[1]-a[1]).map(([id,count])=>{
       const category = Object.hasOwn(CATEGORIES,id) ? CATEGORIES[id] : null;
       return '<div>'+(category?.label || 'Unclassified')+' <b>'+count+'</b><i style="width:'+
-        100*count/peakCount+'%;background:'+(category?.color || '#7eacda')+'"></i></div>';
+        100*count/peakCount+'%"></i></div>';
     }).join('') || '<p>No matching reports</p>';
     if (counts.dataset.last !== histogram) {
       counts.innerHTML = histogram;

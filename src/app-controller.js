@@ -75,6 +75,7 @@ import { applyEvidenceMutation, createInvestigationCase, reviewAssessment, SYNTH
 import { parseCaseFile, serializeCase } from "./intelligence/case-io.js";
 import {isAviationCase, AVIATION_CASE_ID} from './intelligence/aviation-incident.js';
 import { projectPublicAssessment, renderPublicMarkdown } from "./intelligence/public-projection.js";
+import { mapKeyRows } from "./ui/osint-dashboard-v2/legend-panel.js";
 
 function ids(names) {
   return Object.fromEntries(names.map((id) => [id, document.getElementById(id)]));
@@ -161,7 +162,7 @@ function renderList(els, events) {
   const markup = groups.map((group) => {
     const collapsed = state.collapsedGroups.has(group.id);
     const warning = group.stats.providerWarning ? '<span class="group-warning">a source here is late or incomplete</span>' : "";
-    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.criticalCount ? `${group.stats.criticalCount} critical, ` : ""}${group.stats.highCount} high, ${group.stats.newCount} new, updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
+    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.criticalCount ? `${group.stats.criticalCount} critical, ` : ""}${group.stats.highCount} high, ${group.stats.newCount ? `${group.stats.newCount} new, ` : ""}updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
   }).join("");
   updateFeedMarkup(els.eventList, markup + `<div class="list-pagination"><button data-list-page="prev" ${state.listPage===0?'disabled':''}>Previous</button><span>${state.listPage+1} / ${pageCount} · ${events.length} ${events.length===1?"record":"records"}</span><button data-list-page="next" ${state.listPage===pageCount-1?'disabled':''}>Next</button></div>`);
 }
@@ -171,22 +172,13 @@ function renderFilters(els) {
   els.domainFilters.innerHTML = domainOptions().map((domain) => `<button class="filter-item ${filters.domains.has(domain.id) ? "active" : ""}" title="Domains organize events by intelligence category." style="--category:${domain.defaultColor}" data-domain="${domain.id}"><span><i class="dot"></i>${domain.label}</span><b>${state.events.filter((event) => event.domain === domain.id).length}</b></button>`).join("");
   els.layerFilters.innerHTML = Object.entries(CATEGORIES).map(([key, category]) => `<button class="filter-item ${filters.categories.has(key) ? "active" : ""}" title="Layers control which concrete event types appear on the map." style="--category:${category.color}" data-category="${key}"><span><i class="dot"></i>${category.label}</span><b>${state.events.filter((event) => event.category === key).length}</b></button>`).join("");
   els.severityFilters.innerHTML = Object.entries(SEVERITIES).map(([key, severity]) => `<button class="severity-btn ${filters.severities.has(key) ? "active" : ""}" style="--sev:${severity.color}" data-severity="${key}">${severity.label}</button>`).join("");
-  const activeDomains = domainOptions().filter((domain) => state.events.some((event) => event.domain === domain.id));
   const layerQuery = document.getElementById('layerSearch')?.value.toLowerCase() || '';
   els.layerFilters.querySelectorAll('button').forEach(button=>{button.hidden=!button.textContent.toLowerCase().includes(layerQuery); button.setAttribute('aria-pressed',String(button.classList.contains('active')));const records=state.events.filter(e=>e.category===button.dataset.category);button.title=records.length ? `${records.length} reports. Sources: ${[...new Set(records.map(e=>e.sourceName))].join(', ')}. Latest event ${relativeTime(Math.max(...records.map(e=>e.occurredAt)))}` : 'No available reports. Check Sources for coverage and provider access.';});
-  const recordLegend = state.events.some((event) => (event.recordKind || "event") !== "event")
-    ? '<div class="legend-row"><i class="dot record-dot"></i>Lead / observation</div>'
-    : "";
   const chokepointLegend =
     state.activeArea === "chokepoints" || document.body.classList.contains("view-chokepoints")
-      ? '<div class="legend-row legend-row-chokepoint"><i class="dot chokepoint-legend-dot"></i>Chokepoint condition</div><div class="legend-row legend-hint">Infrastructure context · not control</div>'
+      ? '<div class="legend-row legend-row-chokepoint"><i class="dot chokepoint-legend-dot"></i>Chokepoint condition</div><div class="legend-row legend-hint">A chokepoint mark describes shipping conditions. It does not show who controls the water.</div>'
       : "";
-  const domainRows = activeDomains
-    .slice(0, 6)
-    .map((domain) => `<div class="legend-row"><i class="dot" style="--category:${domain.defaultColor}"></i>${domain.label}</div>`)
-    .join("");
-  const more = activeDomains.length > 6 ? `<div class="legend-row legend-hint">+${activeDomains.length - 6} domains in filters</div>` : "";
-  els.mapLegend.innerHTML = `${domainRows}${more}${recordLegend}${chokepointLegend}`;
+  els.mapLegend.innerHTML = `${mapKeyRows({ leads: state.events.some((event) => (event.recordKind || "event") !== "event") })}${chokepointLegend}`;
 }
 
 function renderMapHealth(element, health) {
@@ -198,7 +190,7 @@ function renderMapHealth(element, health) {
   const show = ["degraded", "unavailable"].includes(health.tileStatus) || health.containerWidth <= 0 || health.containerHeight <= 0;
   element.hidden = !show;
   if (!show) return;
-  element.innerHTML = `<strong>Map ${escapeHtml(health.tileStatus)}</strong><p>${escapeHtml(health.safeMessage)}</p><div><button type="button" data-basemap-switch="dark">Use offline dark</button><button type="button" data-basemap-switch="dark-online">Retry online dark tiles</button><button type="button" data-basemap-switch="street">Switch to Street Map</button></div>`;
+  element.innerHTML = `<strong>Map ${escapeHtml(health.tileStatus)}</strong><p>${escapeHtml(health.safeMessage)}</p><div><button type="button" data-basemap-switch="dark-offline">Use offline dark</button><button type="button" data-basemap-switch="dark">Retry online dark tiles</button><button type="button" data-basemap-switch="street">Switch to Street Map</button></div>`;
 }
 
 function renderFeedError(element) {
@@ -507,7 +499,8 @@ export function bootLiveMap() {
     mode: startupQuery.get('case') === AVIATION_CASE_ID ? 'aviation' : startupQuery.get("case") === "synthetic-hormuz-2026-06" ? "synthetic" : "genuine",
     selectionNotice: null,
   };
-  if(state.demo || !new URLSearchParams(window.location.search).has("basemap")) state.mapView.basemap="local-earth";
+  if (state.demo) state.mapView.basemap = "local-earth";
+  else if (!new URLSearchParams(window.location.search).has("basemap")) state.mapView.basemap = "dark";
   const mapController = createMapController({ view: { ...state.mapView, basemap: state.mapView.basemap || "street" }, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
   // A first visit has no camera in the address: show the whole world once the panels are laid out.
   if (!new URLSearchParams(window.location.search).has("lat") && state.mapMode === "2d") window.setTimeout(() => mapController.fitWorld(), 250);
@@ -1107,6 +1100,7 @@ export function bootLiveMap() {
         cluster: selectedCluster,
         changeStatus: selectedChangeStatus,
         allEvents: events,
+        loadedEvents: state.events,
         clusters,
       });
     }
@@ -1145,6 +1139,7 @@ export function bootLiveMap() {
     document.body.dataset.liveMapReady = "1";
     document.body.dataset.liveMapMode = state.mapMode;
     document.body.dataset.liveMapAsOf = state.mapView.asOf || "";
+    mapController.setSunTime?.(state.mapView.asOf ? Date.parse(state.mapView.asOf) : null);
     document.body.dataset.liveMapScenario = state.mapView.scenarioStage || "";
     document.body.dataset.liveMapWorkbench = investigation.open ? "1" : "0";
     document.body.dataset.liveMapChokepoint = state.selectedChokepointId || "";
@@ -1481,6 +1476,7 @@ export function bootLiveMap() {
       state.nextRetryAt = Date.now() + CONFIG.refreshSeconds * 1000;
       outcome = successOutcome(result, { eventCount: state.events.length, errorCount: state.errors.length });
       els.systemStatus.classList.toggle("warn", isWarning(outcome));
+      els.systemStatus.classList.toggle("answered", true);
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       renderSourceHealth(els.sourceHealth, result, state.errors);
       render();
@@ -1517,6 +1513,7 @@ export function bootLiveMap() {
       state.nextRetryAt = kind === "offline-preview" ? null : Date.now() + retryDelay;
       state.apiFailure = { kind, message: failureMessage(kind), detail: error.message || "Request failed" };
       els.systemStatus.classList.add("warn");
+      els.systemStatus.classList.toggle("answered", false);
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       if (els.sourceHealth) els.sourceHealth.textContent = kind === "offline-preview" ? "Preview APIs return 503 by design. This is not live data and is not retried as a production outage." : cached ? "Showing last successful cached data" : "No live source connected";
       if (kind === "offline-preview") {

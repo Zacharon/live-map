@@ -1,3 +1,4 @@
+import { PICKED } from "../config.js";
 import { clusterGeographicBounds } from "../events/clustering.js";
 
 export function renderClusterHighlight(layer, cluster) {
@@ -17,10 +18,10 @@ export function renderClusterHighlight(layer, cluster) {
 
   L.rectangle([[south, west], [north, east]], {
     pane: "of-highlight",
-    color: "#38e0a3",
+    color: PICKED,
     weight: 2,
     opacity: 0.9,
-    fillColor: "#38e0a3",
+    fillColor: PICKED,
     fillOpacity: 0.08,
     interactive: false,
     className: "cluster-highlight-ring",
@@ -30,10 +31,10 @@ export function renderClusterHighlight(layer, cluster) {
     L.circle(bounds.center, {
       pane: "of-highlight",
       radius: 28000,
-      color: "#38e0a3",
+      color: PICKED,
       weight: 2,
       opacity: 0.75,
-      fillColor: "#38e0a3",
+      fillColor: PICKED,
       fillOpacity: 0.06,
       interactive: false,
       className: "cluster-highlight-ring",

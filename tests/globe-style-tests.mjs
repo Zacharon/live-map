@@ -10,12 +10,12 @@ assert.equal(globeStyleFor({ basemap: "natural" }), "natural");
 assert.equal(globeStyleFor({ globeStyle: "natural", basemap: "dark" }), "natural");
 assert.equal(globeStyleFor({ globeStyle: "bogus" }), "night");
 
-// Marker grammar: category core, severity ring, size grows with severity, halo only for high+/selected.
+// Marker grammar: severity core and ring (the map key says colour is severity), size grows with severity, halo only for high+/selected.
 const low = markerSpec({ severity: "low", taxonomyColor: "#112233" });
 const high = markerSpec({ severity: "high", taxonomyColor: "#112233" });
 const critical = markerSpec({ severity: "critical", taxonomyColor: "#112233" });
 const selected = markerSpec({ severity: "low", taxonomyColor: "#112233" }, true);
-assert.equal(low.fill, "#112233");
+assert.equal(low.fill, SEVERITIES.low.color);
 assert.equal(low.ring, SEVERITIES.low.color);
 assert.equal(critical.ring, SEVERITIES.critical.color);
 assert.ok(low.core < high.core && high.core < critical.core);

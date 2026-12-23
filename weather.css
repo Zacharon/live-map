@@ -38,7 +38,7 @@
 .weather-panel .weather-opacity,
 .weather-panel .weather-datetime { display: grid; gap: 2px; font-size: 13px; }
 .weather-panel .weather-ramp { height: 12px; border-radius: 2px; border: 1px solid var(--line, #b7c9ce); }
-.weather-panel .weather-ramp-ticks { display: flex; justify-content: space-between; font-family: var(--font-data, monospace); font-size: 11.5px; color: var(--muted, #445d6e); }
+.weather-panel .weather-ramp-ticks { display: flex; justify-content: space-between; font-family: var(--font-data, monospace); font-size: 12px; color: var(--muted, #445d6e); }
 .weather-panel .weather-legend-img { display: block; max-width: 100%; height: auto; background: #fff; border-radius: 2px; }
 .weather-panel .weather-swatches { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
 .weather-panel .weather-swatches li { display: inline-flex; align-items: center; gap: 4px; }

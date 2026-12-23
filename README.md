@@ -4,9 +4,9 @@
 
 [Open the public map](https://liveworldmap.netlify.app/) · [Try the local demo](#run-the-demo) · [Pick a first contribution](docs/STARTER_ISSUES.md) · [12-week roadmap](ROADMAP.md)
 
-![Live Map showing a calculated ISS orbit above Earth alongside a list of example hazard reports](docs/images/live-map.png)
+![Live Map's first screen: a globe showing where it is night, a week of earthquakes, storms and weather warnings marked on it, and the same reports listed beside it](docs/images/first-screen.png)
 
-*Local preview of this branch. The reports are invented examples. The ISS path uses historical orbital elements from June 2019. The hosted site can differ from this preview.*
+*The first screen on 23 December 2026 with that week's public reports. The city lights are a NASA picture from 2016, not live. The hosted site can differ from this preview.*
 
 ## Try it in 30 seconds
 

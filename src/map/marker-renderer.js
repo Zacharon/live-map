@@ -1,31 +1,60 @@
-import { CATEGORIES } from "../config.js";
+import { eventMagnitude } from "../alerts/rules.js";
+import { PICKED, SEVERITIES } from "../config.js";
 import { escapeHtml, relativeTime } from "../events/event-normalizer.js";
+import { symbolMarkup, toolKindId } from "./report-symbols.js";
+
+const severityOf = (event) => SEVERITIES[event.severity] || SEVERITIES.unknown;
+
+/** Diameter in pixels. An earthquake grows with its magnitude; every other report with its severity. */
+function markSize(event, magnitude) {
+  if (magnitude !== null) return Math.round(Math.min(38, Math.max(9, 10 + (magnitude - 3) * 6)));
+  return { critical: 26, high: 23, medium: 20 }[event.severity] || 14;
+}
 
 export function markerIcon(event, { selected = false, inCluster = false, changeStatus = null, dimmed = false } = {}) {
-  const markerColor = event.taxonomyColor || CATEGORIES[event.category]?.color || CATEGORIES.other.color;
-  const recordClass = (event.recordKind && event.recordKind !== "event" ? ` record-marker record-${event.recordKind}` : "") + (/approximate|region|city|unknown/i.test(event.coordinateMethod || event.locationPrecision || 'unknown') ? ' approximate-marker' : '');
-  const selectedClass = selected ? " event-marker-selected" : "";
-  const clusterClass = inCluster ? " event-marker-cluster" : "";
-  const changeClass = changeStatus === "new" ? " event-marker-new" : changeStatus === "updated" ? " event-marker-updated" : "";
-  const dimmedClass = dimmed ? " event-marker-dimmed" : "";
+  const magnitude = event.category === "earthquake" ? eventMagnitude(event) : null;
+  const size = markSize(event, magnitude);
+  // A small mark keeps a target people can hit.
+  const box = Math.max(24, size);
+  const classes = ["event-marker", magnitude === null ? "" : "is-ring"];
+  if (event.recordKind && event.recordKind !== "event") classes.push("record-marker", `record-${event.recordKind}`);
+  if (/approximate|region|city|unknown/i.test(event.coordinateMethod || event.locationPrecision || "unknown")) classes.push("approximate-marker");
+  if (selected) classes.push("event-marker-selected");
+  if (inCluster) classes.push("event-marker-cluster");
+  if (["new", "updated"].includes(changeStatus)) classes.push(`event-marker-${changeStatus}`);
+  if (dimmed) classes.push("event-marker-dimmed");
+  const symbol = magnitude === null && size > 14 ? symbolMarkup(toolKindId(event)) : "";
   return L.divIcon({
-    className: "",
-    html: `<div class="event-marker${recordClass}${selectedClass}${clusterClass}${changeClass}${dimmedClass}" style="--marker:${markerColor}"></div>`,
-    iconSize: [15, 15],
-    iconAnchor: [7, 7],
+    className: "event-mark",
+    html: `<div class="${classes.filter(Boolean).join(" ")}" style="--marker:${severityOf(event).color};--size:${size}px">${symbol}</div>`,
+    iconSize: [box, box],
+    iconAnchor: [box / 2, box / 2],
+  });
+}
+
+/** Reports too close together to draw apart: how many, ringed in the colour of the most serious one. */
+export function clusterIcon(cluster) {
+  const worst = cluster.getAllChildMarkers().map((marker) => marker.options.severity || SEVERITIES.unknown)
+    .reduce((top, severity) => (severity.score > top.score ? severity : top), SEVERITIES.unknown);
+  const count = cluster.getChildCount();
+  const size = count < 10 ? 28 : count < 100 ? 34 : 40;
+  return L.divIcon({
+    className: "report-cluster",
+    html: `<span style="--marker:${worst.color}">${count}</span>`,
+    iconSize: [size, size],
   });
 }
 
 function geometryStyle(event, { selected = false, inCluster = false, dimmed = false } = {}) {
-  const markerColor = event.taxonomyColor || CATEGORIES[event.category]?.color || CATEGORIES.other.color;
-  const weight = selected ? 3 : inCluster ? 2.5 : 2;
+  const markerColor = severityOf(event).color;
+  const weight = selected ? 3 : inCluster ? 2.5 : 1.5;
   const opacity = selected || inCluster ? 1 : 0.8;
-  // Soft fills — stroke carries shape; avoid opaque "claim" polygons
+  // Soft fills: the line carries the shape, and a solid area would claim more than the source does.
   const fillOpacity = selected ? 0.2 : inCluster ? 0.16 : 0.11;
   const lead = event.recordKind && event.recordKind !== "event";
   return {
     pane: "of-events",
-    color: selected || inCluster ? "#38e0a3" : markerColor,
+    color: selected || inCluster ? PICKED : markerColor,
     fillColor: markerColor,
     fillOpacity: dimmed ? 0.02 : fillOpacity,
     opacity: dimmed ? 0.16 : opacity,
@@ -51,7 +80,7 @@ export function renderMarkers(markerLayer, events, onSelect, options = {}) {
     const changeStatus = changeLookup.get(event.id) || null;
     const dimmed = relatedEventIds instanceof Set && !relatedEventIds.has(event.id);
     const style = { selected, inCluster, changeStatus, dimmed };
-    const signature = JSON.stringify([event.lat, event.lon, event.title, event.place, event.occurredAt, event.coordinateMethod, event.taxonomyColor, event.category, event.recordKind, event.severity, event.geometry, style]);
+    const signature = JSON.stringify([event.lat, event.lon, event.title, event.place, event.occurredAt, event.coordinateMethod, event.taxonomyColor, event.category, event.recordKind, event.severity, event.metadata?.magnitude, event.geometry, style]);
     let record = records.get(event.id);
     if (record && record.signature === signature) {
       record.event = event; record.onSelect = onSelect;
@@ -64,7 +93,9 @@ export function renderMarkers(markerLayer, events, onSelect, options = {}) {
       stats.created++;
     } else { stats.updated++; }
     record.event = event; record.onSelect = onSelect;
-    const targetLayer = options.priorityLayer && (['high','critical'].includes(event.severity) || selected) ? options.priorityLayer : markerLayer;
+    // Only the picked report leaves its group. A group's ring already shows its worst member,
+    // and severe weather comes in packs that would otherwise pile up in one spot.
+    const targetLayer = options.priorityLayer && selected ? options.priorityLayer : markerLayer;
     if (record.geometry) { record.layer.removeLayer(record.geometry); record.geometry = null; }
     if (event.geometry && event.geometry.type && event.geometry.type !== "Point") {
       record.geometry = L.geoJSON(event.geometry, {
@@ -82,6 +113,7 @@ export function renderMarkers(markerLayer, events, onSelect, options = {}) {
       pane: "of-events",
       icon: markerIcon(event, { selected, inCluster, changeStatus, dimmed }),
       opacity: dimmed ? 0.28 : 1,
+      severity: severityOf(event),
       zIndexOffset: selected ? 800 : changeStatus ? 400 : 0,
     };
     if (!record.marker) {
@@ -94,6 +126,10 @@ export function renderMarkers(markerLayer, events, onSelect, options = {}) {
       record.marker.setOpacity(markerOptions.opacity);
       record.marker.setZIndexOffset(markerOptions.zIndexOffset);
       record.marker.options.title = event.title;
+      if (record.marker.options.severity !== markerOptions.severity) {
+        record.marker.options.severity = markerOptions.severity;
+        targetLayer.refreshClusters?.(record.marker);
+      }
       record.marker.options.alt = markerOptions.alt;
       const icon = record.marker.getElement?.();
       if (icon) { icon.title = event.title; icon.setAttribute('aria-label', markerOptions.alt); }

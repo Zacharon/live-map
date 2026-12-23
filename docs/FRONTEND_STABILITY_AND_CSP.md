@@ -17,7 +17,7 @@ The CSP in `netlify.toml` is intentionally explicit:
 - no `unsafe-eval`, except on the 3D globe page (below)
 - no wildcard source
 - no `unpkg.com`
-- tile image/connect sources are limited to the actual Esri, OpenStreetMap, and CARTO tile hosts used by the app
+- tile image/connect sources are limited to the actual Esri, NASA GIBS and OpenStreetMap tile hosts used by the app (the CARTO hosts are still allowed but no longer used)
 - provider `connect-src` entries include the implemented and planned official API hosts
 
 The policy is set per path, not on `/*`, so no response carries two CSP headers (browsers enforce both, and the stricter one wins). The `/*` rule keeps only `X-Content-Type-Options` and `Referrer-Policy`. Every page, `/404.html`, `/favicon.svg` and `/vendor/*` get the strict policy.

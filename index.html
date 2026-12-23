@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="agent.css" />
     <link rel="stylesheet" href="tool-desk.css" />
     <link rel="stylesheet" href="palette.css" />
+    <link rel="stylesheet" href="console.css" />
   </template>
   <script src="boot.js"></script>
 </head>
@@ -48,62 +49,69 @@
   <div id="nearPage" class="near">
     <header class="near-bar">
       <a class="near-brand" href="/">Live Map</a>
-      <a href="/?view=explore">All tools</a>
+      <p class="near-state"><span id="nearCheckedAt" role="status">Loading reports</span> <button id="nearAgain" type="button" hidden>Check again</button></p>
+      <nav aria-label="More"><a href="/sources">Sources</a><a href="/diagnostics">Source status</a><a href="/about">About and limits</a><a href="/?view=explore">All tools</a></nav>
     </header>
     <main class="near-main">
-      <noscript><p class="near-missing">This page needs JavaScript to look up reports. The <a href="/sources">source list</a> has the original publishers.</p></noscript>
-      <section id="nearPick" aria-labelledby="nearPickTitle">
-        <div class="near-pick">
-          <h1 id="nearPickTitle">What happened near a place you care about?</h1>
-          <p class="near-lede">Type a town. You get a short list of what was reported around it this week, who says so, how sure they are, and what we could not check.</p>
+      <div class="near-column">
+        <section class="near-lead" aria-label="Look up a place">
+          <noscript><p class="near-missing">This page needs JavaScript to look up reports. The <a href="/sources">source list</a> has the original publishers.</p></noscript>
           <form id="nearForm" class="near-search" autocomplete="off">
             <label for="nearInput">Town or city</label>
             <input id="nearInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="For example Kathmandu" aria-describedby="nearHelp" />
             <ul id="nearMatches" class="near-matches" aria-label="Matching towns" hidden></ul>
             <p id="nearHelp" class="near-help" role="status"></p>
           </form>
-          <div class="near-tries">
-            <button id="nearLocate" class="near-link" type="button">Use the town nearest me</button>
-            <button class="near-link" type="button" data-near-place='{"name":"Los Angeles","country":"United States of America","lat":34.05,"lon":-118.24}'>Los Angeles</button>
-            <button class="near-link" type="button" data-near-place='{"name":"Tokyo","country":"Japan","lat":35.69,"lon":139.75}'>Tokyo</button>
-            <button class="near-link" type="button" data-near-place='{"name":"Kathmandu","country":"Nepal","lat":27.72,"lon":85.31}'>Kathmandu</button>
+          <div id="nearPick">
+            <h1>What happened near a place you care about?</h1>
+            <p>Type a town to see what was reported around it this week, who says so, and what we could not check.</p>
+            <div class="near-tries">
+              <button id="nearLocate" type="button">Use the town nearest me</button>
+              <button type="button" data-near-place='{"name":"Los Angeles","country":"United States of America","lat":34.05,"lon":-118.24}'>Los Angeles</button>
+              <button type="button" data-near-place='{"name":"Tokyo","country":"Japan","lat":35.69,"lon":139.75}'>Tokyo</button>
+              <button type="button" data-near-place='{"name":"Kathmandu","country":"Nepal","lat":27.72,"lon":85.31}'>Kathmandu</button>
+            </div>
           </div>
-        </div>
-        <section id="nearWorld" class="near-world" aria-labelledby="nearWorldTitle" hidden>
-          <h2 id="nearWorldTitle">Strongest earthquakes this week, anywhere</h2>
-          <ul id="nearWorldList"></ul>
-        </section>
-      </section>
-      <section id="nearAnswer" aria-labelledby="nearTitle" hidden>
-        <div class="near-place">
-          <p id="nearName"></p>
-          <button id="nearChange" class="near-link" type="button">Change place</button>
-          <label>Within <select id="nearRadius"></select></label>
-        </div>
-        <div class="near-grid">
-          <div class="near-head">
+          <div id="nearAnswer" hidden>
+            <div class="near-name"><p id="nearName"></p><button id="nearChange" type="button">Back to the world</button></div>
             <h1 id="nearTitle" tabindex="-1"></h1>
             <p id="nearDetail"></p>
             <ul id="nearWarnings" class="near-alerts" aria-label="Weather warnings for this place"></ul>
-            <p id="nearMissing" class="near-missing" hidden></p>
+            <div class="near-place">
+              <label>Within <select id="nearRadius"></select></label>
+            </div>
           </div>
-          <div id="nearList" class="near-list"></div>
-          <aside id="nearSide" class="near-side" aria-label="Map of the reports in the list">
-            <div id="nearMap" class="near-map"></div>
-            <p id="nearCaption" class="near-caption"></p>
-          </aside>
-        </div>
-        <details id="nearChecked" class="near-checked" hidden>
-          <summary>What was checked</summary>
-          <ul id="nearSources"></ul>
-        </details>
+        </section>
+        <section class="near-kinds" aria-labelledby="nearKindsTitle">
+          <h2 id="nearKindsTitle">Shown on the map</h2>
+          <ul id="nearKinds"></ul>
+        </section>
+        <section class="near-notes" aria-labelledby="nearMissingTitle">
+          <h2 id="nearMissingTitle">What is missing</h2>
+          <p id="nearMissing">Loading.</p>
+          <details id="nearChecked">
+            <summary>What was checked</summary>
+            <ul id="nearSources"></ul>
+          </details>
+          <p class="near-small">Public reports only. Not an emergency service: in danger, call your local emergency number.</p>
+          <p class="near-small">Your place stays in this browser. For a US town we send its position to the National Weather Service. Map pictures come from Esri and NASA.</p>
+        </section>
+      </div>
+      <section class="near-stage" aria-label="Map">
+        <div id="nearGlobe" class="near-globe" tabindex="0" role="group" aria-label="Globe of this week's reports. Arrow keys turn it. The same reports are in the list."></div>
+        <div id="nearMap" class="near-map" hidden></div>
+        <div id="nearZoom" class="near-zoom"><button type="button" data-zoom="1.5" aria-label="Zoom in">+</button><button type="button" data-zoom="0.667" aria-label="Zoom out">&#8722;</button></div>
+        <p id="nearKey" class="near-key"><span data-severity="critical">Critical</span><span data-severity="high">High</span><span data-severity="medium">Medium</span><span data-severity="low">Low</span><span class="near-key-note" id="nearCaption">Bigger ring, stronger quake. Dark is night. City lights: 2016, not live.</span></p>
       </section>
-      <p id="nearFresh" class="near-help" hidden><span id="nearCheckedAt"></span> <button id="nearAgain" class="near-link" type="button">Check again</button></p>
+      <section id="nearStrip" class="near-strip" aria-label="Time"></section>
+      <section class="near-feed" aria-labelledby="nearFeedTitle">
+        <header>
+          <h2 id="nearFeedTitle">Reports this week</h2>
+          <div class="near-order" role="group" aria-label="Order of the list"><button type="button" data-order="serious">Most serious</button><button type="button" data-order="newest">Newest</button></div>
+        </header>
+        <div id="nearList" class="near-list"></div>
+      </section>
     </main>
-    <footer class="near-foot">
-      <p>Public reports only. Not an emergency service: in danger, call your local emergency number. Your place stays in this browser. For a US town we send its position to the National Weather Service, and map pictures come from OpenStreetMap.</p>
-      <nav aria-label="More"><a href="/?view=explore">All tools</a><a href="/sources">Sources</a><a href="/diagnostics">Source status</a><a href="/about">About and limits</a></nav>
-    </footer>
   </div>
   <!-- The full workspace. boot.js copies it into the page when the address asks for it. -->
   <template id="workspacePage">
@@ -127,7 +135,7 @@
             <a href="/countries">Country scores</a>
             <button type="button" data-open-drawer="left">Advanced filters</button>
             <button type="button" data-open-drawer="right">Saved views</button>
-            <label for="baseMap">2D basemap</label><select id="baseMap"><option value="satellite">Satellite</option><option value="dark">Dark map</option><option value="street" selected>Street map</option><option value="local-earth">Offline dark geography</option></select>
+            <label for="baseMap">2D basemap</label><select id="baseMap"><option value="satellite">Satellite</option><option value="dark" selected>Plain map</option><option value="street">Street map</option><option value="local-earth">Offline dark geography</option></select>
             <label for="dataMode">Data mode</label><select id="dataMode"><option value="public">Public reports</option><option value="mixed">Demo / mixed</option></select>
             <button type="button" class="tools-theme" data-theme-toggle>Light theme</button>
             <details class="tools-more"><summary>Map look</summary><div class="sensor-modes" role="group" aria-label="Map view mode"><button type="button" data-sensor-mode="normal" aria-pressed="true">Normal</button><button type="button" data-sensor-mode="night" aria-pressed="false">Night vision</button><button type="button" data-sensor-mode="thermal" aria-pressed="false">Thermal</button><button type="button" data-sensor-mode="crt" aria-pressed="false">Scanlines</button></div></details>
@@ -241,7 +249,7 @@
         <button id="refreshNow">Refresh reports</button><button type="button" id="focusMap" aria-pressed="false">Focus map</button>
       </div>
       <div class="map-context"><span class="context-kicker">SPATIAL VIEW</span><strong id="mapScale">World</strong><span id="mapCount">Loading reports…</span><button type="button" id="streetDetail" data-basemap-switch="street" hidden>Use street tiles for detail</button><span id="watchModeChip" class="watch-mode-chip" data-watch-mode="historical">Historical public extract</span><details><summary>What this map leaves out</summary><p id="attentionNote"></p><p>Unreported areas are coverage gaps, not an indication of safety.</p></details></div>
-      <details class="map-legend-disclosure"><summary>Map key</summary><div id="mapLegend" class="legend"></div><p>Each dot is a report location. Zoom in to see more. The selected report has a ring.</p></details>
+      <details class="map-legend-disclosure"><summary>Map key</summary><div id="mapLegend" class="legend"></div></details>
       <details id="lensGuide" class="lens-guide" hidden><summary id="lensGuideTitle">Layer guide</summary><div id="lensGuideContent"></div></details>
       <div id="mapHealth" class="map-health" hidden></div>
       <div id="watchDockHost"></div>

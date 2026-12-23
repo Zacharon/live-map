@@ -26,6 +26,7 @@ export function applyTheme(theme, root = document.documentElement) {
     toggle.textContent = toggle.id === 'themeToggle' ? word : `${word} theme`;
     toggle.setAttribute('aria-label', value === 'light' ? 'Switch to the dark sensor theme' : 'Switch to the light chart theme');
   });
+  document.dispatchEvent?.(new CustomEvent('livemap:theme', { detail: value }));
   return value;
 }
 

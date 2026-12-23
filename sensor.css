@@ -1,53 +1,62 @@
-/* Live Map sensor console. Loads after chart.css and turns the chart sheet into a dark, map-first
-   console in the spirit of God's Eye View: the map fills the window and every panel floats over it.
-   The light chart theme stays one click away (html.light). Rules from DESIGN.md still hold: magenta is
-   only for selection and focus, status pairs an icon and a word with a tint, and nothing is below 12px. */
+/* Live Map console theme. Loads after chart.css. One neutral graphite palette for the whole workspace:
+   colour on the screen always means something (how serious, which status, what is picked), never decoration.
+   The same values open the first screen (near.css). html.light keeps the paper chart. Rules from DESIGN.md
+   still hold: magenta is only for selection and focus, status pairs an icon and a word with a tint, and
+   nothing is below 12px. */
 :root:not(.light){
   color-scheme:dark;
-  --chart-paper:#05090d;
-  --chart-sheet:#0b1218;
-  --chart-shoal:#12303a;
-  --chart-buff:#3b3420;
-  --chart-ink:#dce9f0;
-  --chart-ink-soft:#93abb8;
-  --chart-rule:#1d2c36;
-  --chart-rule-strong:#47657a;
+  --chart-paper:#101214;
+  --chart-sheet:#181b1e;
+  --chart-shoal:#24292d;
+  --chart-buff:#24292d;
+  --chart-ink:#eef0f0;
+  --chart-ink-soft:#a9b1b5;
+  --chart-rule:#2e3438;
+  --chart-rule-strong:#727c82;
   --chart-overprint:#ff5aa8;
-  --chart-sounding:#6fd0ff;
-  --state-ok:#6fe39a;--state-ok-bg:#0e2a1a;
-  --state-warn:#ffcb5c;--state-warn-bg:#2d220a;
-  --state-down:#ff7a6e;--state-down-bg:#34130f;
-  --state-off:#a3b4be;--state-off-bg:#18222a;
-  --panel2:#101b23;--surface-input:#081016;--surface-map:#05090d;
-  --lift:0 10px 32px rgb(0 0 0 / 55%);
-  --of-panel-strong:#101b23;--of-text-faint:#7f97a5;--of-orange:#ffa257;--of-violet:#b79cff;--of-blue:#7cb6ff;
-  --glass:rgb(7 12 17 / 82%);
-  --glass-edge:rgb(111 208 255 / 22%);
-  --hud:#6fd0ff;
+  --chart-sounding:#eef0f0;
+  --state-ok:#86cb9e;--state-ok-bg:#1d2a22;
+  --state-warn:#f2b95c;--state-warn-bg:#2d2618;
+  --state-down:#ff9084;--state-down-bg:#33201e;
+  --state-off:#a9b1b5;--state-off-bg:#24292d;
+  --panel2:#1e2225;--surface-input:#0b0d0e;--surface-map:#1e2022;
+  --lift:0 6px 20px rgb(0 0 0 / 45%);
+  --of-panel-strong:#1e2225;--of-text-faint:#8d969b;--of-orange:#ff9f43;--of-violet:#b9acd8;--of-blue:#7fa9bd;
+  --critical:#ff5a4f;--high:#ff9f43;--medium:#e9cd62;--low:#7fa9bd;--unknown:#8d969b;
+  --glass:var(--chart-sheet);
+  --glass-edge:var(--chart-rule);
+  --instrument:var(--chart-sheet);
+  --hud:var(--chart-ink);
+  --accent-map:var(--chart-ink);
+  --signal:var(--chart-ink);
+  --quiet:var(--chart-ink-soft);
 }
-:root.light{ --glass:var(--chart-sheet); --glass-edge:var(--chart-rule); --hud:var(--chart-ink); }
+:root.light{
+  --glass:var(--chart-sheet); --glass-edge:#9fb1c5; --hud:var(--chart-ink); --accent-map:#056758;
+  --instrument:#f8fbff; --quiet:#40566d; --signal:#125fa0;
+}
 
 /* Text and controls that older sheets painted with fixed light colours. */
 :root:not(.light) body{ background:var(--chart-paper); color:var(--chart-ink); }
-:root:not(.light) :is(input,select,textarea){ background:var(--surface-input); color:var(--chart-ink); border-color:var(--chart-rule-strong); }
+:root:not(.light) :is(input,select,textarea){ background-color:var(--surface-input); color:var(--chart-ink); border-color:var(--chart-rule-strong); }
 :root:not(.light) ::selection{ background:var(--chart-shoal); color:var(--chart-ink); }
 :root:not(.light) .leaflet-container{ background:var(--chart-paper); }
 /* The map title box is glass at every width; the chart cartouche's double ring stays a light-theme mark. */
-.map-workspace .map-context{ background:var(--glass); border:1px solid var(--glass-edge); border-radius:var(--radius); text-shadow:none; backdrop-filter:blur(8px); }
+.map-workspace .map-context{ background:var(--glass); border:1px solid var(--glass-edge); border-radius:var(--radius); text-shadow:none;  }
 :root:not(.light) .map-workspace .map-context{ box-shadow:none; }
 /* A feed or basemap error card takes the title box's corner; the box returns when the error clears. */
 .map-workspace .map-stage:has(:is(.feed-error,.map-health):not([hidden])) .map-context{ display:none; }
 /* Map controls are glass with a quiet edge at every width, not chart paper ruled in ink. */
 .map-workspace :is(.map-toolbar,.floating-controls) button,
-.map-workspace .leaflet-bar a{ background:var(--glass); border-color:var(--glass-edge); backdrop-filter:blur(8px); }
+.map-workspace .leaflet-bar a{ background:var(--glass); border-color:var(--glass-edge);  }
 .map-workspace :is(.map-legend-disclosure,.leaflet-bar){ background:var(--glass); border-color:var(--glass-edge); }
 .map-workspace .leaflet-control-attribution{ background:var(--glass); }
 :root:not(.light) .leaflet-tooltip,:root:not(.light) .leaflet-popup-content-wrapper,:root:not(.light) .leaflet-popup-tip{ background:var(--chart-sheet); color:var(--chart-ink); border-color:var(--chart-rule-strong); }
 
-/* HUD type: labels in small caps mono, like an instrument readout. */
+/* Small labels are plain words in the body face. */
 .map-workspace .map-context .context-kicker,
 .map-workspace .eyebrow,
-.map-workspace .workspace-presets .preset-label{ font-family:var(--font-data); letter-spacing:.12em; text-transform:uppercase; color:var(--hud); font-size:.75rem; }
+.map-workspace .workspace-presets .preset-label{ font-family:inherit; letter-spacing:0; text-transform:none; color:var(--chart-ink-soft); font-size:.8125rem; font-weight:400; }
 
 /* The theme switch is visible again: it now toggles sensor and chart looks. Phones and tablets use the Tools menu copy. */
 .map-workspace .tools-menu .tools-theme{ display:none; }
@@ -65,6 +74,8 @@
 
 /* Street tiles are light; in the dark theme they are inverted into a night chart. Markers are untouched. */
 :root:not(.light) #map[data-basemap=street] .leaflet-tile-pane{ filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.92) saturate(.45); }
+/* Without WebGL the ground is Esri's grey canvas, which arrives washed out. The painted Earth needs no help. */
+:root:not(.light) #map[data-basemap=dark] .leaflet-tile-pane:not(:has(.earth-tiles)){ filter:brightness(.78) contrast(1.12); }
 :root:not(.light) #map[data-basemap=satellite] .leaflet-tile-pane{ filter:brightness(.82) saturate(.85); }
 /* Phones have no mode control, so a mode chosen on a wider screen does not tint theirs. */
 @media (max-width:700px), (max-width:900px) and (max-height:600px){
@@ -76,18 +87,8 @@
   .map-stage[data-sensor=crt] #map .leaflet-tile-pane{ filter:grayscale(.35) contrast(1.15) brightness(.9) !important; }
 }
 
-/* Frame overlay: corner brackets always, plus the look of the chosen mode. Never takes clicks. */
-.map-workspace .sensor-frame{ position:absolute; inset:0; z-index:450; pointer-events:none;
-  background:
-    linear-gradient(var(--hud),var(--hud)) left 12px top 12px/28px 2px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) left 12px top 12px/2px 28px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) right 12px top 12px/28px 2px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) right 12px top 12px/2px 28px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) left 12px bottom 12px/28px 2px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) left 12px bottom 12px/2px 28px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) right 12px bottom 12px/28px 2px no-repeat,
-    linear-gradient(var(--hud),var(--hud)) right 12px bottom 12px/2px 28px no-repeat;
-  opacity:.55; }
+/* Frame overlay for the night, thermal and CRT views only. Never takes clicks. */
+.map-workspace .sensor-frame{ position:absolute; inset:0; z-index:450; pointer-events:none; }
 .map-stage[data-sensor=night] .sensor-frame{ --hud:#7dff9b; opacity:1; background-color:transparent; box-shadow:inset 0 0 180px 40px rgb(0 0 0 / 70%); }
 .map-stage[data-sensor=thermal] .sensor-frame{ --hud:#ffffff; opacity:1; box-shadow:inset 0 0 140px 20px rgb(0 0 0 / 55%); }
 .map-stage[data-sensor=crt] .sensor-frame{ opacity:1; box-shadow:inset 0 0 160px 30px rgb(0 0 0 / 65%); }
@@ -95,37 +96,6 @@
 .map-stage:is([data-sensor=night],[data-sensor=thermal]) .sensor-frame::after{ content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border:1px solid var(--hud); border-radius:50%; opacity:.6;
   background:linear-gradient(var(--hud),var(--hud)) center/1px 64px no-repeat, linear-gradient(var(--hud),var(--hud)) center/64px 1px no-repeat; }
 
-/* Desktop: the map fills the window and every panel floats over it. Phones keep the list-first layout. */
-@media (min-width:901px){
-  .map-workspace .map-stage,
-  .map-workspace.right-drawer-open .map-stage{ inset:0 !important; }
-  .map-workspace .topbar{ background:var(--glass); border-bottom:1px solid var(--glass-edge); backdrop-filter:blur(10px); }
-  .map-workspace .workspace-presets{ top:76px; left:16px; right:16px; height:44px; padding:0; gap:6px; background:transparent; border:0; }
-  .map-workspace.right-drawer-open .workspace-presets,
-  .map-workspace.right-drawer-open .workspace-scope{ right:calc(var(--feed-width) + 28px); }
-  .map-workspace .workspace-presets button{ background:var(--glass); border:1px solid var(--glass-edge); color:var(--chart-ink-soft); backdrop-filter:blur(8px); }
-  .map-workspace .workspace-presets button.active{ color:var(--chart-ink); background:var(--chart-shoal); border-color:var(--hud); }
-  .map-workspace .workspace-scope{ top:126px; left:16px; right:16px; height:auto; padding:0; background:transparent; border:0; pointer-events:none; flex-wrap:wrap; gap:8px; align-items:flex-start; }
-  .map-workspace .workspace-scope>*{ pointer-events:auto; }
-  .map-workspace .workspace-summary{ flex:0 0 auto; max-width:100%; background:var(--glass); border:1px solid var(--glass-edge); border-radius:var(--radius); padding:6px 12px; backdrop-filter:blur(8px); }
-  .map-workspace .scope-controls :is(summary,select,button){ background:var(--glass); backdrop-filter:blur(8px); }
-  .map-workspace .drawer-right{ top:76px; right:12px; bottom:12px; border:1px solid var(--glass-edge); border-radius:8px; background:var(--glass); backdrop-filter:blur(12px); box-shadow:var(--lift); }
-  .map-workspace .drawer-left{ top:180px; background:var(--glass); border-color:var(--glass-edge); backdrop-filter:blur(12px); }
-  .map-workspace .map-context{ top:186px; padding:12px 14px; }
-  .map-workspace .map-context>strong{ font-family:var(--font-data); font-size:1.25rem; letter-spacing:.08em; text-transform:uppercase; color:var(--chart-ink); }
-  /* The layer guide and globe buttons sit clear of the header and the report panel. */
-  .map-workspace :is(.lens-guide,.globe-chrome){ top:236px; }
-  .map-workspace.right-drawer-open :is(.map-legend-disclosure,.lens-guide,.globe-chrome){ right:calc(var(--feed-width) + 40px); }
-  .map-workspace.right-drawer-open .leaflet-bottom.leaflet-right{ right:calc(var(--feed-width) + 32px); }
-  .map-workspace .sensor-frame{ inset:64px 0 0; }
-  .map-workspace.right-drawer-open .sensor-frame{ right:calc(var(--feed-width) + 24px); }
-}
-
-/* Laptops with display scaling. */
-@media (min-width:901px) and (max-width:1279px){
-  /* The scope bar wraps to two rows here, so the context box moves down below it. */
-  .map-workspace .map-context{ top:232px; }
-}
 @media (max-width:900px){
   /* The header has no room for the theme switch, so it lives in the Tools menu (the section tabs keep the full row). */
   .map-workspace #themeToggle{ display:none; }

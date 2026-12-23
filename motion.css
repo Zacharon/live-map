@@ -2,14 +2,14 @@
    to .lm-motion, .lm-annotate or an lm-annotate-* class the module creates on
    the map, with html.light variants. The page links this file. */
 :is(.lm-motion, .lm-annotate) {
-  --lm-surface: #0a121c;
-  --lm-raised: #111c29;
-  --lm-edge: rgba(126, 172, 214, 0.3);
-  --lm-ink: #e6eef6;
-  --lm-ink-soft: #9db0c2;
-  --lm-accent: #5fe3ff;
-  --lm-warn: #ffb347;
-  --lm-danger: #ff7d7d;
+  --lm-surface: #181b1e;
+  --lm-raised: #1e2225;
+  --lm-edge: #2e3438;
+  --lm-ink: #eef0f0;
+  --lm-ink-soft: #a9b1b5;
+  --lm-accent: #eef0f0;
+  --lm-warn: #f2b95c;
+  --lm-danger: #ff9084;
   color: var(--lm-ink);
   background: var(--lm-surface);
   font-size: 14px;
@@ -33,7 +33,7 @@ html.light :is(.lm-motion, .lm-annotate) {
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid var(--lm-edge);
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--lm-raised);
   color: var(--lm-ink);
   font: inherit;
@@ -68,14 +68,14 @@ html.light :is(.lm-motion, .lm-annotate) {
 }
 :is(.lm-motion, .lm-annotate) fieldset {
   border: 1px solid var(--lm-edge);
-  border-radius: 6px;
+  border-radius: 3px;
   margin: 6px 0;
   padding: 6px 8px;
 }
 :is(.lm-motion, .lm-annotate) h3 { font-size: 15px; margin: 12px 0 4px; }
 :is(.lm-motion, .lm-annotate) h4 { font-size: 14px; margin: 8px 0 4px; }
 :is(.lm-motion, .lm-annotate) .lm-motion-note { color: var(--lm-ink-soft); margin: 6px 0; }
-:is(.lm-motion, .lm-annotate) .lm-active { outline: 1px solid var(--lm-accent); border-radius: 6px; }
+:is(.lm-motion, .lm-annotate) .lm-active { outline: 1px solid var(--lm-accent); border-radius: 3px; }
 
 .lm-motion .lm-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
 .lm-motion .lm-motion-groups { max-height: 180px; overflow: auto; }
@@ -135,9 +135,9 @@ html.light :is(.lm-motion, .lm-annotate) {
   display: inline-block;
   white-space: nowrap;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(10, 18, 28, 0.82);
-  color: #ffd79a;
+  border-radius: 3px;
+  background: #101214;
+  color: #eef0f0;
   font: 600 13px/1.3 system-ui, sans-serif;
   transform: translate(-50%, -50%);
 }
@@ -146,9 +146,9 @@ html.light .lm-annotate-text span { background: rgba(255, 255, 255, 0.9); color:
   width: 16px;
   height: 16px;
   margin: -8px 0 0 -8px;
-  border: 2px solid #ffb347;
+  border: 2px solid #f2b95c;
   border-radius: 50%;
-  background: #0a121c;
+  background: #181b1e;
   box-sizing: border-box;
 }
 .lm-annotate-tip { white-space: nowrap; }

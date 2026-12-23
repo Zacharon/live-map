@@ -37,7 +37,7 @@
 .forecast-panel .forecast-error { margin: 0; color: var(--state-down, #a1231b); background: var(--state-down-bg, #f9dfdb); padding: 4px 8px; border-radius: var(--radius, 4px); font-size: 13px; }
 .forecast-panel .forecast-opacity { display: grid; gap: 2px; font-size: 13px; }
 .forecast-panel .forecast-ramp { height: 14px; border-radius: 2px; border: 1px solid var(--chart-rule-strong, #64808d); background-color: var(--surface-input, #fdfefd); }
-.forecast-panel .forecast-ramp-ticks { display: flex; justify-content: space-between; font-family: var(--font-data, monospace); font-size: 11.5px; color: var(--muted, #445d6e); }
+.forecast-panel .forecast-ramp-ticks { display: flex; justify-content: space-between; font-family: var(--font-data, monospace); font-size: 12px; color: var(--muted, #445d6e); }
 .forecast-panel .forecast-point { display: grid; gap: 6px; padding-top: 4px; border-top: 1px solid var(--line, #b7c9ce); }
 .forecast-panel .forecast-sources summary,
 .forecast-panel .forecast-table-wrap summary,
@@ -50,7 +50,7 @@
 .forecast-chart .forecast-chart-frame { fill: none; stroke: var(--line, #b7c9ce); stroke-width: 1; }
 .forecast-chart .forecast-chart-day { stroke: var(--line, #b7c9ce); stroke-width: 1; stroke-dasharray: 2 3; }
 .forecast-chart .forecast-chart-tick { fill: var(--muted, #445d6e); font-size: 9px; }
-.forecast-chart .forecast-chart-title { fill: var(--text, #12304a); font-size: 9.5px; font-weight: 700; }
+.forecast-chart .forecast-chart-title { fill: var(--text, #12304a); font-size: 12px; font-weight: 700; }
 .forecast-chart .forecast-chart-temp { fill: none; stroke: #d73027; stroke-width: 2; }
 .forecast-chart .forecast-chart-cloud { fill: var(--muted, #445d6e); fill-opacity: 0.22; stroke: none; }
 .forecast-chart .forecast-chart-precip { fill: #2b74b8; }

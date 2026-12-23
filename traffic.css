@@ -2,14 +2,14 @@
    follow motion.css; status always pairs a word with the colour. Touch targets are at least 44 px on
    coarse pointers and narrow screens. */
 .lm-traffic {
-  --lt-surface: #0a121c;
-  --lt-raised: #111c29;
-  --lt-edge: rgba(126, 172, 214, 0.3);
-  --lt-ink: #e6eef6;
-  --lt-ink-soft: #9db0c2;
-  --lt-accent: #5fe3ff;
-  --lt-warn: #ffb347;
-  --lt-danger: #ff7d7d;
+  --lt-surface: #181b1e;
+  --lt-raised: #1e2225;
+  --lt-edge: #2e3438;
+  --lt-ink: #eef0f0;
+  --lt-ink-soft: #a9b1b5;
+  --lt-accent: #eef0f0;
+  --lt-warn: #f2b95c;
+  --lt-danger: #ff9084;
   --lt-row: 48px; /* Must equal ROW_HEIGHT in src/traffic/table.js. */
   container-type: inline-size;
   container-name: traffic;
@@ -37,7 +37,7 @@ html.light .lm-traffic {
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid var(--lt-edge);
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--lt-raised);
   color: var(--lt-ink);
   font: inherit;
@@ -55,7 +55,7 @@ html.light .lm-traffic {
 .lm-traffic a { color: var(--lt-accent); text-underline-offset: 2px; }
 .lm-traffic .lm-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block: 6px; }
 .lm-traffic .lm-check { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; margin-inline-end: 10px; }
-.lm-traffic fieldset { border: 1px solid var(--lt-edge); border-radius: 6px; margin: 6px 0; padding: 4px 8px; }
+.lm-traffic fieldset { border: 1px solid var(--lt-edge); border-radius: 3px; margin: 6px 0; padding: 4px 8px; }
 .lm-traffic h3 { font-size: 15px; margin: 12px 0 4px; }
 .lm-traffic h4 { font-size: 14px; margin: 12px 0 4px; }
 .lm-traffic .lm-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -64,11 +64,11 @@ html.light .lm-traffic {
 .lm-traffic-warn { color: var(--lt-warn); margin: 6px 0; font-size: 13px; }
 .lm-traffic-warn::before { content: "Note: "; font-weight: 600; }
 .lm-traffic-summary { margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
-.lm-traffic-filters { margin: 6px 0; border: 1px solid var(--lt-edge); border-radius: 6px; padding: 2px 8px; }
+.lm-traffic-filters { margin: 6px 0; border: 1px solid var(--lt-edge); border-radius: 3px; padding: 2px 8px; }
 .lm-traffic-filters summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 
 /* Table: a header row and a scrolling body whose rows are positioned by the script. */
-.lm-traffic-table { border: 1px solid var(--lt-edge); border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.lm-traffic-table { border: 1px solid var(--lt-edge); border-radius: 3px; overflow: hidden; margin: 6px 0; }
 .lm-traffic-row {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.6fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
@@ -111,7 +111,7 @@ html.light .lm-traffic {
 .lm-traffic-alerts-head { justify-content: space-between; }
 .lm-traffic-alerts-head h3 { margin: 0; }
 .lm-traffic-periods li, .lm-traffic-nas-list li { padding: 4px 0; border-bottom: 1px solid var(--lt-edge); overflow-wrap: anywhere; }
-.lm-traffic-raw { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 8px; padding: 8px; border: 1px solid var(--lt-edge); border-radius: 6px; background: var(--lt-raised); font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.lm-traffic-raw { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 8px; padding: 8px; border: 1px solid var(--lt-edge); border-radius: 3px; background: var(--lt-raised); font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
 
 /* Narrow panels and phones: drop the type and id columns, keep name, altitude or status, speed and age. */
 @container traffic (max-width: 460px) {

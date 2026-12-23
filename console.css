@@ -1,0 +1,286 @@
+/* The console: report marks, report rows and the desktop layout. Loads last.
+   Marks and rows come first and hold at every width. The docked layout below them starts at 901px: a
+   header, a tool rail, the map, a report column and a time strip, each docked to the next with a single
+   hairline. Nothing floats over the map except the controls that act on it. At 900px and below
+   src/ui/phone-shell.js and the older sheets place the panels. Colours come from sensor.css. */
+
+/* Marks on the map. Severity is the only colour; the picked report adds one magenta ring. An earthquake is
+   a ring as wide as its magnitude, so a big one never hides its own aftershocks. */
+.event-mark {display:grid;place-items:center}
+.event-marker {display:grid;place-items:center;width:var(--size);height:var(--size);border:1.5px solid var(--marker);border-radius:50%;background:var(--marker);color:var(--mark-ink)}
+.event-marker .symbol {width:62%;height:62%}
+.event-marker.is-ring {background:color-mix(in srgb,var(--marker) 16%,transparent)}
+.event-marker.is-ring::after {content:"";width:3px;height:3px;border-radius:50%;background:var(--marker)}
+.event-marker.approximate-marker {border-style:dashed;background:color-mix(in srgb,var(--marker) 16%,var(--mark-ink));color:var(--marker)}
+.event-marker.is-ring.approximate-marker {background:color-mix(in srgb,var(--marker) 16%,transparent)}
+.event-marker.record-marker {border-radius:2px}
+.event-marker:is(.event-marker-new,.event-marker-updated) {outline:1px solid var(--chart-ink);outline-offset:2px}
+.event-marker:is(.event-marker-selected,.event-marker-cluster) {outline:2px solid var(--chart-overprint);outline-offset:3px}
+.event-marker-dimmed {opacity:.3}
+.symbol {display:block;fill:currentColor}
+.symbol.is-line {fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.report-cluster {display:grid}
+.report-cluster span {display:grid;place-items:center;border:2px solid var(--marker);border-radius:50%;background:var(--chart-sheet);color:var(--chart-ink);font:700 .8125rem/1 var(--font-body);font-variant-numeric:tabular-nums}
+.report-cluster:hover span {background:var(--chart-shoal)}
+:root {--mark-ink:#15181b}
+
+/* On the light map the same severity colours need a darker edge to be seen. */
+html.light .event-marker {border-color:color-mix(in oklab,var(--marker) 68%,#000)}
+html.light .event-marker.is-ring {background:color-mix(in srgb,var(--marker) 34%,transparent)}
+html.light .event-marker.is-ring::after {background:color-mix(in oklab,var(--marker) 50%,#000)}
+html.light .report-cluster span {border-color:color-mix(in oklab,var(--marker) 68%,#000)}
+
+/* One report, one row: what kind, what happened, how long ago, who says so */
+.map-workspace .event-list {padding:0 0 24px;background:var(--chart-paper)}
+/* Report rows run edge to edge. Anything else in the column keeps the column's margin. */
+.map-workspace .event-list:not(:has(.event-card,.chart-message)) {padding-inline:16px}
+.map-workspace .group-header {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;position:sticky;top:0;z-index:2;width:100%;min-height:34px;margin:0;padding:9px 16px 7px;border:0;border-bottom:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);color:var(--chart-ink-soft);text-align:left}
+.map-workspace .group-header>span:first-child {display:none}
+.map-workspace .group-header strong {font:700 .875rem/1.2 var(--font-body);color:var(--chart-ink)}
+.map-workspace .group-header small {font-size:.8125rem}
+.map-workspace .group-header:hover {background:var(--chart-shoal)}
+.map-workspace .event-card {display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 10px;padding:10px 16px 10px 12px;border-bottom:1px solid var(--chart-rule);color:var(--chart-ink);cursor:pointer}
+.map-workspace .event-card:hover {background:var(--chart-sheet)}
+.map-workspace .event-card.is-selected {background:var(--chart-shoal);outline:2px solid var(--chart-overprint);outline-offset:-2px}
+.event-mark-cell {display:grid;place-items:center;align-self:start;height:21px;color:var(--sev)}
+.event-mark-cell b {font:700 1.0625rem/21px var(--font-body);font-variant-numeric:tabular-nums}
+.event-mark-cell .symbol {width:18px;height:18px}
+html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
+.event-head {display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.map-workspace .event-card h2 {min-width:0;margin:0;font:inherit}
+.map-workspace .event-title-button {display:block;width:100%;min-height:0;padding:0;border:0;background:none;color:var(--chart-ink);font:400 .9375rem/1.4 var(--font-body);text-align:left;text-wrap:pretty;cursor:pointer}
+.map-workspace .event-title-button:hover {text-decoration:underline;text-underline-offset:3px}
+.event-head time {flex:none;font-family:var(--font-body);color:var(--chart-ink-soft);font-size:.8125rem;font-variant-numeric:tabular-nums}
+.map-workspace .event-card p {margin:2px 0 0;color:var(--chart-ink-soft);font-size:.8125rem;line-height:1.45}
+.map-workspace .event-origin {display:flex;flex-wrap:wrap;gap:0 12px}
+.map-workspace .event-origin a {color:inherit;text-decoration:underline;text-decoration-color:var(--chart-rule-strong);text-underline-offset:3px}
+.map-workspace .event-origin a:hover {color:var(--chart-ink)}
+.map-workspace .event-origin :is([data-verification=unverified],[data-verification=disputed],[data-verification=retracted]) {color:var(--state-warn)}
+.change-badge {color:var(--chart-ink);font-weight:700}
+.map-workspace .event-facts {display:grid;gap:3px;margin:8px 0;font-size:.8125rem}
+.map-workspace .event-facts>div {display:flex;justify-content:space-between;gap:12px}
+.map-workspace .event-facts dt {color:var(--chart-ink-soft)}
+.map-workspace .event-facts dd {margin:0}
+@media (max-width:900px) {
+  .map-workspace .group-header {min-height:44px;align-items:center}
+  .map-workspace .event-title-button {min-height:28px;padding:3px 0}
+  .map-workspace .event-origin a {display:inline-flex;align-items:center;min-height:44px;margin-block:-12px}
+}
+
+/* Phones: the bar holds the name, the search and Tools. The feed's state sits on the map, where its whole
+   sentence fits, and the More sheet reads as one plain left-aligned list. */
+@media (max-width:700px), (max-width:900px) and (max-height:600px) {
+  .map-workspace .topbar .status {top:64px;left:8px;max-width:calc(100vw - 72px);padding:5px 8px;border-radius:3px;background:var(--chart-paper);color:var(--chart-ink-soft);font-size:.8125rem;line-height:1.2;white-space:nowrap}
+  .map-workspace[data-mobile-view=detail] .topbar .status {display:none}
+  .map-workspace .brand {padding-bottom:0}
+  .map-workspace .topbar .brand .brand-mark {width:24px;height:24px;border:0}
+  .map-workspace[data-mobile-view] :is(.drawer-right,.drawer-left,.more-sheet) {border-top-color:var(--chart-rule-strong);border-radius:4px 4px 0 0;box-shadow:none}
+  .map-workspace #moreSheet .workspace-presets {gap:0 16px}
+  .map-workspace #moreSheet .workspace-presets .map-tool-body button {display:flex;align-items:center;gap:10px;padding:0;border:0;border-bottom:1px solid var(--chart-rule);border-radius:0;background:none;color:var(--chart-ink);font:400 .9375rem/1.25 var(--font-body);text-align:left}
+  .map-workspace #moreSheet .workspace-presets .map-tool-body button svg {flex:none;width:18px;height:18px;margin:0}
+  .map-workspace #moreSheet .workspace-presets .map-tool-body button[aria-pressed=true] {font-weight:700}
+  .map-workspace #moreSheet .workspace-presets .tool-group {grid-column:1/-1;margin:16px 0 2px;color:var(--chart-ink-soft);font:700 .8125rem/1.3 var(--font-body)}
+}
+/* Tablets: the bar over the map already names what is missing, and the map's title is type, not a card. */
+@media (min-width:701px) and (max-width:900px) and (min-height:601px) {
+  .map-workspace .topbar .status {display:none}
+  .map-workspace .map-context {padding:0;border:0;background:none;box-shadow:none;outline:0;text-shadow:0 0 3px var(--chart-paper),0 0 3px var(--chart-paper)}
+  .map-workspace .map-context::before,.map-workspace .map-context::after {display:none}
+  .map-workspace .map-stage:not(:has(.demo-banner:not([hidden]))) .map-legend-disclosure {bottom:28px}
+}
+
+@media (min-width:901px) {
+  :root {--topbar-height:48px;--of-topbar-height:48px;--workspace-top:92px;--feed-width:400px;--rail:224px;--scope:44px;--dock:58px;--gutter:16px}
+
+  /* Header */
+  .map-workspace .topbar {height:48px;min-height:48px;padding:0 12px 0 16px;gap:12px;background:var(--chart-paper);border-bottom:1px solid var(--chart-rule)}
+  .map-workspace .topbar .brand {width:calc(var(--rail) - 16px);flex:none}
+  .map-workspace .topbar .brand .brand-mark {width:22px;height:22px;border:0;color:var(--chart-ink)}
+  .map-workspace .topbar .brand strong {font:800 1.0625rem/1 var(--font-display)}
+  .map-workspace .topbar .brand div span {display:none}
+  .map-workspace .dashboard-nav {gap:0;height:100%}
+  .map-workspace .topbar .dashboard-tab {padding:2px 11px 0;border-bottom:2px solid transparent;box-shadow:none;font:400 .9375rem/1 var(--font-body);color:var(--chart-ink-soft)}
+  .map-workspace .topbar .dashboard-tab:hover {background:transparent;color:var(--chart-ink)}
+  .map-workspace .topbar .dashboard-tab.active {font-weight:700;color:var(--chart-ink);border-color:var(--chart-ink);box-shadow:none}
+  .map-workspace .topbar .global-search {flex:1 1 180px;max-width:320px;margin-left:auto}
+  .map-workspace .topbar .global-search input {min-height:32px;height:32px;border-color:var(--chart-rule);border-radius:3px;font-size:.875rem}
+  .map-workspace .topbar-actions {gap:8px}
+  .map-workspace .topbar :is(#themeToggle,.tools-menu>summary) {min-height:32px;height:32px;padding:0 10px;border:1px solid var(--chart-rule);background:transparent;font:400 .8125rem/1 var(--font-body)}
+  .map-workspace .topbar .status {font-weight:400}
+  /* The bar over the map says which sources answered. The header speaks up only when the feed itself fails. */
+  .map-workspace .topbar .status.answered {display:none}
+  .map-workspace .tools-menu>div,.map-workspace .global-search-results {top:38px;border-color:var(--chart-rule-strong)}
+  /* A menu, not a stack of boxes: rows, with a line between go-to, choose and more */
+  .map-workspace .tools-menu>div {gap:0;padding:6px 0;box-shadow:none}
+  .map-workspace .tools-menu>div>:is(a,button,.mode-toggle,.tools-more>summary),.map-workspace .tools-menu .tools-more>summary {min-height:34px;padding:0 14px;border:0;border-radius:0;background:transparent;font:400 .875rem/1.3 var(--font-body);color:var(--chart-ink);text-align:left}
+  .map-workspace .tools-menu .tools-more>summary {justify-content:space-between}
+  .map-workspace .tools-menu>div>:is(a,button):hover,.map-workspace .tools-menu .tools-more>summary:hover {background:var(--chart-shoal)}
+  .map-workspace .tools-menu>div>.mode-toggle {padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--chart-rule)}
+  .map-workspace .tools-menu .mode-toggle input {margin:0}
+  .map-workspace .tools-menu>div>label:not(.mode-toggle) {margin:0;padding:10px 14px 4px;font-size:.8125rem}
+  .map-workspace .tools-menu>div>label[for=baseMap] {margin-top:4px;border-top:1px solid var(--chart-rule)}
+  .map-workspace .tools-menu>div>select {width:calc(100% - 28px);margin:0 14px 6px;min-height:34px;padding-block:0;border-color:var(--chart-rule)}
+  .map-workspace .tools-menu .tools-more {border-top:1px solid var(--chart-rule)}
+  .map-workspace .tools-menu .tools-more>:not(summary) {padding:4px 14px 12px}
+
+  /* Tool rail */
+  .map-workspace .workspace-presets,
+  .map-workspace.right-drawer-open .workspace-presets {display:flex;flex-direction:column;align-items:stretch;top:48px;left:0;right:auto;bottom:0;width:var(--rail);height:auto;max-height:none;max-width:none;padding:0;gap:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--chart-rule) transparent;background:var(--chart-paper);border:0;border-right:1px solid var(--chart-rule)}
+  .map-workspace .workspace-presets .map-tool-tabs {display:flex;flex:none;height:44px;border-bottom:1px solid var(--chart-rule)}
+  .map-workspace .workspace-presets .map-tool-tabs button {flex:1 1 auto;height:43px;min-height:0;padding:0 4px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font:400 .8125rem/1 var(--font-body);color:var(--chart-ink-soft)}
+  .map-workspace .workspace-presets .map-tool-tabs button[aria-pressed=true] {font-weight:700;color:var(--chart-ink);border-bottom-color:var(--chart-ink)}
+  .map-workspace .workspace-presets .map-tool-body:not([hidden]) {display:block;padding:8px 0 16px}
+  .map-workspace .workspace-presets .map-tool-body button {display:flex;align-items:center;gap:11px;width:100%;height:34px;min-height:34px;padding:0 14px 0 16px;border:0;border-radius:0;background:transparent;font:400 .875rem/1 var(--font-body);color:var(--chart-ink-soft);text-align:left;text-decoration:none;white-space:nowrap}
+  .map-workspace .workspace-presets .map-tool-body button svg {display:block;flex:none;width:17px;height:17px;color:inherit;stroke-width:1.5}
+  .map-workspace .workspace-presets .map-tool-body button:hover {background:var(--panel2);color:var(--chart-ink)}
+  .map-workspace .workspace-presets .map-tool-body button:is([aria-pressed=true],[aria-expanded=true]) {background:var(--chart-shoal);color:var(--chart-ink);font-weight:700}
+  .map-workspace .workspace-presets .map-tool-body p {margin:4px 16px 10px;font-size:.8125rem;line-height:1.45;white-space:normal}
+  .map-workspace .workspace-presets .map-tool-body p.tool-group {display:block;margin:10px 0 6px;padding:12px 16px 0;border-top:1px solid var(--chart-rule);color:var(--chart-ink-soft);font-size:.8125rem}
+  .map-workspace .workspace-presets #categoryBars {margin:8px 16px}
+
+  /* Scope bar: what is loaded, for when, and how it is drawn */
+  .map-workspace .workspace-scope,
+  .map-workspace.right-drawer-open .workspace-scope {display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;top:48px;left:var(--rail);right:0;width:auto;max-width:none;height:44px;padding:0 10px 0 14px;background:var(--chart-paper);border:0;border-bottom:1px solid var(--chart-rule);pointer-events:auto}
+  .map-workspace.right-drawer-open .workspace-scope {right:var(--feed-width)}
+  .map-workspace .coverage-summary>summary>span {overflow:hidden;text-overflow:ellipsis}
+  .map-workspace .coverage-summary {min-width:0;max-width:100%}
+  .map-workspace .coverage-summary>summary {min-width:0}
+  .map-workspace .workspace-summary {flex:0 1 auto;justify-content:flex-start;padding:0;border:0;background:none;min-width:0}
+  .map-workspace .scope-controls {flex:none;gap:4px}
+  .map-workspace .scope-controls :is(select,button,summary) {height:30px;min-height:30px;padding-block:0;border:1px solid transparent;border-radius:3px;background-color:transparent;font:400 .8125rem/1 var(--font-body);color:var(--chart-ink-soft)}
+  .map-workspace .scope-controls select,.map-workspace #eventDrawer .feed-controls select {field-sizing:content}
+  .map-workspace .scope-controls>#demoSwitch {min-height:30px;padding:0 10px;border-color:transparent;background-color:transparent;color:var(--chart-ink-soft)}
+  .map-workspace .scope-controls>#demoSwitch:hover,
+  .map-workspace .scope-controls :is(select,button,summary):hover {background-color:var(--panel2);color:var(--chart-ink)}
+
+  /* The map keeps its own ground: panels sit beside it, not on it */
+  .map-workspace .map-stage {inset:92px 0 0 var(--rail)}
+  /* While the plain map loads, the ground is already its sea colour */
+  .map-workspace #map[data-basemap=dark] {background:#101014}
+  html.light .map-workspace #map[data-basemap=dark] {background:#d0cfd4}
+  .map-workspace.right-drawer-open .map-stage {right:var(--feed-width)}
+  .map-workspace .map-stage:has(#timeDock:not([hidden])) :is(#map,.globe-stage) {height:calc(100% - var(--dock));bottom:auto}
+  .map-workspace .map-stage #timeDock:not([hidden]) {display:flex;position:absolute;z-index:675;left:0;right:0;bottom:0;height:var(--dock);margin:0;padding:0 12px 0 14px;gap:16px;border:0;border-top:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper)}
+  .map-workspace .map-stage {--over-dock:30px}
+  .map-workspace .map-stage:has(#timeDock:not([hidden])) {--over-dock:calc(var(--dock) + 30px)}
+  .map-workspace .map-context {top:12px;left:14px;right:auto;bottom:auto;max-width:300px;padding:0;gap:2px;border:0;border-radius:0;background:none;box-shadow:none;text-shadow:0 1px 2px var(--chart-paper)}
+  .map-workspace .map-context .context-kicker {display:none}
+  .map-workspace .map-context>strong {font:700 .9375rem/1.3 var(--font-display);letter-spacing:0;text-transform:none;color:var(--chart-ink)}
+  .map-workspace .map-context>strong::first-letter {text-transform:uppercase}
+  .map-workspace .map-context summary {font-size:.8125rem;font-weight:400}
+  .map-workspace .map-context details[open] {padding:8px 10px;background:var(--chart-sheet);border:1px solid var(--chart-rule);text-shadow:none}
+
+  /* Map controls: one strip, bottom left */
+  .map-workspace .map-stage :is(.map-toolbar,.floating-controls) {bottom:var(--over-dock);gap:0}
+  .map-workspace .map-stage .map-toolbar {left:14px}
+  .map-workspace .map-stage .floating-controls {top:12px;bottom:auto;left:auto;right:113px;width:auto}
+  .map-workspace .map-toolbar #focusMap {display:block}
+  .map-workspace :is(.map-toolbar,.floating-controls) button {min-height:32px;height:32px;padding:0 11px;border:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);font:400 .8125rem/1 var(--font-body);color:var(--chart-ink)}
+  .map-workspace :is(.map-toolbar,.floating-controls) button:hover {background:var(--chart-shoal)}
+  .map-workspace .map-toolbar button:disabled {border-color:var(--chart-rule)}
+  .map-workspace .map-stage .leaflet-bottom.leaflet-right {right:0;bottom:0}
+  .map-workspace .map-stage .leaflet-bar {margin:0 14px 12px 0;border:1px solid var(--chart-rule);border-radius:0;box-shadow:none}
+  .map-workspace .map-stage .leaflet-bar a {width:32px;height:32px;line-height:32px;border-color:var(--chart-rule);border-radius:0;background:var(--chart-sheet);color:var(--chart-ink)}
+  .map-workspace .map-stage .leaflet-control-attribution {max-width:none;max-height:none;overflow:visible;font-size:.75rem}
+  .map-workspace .map-stage .map-legend-disclosure {z-index:680;top:12px;right:14px;bottom:auto;left:auto;min-height:0;padding:0;border:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);box-shadow:none}
+  .map-workspace .map-legend-disclosure>summary {min-height:30px;padding:0 11px;font:400 .8125rem/30px var(--font-body)}
+  .map-workspace .map-legend-disclosure[open] {width:292px;max-height:calc(100% - var(--over-dock) - 42px);padding:0 14px 12px}
+  .map-workspace .map-legend-disclosure[open]>summary {margin:0 -14px;border-bottom:1px solid var(--chart-rule)}
+  .map-workspace .map-stage :is(.lens-guide,.globe-chrome) {top:56px;right:14px}
+  .map-workspace .map-stage .lens-guide {max-height:calc(100% - 180px);overflow:auto;border-color:var(--chart-rule);border-radius:0}
+  .map-workspace .globe-chrome {gap:0}
+  .map-workspace .globe-chrome button {min-height:32px;border-color:var(--chart-rule);border-radius:0;background:var(--chart-sheet);font-weight:400}
+  .map-workspace .map-stage #priceStrip:not([hidden]) {top:56px;left:14px}
+  .map-workspace .map-stage #demoBanner:not([hidden]) {left:50%;right:auto;bottom:auto;top:12px;transform:translateX(-50%);width:fit-content;max-width:min(520px,60%);margin:0;font-size:.8125rem}
+  .map-workspace .map-stage .sensor-frame {inset:0}
+
+  /* Report column */
+  .map-workspace #eventDrawer {top:48px;right:0;bottom:0;border:0;border-left:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
+  .map-workspace #eventDrawer .panel-head {display:flex;flex-wrap:wrap;gap:0 8px;padding:0 8px 0 16px;min-height:44px;align-items:center;background:var(--chart-paper);border-bottom:1px solid var(--chart-rule)}
+  .map-workspace #eventDrawer .panel-head .eyebrow {display:none}
+  .map-workspace #dashboardTitle {margin:0;font:700 1rem/1.2 var(--font-display)}
+  .map-workspace #eventDrawer .feed-controls {display:flex;flex:1 0 100%;gap:0;margin:0 0 6px -8px}
+  .map-workspace #eventDrawer .feed-controls :is(select,button) {flex:0 1 auto;min-height:32px;height:32px;padding-block:0;border:0;background-color:transparent;font:400 .8125rem/1 var(--font-body);color:var(--chart-ink-soft)}
+  .map-workspace #eventDrawer .feed-controls :is(select,button):hover {background-color:var(--chart-shoal);color:var(--chart-ink)}
+  .map-workspace #eventDrawer .feed-options>summary {min-height:32px;padding:0 9px;color:var(--chart-ink-soft);font:400 .8125rem/32px var(--font-body)}
+  .map-workspace #eventDrawer .feed-options>summary:hover {background:var(--chart-shoal);color:var(--chart-ink)}
+  .map-workspace #eventDrawer .panel-head-main {flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+  .map-workspace #eventDrawer .feed-hide-btn {min-height:32px;height:32px;margin:0;padding:0 9px;border:0;background:transparent;color:var(--chart-ink-soft);font:400 .8125rem/1 var(--font-body)}
+  .map-workspace #eventDrawer .feed-hide-btn:hover {background:var(--chart-shoal);color:var(--chart-ink)}
+  .map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel,.source-options)>summary {min-height:34px;padding-block:0;font:400 .8125rem/34px var(--font-body);color:var(--chart-ink-soft)}
+  .map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel,.source-options)>summary:hover {color:var(--chart-ink)}
+  .map-workspace #eventDrawer .event-search {padding:8px 16px}
+  .map-workspace #eventDrawer .event-search input {min-height:34px;height:34px;border-color:var(--chart-rule);font-size:.875rem}
+  .map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel,.source-options) {padding-inline:16px;border-color:var(--chart-rule)}
+
+  /* Panels a tool opens take the map's left edge */
+  .map-workspace .drawer-left {top:92px;left:var(--rail);bottom:0;border:0;border-right:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
+  .map-workspace .tool-desk {top:92px;left:var(--rail);bottom:0;width:400px;border:0;border-right:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
+  .map-workspace .tool-desk-body>div,.map-workspace .tool-desk-body>div>div {background:transparent}
+  /* The map agent takes the report column's place, so it never lies across the map. */
+  .lm-agent .lm-agent-dock {top:48px;right:0;bottom:0;width:max(var(--feed-width),360px);max-height:none;border:0;border-left:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
+  .map-workspace .tool-desk.wide {right:0;width:auto;bottom:0}
+  /* The rail has "Ask the map agent": one door, not two */
+  .lm-agent .lm-agent-launcher {display:none}
+
+  /* Focus: the map and its time strip, nothing else */
+  .map-workspace.map-focus .app-shell :is(.workspace-presets,.workspace-scope,.map-context,.floating-controls,.map-legend-disclosure,.lens-guide,#timeDock,.map-toolbar button:not(#focusMap)) {display:none}
+  .map-workspace.map-focus .app-shell .map-stage {inset:48px 0 0 0;--dock:0px;--over-dock:30px}
+  .map-workspace.map-focus.right-drawer-open .app-shell .map-stage {right:var(--feed-width)}
+}
+@media (min-width:1101px) and (max-width:1320px) {
+  :root {--feed-width:356px;--rail:200px}
+}
+@media (min-width:901px) and (max-width:1100px) {
+  :root {--feed-width:300px;--rail:184px}
+  .map-workspace .drawer-right {min-width:0}
+  .map-workspace .topbar .dashboard-tab {padding-inline:8px;font-size:.875rem}
+  /* The bar over the map names what is missing, so the header does not repeat it here. The Tools menu has demo data. */
+  .map-workspace .topbar :is(.status,.feed-age),.map-workspace .scope-controls>#demoSwitch {display:none}
+  .map-workspace .workspace-scope {gap:4px;padding-inline:14px 2px}
+  .map-workspace .scope-controls {gap:0}
+  .map-workspace .scope-controls :is(select,summary) {padding-inline:6px 22px;background-position:right 5px center}
+  .map-workspace .map-context {max-width:200px}
+  /* One row of map buttons is enough on a map this narrow */
+  .map-workspace .map-stage .leaflet-control-attribution {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - var(--rail) - var(--feed-width))}
+}
+@media (min-width:1600px) {
+  :root {--feed-width:420px;--rail:236px}
+}
+/* Short laptop screens keep every tool in reach without a second scroll. */
+@media (min-width:901px) and (max-height:760px) {
+  .map-workspace .workspace-presets .map-tool-body button {height:29px;min-height:29px}
+}
+
+/* An open report has the column to itself. */
+.map-workspace .drawer-right:has(#eventDetailDrawer:not([hidden])) :is(.panel-head,.source-options) {display:none}
+.map-workspace .v2-detail-badges .severity-tag {margin:0}
+.map-workspace .v2-event-detail .detail-extra {padding:4px 0}
+.map-workspace .v2-event-detail>.v2-detail-actions {margin:0;padding:12px 0;border-top:1px solid var(--chart-rule)}
+.map-workspace .report-around,.map-workspace .detail-source-evidence {margin:0}
+/* An open report: its numbers first, then its words, its neighbours and its source */
+.report-figures {display:flex;flex-wrap:wrap;gap:4px 28px;margin:14px 0 4px}
+.report-figures>div {display:flex;flex-direction:column-reverse}
+.report-figures dt {color:var(--chart-ink-soft);font-size:.8125rem;line-height:1.4}
+.report-figures dd {margin:0;color:var(--chart-ink);font:700 1.375rem/1.2 var(--font-display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.report-figures>div:first-child dd {color:var(--sev)}
+html.light .report-figures>div:first-child dd {color:color-mix(in oklab,var(--sev) 58%,#000)}
+.map-workspace .v2-detail-summary details>summary {min-height:32px;color:var(--chart-ink);font-weight:700;cursor:pointer}
+.map-workspace .v2-detail-summary details>p+p {margin-top:8px}
+.map-workspace .report-around {padding:14px 0;border-top:1px solid var(--chart-rule)}
+.report-sequence {margin:14px 0 6px}
+.report-sequence>div {position:relative;height:92px;margin-left:18px;border-bottom:1px solid var(--chart-rule-strong)}
+.report-sequence span {font-size:.75rem;line-height:1;color:var(--chart-ink-soft)}
+.report-sequence div>span {position:absolute;left:0;right:0;border-bottom:1px solid var(--chart-rule);text-indent:-18px;height:0}
+.report-sequence i {position:absolute;width:6px;height:6px;margin:0 0 -3px -3px;border-radius:50%;background:var(--sev);opacity:.85}
+.report-sequence i.is-own {width:10px;height:10px;margin:0 0 -5px -5px;opacity:1;outline:2px solid var(--chart-overprint);outline-offset:2px}
+.report-sequence figcaption {display:flex;justify-content:space-between;margin:7px 0 0 18px}
+.report-around ol {margin:8px 0 0;padding:0;list-style:none}
+.map-workspace .v2-event-detail .report-around li button {display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;width:100%;min-height:44px;padding:7px 0;border:0;border-top:1px solid var(--chart-rule);border-radius:0;background:none;color:var(--chart-ink);font:400 .875rem/1.4 var(--font-body);text-align:left;cursor:pointer}
+.map-workspace .v2-event-detail .report-around li:first-child button {border-top:0}
+.report-around li b {grid-row:1/3;min-width:28px;color:var(--sev);font:700 1rem/1.3 var(--font-display);font-variant-numeric:tabular-nums}
+html.light .report-around li b {color:color-mix(in oklab,var(--sev) 58%,#000)}
+.report-around li :is(span,small) {grid-column:2}
+.report-around li button:not(:has(b)) :is(span,small) {grid-column:1/-1}
+.map-workspace .report-around li small {font-size:.8125rem}
+.report-around li button:hover span {text-decoration:underline;text-underline-offset:3px}

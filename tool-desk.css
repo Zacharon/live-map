@@ -1,10 +1,10 @@
 /* One panel for the map tools. Each tool styles its own contents. */
-.tool-desk {margin:0;position:absolute;z-index:795;top:126px;left:242px;bottom:218px;width:min(400px,calc(100vw - 270px));display:flex;flex-direction:column;color:var(--chart-ink);background:var(--instrument);border:1px solid var(--glass-edge);border-radius:6px;box-shadow:0 8px 32px #0006}
+.tool-desk {margin:0;position:absolute;z-index:795;top:126px;left:242px;bottom:218px;width:min(400px,calc(100vw - 270px));display:flex;flex-direction:column;color:var(--chart-ink);background:var(--instrument);border:1px solid var(--glass-edge);border-radius:3px;box-shadow:0 8px 32px #0006}
 .tool-desk[hidden],.tool-desk-loading,.tool-desk-failed {display:none}
 .tool-desk.wide {right:16px;width:auto;bottom:16px}
 .tool-desk>header {flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--glass-edge)}
 .tool-desk h2 {margin:0;font-size:16px;outline:none}
-.tool-desk>header button,.tool-desk-failed button {min-height:36px;padding:0 12px;border:1px solid var(--glass-edge);border-radius:4px;background:transparent;color:inherit}
+.tool-desk>header button,.tool-desk-failed button {min-height:36px;padding:0 12px;border:1px solid var(--glass-edge);border-radius:3px;background:transparent;color:inherit}
 .tool-desk[data-state=loading] .tool-desk-loading,.tool-desk[data-state=failed] .tool-desk-failed {display:block;margin:0;padding:16px}
 .tool-desk-body {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .tool-desk-body>div,.tool-desk-body>div>div {min-height:100%}
@@ -23,10 +23,10 @@
 .lm-agent .lm-agent-launcher {bottom:auto;top:126px;right:436px}
 body:is([data-open-tool=live],[data-open-tool=markets],[data-open-tool=investigate]) .lm-agent-launcher {display:none}
 body:is([data-open-tool=live],[data-open-tool=markets],[data-open-tool=investigate]) :is(#timeDock,#rateRail,#eventDrawer) {visibility:hidden}
-.tool-message {position:fixed;z-index:1210;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--glass-edge);border-radius:4px;background:var(--instrument);color:var(--chart-ink);font-size:14px}
+.tool-message {position:fixed;z-index:1210;left:50%;bottom:72px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--glass-edge);border-radius:3px;background:var(--instrument);color:var(--chart-ink);font-size:14px}
 .tool-message:empty {display:none}
 .map-tool-body p.tool-group {display:none}
-.map-workspace .workspace-presets [data-tool][aria-expanded=true] {color:var(--signal);background:#5188bf33;border-color:#428aca66}
+.map-workspace .workspace-presets [data-tool][aria-expanded=true] {color:var(--chart-ink);background:var(--chart-shoal);border-color:var(--chart-rule)}
 .map-focus :is(.tool-desk,.lm-agent) {display:none}
 
 @media (min-width:1101px) and (min-height:601px) {

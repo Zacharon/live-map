@@ -1,6 +1,8 @@
+import { eventMagnitude } from "../alerts/rules.js";
 import { CATEGORIES, SEVERITIES } from "../config.js";
-import { escapeHtml, exactTime, safeSourceUrl } from "../events/event-normalizer.js";
+import { escapeHtml, exactTime, relativeTime, safeSourceUrl } from "../events/event-normalizer.js";
 import { normalizeVerificationStatus } from "../events/event-quality.js";
+import { symbolMarkup, toolKindId } from "../map/report-symbols.js";
 
 export function verificationLabel(value) {
   return {
@@ -11,22 +13,28 @@ export function verificationLabel(value) {
   }[normalizeVerificationStatus(value)];
 }
 
+/** One report as a row: what kind, how serious, what happened, how long ago, who says so. */
 export function renderWatchEventCard(event, { cardMode = "compact", selectedEventId = null, changeStatus = null } = {}) {
   const expanded = cardMode === "expanded";
-  const category = CATEGORIES[event.category] || CATEGORIES.other;
-  const severity = SEVERITIES[event.severity] || SEVERITIES.low;
+  const category = event.domainLabel || (CATEGORIES[event.category] || CATEGORIES.other).label;
+  const severity = SEVERITIES[event.severity] || SEVERITIES.unknown;
   const sourceUrl = safeSourceUrl(event.sourceUrl);
+  const source = escapeHtml(event.sourceName || "Unknown source");
   const confidence = Number.isFinite(event.confidence) ? `${Math.round(event.confidence)}%` : "Not scored";
-  const status = verificationLabel(event.verificationStatus);
-  const location = event.geographic === false ? "No supported map location" : event.place || event.country || "Location unknown";
   const selected = String(event.id) === String(selectedEventId);
   const changed = ["new", "updated"].includes(changeStatus) ? changeStatus : "";
-  return `<article class="event-card ${expanded ? "expanded" : "compact"} record-${escapeHtml(event.recordKind || "event")}${selected ? " is-selected" : ""}${changed ? ` is-${changed}` : ""}" data-id="${escapeHtml(event.id)}" ${selected ? 'aria-current="true"' : ""}>
-    <div class="event-meta"><span class="category-pill" style="--cat:${event.taxonomyColor || category.color}">${escapeHtml(event.domainLabel || category.label)}</span><span class="severity-tag" style="--sev:${severity.color}">${escapeHtml(severity.label)}</span>${changed ? `<span class="change-badge change-badge-${changed}">${changed === "new" ? "New" : "Updated"}</span>` : ""}</div>
-    <h2><button type="button" class="event-title-button" data-event-detail="${escapeHtml(event.id)}">${escapeHtml(event.title)}</button></h2>
-    <div class="consumer-card-line"><span>${escapeHtml(location)}</span><time title="Occurrence: ${escapeHtml(exactTime(event.occurredAt))}">${event.occurredAt == null ? 'Time unknown' : escapeHtml(new Date(event.occurredAt).toLocaleString('en-GB', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'UTC' })) + ' UTC'}</time></div>
-    ${expanded ? `<p class="event-summary">${escapeHtml(event.summary || "No summary supplied.")}</p><dl class="event-facts"><div><dt>Occurred</dt><dd>${escapeHtml(exactTime(event.occurredAt))}</dd></div><div><dt>Published</dt><dd>${escapeHtml(exactTime(event.firstReportedAt))}</dd></div><div><dt>Confidence</dt><dd>${confidence}</dd></div></dl>` : ""}
-    <div class="source-row standard-source-row"><span>${escapeHtml(event.sourceName || "Unknown source")}</span><span class="verification-label" data-verification="${escapeHtml(event.verificationStatus || "unverified")}">${status}</span>${sourceUrl ? `<a class="mini-source-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Source ↗</a>` : ""}<button type="button" class="mini-source-link event-detail-button" data-event-detail="${escapeHtml(event.id)}">Inspect</button></div>
+  const magnitude = event.category === "earthquake" ? eventMagnitude(event) : null;
+  const named = event.place || event.country || "";
+  const place = event.geographic === false ? "Not placed on the map" : !named ? "Location unknown" : event.title?.includes(named) ? "" : named;
+  const words = `${severity === SEVERITIES.unknown ? "Severity unknown" : severity.label}, ${category}`;
+  return `<article class="event-card ${expanded ? "expanded" : "compact"} record-${escapeHtml(event.recordKind || "event")}${selected ? " is-selected" : ""}${changed ? ` is-${changed}` : ""}" data-id="${escapeHtml(event.id)}" style="--sev:${severity.color}" ${selected ? 'aria-current="true"' : ""}>
+    <span class="event-mark-cell" role="img" aria-label="${escapeHtml(words)}" title="${escapeHtml(words)}">${magnitude === null ? symbolMarkup(toolKindId(event)) : `<b>${magnitude.toFixed(1)}</b>`}</span>
+    <div class="event-body">
+      <div class="event-head"><h2><button type="button" class="event-title-button" data-event-detail="${escapeHtml(event.id)}">${escapeHtml(event.title)}</button></h2><time title="Happened ${escapeHtml(exactTime(event.occurredAt))}">${event.occurredAt == null ? "Time unknown" : escapeHtml(relativeTime(event.occurredAt))}</time></div>
+      ${place ? `<p class="event-place">${escapeHtml(place)}</p>` : ""}
+      ${expanded ? `<p class="event-summary">${escapeHtml(event.summary || "No summary supplied.")}</p><dl class="event-facts"><div><dt>Occurred</dt><dd>${escapeHtml(exactTime(event.occurredAt))}</dd></div><div><dt>Published</dt><dd>${escapeHtml(exactTime(event.firstReportedAt))}</dd></div><div><dt>Confidence</dt><dd>${confidence}</dd></div></dl>` : ""}
+      <p class="event-origin">${changed ? `<span class="change-badge change-badge-${changed}">${changed === "new" ? "New" : "Updated"}</span>` : ""}<span class="event-severity">${escapeHtml(severity === SEVERITIES.unknown ? "Severity unknown" : severity.label)}</span>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${source} ↗</a>` : `<span>${source}</span>`}<span class="verification-label" data-verification="${escapeHtml(event.verificationStatus || "unverified")}">${verificationLabel(event.verificationStatus)}</span></p>
+    </div>
   </article>`;
 }
 

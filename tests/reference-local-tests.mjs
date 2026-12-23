@@ -287,12 +287,12 @@ const luminance = (hex) => {
 };
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
-test('the stylesheet uses the night, slate, cyan and magenta palette and has a light theme', () => {
+test('the stylesheet uses the graphite palette, keeps magenta for what is picked and has a light theme', () => {
   const dark = tokens('#localReports {');
   const light = tokens(':root.light #localReports {');
-  assert.equal(dark['--lv-bg'], '#070d15');
-  assert.equal(dark['--lv-cyan'], '#28e5e1');
-  assert.equal(dark['--lv-magenta'], '#ff3689');
+  assert.equal(dark['--lv-bg'], '#101214');
+  assert.equal(dark['--lv-cyan'], '#eef0f0');
+  assert.equal(dark['--lv-magenta'], '#ff5aa8');
   assert.deepEqual(Object.keys(light).sort(), Object.keys(dark).sort(), 'the light theme restates every token');
   assert.notEqual(light['--lv-bg'], dark['--lv-bg']);
   assert.ok(luminance(light['--lv-bg']) > 0.8 && luminance(dark['--lv-bg']) < 0.02);

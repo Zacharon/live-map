@@ -1,29 +1,22 @@
 /* Public map, built from the existing chart tokens and phone sheet layout. */
-.map-workspace {
-  --hud:#69e3cf;
-  --glass:rgba(9,22,33,.96);
-  --glass-edge:#2b4252;
-  --accent-map:#80ead7;
-  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-}
+.map-workspace {font-family:var(--font-body)}
 .map-workspace :is(button,input,select,summary) {font-family:inherit}
-.map-workspace .earth-relief {filter:grayscale(.75) sepia(.4) hue-rotate(137deg) saturate(1.55) brightness(.56) contrast(1.12)}
+.map-workspace .earth-relief {filter:grayscale(1) brightness(.5) contrast(1.15)}
 .map-workspace [data-sensor=night] .earth-relief {filter:grayscale(1) sepia(1) hue-rotate(74deg) brightness(.75) contrast(1.45)}
 .map-workspace [data-sensor=thermal] .earth-relief {filter:sepia(.7) saturate(2.6) hue-rotate(310deg) brightness(.7)}
 .map-workspace [data-sensor=crt] .earth-relief {filter:hue-rotate(16deg) saturate(.65) brightness(.78)}
-.map-workspace .sensor-frame {opacity:.36}
 .map-workspace .topbar .dashboard-tab.active {border-color:var(--accent-map);box-shadow:inset 0 -2px var(--accent-map)}
 .map-workspace .topbar .dashboard-tab {font-weight:600;font-size:14px;padding-inline:12px}
 .map-workspace .dashboard-nav {gap:0}
 .map-workspace .topbar .global-search {max-width:280px}
-.map-workspace .workspace-presets button {font-weight:550}
+.map-workspace .workspace-presets button {font-weight:400}
 .map-workspace .workspace-presets button[aria-pressed=true],
 .map-workspace .track-list button[aria-pressed=true],
-.map-workspace .contact-row[aria-pressed=true] {background:#144544;color:#c0fff0;border-color:#58cebc}
+.map-workspace .contact-row[aria-pressed=true] {background:var(--chart-shoal);color:var(--chart-ink);border-color:var(--chart-rule-strong)}
 .map-workspace .source-options {border-bottom:1px solid var(--glass-edge);padding:0 18px;flex:none}
 .map-workspace .source-options:has(#watchOperator[hidden]) {display:none}
 .map-workspace .source-options>summary,
-.map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel)>summary {font-weight:550;color:var(--chart-ink);font-size:14px;list-style:revert;display:list-item;cursor:pointer;line-height:38px}
+.map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel)>summary {font-weight:400;color:var(--chart-ink);font-size:14px;list-style:revert;display:list-item;cursor:pointer;line-height:38px}
 .map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel) {padding:0 18px;margin:0;border-bottom:1px solid var(--glass-edge)}
 .map-workspace #eventDrawer :is(details.source-options,#placeWatchPanel,#contactsPanel)[open],.desk-panel {max-height:50vh;overflow:auto;flex:none;overscroll-behavior:contain}
 .map-workspace #eventDrawer:has(#contactsPanel[open],#orbitDesk:not([hidden])) :is(.feed-controls,.event-search) {display:none}
@@ -31,13 +24,12 @@
 .map-workspace #eventDrawer #contactsPanel[open] {padding-bottom:16px}
 .map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel)[hidden],.desk-panel[hidden] {display:none}
 .map-workspace #eventDrawer .panel-head {padding:16px 18px 8px}
-.map-workspace #dashboardTitle {font-size:21px;letter-spacing:-.03em;font-weight:620}
+.map-workspace #dashboardTitle {font:700 1.125rem/1.25 var(--font-display);letter-spacing:0}
 .map-workspace #eventDrawer .event-search {padding:0 18px 10px}
-.map-workspace #eventDrawer :is(select,input[type=search]) {border-radius:6px}
+.map-workspace #eventDrawer :is(select,input[type=search]) {border-radius:3px}
 .map-workspace #eventList {scrollbar-width:thin}
-.map-workspace #eventList :is(h3,h4,strong) {font-weight:580;letter-spacing:-.01em;line-height:1.4}
+.map-workspace #eventList :is(h3,h4,strong) {font-weight:700;letter-spacing:0;line-height:1.35}
 .map-workspace #eventList a {text-underline-offset:3px}
-.map-workspace #eventList :is(.event-card,.event-item) {padding-block:14px}
 .map-workspace #contactDetail {font-variant-numeric:tabular-nums}
 .map-workspace #contactDetail dd {overflow-wrap:anywhere}
 .map-workspace .track-controls {display:flex;gap:6px}
@@ -49,32 +41,13 @@
 .desk-panel output {font:13px/1.55 var(--font-data);color:var(--chart-ink)}
 .desk-panel p {font-size:14px;margin:6px 0}
 .desk-panel summary {cursor:pointer;color:var(--chart-ink);padding:6px 0}
-.map-workspace .gap-note {color:#ffbe66}
-@media(min-width:1101px) {
-  .map-workspace .topbar {background:#0a151f;padding-inline:20px;gap:16px}
-  .map-workspace .workspace-presets {display:flex;width:fit-content;max-width:calc(100% - var(--feed-width) - 56px);background:var(--glass);gap:2px;top:74px;padding:4px;height:46px;border-radius:9px;border:1px solid var(--glass-edge)}
-  .map-workspace .workspace-presets button {min-height:34px;height:34px;padding:0 12px;background:transparent;border-color:transparent;backdrop-filter:none;border-radius:5px;white-space:nowrap;font-size:14px;color:var(--chart-ink)}
-  .map-workspace .workspace-presets button:hover {background:#1c3d50;color:#fff}
-  .map-workspace .workspace-presets [data-open-drawer] {border-left:1px solid var(--glass-edge);border-radius:0}
-  .map-workspace .workspace-scope {top:128px;gap:8px;width:fit-content}
-  .map-workspace .scope-controls {gap:4px}
-  .map-workspace .scope-controls :is(select,summary),.map-workspace #workspaceSummary {min-height:36px;height:36px;padding-inline:10px;font-size:13px;display:flex;align-items:center;border-radius:6px}
-  .map-workspace .map-context {top:auto;bottom:calc(74px + var(--demo-lift,0px));left:20px;padding:10px 14px;gap:4px;border-radius:8px}
-  .map-workspace .map-context>strong {font-size:13px;color:var(--hud)}
-  .map-workspace .map-context summary {font-weight:500;font-size:12px}
-  .map-workspace #eventDrawer {border-radius:12px;background:#0d1c29;border:1px solid var(--glass-edge);box-shadow:0 12px 48px #020b1144}
-  .map-workspace #eventList,.map-workspace #eventList .event-card {background:#0b1925}
-}
-@media(max-width:1270px) and (min-width:1101px) {
-  .map-workspace .workspace-presets button {font-size:13px;padding-inline:8px}
-  .map-workspace .topbar .dashboard-tab {font-size:13px;padding-inline:7px}
-}
+.map-workspace .gap-note {color:var(--state-warn)}
 @media(max-width:700px) {
   .map-workspace #eventDrawer :is(.source-options,#contactsPanel,#placeWatchPanel)>summary {min-height:44px}
   .map-workspace .track-controls button {min-height:44px}
 }
 
-#marketsDialog {width:min(960px,94vw);max-height:88dvh;overflow:auto;padding:24px;border:1px solid var(--glass-edge);background:var(--chart-paper);color:var(--chart-ink);border-radius:12px}
+#marketsDialog {width:min(960px,94vw);max-height:88dvh;overflow:auto;padding:24px;border:1px solid var(--glass-edge);background:var(--chart-paper);color:var(--chart-ink);border-radius:3px}
 #marketsDialog::backdrop {background:#000b}
 #marketsDialog h2 {margin:0 0 18px}
 #marketsDialog form {float:right}
@@ -84,53 +57,36 @@
 #marketsDialog table {width:100%;font-variant-numeric:tabular-nums;text-align:left}
 #marketsDialog summary {cursor:pointer}
 #marketsDialog [data-price-chart] svg {display:block;color:var(--chart-sounding);width:100%}
-.map-workspace #marketsDialog button,.map-workspace #contactsPanel button {background:var(--chart-paper);color:var(--chart-ink);border:1px solid var(--glass-edge);padding:7px 10px;border-radius:6px;min-height:36px}
-.map-workspace #contactsPanel button:hover,.map-workspace #contactsPanel button[aria-pressed=true] {background:#13414b;color:#abfae8}
+.map-workspace #marketsDialog button,.map-workspace #contactsPanel button {background:var(--chart-paper);color:var(--chart-ink);border:1px solid var(--glass-edge);padding:7px 10px;border-radius:3px;min-height:36px}
+.map-workspace #contactsPanel button:hover,.map-workspace #contactsPanel button[aria-pressed=true] {background:var(--chart-shoal);color:var(--chart-ink)}
 .map-workspace #contactsPanel :is(p,dt,dd,button) {font-size:13px}
 .map-workspace #contactsPanel dl {line-height:1.5}
-.map-workspace .leaflet-container .moving-symbol.selected span {color:#ffcf69!important;filter:drop-shadow(0 0 4px #ffe5a4)}
-@media(min-width:1101px) {
-  .map-workspace.right-drawer-open .globe-stage:not(.globe-fallback) {width:calc(100% - var(--feed-width) - 24px)}
-  .map-workspace.right-drawer-open .globe-stage .globe-chrome {right:20px}
-  .map-workspace #workspaceSummary:has(.demo-switch) {height:auto}
-}
+.map-workspace .leaflet-container .moving-symbol.selected span {color:var(--chart-overprint)!important}
 @media(max-width:700px) {
-  .map-workspace .topbar #systemStatus {font-size:10px;white-space:nowrap}
-  .map-workspace .topbar .global-search input {padding-inline:10px}
+  .map-workspace .topbar #systemStatus {font-size:12px;white-space:nowrap}
 }
 
-html.light .map-workspace {--glass:var(--chart-sheet);--glass-edge:var(--chart-rule);--hud:var(--chart-ink);--accent-map:#056758}
 html.light .map-workspace :is(.topbar,#eventDrawer,#eventList,#eventList .event-card) {background:var(--chart-sheet)}
 html.light .map-workspace [data-sensor=normal] .earth-relief {filter:none}
 
 .map-workspace #localDesk {padding-bottom:10px;font-size:14px;line-height:1.5}
 .map-workspace #localDesk[hidden],.map-workspace #priceStrip[hidden] {display:none}
 .map-workspace #localDesk a {display:block;margin:8px 0}
-.map-workspace #localDesk button,.map-workspace #priceStrip,.map-workspace #demoSwitch {border:1px solid var(--glass-edge);border-radius:6px;background:var(--glass);color:var(--chart-ink);padding:6px 10px;min-height:36px}
+.map-workspace #localDesk button,.map-workspace #priceStrip,.map-workspace #demoSwitch {border:1px solid var(--glass-edge);border-radius:3px;background:var(--glass);color:var(--chart-ink);padding:6px 10px;min-height:36px}
 .map-workspace #localDesk button:disabled {opacity:.5}
 .map-workspace #localDesk .local-actions {display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 .map-workspace #priceStrip {position:absolute;top:178px;left:16px;max-width:calc(100% - 40px);z-index:610;font:12px var(--font-data)}
-.map-workspace #demoSwitch {color:var(--hud);font-weight:600;white-space:nowrap}
+.map-workspace #demoSwitch {color:var(--chart-ink);white-space:nowrap}
 .map-workspace #contactsPanel[hidden] {display:none}
-@media(min-width:1101px) {
- /* Below the time controls and the agent button, which reach across the top of the map. */
- .map-workspace .globe-stage .globe-chrome {top:172px}
- .map-workspace .globe-chrome button {border-color:var(--glass-edge);border-radius:6px;background:var(--glass);font-weight:500}
- .map-workspace .globe-chrome {gap:4px}
- .map-workspace .lens-guide {border-color:var(--glass-edge);border-radius:6px;top:183px}
- .map-workspace .workspace-presets button.active[aria-pressed=false] {color:var(--chart-ink);border-color:transparent;background:transparent}
- .map-workspace .map-stage:has(.globe-stage:not([hidden])) {background:#03080e}
- .map-workspace #dashboardNav .dashboard-tab {padding-inline:9px}
-}
 @media(max-width:700px) {
  .map-workspace #priceStrip {display:none}
  .map-workspace .more-sheet-body .scope-controls {flex-wrap:wrap}
 }
 
-.map-workspace #streetDetail {background:var(--glass);border:1px solid var(--glass-edge);color:var(--hud);border-radius:6px;min-height:36px}
+.map-workspace #streetDetail {background:var(--glass);border:1px solid var(--glass-edge);color:var(--hud);border-radius:3px;min-height:36px}
 @media(max-width:700px),(max-width:900px) and (max-height:600px) {
  .map-workspace #moreSheet .workspace-presets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:static;inset:auto;height:auto;width:100%;max-width:none;margin:0;padding-inline:0;overflow:visible;flex:none;transform:none;border:0;background:none}
- .map-workspace #moreSheet .workspace-presets button {display:block;min-height:44px;margin:0;min-width:0;width:100%;border-radius:6px}
+ .map-workspace #moreSheet .workspace-presets button {display:block;min-height:44px;margin:0;min-width:0;width:100%;border-radius:3px}
  .map-workspace #moreSheet .workspace-presets span {display:none}
 }
 
@@ -166,13 +122,13 @@ html.light .map-workspace [data-sensor=normal] .earth-relief {filter:none}
 .map-workspace #orbitDesk [data-orbit-time] { flex:1 1 205px;min-width:0; }
 .map-workspace #orbitDesk :is([data-orbit-epoch],[data-orbit-now]) {
   color:var(--chart-ink);background:var(--glass);border:1px solid var(--glass-edge);
-  padding:6px 12px;border-radius:6px;min-height:36px;
+  padding:6px 12px;border-radius:3px;min-height:36px;
 }
 .map-workspace #orbitDesk [data-orbit-epoch][aria-pressed="true"] {border-color:var(--hud);color:var(--hud)}
 .map-workspace #orbitDesk [data-orbit-elements] {font-variant-numeric:tabular-nums}
 .map-workspace #orbitDesk [data-orbit-coverage] {font-size:13px;color:var(--chart-ink-soft);padding-block:8px;border-top:1px solid var(--glass-edge)}
 .map-workspace #orbitDesk [data-orbit-age="fresh"] {color:var(--hud)}
-.map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh"]) {color:#ffc575}
+.map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh"]) {color:var(--state-warn)}
 html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh"]) {color:#834408}
 @media(max-width:700px) {
   .map-workspace #eventDrawer #orbitDesk:not([hidden]) {max-height:45dvh}
@@ -182,7 +138,7 @@ html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh
 .map-workspace #localReports .local-block {border-top:1px solid var(--glass-edge);margin-top:12px}
 .map-workspace #localReports :is(.local-meta,.local-area,.local-synthetic) {display:block}
 .map-workspace #localReports :is(.local-meta,.local-note,.local-caveats,.local-empty) {font-size:13px;color:var(--chart-ink-soft)}
-.map-workspace #localReports .local-warning {border-inline-start:3px solid #d89338;padding:4px 10px}
+.map-workspace #localReports .local-warning {margin:8px 0;color:var(--state-warn)}
 .map-workspace #localReports .local-notice {border:1px solid var(--glass-edge);padding:10px}
 .map-workspace #localReports a {display:inline}
 .map-workspace #localReports .local-counts {list-style:none;padding:0}
@@ -212,10 +168,10 @@ html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh
 
 /* Keep a city reference visible on the coarse offline map. */
 .map-workspace .leaflet-tooltip.city-reference {
-  background:#102535;color:#f4fafc;border:1px solid #8edcca;
-  font-size:14px;font-weight:600;padding:6px 10px;box-shadow:0 2px 12px #0004;
+  background:var(--chart-sheet);color:var(--chart-ink);border:1px solid var(--chart-rule-strong);
+  font-size:14px;font-weight:600;padding:6px 10px;box-shadow:none;
 }
-.map-workspace .leaflet-tooltip.city-reference::before {border-top-color:#8edcca}
+.map-workspace .leaflet-tooltip.city-reference::before {border-top-color:var(--chart-rule-strong)}
 .map-workspace #eventDrawer:has(#localDesk[open]) :is(.feed-controls,.event-search) {display:none}
 .map-workspace #eventDrawer #localDesk[open] {max-height:min(68dvh,calc(100dvh - 232px));scrollbar-width:thin}
 @media(max-width:700px) {
@@ -227,7 +183,7 @@ html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh
 #marketsDialog [data-published-rates] h3 {margin-block:0}
 #marketsDialog [data-published-rates] p {margin-block:6px}
 #marketsDialog :is([data-watchlist],[data-published-list],[data-published-chart],[data-price-chart]) {min-width:0;max-width:100%}
-#marketsDialog [data-published-chart]:not(:empty) {padding:12px;background:var(--glass);border:1px solid var(--glass-edge);border-radius:8px}
+#marketsDialog [data-published-chart]:not(:empty) {padding:12px;background:var(--glass);border:1px solid var(--glass-edge);border-radius:3px}
 @media(min-width:960px) {
   #marketsDialog .market-split > section:first-child, #marketsDialog [data-published-rates] {
     display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;align-items:start

@@ -5,6 +5,7 @@ Live Map remains a Netlify-compatible static application with serverless functio
 ## Current structure
 
 - `index.html` holds two pages: the "near a place" first screen and, inside `<template>` elements, the full workspace. `boot.js` chooses one before the first paint: the bare address gets the first screen (`src/ui/near-page.js`), and any address with a view, filter or hash gets the workspace.
+- `src/map/earth-paint.js` owns how the planet looks. The first screen's globe (`light-globe.js`), the flat map (`earth-tiles.js`) and the Cesium globe (`earth-imagery.js`) all paint with it, from the pictures in `vendor/earth`.
 - `app.js` bootstraps the workspace's native JavaScript modules.
 - `src/` contains frontend configuration, state, map, dashboard, event, risk, finance, alert, AI, and UI modules.
 - `netlify/functions/events.mjs` preserves the working event feed for USGS, NASA EONET, NOAA/NWS, and GDACS through server-side provider orchestration.

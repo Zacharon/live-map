@@ -19,7 +19,7 @@ for (const mode of ['2d','3d','auto']) {
   const p=new URLSearchParams();writeMapView(p,{mapMode:mode,asOf:new Date(end).toISOString(),lat:0,lon:0});
   assert.equal(readMapView(p).mapMode,mode);assert.equal(readMapView(p).asOf,new Date(end).toISOString());
 }
-assert.match(renderWatchEventCard({...event('epoch',0),sourceName:'Example'}),/1 Jan.*00:00 UTC/);
+assert.match(renderWatchEventCard({...event('epoch',0),sourceName:'Example'}),/Happened Jan 1, 1970, 12:00:00 AM UTC/);
 assert.match(renderWatchEventCard(event('undated',null)),/Time unknown/);
 let created=0,released=0;
 globalThis.document={createElement(){created++;return {getContext(){return {getExtension(name){assert.equal(name,'WEBGL_lose_context');return {loseContext(){released++;}};}};}};}};

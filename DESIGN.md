@@ -1,6 +1,6 @@
 # Live Map design system
 
-Live Map is drawn as a printed hydrographic chart: a sheet with a neatline and a title block, laid on a plotting table. The person using it wants to know what has been reported, where, by whom, and whether they can reach the original source.
+Live Map is a console laid around one picture of the Earth. The planet carries the design: real relief, a real sea floor, and night where it is night. Everything else is neutral graphite, set in plain type and divided by single hairlines, so the only colours a reader sees are how serious something is, what state a source is in, and what they picked. The person using it wants to know what has been reported, where, by whom, and whether they can reach the original source. The light theme keeps the older look of a printed hydrographic chart.
 
 Tokens live in `chart-tokens.css`. Components live in `chart.css`, which loads last on every page and maps the older stylesheets onto these tokens.
 
@@ -12,35 +12,51 @@ Tokens live in `chart-tokens.css`. Components live in `chart.css`, which loads l
 | `--chart-sheet` | `#fafcfb` | Panels and controls |
 | `--chart-shoal` | `#d3e6ea` | Hover and selected surfaces |
 | `--chart-buff` | `#eadfbe` | Change badges and text selection |
-| `--chart-ink` | `#12304a` | Text, primary actions, the neatline |
+| `--chart-ink` | `#12304a` | Text, primary actions, the current tab |
 | `--chart-overprint` | `#a1125e` | Selection and keyboard focus only |
 | `--chart-sounding` | `#0e5a82` | Links |
 
-Magenta is the overprint colour on real charts. Keep it for "you are here": the current tab, the selected record and the focus ring. Never use it for a severity or a status.
+Magenta is the overprint colour on real charts. Keep it for the selected record and the focus ring. Never use it for a severity or a status.
 
 ## First screen: near a place
 
 The bare address (`/`) answers one question: what happened near a place I care about, how sure are we, and what is missing. `boot.js` picks it before the first paint. Any address with a view, filter or hash, and the globe page, opens the full workspace instead; tracking tags such as `utm_source` do not count. The door is one link, **All tools** (`/?view=explore`).
 
-- Code: `src/ui/near-model.js` (words, sorting and distances, no page access), `src/ui/near-page.js` (the page), `near.css`. It uses the light chart theme.
-- Order: the place, one headline, one sentence, any weather warning in force, one box saying what is missing, the list, then the map. The map repeats the list: the same numbers, a dot for the place and a ring for the distance.
+- Code: `src/ui/near-model.js` (words, sorting and distances, no page access), `src/ui/near-page.js` (the page), `near.css`. It takes its colours from `sensor.css`, like every other page.
+- Layout: the question and what is missing on the left, the globe in the middle, the reports on the right, the week along the bottom. On a phone they stack in that order.
+- Before a place is chosen the globe shows the week's reports. Choosing a place swaps it for a flat map with a dot for the place and a ring for the distance.
+- The globe (`src/map/light-globe.js`) is one shader and one drawing canvas. It exists beside the Cesium globe because Cesium needs several megabytes before it shows anything, and this page has one job.
+- The night on the globe follows the time strip. Dragging the strip moves the sun as well as the reports.
 - Every row says what, how far, how long ago, who says so and how sure they are, in words.
 - No reports never reads as safe. The page says "No report does not mean nothing happened" and names the nearest report.
 - A source that failed is named in the missing box. A source that was never connected is listed under "What was checked".
 - The town list is `vendor/natural-earth/places.json`. The chosen place stays in this browser. Only a US town's position, rounded to two decimals, goes to the National Weather Service.
 - The workspace waits in `<template>` elements in `index.html`, so the first screen loads none of its scripts, styles or data. Keep new workspace parts inside those templates.
 
-## Sensor console theme
+## One Earth on every map
 
-The full workspace opens in a dark sensor theme (`sensor.css`, loaded after `chart.css`). It overrides the chart tokens under `:root:not(.light)`, so every component that already uses tokens turns dark with no new rules. The Light/Dark button (`#themeToggle`) adds `html.light` to return to the chart theme and saves the choice in this browser.
+`src/map/earth-paint.js` owns how the planet looks. The first screen's globe, the flat map (`earth-tiles.js`) and the Cesium globe (`earth-imagery.js`) all paint with its `grade` rules, so changing maps never changes the planet.
 
-- On desktop the map fills the window and every panel floats over it as glass (`--glass`, `--glass-edge`). Labels in panels use the data font in upper case, in `--hud`.
-- View modes (Normal, Night vision, Thermal, Scanlines) are decoration and wait under Tools, Map look. The saved exchange rates wait there too. The modes filter the basemap tiles only. Markers, severity colours and text keep their meaning in every mode.
-- The corner frame and scanlines are decoration: `aria-hidden`, no pointer events, hidden under forced colours.
-- Phones (700px wide and below, or landscape phones) have no mode control and no frame, and the basemap stays in Normal there, so nothing floats over the markers. At 900px and below the theme switch is the last item in the Tools menu. A feed or basemap error card replaces the map title box while it shows.
+- Land is stone lit by its own relief. The sea keeps its floor, because trenches and ridges explain most earthquakes. Both stay dark and nearly colourless so reports are the loudest thing.
+- Night falls where the sun is really down at the chosen moment, and NASA's city lights come up there. The lights are a 2016 picture. **Say so wherever they show**: someone may read a dark town as a power cut.
+- The bundled pictures (`vendor/earth`) paint every tile at once, so panning never shows a hole. Closer in, Esri and NASA tiles add detail. None needs a key.
+- The night fades out between zoom 8 and 13. It is of no use over a street.
+- Without WebGL 2, and in the light theme, the ground is Esri's grey canvas.
+
+## Console theme
+
+The workspace and the pages beside it are dark graphite (`sensor.css`, loaded after `chart.css`). It is the one owner of the dark colours, set on the chart tokens under `:root:not(.light)`. The Light/Dark button (`#themeToggle`) adds `html.light` and saves the choice in this browser; `page-theme.js` applies it on the other pages before the first paint.
+
+- `console.css` loads last. From 901px everything is docked: header, tool rail, map, report column, time strip, each divided from the next by one hairline. Only the controls that act on the map float over it.
+- Panels a tool opens take the map's left edge. The map agent takes the report column's place.
+- No gradients, glows, coloured side bars, pill badges, dashed boxes or capital-letter labels. A label is a plain word.
+- Marks: colour is severity, shape is the kind of report. An earthquake is a ring as wide as its magnitude, so a large one never hides its own aftershocks. A dashed edge means the position is approximate. A cluster is ringed in the colour of its most serious member. The picked report alone leaves its cluster and gets the magenta ring. `mapKeyRows` draws the key from the same styles.
+- An open report (`report-brief.js`, `event-detail-drawer.js`) has the column to itself: the two or three numbers that matter for its kind, the source's words, what else happened within 300 km, who says so, then everything on record behind one control. Counts come from every loaded report, never the filtered list, and the text says "in the reports loaded now".
+- View modes (Normal, Night vision, Thermal, Scanlines) wait under Tools, Map look. They filter the basemap tiles only. Markers, severity colours and text keep their meaning in every mode.
+- Phones (700px wide and below, or landscape phones) have no mode control. The feed's state sits at the map's top left. At 900px and below the theme switch is the last item in the Tools menu. A feed or basemap error card replaces the map title while it shows.
 - The 2D map never zooms out past the point where the world fills its height, and panning stops at the poles, so no empty band shows above or below the tiles. Zoom moves in quarter steps so the world view fits the free map area.
 - Colours that sit on `--chart-ink` use `--chart-sheet` for text, never a fixed light hex, so they keep contrast in both themes.
-- Magenta stays for selection and focus; in the dark theme it is `#ff5aa8`.
+- Magenta stays for the picked report and keyboard focus; in the dark theme it is `#ff5aa8`. The current tab is underlined in ink.
 
 ## Status and evidence
 
@@ -61,9 +77,8 @@ All three are self-hosted from `vendor/fonts` under the SIL Open Font License. I
 ## Layout
 
 - The offline fallback basemap follows the same chart language: land in `--chart-buff`, coast in survey ink, a dotted 30 degree graticule.
-- Signature: the alternating neatline around the map (light theme only; the dark theme uses the corner frame instead), repeated as a thin band under the header of every other page.
-- The map title block is the only floating panel with a double rule.
-- Square corners on the chart, 4px on controls.
+- Signature: the Earth as it is lit now, tied to the time control.
+- Square corners on docked panels, 4px on controls.
 - Phones (700px wide and below, and landscape phones) use one shell (`src/ui/phone-shell.js`, rules at the end of the phone section in `chart.css`): a 56px top bar, the map, and a 56px bottom tab bar (Map, Reports, Filters, More) plus the safe-area inset. At most one sheet is open, `min(62dvh, 100dvh - 168px)` tall, over a dimmed map. Reports and Filters are the existing drawers shown as sheets; More receives the section tabs, scope row, map title box, map key and map buttons, moved from their usual places and moved back when the window widens, never copied. Opening a sheet moves focus into it; Escape, the dimmed map or the same tab closes it and returns focus to the tab.
 - Tablets (701 to 900px wide and taller than 600px) keep the two-row header, scope row and Map/Reports tabs above the map; a report's detail takes the lower half of the screen.
 - On the country and source pages, phones show the list first and open a detail as its own screen (`src/ui/detail-sheet.js`).

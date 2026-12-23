@@ -45,6 +45,25 @@ export function graticuleFeatureCollection(step = 30) {
   return { type: "FeatureCollection", features };
 }
 
+let atlasPromise = null;
+/** The bundled Natural Earth II picture of the whole world, 2048 by 1024, one canvas shared by every map that needs it. */
+export function loadAtlas() {
+  atlasPromise ||= (() => {
+    const atlas = document.createElement('canvas');
+    atlas.width = 2048;
+    atlas.height = 1024;
+    const ctx = atlas.getContext('2d');
+    return Promise.all(Array.from({length:32}, (_,i) => {
+      const x=i%8, y=Math.floor(i/8);
+      const image=new Image();
+      image.src='./vendor/cesium/Assets/Textures/NaturalEarthII/2/'+x+'/'+(3-y)+'.jpg';
+      return image.decode().then(()=>ctx.drawImage(image,x*256,y*256));
+    })).then(()=>atlas);
+  })();
+  atlasPromise.catch(() => { atlasPromise = null; });
+  return atlasPromise;
+}
+
 export function addOfflineDarkLayer(map, L) {
   const pane = map.getPane("offline-dark") || map.createPane("offline-dark");
   pane.style.zIndex = "250";
@@ -71,17 +90,7 @@ export function addOfflineDarkLayer(map, L) {
   // The bundled TMS atlas is geographic, Leaflet is Web Mercator.
   // Reproject each scan line instead of stretching latitude at the poles.
   const group = L.layerGroup([land, grid]);
-  const atlas = document.createElement('canvas');
-  atlas.width = 2048;
-  atlas.height = 1024;
-  const ctx = atlas.getContext('2d');
-  const tiles = Array.from({length:32}, (_,i) => {
-    const x=i%8, y=Math.floor(i/8);
-    const image=new Image();
-    image.src='./vendor/cesium/Assets/Textures/NaturalEarthII/2/'+x+'/'+(3-y)+'.jpg';
-    return image.decode().then(()=>ctx.drawImage(image,x*256,y*256));
-  });
-  Promise.all(tiles).then(()=>{
+  loadAtlas().then((atlas)=>{
     if (!map.hasLayer(group)) return;
     const layer = L.gridLayer({pane:'offline-dark',className:'earth-relief',noWrap:false});
     layer.createTile = ({x,y,z}) => {

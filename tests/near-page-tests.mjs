@@ -7,7 +7,7 @@ import { fetchEonetEvents } from "../src/data/providers/eonet.js";
 import { fetchNwsAlerts } from "../src/data/providers/nws.js";
 import { shownCount, workspaceCoverage } from "../src/ui/watch-workspace.js";
 import {
-  areaMissed, checkedSources, distanceText, findPlaces, headline, missingText, nearSummary, plainTitle, pointAlerts, readPlaces, savedPlace, strongestQuakes,
+  areaMissed, checkedSources, distanceText, findPlaces, headline, kindAnswered, missingText, nearSummary, plainTitle, pointAlerts, readPlaces, savedPlace, sortReports, timeBins, worldMissing, worldReports,
 } from "../src/ui/near-model.js";
 
 const HOUR = 3600000;
@@ -96,7 +96,37 @@ test("Distances and titles read plainly", () => {
   assert.equal(distanceText(2264).replace(/\u00a0/g, " "), "2,264 km (1,407 mi)");
   assert.doesNotMatch(distanceText(250), / /);
   assert.equal(plainTitle({ title: "Prescribed Fire Oak Ridge" }), "Planned burn: Oak Ridge");
-  assert.deepEqual(strongestQuakes(brief([quake("a", 4, 0, 0), quake("b", 6, 0, 0), quake("c", 7, 0, 0, 200)]), { now: NOW }).map((row) => row.title), ["Magnitude 6.0 earthquake", "Magnitude 4.0 earthquake"]);
+  assert.equal(plainTitle({ provider: "nws-alerts", title: "Blizzard Warning issued December 21 at 1:48PM AKST until December 22 by NWS Fairbanks AK" }), "Blizzard Warning");
+});
+
+test("The world list drops old and unplaced reports and puts the worst first", () => {
+  const feed = brief([
+    { ...quake("a", 4, 0, 0, 1), severity: "medium" }, { ...quake("b", 6, 0, 0, 5), severity: "high" }, { ...quake("c", 7, 0, 0, 200), severity: "critical" },
+    { ...quake("d", 5, null, null), severity: "critical" }, { ...quake("e", 6.4, 0, 0, 50), severity: "high" }, { ...quake("f", 3, 0, 0, 3) },
+  ]);
+  const rows = worldReports(feed, { now: NOW });
+  assert.deepEqual(sortReports(rows).map((row) => row.id), ["usgs:e", "usgs:b", "usgs:a", "usgs:f"]);
+  assert.deepEqual(sortReports(rows, "newest").map((row) => row.id), ["usgs:a", "usgs:f", "usgs:b", "usgs:e"]);
+  assert.equal(rows.find((row) => row.id === "usgs:f").severity, "unknown", "no rating is not a low rating");
+  const bins = timeBins(rows, { from: NOW - 60 * HOUR, to: NOW, bins: 6 });
+  assert.deepEqual(bins.map((bin) => bin.total), [0, 1, 0, 0, 0, 3]);
+  assert.equal(bins[1].high, 1);
+});
+
+test("The world line says what failed, what is old and what has no position", () => {
+  const state = { usgs: OK, eonet: { ...OK, stale: true }, "nws-alerts": OK, gdacs: DOWN };
+  const text = worldMissing({ ...brief([], state), unplaced: { "nws-alerts": 893 } });
+  assert.match(text, /^We could not check floods and other large disasters just now\./);
+  assert.match(text, /last saved list of storms.*newer ones may be missing/);
+  assert.match(text, /893 US weather warnings name an area but have no position/);
+  assert.equal(kindAnswered(brief([], state), "flood"), false, "a silent source is not a zero");
+  assert.equal(kindAnswered(brief([], state), "earthquake"), true);
+});
+
+test("A quiet place still gets the nearest reports outside its circle", () => {
+  const { rows, further } = nearSummary(brief([quake("far", 5, 10, 10), quake("nearer", 5, 40, 5), quake("in", 4, 48.9, 2.4)]), PARIS, { now: NOW });
+  assert.deepEqual(rows.map((row) => row.id), ["usgs:in"]);
+  assert.deepEqual(further.map((row) => row.id), ["usgs:nearer", "usgs:far"]);
 });
 
 const full = {

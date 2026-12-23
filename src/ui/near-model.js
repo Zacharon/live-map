@@ -7,9 +7,11 @@ import { eventTime } from '../alerts/rules.js';
 import { formatAge, formatDistance, nearbyReports } from '../alerts/nearby.js';
 import { haversineKm } from '../alerts/place-watch.js';
 import { isActualAlert } from '../data/providers/nws.js';
+import { kindId } from '../map/report-symbols.js';
 
 export const RADII_KM = Object.freeze([50, 100, 250, 500]);
 export const DEFAULT_KM = 250;
+const FURTHER_ROWS = 6;
 export const WINDOW_DAYS = 7;
 const HOUR = 3600000;
 const WINDOW_MS = WINDOW_DAYS * 24 * HOUR;
@@ -98,6 +100,8 @@ export function plainTitle(event) {
   if (event.type === 'earthquake' && Number.isFinite(event.magnitude)) return `Magnitude ${event.magnitude.toFixed(1)} earthquake`;
   const burn = /^prescribed (?:fire|burn)\s*/i;
   const title = String(event.title || 'Untitled report');
+  // The weather service writes "Blizzard Warning issued December 21 at 1:48PM AKST until ... by NWS Fairbanks AK".
+  if (event.provider === 'nws-alerts') return title.replace(/\s+issued\s.*$/i, '');
   return burn.test(title) ? `Planned burn: ${title.replace(burn, '')}` : title;
 }
 
@@ -114,14 +118,34 @@ export function howSure(event) {
   return { sure: 'listed', text: 'As published by the source, not checked by us' };
 }
 
-const SOURCE_NAMES = { usgs: 'US Geological Survey', eonet: 'NASA EONET', gdacs: 'GDACS', 'nasa-firms': 'NASA FIRMS' };
+const SOURCE_NAMES = { usgs: 'US Geological Survey', 'nws-alerts': 'National Weather Service', eonet: 'NASA EONET', gdacs: 'GDACS', 'nasa-firms': 'NASA FIRMS' };
+
+/** Higher is worse. A report without a rating stays unrated and sorts last. */
+const RANK = Object.freeze({ low: 1, medium: 2, high: 3, critical: 4 });
+export const severityRank = (severity) => RANK[severity] || 0;
+
+/** Where it was, unless the title already says so. */
+function whereText(event) {
+  const where = String(event.locationName || '');
+  return where === event.title || where === 'Global' ? '' : where;
+}
+
+/** A few words to put beside a mark on the globe. */
+function shortName(event) {
+  if (event.type !== 'earthquake' || !Number.isFinite(event.magnitude)) return plainTitle(event);
+  const where = whereText(event).replace(/^\d+ km [NSEW]+ of /, '');
+  return `M\u00a0${event.magnitude.toFixed(1)} ${where}`.trim();
+}
 
 function toRow(row, now) {
   const { record } = row;
   return {
     id: row.id,
+    kind: kindId(record),
+    severity: RANK[record.severity] === undefined ? 'unknown' : record.severity,
     title: plainTitle(record),
-    where: record.type === 'earthquake' ? record.locationName || '' : '',
+    short: shortName(record),
+    where: whereText(record),
     distanceKm: row.distanceKm,
     at: row.at,
     ongoing: record.provider === 'eonet' && record.status !== 'resolved',
@@ -152,10 +176,11 @@ export function nearSummary(brief, place, { km = DEFAULT_KM, now = Date.now(), a
   const all = Array.isArray(brief?.events) ? brief.events : [];
   const reports = all.filter((event) => !isWarning(event) && inWindow(event, now));
   const rows = nearbyReports(reports, place, { km, sort: 'newest', now, limit: Infinity }).map((row) => toRow(row, now));
-  const closest = rows.length ? null : nearbyReports(reports, place, { km: Infinity, now, limit: 1 }).map((row) => toRow(row, now))[0] || null;
+  const further = nearbyReports(reports, place, { km: Infinity, now, limit: Infinity }).filter((row) => row.distanceKm > km).slice(0, FURTHER_ROWS).map((row) => toRow(row, now));
+  const closest = rows.length ? null : further[0] || null;
   const known = new Set(alertIds.map((id) => `nws-alerts:${id}`));
   const warningsAround = nearbyReports(all.filter((event) => isWarning(event) && !known.has(event.id)), place, { km, now, limit: Infinity }).length;
-  return { rows, closest, warningsAround };
+  return { rows, closest, further, warningsAround };
 }
 
 /** Weather warnings in force at one spot, from api.weather.gov/alerts/active?point=. */
@@ -218,7 +243,7 @@ export function headline(summary, brief, place, { km = DEFAULT_KM, now = Date.no
   };
 }
 
-/** What this answer leaves out, in one short paragraph. `alerts` is ok, failed, outside or pending. */
+/** What the answer for a place leaves out, in one short paragraph. `alerts` is ok, failed, outside or pending. */
 export function missingText(brief, place, alerts) {
   const status = brief?.sourceStatus || {};
   const parts = [];
@@ -234,8 +259,26 @@ export function missingText(brief, place, alerts) {
   return parts.join(' ');
 }
 
+/** The same paragraph for the whole world, before a place is chosen. */
+export function worldMissing(brief) {
+  const status = brief?.sourceStatus || {};
+  const wanted = [...CORE, ['nws-alerts', 'US weather warnings'], ['gdacs', 'floods and other large disasters']];
+  const old = wanted.filter(([id]) => status[id]?.stale).map(([, name]) => name);
+  const lost = wanted.filter(([id]) => !answered(status[id]) && !status[id]?.stale).map(([, name]) => name);
+  const parts = lost.length ? [`We could not check ${list(lost)} just now.`] : [];
+  if (old.length) parts.push(`We show the last saved list of ${list(old)}, so newer ones may be missing.`);
+  const unplaced = Number(brief?.unplaced?.['nws-alerts']) || 0;
+  if (unplaced) parts.push(`${count(unplaced, 'US weather warning')} ${unplaced === 1 ? 'names an area but has' : 'name an area but have'} no position to draw.`);
+  parts.push('Not covered here: war, crime, traffic, power cuts, local news, weather warnings outside the US and most earthquakes below magnitude 4.5.');
+  return parts.join(' ');
+}
+
+// Which source has to answer before "0" means none were reported.
+const KIND_SOURCE = { earthquake: 'usgs', flood: 'gdacs', warning: 'nws-alerts' };
+export const kindAnswered = (brief, kind) => answered(brief?.sourceStatus?.[KIND_SOURCE[kind] || 'eonet']);
+
 /** Each source behind this screen, with a plain state. */
-export function checkedSources(brief, alerts, alertCount = 0) {
+export function checkedSources(brief, alerts, alertCount = 0, scope = 'for this place') {
   const status = brief?.sourceStatus || {};
   const rows = [
     ['usgs', 'Earthquakes', 'US Geological Survey', 'https://earthquake.usgs.gov/'],
@@ -251,17 +294,34 @@ export function checkedSources(brief, alerts, alertCount = 0) {
     return { ...row, state: 'down', text: one.stale ? 'Old copy only' : 'Did not answer' };
   });
   const warning = { what: 'Weather warnings', who: 'US National Weather Service', url: 'https://www.weather.gov/' };
-  if (alerts === 'ok') rows.push({ ...warning, state: 'ok', text: alertCount ? `Answered with ${count(alertCount, 'warning')} for this place` : 'Answered, no warning for this place' });
+  if (alerts === 'ok') rows.push({ ...warning, state: 'ok', text: alertCount ? `Answered with ${count(alertCount, 'warning')} ${scope}` : `Answered, no warning ${scope}` });
   else if (alerts === 'failed') rows.push({ ...warning, state: 'down', text: 'Did not answer' });
   else if (alerts === 'outside') rows.push({ ...warning, state: 'off', text: 'Covers the United States only' });
   return rows;
 }
 
-/** The strongest earthquakes in the feed, for a visitor who has not picked a place. */
-export function strongestQuakes(brief, { now = Date.now(), limit = 3 } = {}) {
+/** Every placed report from the last 7 days, for the globe and its list. */
+export function worldReports(brief, { now = Date.now() } = {}) {
   return (Array.isArray(brief?.events) ? brief.events : [])
-    .filter((event) => event.type === 'earthquake' && Number.isFinite(event.magnitude) && inWindow(event, now))
-    .sort((a, b) => b.magnitude - a.magnitude || eventTime(b) - eventTime(a))
-    .slice(0, limit)
-    .map((event) => ({ title: plainTitle(event), where: event.locationName || '', at: eventTime(event), ...howSure(event), source: SOURCE_NAMES[event.provider] || event.sourceName || '', sourceUrl: event.sourceUrl }));
+    .filter((event) => inWindow(event, now) && Number.isFinite(event.latitude) && Number.isFinite(event.longitude))
+    .map((event) => toRow({ record: event, id: event.id, at: eventTime(event), lat: event.latitude, lon: event.longitude, source: event.sourceName || '', sourceUrl: event.sourceUrl, distanceKm: null }, now));
+}
+
+/** `serious` puts the worst first and stronger earthquakes ahead of weaker ones. `newest` is by time alone. */
+export function sortReports(rows, order = 'serious') {
+  const newest = (a, b) => b.at - a.at;
+  if (order === 'newest') return [...rows].sort(newest);
+  return [...rows].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || (b.magnitude ?? 0) - (a.magnitude ?? 0) || newest(a, b));
+}
+
+/** Reports per equal slice of time, split by severity, for the time strip. */
+export function timeBins(rows, { from, to, bins }) {
+  const out = Array.from({ length: bins }, () => ({ critical: 0, high: 0, medium: 0, low: 0, unknown: 0, total: 0 }));
+  for (const row of rows) {
+    if (row.at === null || row.at < from || row.at > to) continue;
+    const bin = out[Math.min(bins - 1, Math.floor(((row.at - from) / (to - from)) * bins))];
+    bin[row.severity] += 1;
+    bin.total += 1;
+  }
+  return out;
 }
