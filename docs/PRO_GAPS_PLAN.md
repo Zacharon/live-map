@@ -67,4 +67,4 @@ In the order worth doing:
 | 11 | Voice control, 3D models of aircraft and ships | God's Eye View | Looks good in a video, helps little with the question the site answers | Free, low value |
 | 12 | Broker trading | Fincept | Not planned. It needs licences and does not fit a public map | Out |
 
-What Live Map does that is rare among them: it names what it could not check on every page, it leaves a leader out when two sources differ, and it runs without a key or an account.
+What Live Map does that is rare among them: it names what it could not check on every page, it leaves a leader out when its sources differ, and it runs without a key or an account.

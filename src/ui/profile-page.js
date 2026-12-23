@@ -219,7 +219,7 @@ function peoplePart(country) {
   return [part('people', 'Who runs it',
     ...people.map((one) => make('div', { className: 'profile-person' }, to('person', one.id, one.name), make('span', { text: one.title }), make('small', {}, `${one.roles}${one.since ? ` since ${dayText(one.since)}` : ''}`, ...elsewhere(one.listed)))),
     ...(unsure ? [make('p', { text: unsure })] : []),
-    ...(where ? [note(people.length ? 'Named because Wikidata and the ' : 'Compared: Wikidata and the ', outLink(where.url, isCia ? 'CIA list' : 'country’s own site'), `${people.length ? ' agree' : ''}. ${isCia ? 'That page was last changed' : 'We last checked it'} ${where.updated ? dayText(where.updated) : 'on an unknown date'}.`)] : []))];
+    ...(where ? [note(people.length ? 'Named because Wikidata and the ' : 'Compared: Wikidata and the ', outLink(where.url, isCia ? 'CIA list' : 'country’s own site'), `${people.length ? (isCia ? ' agree, and Wikipedia’s list of current leaders does too' : ' agree') : ''}. ${isCia ? 'The CIA page was last changed' : 'We last checked it'} ${where.updated ? dayText(where.updated) : 'on an unknown date'}.`)] : []))];
 }
 
 function countryPage(code) {
@@ -270,7 +270,7 @@ function orgPage(id) {
   return [
     part('about', 'At a glance', make('dl', { className: 'profile-pairs' }, ...[['Members', String(org.members.length)], ['Seat', org.seat], ['Founded', org.founded]].filter(([, value]) => value).flatMap(([name, value]) => [make('dt', { text: name }), make('dd', { text: value })]))),
     part('members', 'Members, most reports first', ...countList(org.members, MEMBERS)),
-    missing('Who leads it is left out: we name a person only when two sources agree, and here we have one.'),
+    missing('Who leads it is left out: we name a person only when our sources agree, and here we have one source.'),
   ];
 }
 

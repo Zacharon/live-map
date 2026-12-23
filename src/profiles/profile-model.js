@@ -72,7 +72,7 @@ export function leadership(country, pack) {
   const unsure = country.unsure.map((role) => LEADS[role].toLowerCase());
   return {
     people: [...people.values()].map((one) => ({ ...one, roles: one.roles.join(' and ').replace(/ and H/, ' and h') })),
-    unsure: unsure.length ? `The ${unsure.join(' and the ')} ${unsure.length > 1 ? 'are' : 'is'} not named here: our two sources do not give the same person.` : '',
+    unsure: unsure.length ? `The ${unsure.join(' and the ')} ${unsure.length > 1 ? 'are' : 'is'} not named here: our sources do not agree on who it is.` : '',
   };
 }
 

@@ -23,6 +23,7 @@ no deploy. Until a pack is published, and whenever GitHub does not answer, the p
 | --- | --- | --- |
 | [Wikidata](https://www.wikidata.org/) | Countries, borders with neighbours, members, office holders | CC0 |
 | [CIA World Leaders](https://www.cia.gov/resources/world-leaders/) | Second source for office holders | Public domain |
+| [Wikipedia, list of current leaders](https://en.wikipedia.org/wiki/List_of_current_heads_of_state_and_government) | Third check on office holders; nothing is copied | CC BY-SA 4.0 |
 | [World Bank](https://data.worldbank.org/) | Yearly figures | CC BY 4.0 |
 | [UCDP Candidate Events](CONFLICT_DATA.md) | People killed in conflict, by month | CC BY 4.0 |
 | [Natural Earth](https://www.naturalearthdata.com/) | Which country a report is in | Public domain |
@@ -32,8 +33,9 @@ list of fields, and `src/profiles/pack.js` here copies known fields only.
 
 ## Rules
 
-- **A leader is named only when two sources agree.** Anyone can edit Wikidata, and some World Leaders pages
-  are years old. When they differ the page names nobody, says so and links the second source.
+- **A leader is named only when the sources agree.** Anyone can edit Wikidata, and some World Leaders pages
+  are years old. Wikidata and World Leaders have to give the same person for the same office, and Wikipedia's
+  list has to have them too, because the first two can be out of date together. When they differ the page names nobody, says so and links the second source.
 - **Only heads of state and government have a person page**, and it holds only their office, since when, and
   links to Wikipedia and Wikidata. No birth dates, families, addresses or photos.
 - **A report belongs to a country only when its point is inside the border.** Reports at sea within 200 km

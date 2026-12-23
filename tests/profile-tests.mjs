@@ -25,7 +25,7 @@ test("The shipped pack is complete and names nobody without an office", () => {
     for (const office of person.offices) assert.ok(pack.countries[office.country].offices.some((one) => one.person === id), `${person.name} is not on the page of ${office.country}`);
   }
   for (const [code, country] of Object.entries(pack.countries)) {
-    // A name means two sources agree, so the second one has to be there to open.
+    // A name means the sources agree, so the second one has to be there to open.
     for (const office of country.offices) assert.ok((office.listed ? pack.countries[office.listed] : country).leaders?.url, `${code} names a leader without a second source`);
     for (const role of ["state", "government"]) assert.ok(!(country.unsure.includes(role) && country.offices.some((one) => one.role === role)), `${code} both names and doubts ${role}`);
   }
@@ -96,7 +96,7 @@ test("Nobody is named where the sources differ, and the page says so", () => {
   const office = (role) => ({ role, title: "President", person: "Q1", since: "2020-01-01" });
   const both = leadership({ offices: [office("state"), office("government")], unsure: [] }, { people });
   assert.deepEqual([both.people.length, both.people[0].roles, both.unsure], [1, "Head of state and head of government", ""]);
-  assert.match(leadership({ offices: [office("state")], unsure: ["government"] }, { people }).unsure, /^The head of government is not named here: our two sources do not give the same person/);
+  assert.match(leadership({ offices: [office("state")], unsure: ["government"] }, { people }).unsure, /^The head of government is not named here: our sources do not agree on who it is/);
   assert.match(leadership({ offices: [], unsure: ["state", "government"] }, { people }).unsure, /^The head of state and the head of government are not named here/);
 });
 
