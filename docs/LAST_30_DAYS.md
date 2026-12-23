@@ -1,3 +1,11 @@
+## 2026-12-23 - Pages for countries, organisations, leaders and reports (branch t3/live-map-profiles)
+
+- `/profile` has a linked page for 250 countries and territories, 22 organisations, their heads of state and government, and each report of the week. The first screen links to them.
+- A country page shows who runs it, seven figures over twelve years, people killed in conflict by month, neighbours, memberships and the reports inside its border.
+- A leader is named only when Wikidata and the CIA's World Leaders list agree. Otherwise the page says the sources differ.
+- `/api/country-pack` picks up a new fact file from this repository's releases, so weekly updates from CAIRN need no deploy. Nothing is published there yet, so the site uses the copy in `data/profiles/`.
+- `docs/PRO_GAPS_PLAN.md` lists what Palantir, Liveuamap, God's Eye View, World Monitor and Fincept still have that Live Map does not.
+
 ## 2026-12-23 - One Earth, one console (branch t3/live-map-nearby-clarity)
 
 - Every map now shows the same planet: relief, sea floor, and night where it is night, with NASA's 2016 city lights. It follows the time control. The first screen's Earth costs 191 KB in two requests, where the old picture took 358 KB in 32.

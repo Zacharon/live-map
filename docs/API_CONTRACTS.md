@@ -20,6 +20,7 @@ Preserve route names and response shapes. Add fields compatibly; do not remove e
 | `/api/provider-health` | Netlify + Cloudflare | `GET` | Sanitized provider diagnostics. |
 | `/api/countries` | Netlify | `GET` | Country list or one country. |
 | `/api/country-risk` | Netlify | `GET` | Country score envelope. |
+| `/api/country-pack` | Netlify + Cloudflare | `GET`, `HEAD` | `{available:true, pack}` with the newest published country pack, or `{available:false}`; always `200`. See [COUNTRY_PACK](COUNTRY_PACK.md). |
 | `/api/moving-objects` | Netlify | `GET` | Bounded viewport aircraft/vessel envelope. |
 | `/api/layers` | Netlify | `GET` | Layer catalog envelope. |
 | `/api/markets` | Netlify | `GET` | Fixture market cards; not live prices. |

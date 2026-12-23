@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Who runs a country, its figures over time, and what public sources reported there this week, each with its source." />
+  <title>Countries, organisations and people in office | Live Map</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/chart-tokens.css" />
+  <link rel="stylesheet" href="/near.css" />
+  <link rel="stylesheet" href="/profile.css" />
+</head>
+<body>
+  <div id="profilePage" class="near profile">
+    <header class="near-bar">
+      <a class="near-brand" href="/">Live Map</a>
+      <p id="profileState" class="near-state" role="status">Loading</p>
+      <nav aria-label="More"><a href="/">Near a place</a><a href="/profile" id="profileIndex">Countries</a><a href="/sources">Sources</a><a href="/about">About and limits</a><a href="/?view=explore">All tools</a></nav>
+    </header>
+    <main class="near-main">
+      <div class="near-column">
+        <section class="near-lead" aria-label="Look up">
+          <form id="profileForm" class="near-search" autocomplete="off">
+            <label for="profileInput">Country, organisation or leader</label>
+            <input id="profileInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="For example Sudan or NATO" aria-describedby="profileHelp" />
+            <ul id="profileMatches" class="near-matches" aria-label="Matches" hidden></ul>
+            <p id="profileHelp" class="near-help" role="status"></p>
+          </form>
+          <noscript><p>This page needs JavaScript. The <a href="/sources">source list</a> has the original publishers.</p></noscript>
+          <p id="profileKind" class="profile-kind"></p>
+          <h1 id="profileTitle" tabindex="-1">Loading</h1>
+          <p id="profileAbout"></p>
+          <p id="profileLinks" class="near-actions"></p>
+        </section>
+        <div id="profileParts" class="profile-parts"></div>
+      </div>
+      <section class="near-stage" aria-label="Map and figures">
+        <div class="profile-map">
+          <div id="profileGlobe" class="near-globe" tabindex="0" role="group" aria-label="Globe. Arrow keys turn it. The same reports are in the list."></div>
+          <div class="near-zoom"><button type="button" data-zoom="1.5" aria-label="Zoom in">+</button><button type="button" data-zoom="0.667" aria-label="Zoom out">&#8722;</button></div>
+          <p class="near-key"><span data-severity="critical">Critical</span><span data-severity="high">High</span><span data-severity="medium">Medium</span><span data-severity="low">Low</span><span id="profileCaption" class="near-key-note"></span></p>
+        </div>
+        <section id="profileFigures" class="profile-figures" aria-label="Figures by year" hidden></section>
+      </section>
+      <section id="profileStrip" class="near-strip" aria-label="Time"></section>
+      <section class="near-feed" aria-labelledby="profileFeedTitle">
+        <header><h2 id="profileFeedTitle">Reports this week</h2></header>
+        <div id="profileList" class="near-list"></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/src/ui/profile-page.js"></script>
+</body>
+</html>

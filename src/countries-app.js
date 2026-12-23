@@ -1,5 +1,6 @@
 import { countryByCode } from "./data/countries.js";
 import { escapeHtml, relativeTime } from "./events/event-normalizer.js";
+import { profileUrl } from "./profiles/profile-model.js";
 import { allowedParam, countryParam, safeSearchParams, textParam } from "./url-params.js";
 import { createDetailSheet, foldFiltersOnPhones } from "./ui/detail-sheet.js";
 
@@ -147,7 +148,7 @@ function detailHtml(score) {
     </div>
     <h3>Top contributing factors</h3>
     <ul class="factor-list">${factors}</ul>
-    <div class="dialog-actions"><a class="source-link" href="/?country=${escapeHtml(score.iso3)}">Open on map</a><a class="source-link secondary" href="/docs/CII_V2_METHODOLOGY.md">Methodology</a></div>
+    <div class="dialog-actions"><a class="source-link" href="/?country=${escapeHtml(score.iso3)}">Open on map</a><a class="source-link secondary" href="${escapeHtml(profileUrl("country", score.iso2))}">Country page</a><a class="source-link secondary" href="/docs/CII_V2_METHODOLOGY.md">Methodology</a></div>
   </article>`;
 }
 
