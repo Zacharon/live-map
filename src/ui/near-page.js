@@ -13,6 +13,8 @@ import { askedWeek, dayOf, getJson, loadPast, loadWeek } from '../feeds/load.js'
 import { FIRST_WEEK } from '../feeds/live-feeds.js';
 import { ageText, make, outLink, reportRow } from './report-list.js';
 import { workspaceStorage } from './workspace-storage.js';
+import { LEVELS, matches as fitsSearch } from '../searches/search.js';
+import { createSavedSearches } from './saved-searches.js';
 import { profileUrl } from '../profiles/profile-model.js';
 import {
   DEFAULT_KM, RADII_KM, areaMissed, checkedSources, countryLabel, distanceText, drawable, findPlaces, headline, inUnitedStates,
@@ -45,6 +47,10 @@ const state = {
   summary: null,
   further: [],
   hiddenKinds: new Set(),
+  words: '',
+  min: 0,
+  /** What was new in the saved search that was opened last. */
+  fresh: new Set(),
   order: null,
   limit: PAGE_ROWS,
   picked: null,
@@ -89,10 +95,12 @@ const endOfWeek = () => state.past || Date.now();
 const weekDay = () => (state.past ? dayOf(state.past) : '');
 
 const order = () => state.order || (state.place ? 'newest' : 'serious');
+const filter = () => ({ words: state.words, min: state.min, kinds: [], place: null });
+const fits = (row) => !state.hiddenKinds.has(row.kind) && fitsSearch(filter(), row);
 const inTime = () => state.rows.filter((row) => row.at !== null && row.at <= strip.moment());
 // A quiet place still gets something to compare with: the nearest few reports outside the circle.
-const furtherOut = () => (state.place ? state.further.filter((row) => row.at !== null && row.at <= strip.moment() && !state.hiddenKinds.has(row.kind)) : []);
-const visible = () => sortReports(inTime().filter((row) => !state.hiddenKinds.has(row.kind)), order());
+const furtherOut = () => (state.place ? state.further.filter((row) => row.at !== null && row.at <= strip.moment() && fits(row)) : []);
+const visible = () => sortReports(inTime().filter(fits), order());
 
 let leaflet = null;
 let map = null;
@@ -181,7 +189,7 @@ function rowActions(row) {
 
 function rowItem(row) {
   const picked = row.id === state.picked;
-  return reportRow(row, { picked, actions: picked ? rowActions(row) : [], onPick: (id) => pick(id), onHover: (id) => { if (!state.place) globe.hover(id); } });
+  return reportRow(row, { picked, isNew: state.fresh.has(row.id), actions: picked ? rowActions(row) : [], onPick: (id) => pick(id), onHover: (id) => { if (!state.place) globe.hover(id); } });
 }
 
 const rowNode = (id) => [...el('nearList').querySelectorAll('.near-row')].find((node) => node.dataset.id === id);
@@ -214,7 +222,7 @@ function renderList(rows) {
   if (!rows.length && !further.length) {
     let text = 'Loading reports.';
     if (state.failed && !state.brief) text = state.past ? 'We have no archive for this week, or it did not load. Pick another week, or go back to now.' : 'The reports did not load. This is a problem on our side or with your connection, not a sign that nothing happened.';
-    else if (state.brief && state.rows.length) text = 'Nothing matches. Turn a kind of report back on, or move the time forward.';
+    else if (state.brief && state.rows.length) text = 'Nothing matches. Change the filter, turn a kind of report back on, or move the time forward.';
     else if (state.brief) text = state.place ? 'No report inside this distance. Try a wider one.' : 'No source answered with a report.';
     list.replaceChildren(make('p', { className: 'near-empty', text }));
     return;
@@ -240,7 +248,7 @@ const off = (kind) => ['attack', 'protest'].includes(kind) && state.brief.source
 
 function renderKinds() {
   const counts = new Map();
-  for (const row of inTime()) counts.set(row.kind, (counts.get(row.kind) || 0) + 1);
+  for (const row of inTime()) if (fitsSearch(filter(), row)) counts.set(row.kind, (counts.get(row.kind) || 0) + 1);
   // Near a place, weather warnings are asked for by position and shown with the answer instead.
   const kinds = state.place || state.past ? KINDS.filter((kind) => kind.id !== 'warning') : KINDS;
   el('nearKinds').replaceChildren(...kinds.map((kind) => {
@@ -351,6 +359,37 @@ function render() {
   renderReports();
   renderNotes();
   renderChecked();
+  saved.render();
+}
+
+// ---- Saved searches ----
+
+const saved = createSavedSearches({ box: el('nearSaved'), list: el('nearSavedList'), note: el('nearSavedNote') }, {
+  rows: () => (state.brief && !state.past ? worldReports(state.brief) : null),
+  onOpen(asked, fresh) {
+    const { place, km } = asked;
+    if (state.past) openWeek('');
+    state.hiddenKinds = new Set(asked.kinds.length ? KINDS.map((kind) => kind.id).filter((id) => !asked.kinds.includes(id)) : []);
+    if (km) state.km = km;
+    setFilter(asked.words, asked.min);
+    show(place);
+    state.fresh = new Set(fresh);
+    if (fresh.length) state.order = 'newest';
+    renderReports();
+    el('nearList').scrollTop = 0;
+  },
+});
+
+function setFilter(words, min) {
+  Object.assign(state, { words, min, limit: PAGE_ROWS, fresh: new Set() });
+  if (el('nearWords').value !== words) el('nearWords').value = words;
+  el('nearMin').value = String(min);
+}
+
+function saveSearch() {
+  // The kinds a place page never lists do not belong to its search.
+  const kinds = state.hiddenKinds.size ? KINDS.map((kind) => kind.id).filter((id) => !state.hiddenKinds.has(id) && !(state.place && id === 'warning')) : [];
+  saved.add({ words: state.words, min: state.min, kinds, place: state.place, km: state.place ? state.km : null });
 }
 
 // ---- Loading ----
@@ -510,6 +549,11 @@ function start() {
     workspaceStorage.setItem(RADIUS_KEY, String(state.km));
     render();
   });
+  el('nearMin').replaceChildren(...LEVELS.map((level) => make('option', { value: String(level.min), text: level.label })));
+  const refilter = () => { setFilter(el('nearWords').value, Number(el('nearMin').value)); renderReports(); };
+  el('nearWords').addEventListener('input', refilter);
+  el('nearMin').addEventListener('change', refilter);
+  el('nearSave').addEventListener('click', saveSearch);
   el('nearAgain').addEventListener('click', refresh);
   setInterval(() => {
     page.querySelectorAll('time[data-at]').forEach((node) => { node.textContent = ageText(Number(node.dataset.at)); });

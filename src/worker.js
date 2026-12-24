@@ -56,7 +56,12 @@ function assetAliasRequest(request, pathname) {
 export default {
   async scheduled(controller, env) {
     const { enqueueDueUsgs } = await import("./ingestion/worker-handlers.js");
-    return enqueueDueUsgs(controller, env);
+    await enqueueDueUsgs(controller, env);
+    if (env.PUSH_DB) {
+      const { runAlerts } = await import("./push/run.js");
+      const { pushStore } = await import("./push/store.js");
+      await runAlerts(pushStore(env.PUSH_DB), { scheduledTime: controller.scheduledTime });
+    }
   },
   async queue(batch, env) {
     const { consumeUsgsJobs } = await import("./ingestion/worker-handlers.js");
@@ -95,6 +100,11 @@ export default {
     if (url.pathname === "/api/news" || url.pathname === "/api/history") {
       const { createHistoryResponse, createNewsResponse } = await import("./api/feeds-response.js");
       return url.pathname === "/api/news" ? createNewsResponse(request) : createHistoryResponse(request);
+    }
+
+    if (url.pathname === "/api/push") {
+      const { createPushResponse } = await import("./api/push-response.js");
+      return createPushResponse(request, env);
     }
 
     if (url.pathname === "/api/weather") {
