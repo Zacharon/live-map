@@ -7,9 +7,11 @@ import { formatAge } from '../alerts/nearby.js';
 import { createGlobe, markerSize } from '../map/light-globe.js';
 import { createCanvasTiles } from '../map/canvas-tiles.js';
 import { addOfflineDarkLayer } from '../map/offline-basemap.js';
-import { KINDS, kindOf, symbolNode } from '../map/report-symbols.js';
+import { KINDS, symbolNode } from '../map/report-symbols.js';
 import { createTimeStrip, momentText } from './time-strip.js';
+import { getJson, make, outLink, reportRow } from './report-list.js';
 import { workspaceStorage } from './workspace-storage.js';
+import { profileUrl } from '../profiles/profile-model.js';
 import {
   DEFAULT_KM, RADII_KM, areaMissed, checkedSources, countryLabel, distanceText, findPlaces, headline, inUnitedStates,
   kindAnswered, missingText, nearSummary, nearestPlace, pointAlerts, readPlaces, savedPlace, sortReports,
@@ -45,25 +47,7 @@ const state = {
   picked: null,
 };
 
-/** Builds an element. Text always goes in as text, never as markup. */
-function make(tag, { text = '', className = '', ...attributes } = {}, ...children) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
-}
-
-const age = (at) => make('time', { text: formatAge(Date.now() - at), datetime: new Date(at).toISOString(), 'data-at': String(at), title: new Date(at).toLocaleString() });
-const outLink = (href, text) => (href ? make('a', { href, target: '_blank', rel: 'noopener noreferrer', text }) : make('span', { text }));
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-async function getJson(url, timeoutMs = 20000) {
-  const response = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
-}
 
 let placesPromise = null;
 function loadPlaces() {
@@ -172,46 +156,23 @@ async function drawMap(rows) {
 
 // ---- The list ----
 
-// How sure, then who. The full wording is in the opened row.
-const SURE_WORDS = { checked: 'Checked by', early: 'Automatic, from', listed: 'Listed by' };
-
-function facts(row) {
-  const actions = make('div', { className: 'near-actions' }, outLink(row.sourceUrl, `Open at ${row.source}`));
-  if (!state.place) {
-    const near = make('button', { type: 'button', text: 'What else happened near here' });
-    near.addEventListener('click', async () => {
-      try {
-        const town = nearestPlace(await loadPlaces(), row);
-        if (town && town.distanceKm <= 500) choose(town);
-        else near.replaceWith(make('span', { text: 'No town on our list within 500 km.' }));
-      } catch { near.replaceWith(make('span', { text: 'The town list did not load.' })); }
-    });
-    actions.prepend(near);
-  }
-  return make('div', { className: 'near-more-facts' },
-    make('p', { text: `${row.magnitude === null ? '' : `${row.title}. `}${row.text}.` }),
-    ...(row.felt ? [make('p', { text: `${row.felt}.` })] : []),
-    make('p', { text: `${row.ongoing ? 'Still going. Last update' : 'Reported for'} ${new Date(row.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. ${row.severity === 'unknown' ? 'Not rated.' : `Rated ${row.severity}.`}` }),
-    actions);
+function rowActions(row) {
+  const actions = [outLink(row.sourceUrl, `Open at ${row.source}`), make('a', { href: profileUrl('event', row.id), text: 'Report page' })];
+  if (state.place) return actions;
+  const near = make('button', { type: 'button', text: 'What else happened near here' });
+  near.addEventListener('click', async () => {
+    try {
+      const town = nearestPlace(await loadPlaces(), row);
+      if (town && town.distanceKm <= 500) choose(town);
+      else near.replaceWith(make('span', { text: 'No town on our list within 500 km.' }));
+    } catch { near.replaceWith(make('span', { text: 'The town list did not load.' })); }
+  });
+  return [near, ...actions];
 }
 
 function rowItem(row) {
-  const quake = row.magnitude !== null;
   const picked = row.id === state.picked;
-  const mark = make('span', { className: 'near-mark', 'data-severity': row.severity, 'aria-hidden': 'true' }, quake ? row.magnitude.toFixed(1) : symbolNode(row.kind));
-  // An earthquake is known by where it was. Everything else has a name, and a warning's name can carry its area.
-  const title = quake ? row.where || row.title : row.where ? row.title.replace(/: .*$/, '') : row.title;
-  const pair = (left, right) => make('span', { className: 'near-pair' }, left, ...(right ? [right] : []));
-  const source = make('span', { className: 'near-line', text: `${SURE_WORDS[row.sure]} ${row.source}` });
-  const button = make('button', { type: 'button', 'aria-expanded': String(picked) }, mark,
-    make('span', { className: 'near-body' },
-      pair(make('strong', { text: title }), row.distanceKm === null ? null : make('span', { className: 'near-far', text: distanceText(row.distanceKm) })),
-      ...(quake ? [] : [make('span', { className: 'near-line', text: row.where || kindOf(row.kind).one })]),
-      pair(source, age(row.at))));
-  button.addEventListener('click', () => pick(picked ? null : row.id));
-  button.addEventListener('pointerenter', () => { if (!state.place) globe.hover(row.id); });
-  button.addEventListener('pointerleave', () => { if (!state.place) globe.hover(null); });
-  return make('li', { className: `near-row${picked ? ' is-picked' : ''}`, 'data-id': row.id }, button, ...(picked ? [facts(row)] : []));
+  return reportRow(row, { picked, actions: picked ? rowActions(row) : [], onPick: (id) => pick(id), onHover: (id) => { if (!state.place) globe.hover(id); } });
 }
 
 const rowNode = (id) => [...el('nearList').querySelectorAll('.near-row')].find((node) => node.dataset.id === id);
@@ -318,7 +279,8 @@ function alertItem(alert) {
 function renderAnswer() {
   const { place, brief, km, summary } = state;
   if (!place) return;
-  el('nearName').textContent = [place.name, countryLabel(place.country)].filter(Boolean).join(', ');
+  const country = countryLabel(place.country);
+  el('nearName').replaceChildren(place.name, ...(country ? [', ', make('a', { href: profileUrl('country', place.country), text: country })] : []));
   el('nearRadius').value = String(km);
   el('nearWarnings').replaceChildren(...state.alerts.map(alertItem));
   const title = el('nearTitle');
