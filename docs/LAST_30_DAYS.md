@@ -8,7 +8,7 @@
 - The report list has a filter by words and by seriousness, and "Save this search" keeps it with its kinds and place. Saved searches say how much is new since the last look.
 - "Alert me" sends notifications while the page is closed. A timer on the Cloudflare copy reads the feeds; no account, no paid service, no library.
 - The site can be added to a phone's Home Screen, which iPhones need before they allow notifications.
-- The first deploy after the merge creates a free D1 database on Cloudflare.
+- A free D1 database on Cloudflare, `live-map-push-db`, holds the subscriptions. The first preview build created it.
 
 ## 2026-12-24 - News by town and past weeks (branch t3/live-map-news)
 

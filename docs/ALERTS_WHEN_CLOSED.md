@@ -49,8 +49,8 @@ short repeats an alert rather than losing it.
 
 ## Setup
 
-None by hand. `wrangler.toml` names a D1 database without an id, and
-[Cloudflare creates it on the first deploy](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning).
+None by hand. `wrangler.toml` names a D1 database, `live-map-push-db`, without an id. A deploy connects to it, and
+[creates it the first time](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning).
 The tables and the sender's key pair are made on the first request, and the private key never leaves the
 database. Netlify has no such database or timer, so it passes `/api/push` on to the Cloudflare copy.
 Without the database the route answers `{"available":false}` and the page says alerts are not set up.
