@@ -21,6 +21,8 @@ Preserve route names and response shapes. Add fields compatibly; do not remove e
 | `/api/countries` | Netlify | `GET` | Country list or one country. |
 | `/api/country-risk` | Netlify | `GET` | Country score envelope. |
 | `/api/country-pack` | Netlify + Cloudflare | `GET`, `HEAD` | `{available:true, pack}` with the newest published country pack, or `{available:false}`; always `200`. See [COUNTRY_PACK](COUNTRY_PACK.md). |
+| `/api/news` | Netlify + Cloudflare | `GET`, `HEAD` | `{available:true, news}` with the week's news stories, or `{available:false, reason}`; always `200`. See [NEWS_AND_HISTORY](NEWS_AND_HISTORY.md). |
+| `/api/history?month=YYYY-MM` | Netlify + Cloudflare | `GET`, `HEAD` | `{available:true, history}` with one month of earthquakes, disasters and news, or `{available:false, reason}`. JSON `400` for anything that is not a past or current month. |
 | `/api/moving-objects` | Netlify | `GET` | Bounded viewport aircraft/vessel envelope. |
 | `/api/layers` | Netlify | `GET` | Layer catalog envelope. |
 | `/api/markets` | Netlify | `GET` | Fixture market cards; not live prices. |

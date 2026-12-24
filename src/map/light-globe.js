@@ -86,6 +86,8 @@ function startEarth(canvas) {
 
 /** Radius on screen. Earthquakes grow with magnitude, because that is what a reader wants to compare. */
 export function markerSize(row) {
+  // News has no rating. Its symbol has to be readable, and the size says only how widely it is reported.
+  if (row.news) return row.news.outlets >= 3 ? 7.5 : 6;
   if (row.magnitude !== null) return Math.max(2.5, 2.2 * 1.42 ** (row.magnitude - 2.5));
   return { critical: 9, high: 9, medium: 6 }[row.severity] || 2.5;
 }

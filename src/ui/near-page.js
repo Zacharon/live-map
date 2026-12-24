@@ -9,13 +9,15 @@ import { createCanvasTiles } from '../map/canvas-tiles.js';
 import { addOfflineDarkLayer } from '../map/offline-basemap.js';
 import { KINDS, symbolNode } from '../map/report-symbols.js';
 import { createTimeStrip, momentText } from './time-strip.js';
-import { getJson, make, outLink, reportRow } from './report-list.js';
+import { askedWeek, dayOf, getJson, loadPast, loadWeek } from '../feeds/load.js';
+import { FIRST_WEEK } from '../feeds/live-feeds.js';
+import { ageText, make, outLink, reportRow } from './report-list.js';
 import { workspaceStorage } from './workspace-storage.js';
 import { profileUrl } from '../profiles/profile-model.js';
 import {
-  DEFAULT_KM, RADII_KM, areaMissed, checkedSources, countryLabel, distanceText, findPlaces, headline, inUnitedStates,
+  DEFAULT_KM, RADII_KM, areaMissed, checkedSources, countryLabel, distanceText, drawable, findPlaces, headline, inUnitedStates,
   kindAnswered, missingText, nearSummary, nearestPlace, pointAlerts, readPlaces, savedPlace, sortReports,
-  worldMissing, worldReports,
+  weekWords, worldMissing, worldReports,
 } from './near-model.js';
 
 const PLACE_KEY = 'liveMap.nearPlace';
@@ -24,7 +26,6 @@ const RADIUS_KEY = 'liveMap.nearKm';
 const PAGE_ROWS = matchMedia('(max-width: 900px)').matches ? 12 : 40;
 const NAMED = 5;
 const STALE_MS = 10 * 60000;
-const FEED_URL = '/api/events?hours=168&fields=brief';
 
 const page = document.getElementById('nearPage');
 const el = (id) => document.getElementById(id);
@@ -33,6 +34,8 @@ const state = {
   place: savedPlace(workspaceStorage.getItem(PLACE_KEY)),
   km: RADII_KM.includes(Number(workspaceStorage.getItem(RADIUS_KEY))) ? Number(workspaceStorage.getItem(RADIUS_KEY)) : DEFAULT_KM,
   brief: null,
+  /** The last moment of a past week, or null for the week up to now. */
+  past: askedWeek(),
   failed: false,
   loadedAt: 0,
   alerts: [],
@@ -73,12 +76,17 @@ let listTimer = 0;
 const strip = createTimeStrip(el('nearStrip'), {
   onMove(ms, settled) {
     globe.setTime(ms);
-    ground?.setTime(ms > Date.now() - 60000 ? null : ms);
+    ground?.setTime(!state.past && strip.atEnd() ? null : ms);
     clearTimeout(listTimer);
     if (settled) renderReports();
     else listTimer = setTimeout(renderReports, 120);
   },
+  onWeek: openWeek,
+  first: FIRST_WEEK,
 });
+
+const endOfWeek = () => state.past || Date.now();
+const weekDay = () => (state.past ? dayOf(state.past) : '');
 
 const order = () => state.order || (state.place ? 'newest' : 'serious');
 const inTime = () => state.rows.filter((row) => row.at !== null && row.at <= strip.moment());
@@ -157,8 +165,9 @@ async function drawMap(rows) {
 // ---- The list ----
 
 function rowActions(row) {
-  const actions = [outLink(row.sourceUrl, `Open at ${row.source}`), make('a', { href: profileUrl('event', row.id), text: 'Report page' })];
-  if (state.place) return actions;
+  const actions = [outLink(row.sourceUrl, `Open at ${row.source}`), make('a', { href: profileUrl('event', row.id, weekDay()), text: 'Report page' })];
+  if (row.news?.level === 'country') actions.push(make('a', { href: profileUrl('country', row.country, weekDay()), text: `${row.where} page` }));
+  if (state.place || !Number.isFinite(row.lat)) return actions;
   const near = make('button', { type: 'button', text: 'What else happened near here' });
   near.addEventListener('click', async () => {
     try {
@@ -189,7 +198,7 @@ function pick(id, { scroll = false } = {}) {
     const outside = state.further.find((row) => row.id === id);
     if (outside) showBoth(outside);
   }
-  else if (at >= 0) globe.flyTo(rows[at]);
+  else if (at >= 0 && Number.isFinite(rows[at].lat)) globe.flyTo(rows[at]);
   const node = id && rowNode(id);
   if (!node) return;
   if (scroll) node.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
@@ -198,13 +207,13 @@ function pick(id, { scroll = false } = {}) {
 
 function renderList(rows) {
   const further = furtherOut();
-  const live = strip.moment() >= Date.now() - 3600000;
-  el('nearFeedTitle').textContent = !state.brief ? 'Reports this week' : `${rows.length.toLocaleString()} ${rows.length === 1 ? 'report' : 'reports'} ${live ? 'this week' : `up to ${momentText(strip.moment())}`}`;
+  const live = strip.atEnd();
+  el('nearFeedTitle').textContent = !state.brief ? (state.past ? 'Reports' : 'Reports this week') : `${rows.length.toLocaleString()} ${rows.length === 1 ? 'report' : 'reports'} ${live ? weekWords(state.brief) : `up to ${momentText(strip.moment())}`}`;
   page.querySelectorAll('[data-order]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.order === order())));
   const list = el('nearList');
   if (!rows.length && !further.length) {
     let text = 'Loading reports.';
-    if (state.failed && !state.brief) text = 'The reports did not load. This is a problem on our side or with your connection, not a sign that nothing happened.';
+    if (state.failed && !state.brief) text = state.past ? 'We have no archive for this week, or it did not load. Pick another week, or go back to now.' : 'The reports did not load. This is a problem on our side or with your connection, not a sign that nothing happened.';
     else if (state.brief && state.rows.length) text = 'Nothing matches. Turn a kind of report back on, or move the time forward.';
     else if (state.brief) text = state.place ? 'No report inside this distance. Try a wider one.' : 'No source answered with a report.';
     list.replaceChildren(make('p', { className: 'near-empty', text }));
@@ -227,16 +236,18 @@ function renderList(rows) {
   list.replaceChildren(...parts);
 }
 
+const off = (kind) => ['attack', 'protest'].includes(kind) && state.brief.sourceStatus?.news?.status === 'configuration-required';
+
 function renderKinds() {
   const counts = new Map();
   for (const row of inTime()) counts.set(row.kind, (counts.get(row.kind) || 0) + 1);
   // Near a place, weather warnings are asked for by position and shown with the answer instead.
-  const kinds = state.place ? KINDS.filter((kind) => kind.id !== 'warning') : KINDS;
+  const kinds = state.place || state.past ? KINDS.filter((kind) => kind.id !== 'warning') : KINDS;
   el('nearKinds').replaceChildren(...kinds.map((kind) => {
     const n = counts.get(kind.id) || 0;
     const lost = Boolean(state.brief) && !n && !kindAnswered(state.brief, kind.id);
     const button = make('button', { type: 'button', 'data-kind': kind.id, className: n ? '' : 'is-empty', 'aria-pressed': String(!state.hiddenKinds.has(kind.id)) },
-      symbolNode(kind.id), make('span', { text: kind.label }), make('data', { value: String(n), className: lost ? 'is-lost' : '', text: !state.brief ? '' : lost ? 'no answer' : n.toLocaleString() }));
+      symbolNode(kind.id), make('span', { text: kind.label }), make('data', { value: String(n), className: lost ? 'is-lost' : '', text: !state.brief ? '' : lost ? (off(kind.id) ? (state.past ? 'not kept' : 'not connected') : 'no answer') : n.toLocaleString() }));
     button.addEventListener('click', () => {
       if (state.hiddenKinds.has(kind.id)) state.hiddenKinds.delete(kind.id); else state.hiddenKinds.add(kind.id);
       state.limit = PAGE_ROWS;
@@ -255,7 +266,7 @@ function renderReports() {
   if (state.place) { drawMap(rows); return; }
   let named = 0;
   const places = [];
-  globe.setReports(sortReports(rows, 'serious').map((row) => {
+  globe.setReports(sortReports(drawable(rows), 'serious').map((row) => {
     // One name per spot: a big earthquake and its aftershocks would all say the same thing.
     const fresh = named < NAMED && !places.some(([lat, lon]) => Math.abs(lat - row.lat) < 6 && Math.abs(lon - row.lon) < 8);
     if (fresh) { named += 1; places.push([row.lat, row.lon]); }
@@ -280,7 +291,7 @@ function renderAnswer() {
   const { place, brief, km, summary } = state;
   if (!place) return;
   const country = countryLabel(place.country);
-  el('nearName').replaceChildren(place.name, ...(country ? [', ', make('a', { href: profileUrl('country', place.country), text: country })] : []));
+  el('nearName').replaceChildren(place.name, ...(country ? [', ', make('a', { href: profileUrl('country', place.country, weekDay()), text: country })] : []));
   el('nearRadius').value = String(km);
   el('nearWarnings').replaceChildren(...state.alerts.map(alertItem));
   const title = el('nearTitle');
@@ -290,9 +301,10 @@ function renderAnswer() {
     detail.textContent = state.failed ? 'This is a problem on our side or with your connection. It says nothing about the place.' : '';
     return;
   }
-  const answer = headline(summary, brief, place, { km, now: Date.now(), alerts: state.alerts });
+  const answer = headline(summary, brief, place, { km, now: endOfWeek(), alerts: state.alerts });
   title.textContent = answer.title;
   detail.textContent = answer.detail;
+  if (summary.countryNews) detail.append(` ${summary.countryNews} news ${summary.countryNews === 1 ? 'story names' : 'stories name'} ${country} and no town. `, make('a', { href: profileUrl('country', place.country, weekDay()), text: summary.countryNews === 1 ? 'Read it' : 'Read them' }), '.');
   if (summary.warningsAround) {
     const n = summary.warningsAround;
     detail.append(` At least ${n} other US weather ${n === 1 ? 'warning is' : 'warnings are'} in force ${inUnitedStates(place) ? `for areas around ${place.name}, not for the town itself` : 'across the border'}.`);
@@ -302,8 +314,8 @@ function renderAnswer() {
 function renderNotes() {
   const { place, brief } = state;
   const missing = el('nearMissing');
-  const alertState = place ? state.alertState : !brief ? 'pending' : kindAnswered(brief, 'warning') ? 'ok' : 'failed';
-  if (!brief) missing.textContent = state.failed ? 'Everything. No report could be loaded.' : 'Loading.';
+  const alertState = state.past ? 'past' : place ? state.alertState : !brief ? 'pending' : kindAnswered(brief, 'warning') ? 'ok' : 'failed';
+  if (!brief) missing.textContent = state.failed ? (state.past ? 'This whole week.' : 'Everything. No report could be loaded.') : 'Loading.';
   else missing.textContent = place ? missingText(brief, place, alertState) : worldMissing(brief);
   el('nearChecked').hidden = !brief;
   if (!brief) return;
@@ -317,13 +329,14 @@ function renderChecked() {
   const checked = el('nearCheckedAt');
   el('nearAgain').hidden = !state.brief && !state.failed;
   if (state.failed) checked.textContent = state.brief ? `Could not refresh. Showing reports from ${formatAge(Date.now() - state.loadedAt)}.` : 'The reports did not load.';
+  else if (state.brief && state.past) checked.textContent = `Archive, built ${formatAge(Date.now() - state.loadedAt)}`;
   else if (state.brief) checked.textContent = `Checked ${formatAge(Date.now() - state.loadedAt)}`;
 }
 
 /** Works out which reports are in scope, then draws everything. */
 function render() {
   const { place, brief, km } = state;
-  const now = Date.now();
+  const now = endOfWeek();
   state.summary = place && brief ? nearSummary(brief, place, { km, now, alertIds: state.alerts.map((alert) => alert.id) }) : null;
   state.rows = place ? state.summary?.rows || [] : worldReports(brief, { now });
   state.further = state.summary?.further || [];
@@ -333,7 +346,7 @@ function render() {
   el('nearMap').hidden = !place;
   el('nearKey').hidden = Boolean(place);
   document.title = place ? `Near ${place.name} | Live Map` : 'Live Map | What happened near a place you care about';
-  strip.setReports(state.rows, now);
+  strip.setReports(state.rows, now, Boolean(state.past));
   renderAnswer();
   renderReports();
   renderNotes();
@@ -348,8 +361,7 @@ async function loadFeed() {
   const token = ++feedToken;
   el('nearAgain').disabled = true;
   try {
-    const brief = await getJson(FEED_URL);
-    if (!Array.isArray(brief?.events)) throw new Error('unexpected answer');
+    const brief = await (state.past ? loadPast(state.past) : loadWeek());
     if (token !== feedToken) return;
     state.brief = brief;
     state.failed = false;
@@ -372,7 +384,7 @@ let alertToken = 0;
 async function loadAlerts() {
   const token = ++alertToken;
   const { place } = state;
-  if (!place) return;
+  if (!place || state.past) return;
   if (!inUnitedStates(place)) { state.alertState = 'outside'; return; }
   let alerts = [];
   let result = 'failed';
@@ -387,6 +399,25 @@ async function loadAlerts() {
 }
 
 const refresh = () => { loadFeed(); loadAlerts(); };
+
+/** Moves the page to the week that ends on `day`, or back to now. The address keeps it, so it can be shared. */
+function openWeek(day) {
+  const url = new URL(location.href);
+  if (day) url.searchParams.set('week', day); else url.searchParams.delete('week');
+  history.pushState(null, '', url);
+  readWeek();
+}
+
+function readWeek() {
+  const past = askedWeek();
+  if (past === state.past) return;
+  Object.assign(state, { past, brief: null, failed: false, alerts: [], alertState: 'pending', picked: null, limit: PAGE_ROWS });
+  globe.select(null);
+  globe.setTime(endOfWeek());
+  ground?.setTime(past);
+  render();
+  refresh();
+}
 
 function show(place) {
   Object.assign(state, { place, alerts: [], alertState: 'pending', order: null, limit: PAGE_ROWS, picked: null });
@@ -481,12 +512,14 @@ function start() {
   });
   el('nearAgain').addEventListener('click', refresh);
   setInterval(() => {
-    page.querySelectorAll('time[data-at]').forEach((node) => { node.textContent = formatAge(Date.now() - Number(node.dataset.at)); });
+    page.querySelectorAll('time[data-at]').forEach((node) => { node.textContent = ageText(Number(node.dataset.at)); });
     renderChecked();
   }, 60000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - state.loadedAt > STALE_MS) refresh();
+    if (!document.hidden && !state.past && Date.now() - state.loadedAt > STALE_MS) refresh();
   });
+  addEventListener('popstate', readWeek);
+  if (state.past) globe.setTime(state.past);
   render();
   refresh();
   document.body.dataset.liveMapReady = '1';

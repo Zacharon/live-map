@@ -7,7 +7,7 @@ import { eventTime } from '../alerts/rules.js';
 import { formatAge, formatDistance, nearbyReports } from '../alerts/nearby.js';
 import { haversineKm } from '../alerts/place-watch.js';
 import { isActualAlert } from '../data/providers/nws.js';
-import { kindId } from '../map/report-symbols.js';
+import { kindId, kindOf } from '../map/report-symbols.js';
 
 export const RADII_KM = Object.freeze([50, 100, 250, 500]);
 export const DEFAULT_KM = 250;
@@ -115,6 +115,7 @@ export function howSure(event) {
   if (event.provider === 'eonet') return { sure: 'listed', text: 'Listed by NASA, position approximate' };
   if (event.provider === 'gdacs') return { sure: 'early', text: 'Automatic estimate, not checked by a person' };
   if (event.provider === 'nasa-firms') return { sure: 'early', text: 'Heat seen by satellite, may not be a fire' };
+  if (event.provider === 'news') return { sure: 'news', text: `${event.outlets === 1 ? 'A headline' : 'Headlines'} from ${outletWords(event.outlets)}, found by a program and not checked by us` };
   return { sure: 'listed', text: 'As published by the source, not checked by us' };
 }
 
@@ -124,6 +125,20 @@ const SOURCE_NAMES = { usgs: 'US Geological Survey', 'nws-alerts': 'National Wea
 const RANK = Object.freeze({ low: 1, medium: 2, high: 3, critical: 4 });
 export const severityRank = (severity) => RANK[severity] || 0;
 
+// CAIRN stops counting at 60.
+const outletWords = (n) => (n >= 60 ? '60 or more outlets' : count(n, 'outlet'));
+/** "example.com" for one outlet, "4 outlets" for more. */
+export const outletCount = (row) => (row.news.outlets === 1 ? row.source : outletWords(row.news.outlets));
+
+// News carries no rating, and would sink under every small earthquake and under the dozens of US weather
+// warnings in force on any day. What several outlets report goes after the serious reports and before
+// those. This is an order for the list, never shown as a rating.
+const WIDELY_REPORTED = 3;
+const topRank = (row) => {
+  if (row.news) return row.news.outlets >= WIDELY_REPORTED ? 2.9 : 1.5;
+  return row.kind === 'warning' && row.severity === 'high' ? 2.8 : severityRank(row.severity);
+};
+
 /** Where it was, unless the title already says so. */
 function whereText(event) {
   const where = String(event.locationName || '');
@@ -132,6 +147,7 @@ function whereText(event) {
 
 /** A few words to put beside a mark on the globe. */
 function shortName(event) {
+  if (event.provider === 'news') return `${kindOf(event.category).one}, ${event.locationName}`;
   if (event.type !== 'earthquake' || !Number.isFinite(event.magnitude)) return plainTitle(event);
   const where = whereText(event).replace(/^\d+ km [NSEW]+ of /, '');
   return `M\u00a0${event.magnitude.toFixed(1)} ${where}`.trim();
@@ -157,10 +173,17 @@ function toRow(row, now) {
     sourceUrl: row.sourceUrl,
     lat: row.lat,
     lon: row.lon,
+    ...(record.provider === 'news' ? { news: { outlets: record.outlets, reports: record.reports, level: record.level, last: Date.parse(record.updatedAt) } } : {}),
+    // Known without a position only for a story that names a country and no town.
+    ...(record.country ? { country: record.country } : {}),
   };
 }
 
 const isWarning = (event) => event.provider === 'nws-alerts';
+const placed = (event) => Number.isFinite(event.latitude) && Number.isFinite(event.longitude);
+const dayText = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+/** "this week", or "in the week to 12 November 2026" for a past one. */
+export const weekWords = (brief) => (brief?.past ? `in the week to ${dayText(brief.past.to)}` : 'this week');
 const inWindow = (event, now) => {
   const at = eventTime(event);
   return at !== null && at <= now && now - at <= WINDOW_MS;
@@ -180,7 +203,9 @@ export function nearSummary(brief, place, { km = DEFAULT_KM, now = Date.now(), a
   const closest = rows.length ? null : further[0] || null;
   const known = new Set(alertIds.map((id) => `nws-alerts:${id}`));
   const warningsAround = nearbyReports(all.filter((event) => isWarning(event) && !known.has(event.id)), place, { km, now, limit: Infinity }).length;
-  return { rows, closest, further, warningsAround };
+  // Stories that name this country and no town. They have no distance, so they are counted, not listed.
+  const countryNews = reports.filter((event) => event.level === 'country' && foldText(event.locationName) === foldText(countryLabel(place.country))).length;
+  return { rows, closest, further, warningsAround, countryNews };
 }
 
 /** Weather warnings in force at one spot, from api.weather.gov/alerts/active?point=. */
@@ -211,13 +236,17 @@ const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -
 const answered = (status) => Boolean(status) && status.ok !== false && !status.stale;
 
 // The feed keeps what started inside the week, so a flood from last month is absent even while it lasts.
-const LONG_EVENTS = 'Floods, droughts and other long events are listed only if they began this week.';
+const longEvents = (brief) => `Floods, droughts and other long events are listed only if they began ${brief?.past ? 'in that week' : 'this week'}.`;
 
 // The sources the list depends on. Losing one of these changes the answer itself.
 const CORE = [['usgs', 'earthquakes'], ['eonet', 'storms, wildfires and volcanoes']];
+// News counts once it has been published: before that it is not covered, rather than not checked.
+const newsPublished = (status) => Boolean(status?.news) && status.news.status !== 'configuration-required';
+const core = (brief) => [...CORE.filter(([id]) => !(brief?.past && id === 'eonet')), ...(newsPublished(brief?.sourceStatus) ? [['news', 'the news']] : [])];
+const NEWS_LIMITS = 'News is found by a program that reads headlines in English for attacks, explosions and protests. It misses many and gets some wrong.';
 
 export function uncheckedCore(brief) {
-  return CORE.filter(([id]) => !answered(brief?.sourceStatus?.[id])).map(([, what]) => what);
+  return core(brief).filter(([id]) => !answered(brief?.sourceStatus?.[id])).map(([, what]) => what);
 }
 
 const what = (rows) => count(rows.length, rows.every((row) => row.magnitude !== null) ? 'earthquake' : 'report');
@@ -228,74 +257,93 @@ const what = (rows) => count(rows.length, rows.every((row) => row.magnitude !== 
  */
 export function headline(summary, brief, place, { km = DEFAULT_KM, now = Date.now(), alerts = [] } = {}) {
   const { rows, closest } = summary;
-  const near = `near ${place.name} this week`;
+  const near = `near ${place.name} ${weekWords(brief)}`;
+  const ago = (at) => (brief?.past ? `on ${dayText(at)}` : formatAge(now - at));
   const unchecked = uncheckedCore(brief);
   const warned = alerts.length === 1 ? alerts[0].title : count(alerts.length, 'weather warning');
   if (rows.length) {
     const title = `${alerts.length ? `${warned}, and ` : ''}${what(rows)} ${near}`;
     const top = rows.filter((row) => row.magnitude !== null).sort((a, b) => b.magnitude - a.magnitude)[0];
     if (rows.length < 2 || !top) return { title, detail: '' };
-    return { title, detail: `The strongest was magnitude ${top.magnitude.toFixed(1)}, ${distanceText(top.distanceKm)} away, ${formatAge(now - top.at)}.` };
+    return { title, detail: `The strongest was magnitude ${top.magnitude.toFixed(1)}, ${distanceText(top.distanceKm)} away, ${ago(top.at)}.` };
   }
   const looked = `within ${distanceText(km)}`;
-  const nearest = closest ? ` The closest report is a ${closest.title.charAt(0).toLowerCase()}${closest.title.slice(1)}, ${distanceText(closest.distanceKm)} away, ${formatAge(now - closest.at)}.` : '';
+  const nearest = closest ? ` The closest report is ${closest.news ? `news from ${closest.where}` : `a ${closest.title.charAt(0).toLowerCase()}${closest.title.slice(1)}`}, ${distanceText(closest.distanceKm)} away, ${ago(closest.at)}.` : '';
   if (unchecked.length) return { title: `${alerts.length ? `${warned}. ` : ''}We could not check ${list(unchecked)} near ${place.name}`, detail: `Nothing from the other sources ${looked}.` };
   return {
-    title: alerts.length ? `${warned} for ${place.name}, nothing else reported this week` : `Nothing reported ${near}`,
+    title: alerts.length ? `${warned} for ${place.name}, nothing else reported ${weekWords(brief)}` : `Nothing reported ${near}`,
     detail: `We looked ${looked}.${nearest} No report does not mean nothing happened.`,
   };
 }
 
 /** What the answer for a place leaves out, in one short paragraph. `alerts` is ok, failed, outside or pending. */
 export function missingText(brief, place, alerts) {
+  if (brief?.past) return pastMissing(brief);
   const status = brief?.sourceStatus || {};
   const parts = [];
   const lost = uncheckedCore(brief);
   if (alerts === 'failed') lost.push('weather warnings');
   if (lost.length) parts.push(`We could not check ${list(lost)} just now.`);
   // The survey records small earthquakes inside the US only. Elsewhere its list is patchy below about 4.5.
-  const uncovered = ['crime', 'traffic', 'power cuts', 'local news', inUnitedStates(place) ? 'earthquakes below magnitude 2.5' : 'most earthquakes below magnitude 4.5'];
+  const uncovered = ['crime', 'traffic', 'power cuts', ...(newsPublished(status) ? [] : ['local news']), inUnitedStates(place) ? 'earthquakes below magnitude 2.5' : 'most earthquakes below magnitude 4.5'];
   if (!answered(status['nasa-firms'])) uncovered.unshift('small fires');
   if (alerts === 'outside') uncovered.unshift('weather warnings');
   parts.push(`Not covered here: ${list(uncovered)}.`);
   if (status.gdacs && status.gdacs.status !== 'configuration-required' && !answered(status.gdacs)) parts.push('The UN and EU disaster feed did not answer.');
-  else if (answered(status.gdacs)) parts.push(LONG_EVENTS);
+  else if (answered(status.gdacs)) parts.push(longEvents(brief));
+  if (answered(status.news)) parts.push(NEWS_LIMITS);
   return parts.join(' ');
+}
+
+/** A past week comes from archives, which hold less than the live sources do. */
+function pastMissing(brief) {
+  const { from, to, newsFrom, whole } = brief.past;
+  return [
+    ...(whole ? [] : ['Part of this week is missing: one month of our archive did not load.']),
+    'Past weeks hold earthquakes of magnitude 4.5 and up, floods, tropical cyclones, volcanoes, droughts and serious wildfires.',
+    newsFrom === null || newsFrom > to ? 'We kept no news then.' : newsFrom > from ? `We kept news only from ${dayText(newsFrom)}.` : NEWS_LIMITS,
+    longEvents(brief), 'Smaller earthquakes, weather warnings and small fires are not kept.',
+  ].join(' ');
 }
 
 /** The same paragraph for the whole world, before a place is chosen. */
 export function worldMissing(brief) {
+  if (brief?.past) return pastMissing(brief);
   const status = brief?.sourceStatus || {};
-  const wanted = [...CORE, ['nws-alerts', 'US weather warnings'], ['gdacs', 'floods and other large disasters']];
+  const wanted = [...core(brief), ['nws-alerts', 'US weather warnings'], ['gdacs', 'floods and other large disasters']];
   const old = wanted.filter(([id]) => status[id]?.stale).map(([, name]) => name);
   const lost = wanted.filter(([id]) => !answered(status[id]) && !status[id]?.stale).map(([, name]) => name);
   const parts = lost.length ? [`We could not check ${list(lost)} just now.`] : [];
   if (old.length) parts.push(`We show the last saved list of ${list(old)}, so newer ones may be missing.`);
   const unplaced = Number(brief?.unplaced?.['nws-alerts']) || 0;
   if (unplaced) parts.push(`${count(unplaced, 'US weather warning')} ${unplaced === 1 ? 'names an area but has' : 'name an area but have'} no position to draw.`);
-  if (answered(status.gdacs)) parts.push(LONG_EVENTS);
-  parts.push('Not covered here: war, crime, traffic, power cuts, local news, weather warnings outside the US and most earthquakes below magnitude 4.5.');
+  if (answered(status.gdacs)) parts.push(longEvents(brief));
+  const news = newsPublished(status);
+  if (news) parts.push(NEWS_LIMITS);
+  parts.push(`Not covered here: ${news ? '' : 'war, '}crime, traffic, power cuts, ${news ? '' : 'local news, '}weather warnings outside the US and most earthquakes below magnitude 4.5.`);
   return parts.join(' ');
 }
 
 // Which source has to answer before "0" means none were reported.
-const KIND_SOURCE = { earthquake: 'usgs', flood: 'gdacs', warning: 'nws-alerts' };
-export const kindAnswered = (brief, kind) => answered(brief?.sourceStatus?.[KIND_SOURCE[kind] || 'eonet']);
+const KIND_SOURCE = { earthquake: 'usgs', flood: 'gdacs', warning: 'nws-alerts', attack: 'news', protest: 'news' };
+export const kindAnswered = (brief, kind) => answered(brief?.sourceStatus?.[KIND_SOURCE[kind] || (brief?.past ? 'gdacs' : 'eonet')]);
 
 /** Each source behind this screen, with a plain state. */
 export function checkedSources(brief, alerts, alertCount = 0, scope = 'for this place') {
   const status = brief?.sourceStatus || {};
-  const rows = [
+  const all = [
     ['usgs', 'Earthquakes', 'US Geological Survey', 'https://earthquake.usgs.gov/'],
     ['eonet', 'Storms, wildfires, volcanoes, icebergs', 'NASA EONET', 'https://eonet.gsfc.nasa.gov/'],
     ['gdacs', 'Large disasters', 'GDACS, run by the UN and EU', 'https://www.gdacs.org/'],
+    ['news', 'Attacks, explosions and protests in the news', 'The GDELT Project', 'https://www.gdeltproject.org/'],
     ['nasa-firms', 'Satellite fire detections', 'NASA FIRMS', 'https://firms.modaps.eosdis.nasa.gov/'],
     ['reliefweb', 'Humanitarian reports', 'ReliefWeb', 'https://reliefweb.int/'],
-  ].map(([id, subject, who, url]) => {
+  ];
+  const rows = all.filter(([id]) => !brief?.past || status[id]).map(([id, subject, who, url]) => {
     const row = { what: subject, who, url };
     const one = status[id];
-    if (answered(one)) return { ...row, state: 'ok', text: `Answered with ${count(Number(one.count) || 0, 'report')} worldwide` };
-    if (!one || one.status === 'configuration-required') return { ...row, state: 'off', text: 'Not connected' };
+    if (answered(one)) return { ...row, state: 'ok', text: `${brief?.past ? 'Archive has' : 'Answered with'} ${count(Number(one.count) || 0, id === 'news' ? 'story' : 'report', id === 'news' ? 'stories' : 'reports')} worldwide` };
+    if (!one || one.status === 'configuration-required') return { ...row, state: 'off', text: brief?.past ? 'Not kept for this week' : 'Not connected' };
     return { ...row, state: 'down', text: one.stale ? 'Old copy only' : 'Did not answer' };
   });
   const warning = { what: 'Weather warnings', who: 'US National Weather Service', url: 'https://www.weather.gov/' };
@@ -305,18 +353,21 @@ export function checkedSources(brief, alerts, alertCount = 0, scope = 'for this 
   return rows;
 }
 
-/** Every placed report from the last 7 days, for the globe and its list. */
+/** Every report from the last 7 days with a mark on the globe, and the news that names only a country. */
 export function worldReports(brief, { now = Date.now() } = {}) {
   return (Array.isArray(brief?.events) ? brief.events : [])
-    .filter((event) => inWindow(event, now) && Number.isFinite(event.latitude) && Number.isFinite(event.longitude))
+    .filter((event) => inWindow(event, now) && (placed(event) || event.level === 'country'))
     .map((event) => toRow({ record: event, id: event.id, at: eventTime(event), lat: event.latitude, lon: event.longitude, source: event.sourceName || '', sourceUrl: event.sourceUrl, distanceKm: null }, now));
 }
 
-/** `serious` puts the worst first and stronger earthquakes ahead of weaker ones. `newest` is by time alone. */
+/** Rows that can be drawn. */
+export const drawable = (rows) => rows.filter((row) => Number.isFinite(row.lat));
+
+/** `serious` puts the worst first, stronger earthquakes ahead of weaker ones and widely reported news after the serious reports. `newest` is by time alone. */
 export function sortReports(rows, order = 'serious') {
   const newest = (a, b) => b.at - a.at;
   if (order === 'newest') return [...rows].sort(newest);
-  return [...rows].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || (b.magnitude ?? 0) - (a.magnitude ?? 0) || newest(a, b));
+  return [...rows].sort((a, b) => topRank(b) - topRank(a) || (b.news?.outlets ?? 0) - (a.news?.outlets ?? 0) || (b.magnitude ?? 0) - (a.magnitude ?? 0) || newest(a, b));
 }
 
 /** Reports per equal slice of time, split by severity, for the time strip. */

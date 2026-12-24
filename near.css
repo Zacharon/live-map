@@ -151,6 +151,9 @@ html[data-page="near"],html[data-page="near"] body,html:not([data-page]) body{ma
 .near-line{display:block;color:var(--chart-ink-soft);font-size:.875rem;line-height:1.4}
 .near-more-facts{padding:0 1rem .875rem 4.25rem}
 .near-more-facts p+p{margin-top:.25rem}
+.near-headlines{margin-top:.5rem!important}
+.near-headlines li{padding:.375rem 0;border-top:1px solid var(--chart-rule)}
+.near-headlines li>span{display:block;color:var(--chart-ink-soft);font-size:.8125rem}
 .near-actions{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.625rem}
 .near-actions a,.near-actions button{display:inline-flex;align-items:center;min-height:28px;text-decoration:underline;text-decoration-color:var(--chart-rule-strong);text-underline-offset:3px}
 .near-further{padding:1.25rem 1rem .5rem!important;border-bottom:1px solid var(--chart-rule);color:var(--chart-ink-soft);font-size:.875rem;font-weight:400}
@@ -159,9 +162,11 @@ html[data-page="near"],html[data-page="near"] body,html:not([data-page]) body{ma
 .near-list .near-more:hover{background:var(--chart-shoal)}
 
 /* Bottom: the week */
-.strip-side{display:flex;flex-direction:column;justify-content:center;gap:.125rem;padding:0 1rem;border-right:1px solid var(--chart-rule)}
+.strip-side{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:baseline;gap:.25rem .75rem;padding:0 1rem;border-right:1px solid var(--chart-rule)}
 .strip-when{font:700 1.125rem/1.3 var(--font-display);font-variant-numeric:tabular-nums}
-.strip-play{align-self:flex-start;min-height:28px;text-decoration:underline!important;text-decoration-color:var(--chart-rule-strong)!important;text-underline-offset:3px}
+.strip-week{grid-column:1;color:var(--chart-ink-soft);font-size:.875rem;white-space:nowrap}
+.strip-week input{height:28px;padding:0 .25rem;border:1px solid var(--chart-rule-strong);border-radius:4px;background:var(--surface-input);color:var(--chart-ink);font-size:.875rem}
+.strip-play,.strip-now{min-height:28px;text-decoration:underline!important;text-decoration-color:var(--chart-rule-strong)!important;text-underline-offset:3px}
 .strip-chart{position:relative;margin:0 1.25rem}
 .strip-chart svg{position:absolute;left:0;top:12px;width:100%;height:52px;overflow:visible}
 .strip-chart rect{fill:var(--tone)}
@@ -198,7 +203,9 @@ html[data-page="near"],html[data-page="near"] body,html:not([data-page]) body{ma
   .near-tries button,.near-name button,.near-place select,.near-kinds button,.near-actions a,.near-actions button,.near-notes summary,.strip-play{min-height:var(--tick)}
   .near-notes summary,.near-notes li a{display:flex;align-items:center;min-height:var(--tick)}
   .near-list{overflow:visible}
-  .strip-side{flex-direction:row;align-items:center;justify-content:space-between;border:0}
+  .strip-side{padding-top:.25rem;border:0}
+  .strip-now{min-height:var(--tick)}
+  .strip-week input{height:var(--tick);font-size:1rem}
   .strip-chart{height:92px;margin:0 1rem}
   .strip-days span:nth-child(even){font-size:0}
   .near-zoom button{width:44px;height:44px}
