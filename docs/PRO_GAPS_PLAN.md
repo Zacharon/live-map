@@ -48,15 +48,15 @@ writes it in its final report as an exact list: routes, hosts, variables, map ho
 
 Read from each product's own pages: [Palantir Map](https://palantir.com/docs/foundry/map/map-overview/), [Object Explorer](https://palantir.com/docs/foundry/object-explorer/overview/), [Object Views](https://palantir.com/docs/foundry/object-views/overview/), [Vertex](https://palantir.com/docs/foundry/vertex/overview/) and [Object Monitors](https://palantir.com/docs/foundry/object-monitors/overview/); [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view); [World Monitor](https://github.com/koala73/worldmonitor); [Fincept Terminal](https://github.com/Fincept-Corporation/FinceptTerminal). Liveuamap is from [Bellingcat's review](https://bellingcat.gitbook.io/toolkit/more/all-tools/liveuamap). None of them was tested by hand.
 
-Closed in this change: a page for each object with its facts and links (Palantir calls these Object Views), for countries, organisations, heads of state and government, and reports.
+Closed on 2026-12-23: a page for each object with its facts and links (Palantir calls these Object Views), for countries, organisations, heads of state and government, and reports.
 
 In the order worth doing:
 
 | # | Gap | Who has it | What it takes here | Cost |
 | --- | --- | --- | --- | --- |
-| 1 | News placed on the map, at town level | Liveuamap, World Monitor | A weekly or hourly CAIRN job that reads GDELT's location files, keeps source and precision, and publishes a file as the country pack does. Needs a review of GDELT's place errors first | Free |
+| 1 | News placed on the map, at town level | Liveuamap, World Monitor | **Closed 2026-12-24.** [NEWS_AND_HISTORY.md](NEWS_AND_HISTORY.md). English headlines only, attacks and protests only, and no person checks them as Liveuamap's editors do | Free |
 | 2 | Alerts with the tab closed | Palantir, Liveuamap, World Monitor | Web Push and a scheduled Worker, planned in [OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md) item 2 | Free limits, to confirm |
-| 3 | History beyond a week | Liveuamap (paid), Palantir | Keep a daily file of reports as a release asset, then let the time strip reach it | Free |
+| 3 | History beyond a week | Liveuamap (paid), Palantir | **Closed 2026-12-24** back to January 2026, with less in it than the live week. News starts on the day CAIRN first ran | Free |
 | 4 | Expand a graph from any object, step by step | Palantir | Start the Investigate graph from a profile page. The links are already in the pack | Free |
 | 5 | Saved searches that show what is new | Palantir | A saved query over reports and profiles, checked with the alert rules that exist | Free |
 | 6 | A read-only connection for AI agents (MCP) | God's Eye View, World Monitor | Roadmap item 10. Profiles and reports are stable things to serve | Free |

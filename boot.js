@@ -1,6 +1,6 @@
 // Chooses the page before the first paint, so neither version loads the other's files.
 //
-//   near   the bare address: what happened near one place (src/ui/near-page.js)
+//   near   the bare address, or a past week (?week=2026-11-12): what happened near one place (src/ui/near-page.js)
 //   tools  any address with a view, filter or hash, and the globe page: the full workspace
 //
 // The workspace's stylesheets, markup and scripts wait in <template> elements in
@@ -8,8 +8,9 @@
 (function () {
   const root = document.documentElement;
   const globe = document.querySelector('meta[name="live-map-page"][content="globe"]');
-  // Links from mail and social sites add these. They do not ask for the workspace.
-  const tracking = /^(utm_|fbclid$|gclid$|msclkid$|mc_)/i;
+  // Links from mail and social sites add most of these, and a past week is part of this screen.
+  // None asks for the workspace.
+  const tracking = /^(utm_|fbclid$|gclid$|msclkid$|mc_|week$)/i;
   const asked = Array.from(new URLSearchParams(location.search).keys()).some(function (key) { return !tracking.test(key); });
   const tools = Boolean(globe) || asked || location.hash.length > 1;
   root.dataset.page = tools ? "tools" : "near";

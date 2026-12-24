@@ -10,7 +10,8 @@ reports. They link to each other. The address is `/profile?id=<kind>:<id>`:
 | `person` | Wikidata item, only for people in the pack | `person:Q3874799` |
 | `event` | Report id from `/api/events` | `event:usgs:us7000u7lg` |
 
-A report's page works for the seven days the report is in the feed. After that it says so.
+A report's page works for the seven days the report is in the feed. With `&week=YYYY-MM-DD` it opens the
+report from that past week instead ([NEWS_AND_HISTORY.md](NEWS_AND_HISTORY.md)).
 
 ## Where the facts come from
 

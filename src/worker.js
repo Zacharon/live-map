@@ -92,6 +92,11 @@ export default {
       return createCountryPackResponse(request);
     }
 
+    if (url.pathname === "/api/news" || url.pathname === "/api/history") {
+      const { createHistoryResponse, createNewsResponse } = await import("./api/feeds-response.js");
+      return url.pathname === "/api/news" ? createNewsResponse(request) : createHistoryResponse(request);
+    }
+
     if (url.pathname === "/api/weather") {
       const { createWeatherResponse } = await import("./api/weather-response.js");
       return createWeatherResponse(request);

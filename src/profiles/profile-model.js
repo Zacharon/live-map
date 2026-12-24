@@ -2,14 +2,15 @@
 // Pure functions: no DOM, no network. The words follow the first screen's rule (src/ui/near-model.js):
 // never say "none" about something that was not checked.
 import { haversineKm } from '../alerts/place-watch.js';
-import { foldText } from '../ui/near-model.js';
+import { foldText, worldMissing } from '../ui/near-model.js';
 import { countryAt } from './locate.js';
 
 export const COAST_KM = 200;
 export const AROUND_KM = 500;
 const TYPES = ['country', 'org', 'person', 'event'];
 
-export const profileUrl = (type, id) => `/profile?id=${encodeURIComponent(`${type}:${id}`).replace(/%3A/g, ':')}`;
+/** A page address. `week` is the last day of a past week, as YYYY-MM-DD, and stays out for this week. */
+export const profileUrl = (type, id, week = '') => `/profile?id=${encodeURIComponent(`${type}:${id}`).replace(/%3A/g, ':')}${week ? `&week=${week}` : ''}`;
 
 /** "country:SD" as { type, id }. Null when it is not an address this page knows. */
 export function readId(value) {
@@ -142,7 +143,7 @@ export function countByCountry(rows) {
 
 /** Other reports within `km` of a point or a report, closest first. */
 export function around(rows, centre, km = AROUND_KM) {
-  return rows.filter((row) => row.id !== centre.id).map((row) => ({ ...row, distanceKm: haversineKm(centre, row) }))
+  return rows.filter((row) => row.id !== centre.id && Number.isFinite(row.lat)).map((row) => ({ ...row, distanceKm: haversineKm(centre, row) }))
     .filter((row) => row.distanceKm <= km).sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
@@ -164,9 +165,12 @@ export function searchPack(pack, query, limit = 8) {
 
 /** What a page with reports leaves out. `offline` is true when the live feed did not load. */
 export function gaps(brief, offline) {
-  if (offline) return 'This week’s reports did not load, so none are shown. That says nothing about the place.';
+  if (offline) return 'The reports did not load, so none are shown. That says nothing about the place.';
+  if (brief?.past) return worldMissing(brief);
   const status = brief?.sourceStatus || {};
   const lost = [['usgs', 'earthquakes'], ['eonet', 'storms, fires and volcanoes'], ['gdacs', 'floods and other large disasters']]
     .filter(([id]) => status[id]?.ok === false || status[id]?.stale || !status[id]).map(([, what]) => what);
-  return `${lost.length ? `We could not check ${lost.join(' or ')} just now. ` : ''}No live source here covers war, politics, crime or local news.`;
+  const news = status.news && status.news.status !== 'configuration-required';
+  if (news && (!status.news.ok || status.news.stale)) lost.push('the news');
+  return `${lost.length ? `We could not check ${lost.join(' or ')} just now. ` : ''}${news ? 'News covers only attacks, explosions and protests in English headlines, and a program reads those with mistakes. No live source here covers politics or crime.' : 'No live source here covers war, politics, crime or local news.'}`;
 }

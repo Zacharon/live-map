@@ -81,7 +81,7 @@ test("The missing line names weather warnings when they failed or do not cover t
   assert.doesNotMatch(missingText(brief([]), LA, "ok"), /weather warnings/);
   assert.match(missingText(brief([]), PARIS, "outside"), /Not covered here: .*weather warnings/);
   const states = checkedSources(brief([], { usgs: OK, eonet: DOWN }), "failed").map((row) => row.state);
-  assert.deepEqual(states, ["ok", "down", "off", "off", "off", "down"]);
+  assert.deepEqual(states, ["ok", "down", "off", "off", "off", "off", "down"]);
 });
 
 test("Point alerts drop tests, ended alerts and repeats", () => {
@@ -202,7 +202,7 @@ function bootPage(search, { hash = "", globe = false } = {}) {
 }
 
 test("The bare address opens the place screen, and any saved view opens the full map", () => {
-  for (const search of ["", "?utm_source=mail", "?fbclid=1&gclid=2"]) assert.equal(bootPage(search), "near");
+  for (const search of ["", "?utm_source=mail", "?fbclid=1&gclid=2", "?week=2026-11-12"]) assert.equal(bootPage(search), "near");
   for (const search of ["?view=explore", "?demo=foundation", "?event=usgs:1&utm_source=mail"]) assert.equal(bootPage(search), "tools");
   assert.equal(bootPage("", { hash: "#sources" }), "tools");
   assert.equal(bootPage("", { hash: "#" }), "near");

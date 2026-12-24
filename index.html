@@ -101,13 +101,13 @@
         <div id="nearGlobe" class="near-globe" tabindex="0" role="group" aria-label="Globe of this week's reports. Arrow keys turn it. The same reports are in the list."></div>
         <div id="nearMap" class="near-map" hidden></div>
         <div id="nearZoom" class="near-zoom"><button type="button" data-zoom="1.5" aria-label="Zoom in">+</button><button type="button" data-zoom="0.667" aria-label="Zoom out">&#8722;</button></div>
-        <p id="nearKey" class="near-key"><span data-severity="critical">Critical</span><span data-severity="high">High</span><span data-severity="medium">Medium</span><span data-severity="low">Low</span><span class="near-key-note" id="nearCaption">Bigger ring, stronger quake. Dark is night. City lights: 2016, not live.</span></p>
+        <p id="nearKey" class="near-key"><span data-severity="critical">Critical</span><span data-severity="high">High</span><span data-severity="medium">Medium</span><span data-severity="low">Low</span><span data-severity="unknown">Not rated</span><span class="near-key-note" id="nearCaption">Bigger ring, stronger quake. Dark is night. City lights: 2016, not live.</span></p>
       </section>
       <section id="nearStrip" class="near-strip" aria-label="Time"></section>
       <section class="near-feed" aria-labelledby="nearFeedTitle">
         <header>
           <h2 id="nearFeedTitle">Reports this week</h2>
-          <div class="near-order" role="group" aria-label="Order of the list"><button type="button" data-order="serious">Most serious</button><button type="button" data-order="newest">Newest</button></div>
+          <div class="near-order" role="group" aria-label="Order of the list"><button type="button" data-order="serious" title="Serious reports first, then what most outlets report">Top</button><button type="button" data-order="newest">Newest</button></div>
         </header>
         <div id="nearList" class="near-list"></div>
       </section>

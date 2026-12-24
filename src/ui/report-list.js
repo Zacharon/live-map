@@ -2,7 +2,7 @@
 // both pages build themselves with.
 import { formatAge } from '../alerts/nearby.js';
 import { kindOf, symbolNode } from '../map/report-symbols.js';
-import { distanceText } from './near-model.js';
+import { distanceText, outletCount } from './near-model.js';
 
 /** Builds an element. Text always goes in as text, never as markup. */
 export function make(tag, { text = '', className = '', ...attributes } = {}, ...children) {
@@ -14,26 +14,34 @@ export function make(tag, { text = '', className = '', ...attributes } = {}, ...
   return node;
 }
 
-const age = (at) => make('time', { text: formatAge(Date.now() - at), datetime: new Date(at).toISOString(), 'data-at': String(at), title: new Date(at).toLocaleString() });
+/** "3 h ago" inside a week or so, then the date. */
+export const ageText = (at) => (Date.now() - at < 9 * 86400000 ? formatAge(Date.now() - at) : new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }));
+const age = (at) => make('time', { text: ageText(at), datetime: new Date(at).toISOString(), 'data-at': String(at), title: new Date(at).toLocaleString() });
 export const outLink = (href, text) => (href ? make('a', { href, target: '_blank', rel: 'noopener noreferrer', text }) : make('span', { text }));
-
-export async function getJson(url, timeoutMs = 20000) {
-  const response = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
-}
 
 // How sure, then who. The full wording is in the opened row.
 const SURE_WORDS = { checked: 'Checked by', early: 'Automatic, from', listed: 'Listed by' };
-const sourceLine = (row) => `${SURE_WORDS[row.sure]} ${row.source}`;
+const sourceLine = (row) => (row.news ? `${row.news.outlets === 1 ? 'Headline' : 'Headlines'} from ${outletCount(row)}` : `${SURE_WORDS[row.sure]} ${row.source}`);
 
 /** The sentences behind one report: what it is, how sure, when. */
 export function reportFacts(row) {
+  const when = (at) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  if (row.news) {
+    const where = { country: 'The headlines name no town, so it has no mark on the map.', region: `The mark is the middle of ${row.where}, not the exact place.`, town: '' }[row.news.level];
+    const later = row.news.last > row.at ? `, newest ${when(row.news.last)}` : '';
+    return [`${row.text}.`, ...(where ? [where] : []), `First headline seen ${when(row.at)}${later}. Not rated.`];
+  }
   return [
     `${row.magnitude === null ? '' : `${row.title}. `}${row.text}.`,
     ...(row.felt ? [`${row.felt}.`] : []),
-    `${row.ongoing ? 'Still going. Last update' : 'Reported for'} ${new Date(row.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. ${row.severity === 'unknown' ? 'Not rated.' : `Rated ${row.severity}.`}`,
+    `${row.ongoing ? 'Still going. Last update' : 'Reported for'} ${when(row.at)}. ${row.severity === 'unknown' ? 'Not rated.' : `Rated ${row.severity}.`}`,
   ];
+}
+
+/** The other headlines behind a news report, as links. */
+export function headlineList(row) {
+  const others = (row.news?.reports || []).filter((one) => one.url !== row.sourceUrl);
+  return others.length ? [make('ul', { className: 'near-headlines' }, ...others.map((one) => make('li', {}, outLink(one.url, one.title), make('span', { text: one.outlet }))))] : [];
 }
 
 /**
@@ -44,9 +52,11 @@ export function reportRow(row, { picked = false, actions = [], tag = '', onPick,
   const quake = row.magnitude !== null;
   const mark = make('span', { className: 'near-mark', 'data-severity': row.severity, 'aria-hidden': 'true' }, quake ? row.magnitude.toFixed(1) : symbolNode(row.kind));
   // An earthquake is known by where it was. Everything else has a name, and a warning's name can carry its area.
-  const title = quake ? row.where || row.title : row.where ? row.title.replace(/: .*$/, '') : row.title;
+  const title = quake ? row.where || row.title : row.where && !row.news ? row.title.replace(/: .*$/, '') : row.title;
   const pair = (left, right) => make('span', { className: 'near-pair' }, left, ...(right ? [right] : []));
-  const corner = Number.isFinite(row.distanceKm) ? distanceText(row.distanceKm) : tag;
+  // A story is placed at the middle of its town, so metres would be made up.
+  const far = row.news && row.distanceKm < 10 ? 'In this area' : distanceText(row.news ? Math.round(row.distanceKm) : row.distanceKm);
+  const corner = Number.isFinite(row.distanceKm) ? far : tag;
   const button = make('button', { type: 'button', 'aria-expanded': String(picked) }, mark,
     make('span', { className: 'near-body' },
       pair(make('strong', { text: title }), corner ? make('span', { className: 'near-far', text: corner }) : null),
@@ -55,6 +65,6 @@ export function reportRow(row, { picked = false, actions = [], tag = '', onPick,
   button.addEventListener('click', () => onPick(picked ? null : row.id));
   button.addEventListener('pointerenter', () => onHover(row.id));
   button.addEventListener('pointerleave', () => onHover(null));
-  const open = picked ? [make('div', { className: 'near-more-facts' }, ...reportFacts(row).map((text) => make('p', { text })), make('div', { className: 'near-actions' }, ...actions))] : [];
+  const open = picked ? [make('div', { className: 'near-more-facts' }, ...reportFacts(row).map((text) => make('p', { text })), ...headlineList(row), make('div', { className: 'near-actions' }, ...actions))] : [];
   return make('li', { className: `near-row${picked ? ' is-picked' : ''}`, 'data-id': row.id }, button, ...open);
 }

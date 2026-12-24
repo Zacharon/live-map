@@ -1,9 +1,17 @@
+## 2026-12-24 - News by town and past weeks (branch t3/live-map-news)
+
+- The first screen and the country pages show attacks, explosions and protests from the world's headlines, at town level where a headline names a town. A row links to the outlets and says a program found it.
+- A date under the globe opens any past week since January 2026, from the archives of USGS and GDACS. The address keeps the week.
+- CAIRN builds both and publishes them on this repository's releases. Until its first run the pages say news is not covered.
+- The list's first order is now called Top: serious reports, then what most outlets report, then the rest. US weather warnings no longer fill it.
+- The first real country pack from CAIRN is published, and the Cloudflare copy of the site reads it.
+
 ## 2026-12-23 - Pages for countries, organisations, leaders and reports (branch t3/live-map-profiles)
 
 - `/profile` has a linked page for 250 countries and territories, 22 organisations, their heads of state and government, and each report of the week. The first screen links to them.
 - A country page shows who runs it, seven figures over twelve years, people killed in conflict by month, neighbours, memberships and the reports inside its border.
 - A leader is named only when Wikidata and the CIA's World Leaders list agree. Otherwise the page says the sources differ.
-- `/api/country-pack` picks up a new fact file from this repository's releases, so weekly updates from CAIRN need no deploy. Nothing is published there yet, so the site uses the copy in `data/profiles/`.
+- `/api/country-pack` picks up a new fact file from this repository's releases, so weekly updates from CAIRN need no deploy. The copy in `data/profiles/` is the fallback.
 - `docs/PRO_GAPS_PLAN.md` lists what Palantir, Liveuamap, God's Eye View, World Monitor and Fincept still have that Live Map does not.
 
 ## 2026-12-23 - One Earth, one console (branch t3/live-map-nearby-clarity)
