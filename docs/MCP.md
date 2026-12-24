@@ -38,6 +38,9 @@ The answers come from the same code as the pages: `worldReports`, `matches` (sav
 
 On 2026-12-24 against a local copy: the official clients `@modelcontextprotocol/sdk` 1.32.3 and `@modelcontextprotocol/client` 2.6.0, the second with both protocols. They listed the tools and called all three. The tests (`tests/mcp-tests.mjs`) use neither library.
 
+The first Cloudflare preview crashed on this address although all tests passed: the Worker loaded a browser
+file through a shared one. A test now walks every file the Worker loads and fails on that.
+
 ## Not here
 
 Watches, saved searches, case files and anything that writes. They belong to one browser.

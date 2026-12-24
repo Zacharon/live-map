@@ -96,7 +96,7 @@ async function briefFor(day, sources, now) {
   const end = weekEnd(day, now);
   if (!end) throw new ToolError(`"week_ending" must be a past day from ${FIRST_WEEK} on, as YYYY-MM-DD.`);
   const months = await Promise.all(monthsOf(end).map((month) => sources.month(month)));
-  if (!months.some(Boolean)) throw new ToolError('The archive did not answer. That says nothing about the week. Try again later.');
+  if (!months.some(Boolean)) throw new ToolError('The archive has no file for that week or did not answer. That says nothing about the week. Try again later.');
   return pastBrief(months, end);
 }
 

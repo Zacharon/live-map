@@ -1,7 +1,7 @@
 // What a country, an organisation, a person in office or a report is linked to, and why. Pure: no DOM,
 // no network. The link map on the profile pages and the MCP server both read it.
 // Every link comes from the country pack or from a report's position, and carries its reason.
-import { forceLayout } from '../investigate/graph.js';
+import { forceLayout } from '../investigate/layout.js';
 import { distanceText, sortReports } from '../ui/near-model.js';
 import { AROUND_KM, around, countByCountry } from './profile-model.js';
 

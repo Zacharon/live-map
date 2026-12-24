@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import worker from "../src/worker.js";
 import { createMcpResponse } from "../src/api/mcp-response.js";
 import { clearCountryPackCache } from "../src/api/country-pack-response.js";
@@ -108,7 +109,7 @@ test("Reports of a past week come from the archive, and the live feed is left al
   const past = await ask("search_reports", { week_ending: "2026-11-15" }, { from });
   assert.deepEqual([past.found, past.reports[0].id], [1, "usgs:us1"]);
   assert.ok(past.missing);
-  assert.match((await ask("search_reports", { week_ending: "2026-10-15" }, { from })).error, /archive did not answer/);
+  assert.match((await ask("search_reports", { week_ending: "2026-10-15" }, { from })).error, /archive has no file/);
   assert.match((await ask("search_reports", { week_ending: "2027-10-15" }, { from })).error, /past day/);
 });
 
@@ -151,4 +152,17 @@ test("The Worker serves it, with the site's own files, behind the usual limits",
     await send();
     assert.equal((await send()).status, 429);
   } finally { globalThis.fetch = real; clearCountryPackCache(); resetApiRateLimiterForTests(); }
+});
+
+test("Nothing the Worker loads asks where its own file is: in the published bundle that has no answer", () => {
+  const seen = new Set();
+  const look = (path) => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    const code = readFileSync(path, "utf8");
+    assert.ok(!code.includes("import.meta.url"), `${path} uses import.meta.url and is loaded by the Worker`);
+    for (const [, from] of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.[^"']+)["']/g)) if (/\.m?js$/.test(from)) look(join(dirname(path), from));
+  };
+  look(join("src", "worker.js"));
+  assert.ok(seen.has(join("src", "mcp", "tools.js")) && seen.size > 60, `${seen.size} files`);
 });
