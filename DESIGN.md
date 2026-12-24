@@ -33,6 +33,15 @@ The bare address (`/`) answers one question: what happened near a place I care a
 - The town list is `vendor/natural-earth/places.json`. The chosen place stays in this browser. Only a US town's position, rounded to two decimals, goes to the National Weather Service.
 - The workspace waits in `<template>` elements in `index.html`, so the first screen loads none of its scripts, styles or data. Keep new workspace parts inside those templates.
 
+## Profile pages
+
+`/profile` uses the first screen's window, so moving between them changes the content and not the place of things: facts on the left, the globe in the middle with the country outlined, reports on the right, the week along the bottom. Rules for the data are in `docs/COUNTRY_PACK.md`.
+
+- Figures sit under the globe as value, year, a line and the starting value. Every line and bar chart has its numbers in a table.
+- Charts are one neutral grey. Colour still means severity only.
+- A country with no reports shows the closest ones elsewhere, so the list is never a blank that reads as safe.
+- On a phone the order is: name, who runs it, conflict, globe, figures, week, reports, the rest.
+
 ## One Earth on every map
 
 `src/map/earth-paint.js` owns how the planet looks. The first screen's globe, the flat map (`earth-tiles.js`) and the Cesium globe (`earth-imagery.js`) all paint with its `grade` rules, so changing maps never changes the planet.

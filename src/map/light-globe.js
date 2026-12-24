@@ -92,9 +92,9 @@ export function markerSize(row) {
 
 /**
  * @param {HTMLElement} box  an element with a size; the globe fills it
- * @param {{onPick:(id:string|null)=>void, colours:Record<string,string>}} options
+ * @param {{onPick:(id:string|null)=>void, colours:Record<string,string>, maxZoom?:number}} options
  */
-export function createGlobe(box, { onPick, colours }) {
+export function createGlobe(box, { onPick, colours, maxZoom = MAX_ZOOM }) {
   const ground = document.createElement('canvas'), marks = document.createElement('canvas');
   ground.className = marks.className = 'globe-canvas';
   box.append(ground, marks);
@@ -102,7 +102,7 @@ export function createGlobe(box, { onPick, colours }) {
   const pen = marks.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const glyphs = new Map();
-  let view = { lat: 18, lon: 20 }, zoom = 1, time = Date.now(), rows = [], lines = [], picked = null, hovered = null, home = null;
+  let view = { lat: 18, lon: 20 }, zoom = 1, time = Date.now(), rows = [], lines = [], shape = [], picked = null, hovered = null, home = null;
   let width = 0, height = 0, scale = 1, frame = 0, flight = 0, spots = [], sharpened = false;
 
   const radius = () => Math.min(width, height) * 0.46 * zoom;
@@ -112,7 +112,7 @@ export function createGlobe(box, { onPick, colours }) {
   };
   const ask = () => { frame ||= requestAnimationFrame(draw); };
 
-  function stroke(points, colour, weight) {
+  function stroke(points, colour, weight, fill = '') {
     pen.beginPath();
     let down = false;
     for (let i = 0; i < points.length; i += 2) {
@@ -121,6 +121,7 @@ export function createGlobe(box, { onPick, colours }) {
       if (down) pen.lineTo(at.x, at.y); else pen.moveTo(at.x, at.y);
       down = true;
     }
+    if (fill) { pen.fillStyle = fill; pen.fill(); }
     pen.strokeStyle = colour;
     pen.lineWidth = weight;
     pen.stroke();
@@ -200,6 +201,8 @@ export function createGlobe(box, { onPick, colours }) {
     for (let lon = -180; lon < 180; lon += 30) stroke(Array.from({ length: 33 }, (_, i) => [lon, i * 5 - 80]).flat(), 'rgb(255 255 255 / 6%)', 1);
     for (let lat = -60; lat <= 60; lat += 30) stroke(Array.from({ length: 73 }, (_, i) => [i * 5 - 180, lat]).flat(), 'rgb(255 255 255 / 6%)', 1);
     for (const line of lines) stroke(line, 'rgb(235 242 246 / 26%)', 0.8);
+    // A far view of many countries would turn white, so the line gets quieter with distance.
+    for (const ring of shape) stroke(ring, `rgb(238 240 240 / ${zoom < 1.6 ? 50 : 85}%)`, zoom < 1.6 ? 0.8 : 1.25, 'rgb(238 240 240 / 7%)');
 
     spots = [];
     const loud = [];
@@ -262,7 +265,7 @@ export function createGlobe(box, { onPick, colours }) {
 
   function zoomBy(factor) {
     flight += 1;
-    zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+    zoom = Math.max(MIN_ZOOM, Math.min(maxZoom, zoom * factor));
     ask();
   }
 
@@ -318,7 +321,9 @@ export function createGlobe(box, { onPick, colours }) {
   const load = (file, use) => earthPicture(file).then((picture) => { use(picture); ask(); }).catch(() => { /* the plain disc, or the smaller picture, stays */ });
   if (earth) load('relief-2048', earth.setRelief).then(() => load('lights-2048', earth.setLights));
   ground.addEventListener('webglcontextlost', ask);
-  fetch(BORDERS_URL).then((response) => (response.ok ? response.json() : null)).then((data) => { lines = data?.lines || []; ask(); }).catch(() => { /* borders are extra */ });
+  // A page with finer outlines hands them over through setLines instead.
+  let finer = false;
+  fetch(BORDERS_URL).then((response) => (response.ok ? response.json() : null)).then((data) => { if (!finer) lines = data?.lines || []; ask(); }).catch(() => { /* borders are extra */ });
 
   return {
     /** Rows most serious first. A row with `named` gets its `short` text beside it where there is room. */
@@ -327,6 +332,12 @@ export function createGlobe(box, { onPick, colours }) {
     select(id) { picked = id; ask(); },
     hover(id) { hovered = id; ask(); },
     setHome(point) { home = point; ask(); },
+    /** Borders to draw in place of the coarse ones, each a flat [lon, lat, ...] list. */
+    setLines(next) { finer = true; lines = next; ask(); },
+    /** Outlines to pick out: the country or countries a page is about. */
+    setShape(rings) { shape = rings; ask(); },
+    /** Turns to a place and comes close enough for `reach` degrees around it to fill most of the view. */
+    show({ lat, lon, reach }) { flyTo({ lat, lon }, Math.max(MIN_ZOOM, Math.min(maxZoom, 0.86 / Math.sin(Math.min(90, reach) * RAD)))); },
     flyTo,
     zoomBy,
     centre: () => unproject(view, 0, 0),

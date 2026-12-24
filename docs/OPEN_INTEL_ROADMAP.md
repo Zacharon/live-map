@@ -15,7 +15,7 @@ Status key: **Done in this PR**, **Next**, **Later**.
 | 1 | Story feed on the map | Uses data already collected; no new terms | First pass done in this PR |
 | 2 | Watch a place | Same; turns the alert preview into a feature | Browser alerts done in this PR; push is Next |
 | 3 | Local incident feeds | Gives place alerts something local to match | Next |
-| 4 | Entity pages and link graph | Needs stories (1) as input | Next |
+| 4 | Entity pages and link graph | Needs stories (1) as input | Pages done for countries, organisations, leaders and reports ([COUNTRY_PACK](COUNTRY_PACK.md)); ships, aircraft and the graph are Next |
 | 5 | Globe-first layout with one card | One card for stories, incidents, entities | Next |
 | 6 | Investigation cases from the card | Needs the card (5) | Later |
 | 7 | Live planes and ships | Adapters exist; needs hosted keys and budgets | Later |

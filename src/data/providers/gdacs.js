@@ -1,6 +1,6 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 
-export const GDACS_EVENT_LIST_URL = "https://data.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
+export const GDACS_EVENT_LIST_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
 
 const EVENT_TYPE_MAP = {
   EQ: { category: "earthquake", type: "earthquake", domain: "natural-disaster", label: "Earthquake" },
@@ -129,15 +129,21 @@ function confidenceFor(properties = {}) {
   return 72;
 }
 
-export function gdacsUrl(hours, now = Date.now()) {
+// GDACS answers with nothing at all when asked for more than four types at once.
+const LISTED_TYPES = "FL;TC;VO;DR";
+
+/**
+ * Two lists. `listed` is every flood, storm, volcano and drought at any alert level. `serious` is the
+ * GDACS default: orange and red alerts of every type, which adds tsunamis, wildfires and earthquakes.
+ */
+export function gdacsUrls(hours, now = Date.now()) {
   const end = new Date(now);
   const start = new Date(end.getTime() - Math.max(24, hours || 168) * 3600000);
-  const params = new URLSearchParams({
-    fromdate: start.toISOString().slice(0, 10),
-    todate: end.toISOString().slice(0, 10),
-    eventtypes: "EQ,TC,FL,VO,DR,WF,TS",
-  });
-  return `${GDACS_EVENT_LIST_URL}?${params}`;
+  const days = { fromdate: start.toISOString().slice(0, 10), todate: end.toISOString().slice(0, 10) };
+  return {
+    listed: `${GDACS_EVENT_LIST_URL}?${new URLSearchParams({ ...days, eventlist: LISTED_TYPES, alertlevel: "green;orange;red" })}`,
+    serious: `${GDACS_EVENT_LIST_URL}?${new URLSearchParams(days)}`,
+  };
 }
 
 export function normalizeGdacsFeature(feature, now = new Date()) {
@@ -218,14 +224,27 @@ export function normalizeGdacsFeature(feature, now = new Date()) {
 }
 
 export async function fetchGdacsEvents(context) {
-  const data = await context.fetchJson(gdacsUrl(context.hours, context.now), "GDACS");
+  const urls = gdacsUrls(context.hours, context.now);
+  const [listed, serious] = await Promise.allSettled([
+    context.fetchJson(urls.listed, "GDACS"),
+    context.fetchJson(urls.serious, "GDACS serious alerts"),
+  ]);
+  // Without the first list "0 floods" would be untrue, so the whole source counts as unanswered.
+  if (listed.status === "rejected") throw listed.reason;
+  const features = [...(listed.value.features || []), ...(serious.status === "fulfilled" ? serious.value.features || [] : [])];
   const now = new Date(context.now);
-  const normalized = [];
+  const normalized = new Map();
   const rejected = [];
-  for (const feature of data.features || []) {
+  for (const feature of features) {
     const result = normalizeGdacsFeature(feature, now);
-    if (result.event) normalized.push(result.event);
+    if (result.event) normalized.set(result.event.id, result.event);
     else rejected.push({ id: feature?.properties?.eventid || feature?.id || null, errors: result.errors });
   }
-  return { events: normalized, rejected };
+  return {
+    events: [...normalized.values()],
+    rejected,
+    ...(serious.status === "rejected"
+      ? { status: "degraded", warnings: ["GDACS did not send its list of serious alerts, so tsunami and wildfire alerts may be missing."] }
+      : {}),
+  };
 }

@@ -115,3 +115,22 @@ test("A weather alert has a plain title and keeps the bulletin line in its detai
   assert.equal(many.title, "Gale Warning: Dixon Entrance and 2 more areas");
   assert.match(many.metadata.details.Headline, /issued December 21/);
 });
+
+test("One cyclone or quake named differently by two agencies counts once", () => {
+  const at = (provider, category, title, startedAt, latitude, longitude) => ({
+    id: `${provider}:${title}`, provider, providerEventId: title, category, title, startedAt, updatedAt: startedAt, latitude, longitude, severity: 50, confidence: 80, metadata: {},
+  });
+  const nasa = at("eonet", "storm", "Tropical Cyclone 08P", "2026-12-22T18:00:00Z", -11.6, -148);
+  const gdacs = at("gdacs", "storm", "Tropical Cyclone ZITA-26", "2026-12-22T06:00:00Z", -11.6, -148);
+  const [storm, ...others] = mergeDuplicateEvents([nasa, gdacs]);
+  assert.equal(others.length, 0);
+  assert.deepEqual(storm.metadata.mergedSources.map((source) => source.provider), ["eonet", "gdacs"]);
+  assert.equal(arePotentialDuplicates(nasa, { ...gdacs, latitude: -20 }), false, "another cyclone far away");
+  assert.equal(arePotentialDuplicates(nasa, { ...gdacs, title: "Severe Thunderstorm Warning" }), false, "a warning is not the cyclone");
+  assert.equal(arePotentialDuplicates(nasa, { ...gdacs, provider: "eonet" }), false, "one agency's two storms stay two");
+
+  const survey = at("usgs", "earthquake", "M 5.8 - 12 km N of Van, Turkey", "2026-12-19T21:36:20Z", 38.95, 43.7);
+  const estimate = at("gdacs", "earthquake", "Earthquake in Turkey", "2026-12-19T21:36:22Z", 38.91, 43.73);
+  assert.equal(mergeDuplicateEvents([survey, estimate]).length, 1);
+  assert.equal(mergeDuplicateEvents([survey, { ...estimate, startedAt: "2026-12-19T21:50:00Z" }]).length, 2, "an aftershock is another quake");
+});

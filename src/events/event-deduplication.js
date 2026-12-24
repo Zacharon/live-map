@@ -29,6 +29,15 @@ function titleSimilarity(a, b) {
   return intersection / Math.max(left.size, right.size);
 }
 
+const CYCLONE = /\b(tropical (cyclone|storm|depression)|hurricane|typhoon)\b/i;
+
+// Agencies name one storm or quake differently ("08P" and "ZITA-26"), so time and place decide.
+function sameHazardFromTwoSources(a, b, hoursApart, kmApart) {
+  if (a.provider === b.provider || a.category !== b.category) return false;
+  if (a.category === "earthquake") return hoursApart <= 2 / 60 && kmApart <= 100;
+  return a.category === "storm" && CYCLONE.test(a.title) && CYCLONE.test(b.title) && hoursApart <= 24 && kmApart <= 150;
+}
+
 export function arePotentialDuplicates(a, b) {
   if (a.provider === b.provider && a.providerEventId && a.providerEventId === b.providerEventId) return true;
   // A seismic network gives each earthquake its own id, so two ids are two
@@ -44,6 +53,7 @@ export function arePotentialDuplicates(a, b) {
   const rightTime = timestampMs(b.startedAt);
   if (leftTime === null || rightTime === null) return false;
   const timeDelta = Math.abs(leftTime - rightTime);
+  if (sameHazardFromTwoSources(a, b, timeDelta / 3600000, distanceKm(a, b))) return true;
   if (timeDelta > 6 * 3600000) return false;
   if (distanceKm(a, b) > 35) return false;
   return titleSimilarity(a.title, b.title) >= 0.55;

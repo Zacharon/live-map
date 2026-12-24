@@ -1,6 +1,6 @@
 # Live Map
 
-**What happened near a place you care about, how sure are we, and what is missing?** Type a town and Live Map gives you a short list with the time, the distance and the source of each report. Behind **All tools**, it puts public alerts, news and transport observations on a map you can explore in 2D or on a 3D globe. Open a report to read the original source or save the evidence for later.
+**What happened near a place you care about, how sure are we, and what is missing?** Type a town and Live Map gives you a short list with the time, the distance and the source of each report. Behind **All tools**, it puts public alerts, news and transport observations on a map you can explore in 2D or on a 3D globe. Each country, organisation, head of state or government and report has [its own page](docs/COUNTRY_PACK.md) with its facts, their sources and links to the rest. Open a report to read the original source or save the evidence for later.
 
 [Open the public map](https://liveworldmap.netlify.app/) · [Try the local demo](#run-the-demo) · [Pick a first contribution](docs/STARTER_ISSUES.md) · [12-week roadmap](ROADMAP.md)
 

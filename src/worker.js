@@ -87,6 +87,11 @@ export default {
       return providerHealthResponse(request, env);
     }
 
+    if (url.pathname === "/api/country-pack") {
+      const { createCountryPackResponse } = await import("./api/country-pack-response.js");
+      return createCountryPackResponse(request);
+    }
+
     if (url.pathname === "/api/weather") {
       const { createWeatherResponse } = await import("./api/weather-response.js");
       return createWeatherResponse(request);

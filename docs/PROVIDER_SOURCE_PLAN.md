@@ -61,7 +61,7 @@ The cache stores normalized accepted events and metadata only. It must not store
 
 GDACS uses the official GeoJSON event-list endpoint:
 
-`https://data.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH`
+`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH`
 
-The runtime adapter filters for `EQ,TC,FL,VO,DR,WF,TS`, preserves source report/detail/geometry URLs, and keeps GDACS verification at `reported` unless another independent provider corroborates the same incident. GDACS is a structured established source, not an automatic primary-confirmed local authority.
+The older `data.gdacs.org` host now redirects to a "temporarily unavailable" page. The adapter makes two requests: `eventlist=FL;TC;VO;DR` at every alert level, and the default list, which is orange and red alerts of every type. The API ignores `eventtypes` and returns nothing when `eventlist` names more than four types. If the first list fails, GDACS counts as unanswered; if only the second fails, it is degraded with a warning. It preserves source report/detail/geometry URLs, and keeps GDACS verification at `reported` unless another independent provider corroborates the same incident. GDACS is a structured established source, not an automatic primary-confirmed local authority.
 

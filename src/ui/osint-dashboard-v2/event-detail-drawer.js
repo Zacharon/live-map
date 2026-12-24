@@ -10,6 +10,9 @@ import { renderThreatBadge, renderThreatExplain } from "./threat-badge.js";
 import { renderConnectionsPanel } from "./connections-panel.js";
 import { checkedText, renderAround, renderKeyFigures } from "./report-brief.js";
 import { findClusterById, clusterKeyForEvent } from "../../events/clustering.js";
+import { profileUrl } from "../../profiles/profile-model.js";
+
+const PAGE_PROVIDERS = new Set(["usgs", "eonet", "gdacs", "nws-alerts", "nasa-firms"]);
 
 function whyShownCopy(event, changeStatus, connections) {
   const bits = [];
@@ -150,6 +153,9 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
   const mapLink = Number.isFinite(event.lat) && Number.isFinite(event.lon)
     ? `<a class="v2-detail-link secondary" href="https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lon}#map=7/${event.lat}/${event.lon}" target="_blank" rel="noopener noreferrer">Coordinates</a>`
     : `<span class="v2-detail-link secondary v2-detail-link-disabled" title="Coordinates unavailable">No coordinates</span>`;
+  // The page reads the public feed, which has these providers' placed reports of the last seven days.
+  const pageLink = PAGE_PROVIDERS.has(event.provider) && Number.isFinite(event.lat) && Number.isFinite(event.lon)
+    ? `<a class="v2-detail-link secondary" href="${escapeHtml(profileUrl("event", event.id))}">Report page</a>` : "";
   const why = whyShownCopy(event, changeStatus, connections);
   const limitations = event.qualityLimitations || event.metadata?.qualityLimitations;
   const limitationText = Array.isArray(limitations) ? limitations.join(" ") : typeof limitations === "string" ? limitations : "Independent corroboration and unreported areas remain unknown.";
@@ -175,7 +181,7 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
     ${renderAround(event, loadedEvents)}
     <section class="detail-source-evidence" aria-label="Supporting source"><h3>Who says so</h3>
       <p><b>${escapeHtml(event.sourceName || 'Unknown source')}</b>. ${escapeHtml(checkedText(event))}.</p>
-      <div class="v2-detail-actions">${sourceAction}${providerLink}</div>
+      <div class="v2-detail-actions">${sourceAction}${pageLink}${providerLink}</div>
       <p>Occurrence: ${escapeHtml(exactTime(event.occurredAt))}<br>Source revision: ${escapeHtml(exactTime(event.updatedAt))}<br>Retrieved: ${escapeHtml(exactTime(event.fetchedAt ?? event.retrievedAt ?? event.metadata?.retrievedAt))}</p>
     </section>
     <details class="detail-extra"><summary>Everything on record</summary>
