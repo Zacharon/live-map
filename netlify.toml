@@ -116,6 +116,13 @@
   status = 200
   force = true
 
+# Alerts need a database and a timer, which only the Cloudflare copy of the site has.
+[[redirects]]
+  from = "/api/push"
+  to = "https://live-map.zacharyfavaron.workers.dev/api/push"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/api/weather"
   to = "/.netlify/functions/weather"

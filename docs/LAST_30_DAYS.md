@@ -1,3 +1,10 @@
+## 2026-12-24 - Saved searches and alerts while the page is closed (branch t3/live-map-alerts)
+
+- The report list has a filter by words and by seriousness, and "Save this search" keeps it with its kinds and place. Saved searches say how much is new since the last look.
+- "Alert me" sends notifications while the page is closed. A timer on the Cloudflare copy reads the feeds; no account, no paid service, no library.
+- The site can be added to a phone's Home Screen, which iPhones need before they allow notifications.
+- The first deploy after the merge creates a free D1 database on Cloudflare.
+
 ## 2026-12-24 - News by town and past weeks (branch t3/live-map-news)
 
 - The first screen and the country pages show attacks, explosions and protests from the world's headlines, at town level where a headline names a town. A row links to the outlets and says a program found it.

@@ -48,7 +48,7 @@ export function headlineList(row) {
  * One row. Opened when `picked`, with `actions` under its facts.
  * `tag` is a word or two at the top right, used when there is no distance to show there.
  */
-export function reportRow(row, { picked = false, actions = [], tag = '', onPick, onHover = () => {} }) {
+export function reportRow(row, { picked = false, actions = [], tag = '', isNew = false, onPick, onHover = () => {} }) {
   const quake = row.magnitude !== null;
   const mark = make('span', { className: 'near-mark', 'data-severity': row.severity, 'aria-hidden': 'true' }, quake ? row.magnitude.toFixed(1) : symbolNode(row.kind));
   // An earthquake is known by where it was. Everything else has a name, and a warning's name can carry its area.
@@ -59,7 +59,7 @@ export function reportRow(row, { picked = false, actions = [], tag = '', onPick,
   const corner = Number.isFinite(row.distanceKm) ? far : tag;
   const button = make('button', { type: 'button', 'aria-expanded': String(picked) }, mark,
     make('span', { className: 'near-body' },
-      pair(make('strong', { text: title }), corner ? make('span', { className: 'near-far', text: corner }) : null),
+      pair(make('strong', { text: title }, ...(isNew ? [make('em', { className: 'near-new', text: 'New' })] : [])), corner ? make('span', { className: 'near-far', text: corner }) : null),
       ...(quake ? [] : [make('span', { className: 'near-line', text: row.where || kindOf(row.kind).one })]),
       pair(make('span', { className: 'near-line', text: sourceLine(row) }), age(row.at))));
   button.addEventListener('click', () => onPick(picked ? null : row.id));
