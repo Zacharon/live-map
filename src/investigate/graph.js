@@ -134,9 +134,11 @@ function hash(text) {
 
 /**
  * Force layout: repulsion between all pairs, springs on links, a pull to the centre, and cooling.
- * O(n²) per step, fine for 200 nodes. Returns Map(id -> { x, y }) inside [0, width] x [0, height].
+ * O(n²) per step, fine for 200 nodes. `spread` is the wanted distance between linked nodes. `start` holds
+ * earlier positions: those nodes begin there and move little, and new ones begin beside the node they came
+ * `from`. Returns Map(id -> { x, y }) inside [0, width] x [0, height].
  */
-export function forceLayout(graph, { width = 600, height = 420, iterations = 220 } = {}) {
+export function forceLayout(graph, { width = 600, height = 420, iterations = 220, spread = 48, start = null } = {}) {
   const { nodes, links } = graph;
   const positions = new Map();
   if (!nodes.length) return positions;
@@ -151,11 +153,15 @@ export function forceLayout(graph, { width = 600, height = 420, iterations = 220
     const r = radius * Math.sqrt(random());
     x[i] = width / 2 + r * Math.cos(angle);
     y[i] = height / 2 + r * Math.sin(angle);
+    const known = start?.get(nodes[i].id);
+    const beside = known ? null : start?.get(nodes[i].from);
+    if (known) { x[i] = known.x; y[i] = known.y; }
+    if (beside) { x[i] = beside.x + 40 * Math.cos(angle); y[i] = beside.y + 40 * Math.sin(angle); }
   }
   const edges = links.map((link) => [index.get(link.source), index.get(link.target)]).filter(([a, b]) => a !== undefined && b !== undefined);
-  const k = Math.min(48, Math.sqrt((width * height) / n) * 0.6);
+  const k = Math.min(spread, Math.sqrt((width * height) / n) * 0.6);
   const far = (3 * k) ** 2;
-  let temperature = Math.min(width, height) / 8;
+  let temperature = Math.min(width, height) / (start?.size ? 24 : 8);
   const cool = temperature / (iterations + 1);
   const dx = new Float64Array(n);
   const dy = new Float64Array(n);

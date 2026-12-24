@@ -107,6 +107,15 @@ export default {
       return createPushResponse(request, env);
     }
 
+    if (url.pathname === "/api/mcp") {
+      const { createMcpResponse } = await import("./api/mcp-response.js");
+      return createMcpResponse(request, {
+        env,
+        events: (path) => eventsResponse(new Request(new URL(path, url)), env),
+        asset: async (path) => (await env.ASSETS.fetch(new Request(new URL(path, url)))).json(),
+      });
+    }
+
     if (url.pathname === "/api/weather") {
       const { createWeatherResponse } = await import("./api/weather-response.js");
       return createWeatherResponse(request);

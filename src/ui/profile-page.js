@@ -13,6 +13,7 @@ import {
 } from '../profiles/profile-model.js';
 import { checkedSources, distanceText, drawable, kindAnswered, sortReports, weekWords, worldReports } from './near-model.js';
 import { ageText, headlineList, make, outLink, reportFacts, reportRow } from './report-list.js';
+import { createLinkMap } from './link-map.js';
 import { createTimeStrip, momentText } from './time-strip.js';
 
 const PAGE_ROWS = matchMedia('(max-width: 900px)').matches ? 12 : 40;
@@ -47,6 +48,21 @@ const globe = createGlobe(el('profileGlobe'), {
 });
 const strip = createTimeStrip(el('profileStrip'), { onMove(ms) { globe.setTime(ms); renderReports(); }, onWeek: openWeek, first: FIRST_WEEK });
 const week = () => (state.past ? dayOf(state.past) : '');
+
+const linkMap = createLinkMap({ box: el('profileLinkMap'), href: (id) => { const { type, id: key } = readId(id); return `${profileUrl(type, key, week())}&view=links`; } });
+let asLinks = new URLSearchParams(location.search).get('view') === 'links';
+
+/** The middle of the page is the globe or the links of what the page is about. */
+function renderView() {
+  const { asked, pack, shapes } = state;
+  const id = asked && pack && (asked.type === 'country' ? countryCode(asked.id, pack, shapes) : asked.id);
+  const possible = Boolean(id) && linkMap.show(`${asked.type}:${id}`, { pack, rows: state.world });
+  el('profileViews').hidden = !possible;
+  const links = possible && asLinks;
+  el('profileLinkMap').hidden = !links;
+  el('profileGlobe').hidden = el('profileZoom').hidden = el('profileKey').hidden = links;
+  page.querySelectorAll('[data-show]').forEach((button) => button.setAttribute('aria-pressed', String((button.dataset.show === 'links') === links)));
+}
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const to = (type, id, text) => make('a', { href: profileUrl(type, id, week()), text });
@@ -366,6 +382,7 @@ function render() {
     else parts = unknownPage();
   }
   el('profileParts').replaceChildren(...parts);
+  renderView();
   strip.setReports(asked && state.groups.length ? state.groups[0].rows : state.world, state.past || Date.now(), Boolean(state.past));
   renderReports();
   renderState();
@@ -441,6 +458,13 @@ function search() {
 }
 input.addEventListener('input', search);
 el('profileForm').addEventListener('submit', (event) => { event.preventDefault(); if (search().length) location.assign(matches.querySelector('a').href); });
+page.querySelectorAll('[data-show]').forEach((button) => button.addEventListener('click', () => {
+  asLinks = button.dataset.show === 'links';
+  const url = new URL(location.href);
+  if (asLinks) url.searchParams.set('view', 'links'); else url.searchParams.delete('view');
+  history.replaceState(null, '', url);
+  renderView();
+}));
 page.querySelectorAll('[data-zoom]').forEach((button) => button.addEventListener('click', () => globe.zoomBy(Number(button.dataset.zoom))));
 if (!state.asked) el('profileIndex').setAttribute('aria-current', 'page');
 addEventListener('popstate', readWeek);

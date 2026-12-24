@@ -1,3 +1,8 @@
+## 2026-12-24 - Follow links step by step, and a connection for AI agents (branch t3/live-map-links-mcp)
+
+- Every profile page has a Links view. Press a country, organisation, leader or report to add what it is linked to; each link says why. The same links are in a list.
+- `/api/mcp` lets an AI agent search reports and read profiles over the Model Context Protocol. It is read-only, needs no key and says what could not be checked. Tested with the official clients for the protocol of 2026 and the one before.
+
 ## 2026-12-24 - Saved searches and alerts while the page is closed (branch t3/live-map-alerts)
 
 - The report list has a filter by words and by seriousness, and "Save this search" keeps it with its kinds and place. Saved searches say how much is new since the last look.
