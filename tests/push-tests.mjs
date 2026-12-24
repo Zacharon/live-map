@@ -229,3 +229,7 @@ test("Both hosts are set up, and the service worker keeps nothing", () => {
   assert.doesNotMatch(read("sw.js"), /caches|addEventListener\('fetch'/);
   assert.equal(JSON.parse(read("manifest.webmanifest")).display, "standalone");
 });
+
+test("The database has a fixed name, so a second build finds it instead of creating it again", () => {
+  assert.match(readFileSync("wrangler.toml", "utf8"), /\[\[d1_databases\]\]\nbinding = "PUSH_DB"\ndatabase_name = "live-map-push-db"\n/);
+});

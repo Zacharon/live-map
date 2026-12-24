@@ -22,6 +22,7 @@ These rules capture the current security baseline, including PR #36.
 
 ## Alerts while the page is closed
 
+- `/api/mcp` only reads. A tool never writes, never takes an address to fetch, and never returns raw upstream errors. A request with an `Origin` other than the site's own is refused. Arguments are checked against the published schema and unknown ones are refused.
 - `/api/push` sends requests to an address a visitor gives. Only the push services in `readSubscription` (`src/push/web-push.js`) are accepted, by exact host, over HTTPS, without port or credentials, and redirects are not followed.
 - A subscription is stored only after its push service accepted a test message, so invented addresses do not fill the table. The total is capped.
 - Push addresses, their keys and the sender's private key stay in the database. They are never returned, logged or put in an error.

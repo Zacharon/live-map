@@ -21,7 +21,7 @@ Status key: **Done in this PR**, **Next**, **Later**.
 | 7 | Live planes and ships | Adapters exist; needs hosted keys and budgets | Later |
 | 8 | 3D by default | After globe load times are measured on hosting | Later |
 | 9 | Share links for everything | Small once 4 to 6 have stable ids | Later |
-| 10 | MCP server | Read-only API over stories, entities, watches | Later |
+| 10 | MCP server | Read-only tools over reports and profiles | Done 2026-12-24, see [MCP.md](MCP.md) |
 | 11 | Satellites, weather overlays, sensor looks, data credits | Polish | Later |
 
 ---
@@ -161,13 +161,7 @@ The plan as written:
 
 ## 10. MCP server
 
-**Goal:** let AI agents ask Live Map questions ("stories naming Sudan in the last day").
-
-**Steps**
-
-1. Read-only tools: `list_stories`, `get_story`, `list_events_near`, `get_entity`, `list_sources`. They call the existing public APIs, so they inherit rate limits and the public projection.
-2. Start as a local stdio server (`scripts/mcp-server.mjs`); add a remote endpoint on the Worker later.
-3. No write tools and no watches until push watches (item 2) have their privacy rules in place.
+Done on 2026-12-24 as a remote endpoint, `/api/mcp`, on both hosts. [MCP.md](MCP.md) describes it. There are no write tools, and no tools for watches or saved searches: those belong to one browser.
 
 ## 11. Later polish
 

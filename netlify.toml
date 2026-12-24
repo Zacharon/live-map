@@ -111,6 +111,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/mcp"
+  to = "/.netlify/functions/mcp"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/history"
   to = "/.netlify/functions/history"
   status = 200
