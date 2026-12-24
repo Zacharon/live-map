@@ -1,10 +1,10 @@
 /* Overlay engine: layer panel, legend and feature inspector. Everything is scoped under .ovl.
    Dark by default like the map workspace; html.light switches to the chart palette. */
 .ovl {
-  --ovl-bg:#0d1722; --ovl-raise:#132232; --ovl-edge:#304153; --ovl-text:#e6eef5; --ovl-quiet:#a1b7c8;
-  --ovl-accent:#58dedf; --ovl-warn:#ffbc56; --ovl-bad:#ff8a80; --ovl-focus:#58dedf;
+  --ovl-bg:#181b1e; --ovl-raise:#1e2225; --ovl-edge:#2e3438; --ovl-text:#eef0f0; --ovl-quiet:#a9b1b5;
+  --ovl-accent:#eef0f0; --ovl-warn:#f2b95c; --ovl-bad:#ff9084; --ovl-focus:#eef0f0;
   display:flex; flex-direction:column; gap:8px; min-width:0; max-height:100%; overflow:auto;
-  padding:10px; color:var(--ovl-text); background:var(--ovl-bg); border:1px solid var(--ovl-edge); border-radius:6px;
+  padding:10px; color:var(--ovl-text); background:var(--ovl-bg); border:1px solid var(--ovl-edge); border-radius:3px;
   font:14px/1.4 var(--font-body, "Atkinson Hyperlegible", Verdana, sans-serif); scrollbar-width:thin;
 }
 html.light .ovl {
@@ -19,18 +19,18 @@ html.light .ovl {
 .ovl-title {margin:0; font:700 16px var(--font-display, "Overpass", sans-serif); letter-spacing:.02em}
 .ovl-active {margin-right:auto; color:var(--ovl-quiet); font:12px var(--font-data, "Overpass Mono", monospace)}
 .ovl-btn {min-height:32px; padding:4px 10px; color:var(--ovl-text); background:var(--ovl-raise); border:1px solid var(--ovl-edge);
-  border-radius:4px; font:600 13px var(--font-body, sans-serif); cursor:pointer}
+  border-radius:3px; font:600 13px var(--font-body, sans-serif); cursor:pointer}
 .ovl-btn:hover:not(:disabled) {border-color:var(--ovl-accent)}
 .ovl-btn:disabled {opacity:.55; cursor:default}
 .ovl-btn-small {min-height:28px; padding:2px 8px; font-size:12px}
 .ovl-search input {box-sizing:border-box; width:100%; min-height:36px; padding:6px 10px; color:var(--ovl-text); background:var(--ovl-raise);
-  border:1px solid var(--ovl-edge); border-radius:4px; font:inherit}
+  border:1px solid var(--ovl-edge); border-radius:3px; font:inherit}
 .ovl-summary,.ovl-notice,.ovl-note,.ovl-empty {margin:0; color:var(--ovl-quiet); font-size:12px}
 .ovl-summary:empty,.ovl-notice:empty {display:none}
 .ovl-notice {color:var(--ovl-accent); overflow-wrap:anywhere}
 .ovl-group {border-top:1px solid var(--ovl-edge); padding-top:4px}
 .ovl-group-head {display:flex; align-items:center; gap:8px; min-height:32px; cursor:pointer; font:700 13px var(--font-display, sans-serif);
-  text-transform:uppercase; letter-spacing:.05em}
+}
 .ovl-group-name {margin-right:auto}
 .ovl-group-count {color:var(--ovl-quiet); font:12px var(--font-data, monospace); text-transform:none; letter-spacing:0}
 .ovl-group > .ovl-btn-small {margin:2px 0 4px}
@@ -44,7 +44,7 @@ html.light .ovl {
 .ovl-name {overflow-wrap:anywhere}
 .ovl-row.is-on .ovl-name {font-weight:700}
 .ovl-badge {padding:1px 6px; border:1px solid var(--ovl-warn); border-radius:3px; color:var(--ovl-warn);
-  font:700 11px var(--font-data, monospace); text-transform:uppercase; letter-spacing:.04em}
+  font:700 12px var(--font-data, monospace);}
 .ovl-state {color:var(--ovl-quiet); font:12px var(--font-data, monospace); font-variant-numeric:tabular-nums}
 .ovl-row[data-status=failed] .ovl-state {color:var(--ovl-bad)}
 .ovl-row[data-status=zoom] .ovl-state {color:var(--ovl-warn)}
@@ -65,20 +65,20 @@ html.light .ovl {
 .ovl-facts dd {margin:0; overflow-wrap:anywhere}
 .ovl a {color:var(--ovl-accent)}
 .ovl-legend {border-top:1px solid var(--ovl-edge); padding-top:6px}
-.ovl-h3 {margin:0 0 4px; font:700 13px var(--font-display, sans-serif); text-transform:uppercase; letter-spacing:.05em}
+.ovl-h3 {margin:0 0 4px; font:700 13px var(--font-display, sans-serif);}
 .ovl-legend-list {list-style:none; margin:0; padding:0; display:grid; gap:3px}
 .ovl-legend-item {display:flex; align-items:center; gap:8px; font-size:12px}
-.ovl-legend-state {margin-left:auto; color:var(--ovl-quiet); font:11px var(--font-data, monospace)}
-.ovl-inspector {padding:8px; background:var(--ovl-raise); border:1px solid var(--ovl-accent); border-radius:4px}
+.ovl-legend-state {margin-left:auto; color:var(--ovl-quiet); font:12px var(--font-data, monospace)}
+.ovl-inspector {padding:8px; background:var(--ovl-raise); border:1px solid var(--ovl-accent); border-radius:3px}
 .ovl-inspect-bar {display:flex; justify-content:flex-end; gap:6px}
 .ovl-inspect-title {margin:4px 0 2px; font:700 15px var(--font-display, sans-serif); overflow-wrap:anywhere}
 .ovl-inspect-layer {margin:0 0 4px; color:var(--ovl-quiet); font-size:12px}
 .ovl-inspector .ovl-facts {font-size:13px}
 .ovl-mono {font-family:var(--font-data, monospace)}
-.ovl-attrib {margin:4px 0 0; color:var(--ovl-quiet); font-size:11px}
+.ovl-attrib {margin:4px 0 0; color:var(--ovl-quiet); font-size:12px}
 .ovl-picks {list-style:none; margin:4px 0 0; padding:0; display:grid; gap:4px; max-height:260px; overflow:auto}
 .ovl-picks button {display:grid; width:100%; min-height:40px; padding:4px 8px; text-align:left; color:var(--ovl-text);
-  background:var(--ovl-bg); border:1px solid var(--ovl-edge); border-radius:4px; cursor:pointer; font:inherit}
+  background:var(--ovl-bg); border:1px solid var(--ovl-edge); border-radius:3px; cursor:pointer; font:inherit}
 .ovl-picks button span {color:var(--ovl-quiet); font-size:12px}
 .ovl-picks button:hover {border-color:var(--ovl-accent)}
 .leaflet-container.ovl-hover {cursor:pointer}

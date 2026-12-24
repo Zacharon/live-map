@@ -25,5 +25,5 @@ test("phones and coarse pointers get 44 px toolbar and widget-header targets", (
 
 test("desktop density is unchanged", () => {
   assert.match(css, /\n\.mw button \{padding:4px 10px;min-height:30px;cursor:pointer\}/);
-  assert.match(css, /\n\.mw-tools button \{min-height:26px;padding:1px 7px;font-size:11px\}/);
+  assert.match(css, /\n\.mw-tools button \{min-height:26px;padding:1px 7px;font-size:12px\}/);
 });

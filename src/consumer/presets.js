@@ -1,3 +1,5 @@
+import { CATEGORIES } from "../config.js";
+
 export const CONSUMER_PRESETS = {
   explore: {
     id: "explore",
@@ -39,6 +41,19 @@ export const PRESET_ORDER = ["strategic-watch", "red-sea", "hormuz", "suez", "pa
 export function severitySetFromMinimum(severities, minimumSeverity = "high") {
   const threshold = severities[minimumSeverity]?.score ?? severities.high.score;
   return new Set(Object.entries(severities).filter(([, value]) => value.score >= threshold).map(([key]) => key));
+}
+
+function sameItems(actual, expected) {
+  return actual.size === expected.length && expected.every((item) => actual.has(item));
+}
+
+// The chip lights up only while the domain and layer filters in effect are the
+// preset's own. Otherwise "Conflicts" could sit lit above a weather list.
+export function shownPresetId(selectedId, filters) {
+  const preset = CONSUMER_PRESETS[selectedId];
+  if (!preset || !sameItems(filters.domains, preset.domains)) return null;
+  const layers = preset.layers.length ? preset.layers : Object.keys(CATEGORIES);
+  return sameItems(filters.categories, layers) ? selectedId : null;
 }
 
 export function presetById(id) {

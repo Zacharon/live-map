@@ -47,7 +47,11 @@ export function representativePoint(geometry) {
   };
 }
 
-function eonetSeverity(category) {
+const PLANNED_BURN = /^prescribed (fire|burn)/i;
+
+function eonetSeverity(category, title) {
+  // A burn that a land manager set on purpose is not a high-severity wildfire.
+  if (PLANNED_BURN.test(title || "")) return 20;
   if (category === "wildfire" || category === "storm") return 70;
   if (category === "volcano" || category === "flood") return 55;
   return 40;
@@ -83,7 +87,7 @@ export function normalizeEonetEvent(rawEvent, now = new Date()) {
     startedAt: geometry?.date || null,
     updatedAt: geometry?.date || null,
     ingestedAt: now,
-    severity: eonetSeverity(category),
+    severity: eonetSeverity(category, rawEvent.title),
     confidence: 82,
     status: rawEvent.closed ? "resolved" : "monitoring",
     sourceName: "NASA EONET",
@@ -102,7 +106,7 @@ export function normalizeEonetEvent(rawEvent, now = new Date()) {
       geometryType: geometry?.type || "Unknown",
       verificationStatus: "primary-confirmed",
       coordinateMethod: point.method,
-      severityReason: `NASA EONET lists this as an ${rawEvent.closed ? "historical/closed" : "open"} ${category} event.`,
+      severityReason: PLANNED_BURN.test(rawEvent.title || "") ? "NASA EONET lists this as a planned burn, set on purpose by land managers." : `NASA EONET lists this as an ${rawEvent.closed ? "historical/closed" : "open"} ${category} event.`,
       details: {
         Category: rawEvent.categories?.map((item) => item.title).join(", ") || category,
         Status: rawEvent.closed ? "Closed" : "Open",

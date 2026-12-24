@@ -1,6 +1,8 @@
+import { eventMagnitude } from "../alerts/rules.js";
 import { CATEGORIES, SEVERITIES } from "../config.js";
-import { escapeHtml, exactTime, safeSourceUrl } from "../events/event-normalizer.js";
+import { escapeHtml, exactTime, relativeTime, safeSourceUrl } from "../events/event-normalizer.js";
 import { normalizeVerificationStatus } from "../events/event-quality.js";
+import { symbolMarkup, toolKindId } from "../map/report-symbols.js";
 
 export function verificationLabel(value) {
   return {
@@ -11,24 +13,37 @@ export function verificationLabel(value) {
   }[normalizeVerificationStatus(value)];
 }
 
+/** One report as a row: what kind, how serious, what happened, how long ago, who says so. */
 export function renderWatchEventCard(event, { cardMode = "compact", selectedEventId = null, changeStatus = null } = {}) {
   const expanded = cardMode === "expanded";
-  const category = CATEGORIES[event.category] || CATEGORIES.other;
-  const severity = SEVERITIES[event.severity] || SEVERITIES.low;
+  const category = event.domainLabel || (CATEGORIES[event.category] || CATEGORIES.other).label;
+  const severity = SEVERITIES[event.severity] || SEVERITIES.unknown;
   const sourceUrl = safeSourceUrl(event.sourceUrl);
+  const source = escapeHtml(event.sourceName || "Unknown source");
   const confidence = Number.isFinite(event.confidence) ? `${Math.round(event.confidence)}%` : "Not scored";
-  const status = verificationLabel(event.verificationStatus);
-  const location = event.geographic === false ? "No supported map location" : event.place || event.country || "Location unknown";
   const selected = String(event.id) === String(selectedEventId);
   const changed = ["new", "updated"].includes(changeStatus) ? changeStatus : "";
-  return `<article class="event-card ${expanded ? "expanded" : "compact"} record-${escapeHtml(event.recordKind || "event")}${selected ? " is-selected" : ""}${changed ? ` is-${changed}` : ""}" data-id="${escapeHtml(event.id)}" ${selected ? 'aria-current="true"' : ""}>
-    <div class="event-meta"><span class="category-pill" style="--cat:${event.taxonomyColor || category.color}">${escapeHtml(event.domainLabel || category.label)}</span><span class="severity-tag" style="--sev:${severity.color}">${escapeHtml(severity.label)}</span>${changed ? `<span class="change-badge change-badge-${changed}">${changed === "new" ? "New" : "Updated"}</span>` : ""}</div>
-    <h2><button type="button" class="event-title-button" data-event-detail="${escapeHtml(event.id)}">${escapeHtml(event.title)}</button></h2>
-    <div class="consumer-card-line"><span>${escapeHtml(location)}</span><time title="Occurrence: ${escapeHtml(exactTime(event.occurredAt))}">${event.occurredAt == null ? 'Time unknown' : escapeHtml(new Date(event.occurredAt).toLocaleString('en-GB', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'UTC' })) + ' UTC'}</time></div>
-    ${expanded ? `<p class="event-summary">${escapeHtml(event.summary || "No summary supplied.")}</p><dl class="event-facts"><div><dt>Occurred</dt><dd>${escapeHtml(exactTime(event.occurredAt))}</dd></div><div><dt>Published</dt><dd>${escapeHtml(exactTime(event.firstReportedAt))}</dd></div><div><dt>Confidence</dt><dd>${confidence}</dd></div></dl>` : ""}
-    <div class="source-row standard-source-row"><span>${escapeHtml(event.sourceName || "Unknown source")}</span><span class="verification-label" data-verification="${escapeHtml(event.verificationStatus || "unverified")}">${status}</span>${sourceUrl ? `<a class="mini-source-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Source ↗</a>` : ""}<button type="button" class="mini-source-link event-detail-button" data-event-detail="${escapeHtml(event.id)}">Inspect</button></div>
+  const magnitude = event.category === "earthquake" ? eventMagnitude(event) : null;
+  const named = event.place || event.country || "";
+  const place = event.geographic === false ? "Not placed on the map" : !named ? "Location unknown" : event.title?.includes(named) ? "" : named;
+  const words = `${severity === SEVERITIES.unknown ? "Severity unknown" : severity.label}, ${category}`;
+  return `<article class="event-card ${expanded ? "expanded" : "compact"} record-${escapeHtml(event.recordKind || "event")}${selected ? " is-selected" : ""}${changed ? ` is-${changed}` : ""}" data-id="${escapeHtml(event.id)}" style="--sev:${severity.color}" ${selected ? 'aria-current="true"' : ""}>
+    <span class="event-mark-cell" role="img" aria-label="${escapeHtml(words)}" title="${escapeHtml(words)}">${magnitude === null ? symbolMarkup(toolKindId(event)) : `<b>${magnitude.toFixed(1)}</b>`}</span>
+    <div class="event-body">
+      <div class="event-head"><h2><button type="button" class="event-title-button" data-event-detail="${escapeHtml(event.id)}">${escapeHtml(event.title)}</button></h2><time title="Happened ${escapeHtml(exactTime(event.occurredAt))}">${event.occurredAt == null ? "Time unknown" : escapeHtml(relativeTime(event.occurredAt))}</time></div>
+      ${place ? `<p class="event-place">${escapeHtml(place)}</p>` : ""}
+      ${expanded ? `<p class="event-summary">${escapeHtml(event.summary || "No summary supplied.")}</p><dl class="event-facts"><div><dt>Occurred</dt><dd>${escapeHtml(exactTime(event.occurredAt))}</dd></div><div><dt>Published</dt><dd>${escapeHtml(exactTime(event.firstReportedAt))}</dd></div><div><dt>Confidence</dt><dd>${confidence}</dd></div></dl>` : ""}
+      <p class="event-origin">${changed ? `<span class="change-badge change-badge-${changed}">${changed === "new" ? "New" : "Updated"}</span>` : ""}<span class="event-severity">${escapeHtml(severity === SEVERITIES.unknown ? "Severity unknown" : severity.label)}</span>${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${source} ↗</a>` : `<span>${source}</span>`}<span class="verification-label" data-verification="${escapeHtml(event.verificationStatus || "unverified")}">${verificationLabel(event.verificationStatus)}</span></p>
+    </div>
   </article>`;
 }
+
+// What a person loses when a feed is missing, in words. Other ids are shown as they are.
+const SOURCE_LABELS = {
+  usgs: 'earthquakes (USGS)', 'nws-alerts': 'US weather warnings', eonet: 'natural events (NASA)', gdacs: 'disaster alerts (GDACS)',
+  'nasa-firms': 'satellite fires (NASA)', reliefweb: 'humanitarian reports', bluesky: 'Bluesky posts', 'nhc-current-storms': 'hurricanes (NHC)',
+};
+const sourceLabel = (id) => SOURCE_LABELS[id] || (id.endsWith('-rss') ? `${id.slice(0, -4)} news` : id);
 
 export function workspaceCoverage({ demo, dataMode, sourceStatus = {}, apiStatus, apiFailure,localPreview }) {
   if (demo || dataMode === "mixed") return { label: "Synthetic demo", detail: "Invented map reports. Historical measurements are labeled separately.", status: "synthetic" };
@@ -42,23 +57,35 @@ export function workspaceCoverage({ demo, dataMode, sourceStatus = {}, apiStatus
   if (dataMode === "public" && !providers.length) return { label: "Historical snapshots", detail: "Saved public extracts; current operating conditions and unreported areas remain unknown.", status: "historical" };
   if (!providers.length) return { label: "Coverage unknown", detail: "No source diagnostics are available. Loaded records do not establish current coverage.", status: "unknown" };
   const { live, partial, down, off } = coverageCounts(providers);
-  // Short enough for one line on a phone; the breakdown is in the popover and on /diagnostics.
-  const label = [`${live} live`, partial && `${partial} partial`, down && `${down} down`].filter(Boolean).join(' · ');
-  return { label, detail: `${live} reporting, ${partial} partial (some feeds failed, or older cached data shown), ${down} down, ${off} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: partial || down ? "partial" : live ? "available" : "unknown" };
+  // Say what is missing, by name when it is one source. The rest is in the popover and on /diagnostics.
+  const named = (bucket) => Object.entries(sourceStatus).filter(([, item]) => sourceBucket(item) === bucket).map(([id, item]) => item.name || sourceLabel(id));
+  const gone = named('down'), thin = named('partial');
+  const list = (names) => names.length === 1 ? names[0] : `${names.length} sources`;
+  const label = gone.length ? `Missing: ${list(gone)}` : thin.length ? `Incomplete: ${list(thin)}` : live ? (live === 1 ? '1 source answered' : `All ${live} sources answered`) : 'No sources switched on';
+  const names = [gone.length && `No reports from ${gone.join(', ')}.`, thin.length && `Older or incomplete reports from ${thin.join(', ')}.`].filter(Boolean).join(' ');
+  return { label, detail: `${names ? names + ' ' : ''}${live} reporting, ${partial} partial (some feeds failed, or older cached data shown), ${down} down, ${off} switched off or awaiting setup. Unreported areas are coverage gaps, not evidence of safety.`, status: partial || down ? "partial" : live ? "available" : "unknown" };
 }
 
 // Each source lands in exactly one bucket. Switched-off sources are a setup choice, not a fault, so they
 // never make the summary read as partial. A source that still returned records (fresh or cached) after a
 // failure is partial, as "delayed or partial" on /diagnostics; one with nothing to show is down.
+function sourceBucket(item) {
+  if (['configuration-required', 'disabled'].includes(item.status)) return 'off';
+  if (item.ok && !item.stale && !['degraded', 'unavailable', 'stale'].includes(item.status)) return 'live';
+  return item.ok || item.stale ? 'partial' : 'down';
+}
+
 export function coverageCounts(providers) {
   const counts = { live: 0, partial: 0, down: 0, off: 0 };
-  for (const item of providers) {
-    if (['configuration-required', 'disabled'].includes(item.status)) counts.off += 1;
-    else if (item.ok && !item.stale && !['degraded', 'unavailable', 'stale'].includes(item.status)) counts.live += 1;
-    else if (item.ok || item.stale) counts.partial += 1;
-    else counts.down += 1;
-  }
+  for (const item of providers) counts[sourceBucket(item)] += 1;
   return counts;
+}
+
+// The map draws the most serious reports first and keeps the rest for closer zoom.
+export function shownCount(shown, total) {
+  if (!total) return 'No reports to draw here';
+  if (shown >= total) return `Showing all ${total} ${total === 1 ? 'report' : 'reports'} in view`;
+  return `Showing the ${shown} most serious of ${total} reports in view. Zoom in for the rest.`;
 }
 
 export function renderWorkspaceSummary(container, { state, events, band }) {

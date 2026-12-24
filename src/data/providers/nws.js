@@ -4,7 +4,9 @@ import { timestampMs } from "../../events/event-values.js";
 
 export const NWS_ACTIVE_ALERTS_URL = "https://api.weather.gov/alerts/active";
 
-const FALLBACK_US_POINT = { latitude: 39.8283, longitude: -98.5795, method: "United States coverage fallback; alert has no provider geometry" };
+// Many alerts name counties or forecast zones and carry no shape. They stay
+// off the map: a made-up point would show an Alaska gale in Kansas.
+const NO_POINT = { latitude: null, longitude: null, method: "No location fallback used; alert has no provider geometry" };
 
 // CAP severity sets the band. Platform bands: critical >= 85, high >= 65,
 // medium >= 35, low below. Extreme is critical, Severe high, Moderate medium,
@@ -70,7 +72,7 @@ function collectCoordinatePairs(value, output = []) {
 
 export function representativeNwsPoint(geometry) {
   const pairs = collectCoordinatePairs(geometry?.coordinates || []);
-  if (!pairs.length) return FALLBACK_US_POINT;
+  if (!pairs.length) return NO_POINT;
   const sum = pairs.reduce(
     (acc, pair) => {
       acc.longitude += pair[0];
@@ -106,6 +108,13 @@ function summarizeText(value, maxLength = 420) {
   return `${text.slice(0, maxLength - 1).trim()}...`;
 }
 
+function alertTitle(eventName, areaDesc) {
+  const areas = String(areaDesc || "").split(";").map((area) => area.trim()).filter(Boolean);
+  if (!areas.length) return eventName;
+  const more = areas.length - 1;
+  return `${eventName}: ${areas[0]}${more ? ` and ${more} more ${more === 1 ? "area" : "areas"}` : ""}`;
+}
+
 // An alert clock that does not parse is treated as absent, like the other
 // normalizers do: the next reported clock is used, and no time is ever invented.
 function reportedClock(value) {
@@ -129,6 +138,11 @@ function nwsSeverityReason(properties) {
   if (tier) parts.push(`Product tier: ${tier} (Warning > Watch > Advisory > Statement).`);
   if (inactive) parts.push("Cancelled or past alert; scored low.");
   return parts.join(" ");
+}
+
+export function isActualAlert(feature) {
+  const status = feature?.properties?.status;
+  return !status || String(status).toLowerCase() === "actual";
 }
 
 export function normalizeNwsAlert(feature, now = new Date()) {
@@ -157,10 +171,11 @@ export function normalizeNwsAlert(feature, now = new Date()) {
     category: "storm",
     type: nwsType(eventName),
     subtype: eventName,
-    title: headline,
+    title: alertTitle(eventName, properties.areaDesc),
     description: [description, instruction ? `Recommended action: ${instruction}` : ""].filter(Boolean).join(" "),
     latitude: point.latitude,
     longitude: point.longitude,
+    nonGeographicReason: point.latitude === null ? "The National Weather Service names the area but gives no map shape for this alert." : null,
     countryCode: "US",
     countryName: "United States",
     region: properties.areaDesc || null,
@@ -185,6 +200,7 @@ export function normalizeNwsAlert(feature, now = new Date()) {
       severityReason: nwsSeverityReason(properties),
       details: {
         Event: eventName,
+        Headline: headline,
         Severity: properties.severity || "Unknown",
         Urgency: properties.urgency || "Unknown",
         Certainty: properties.certainty || "Unknown",
@@ -207,6 +223,8 @@ export async function fetchNwsAlerts(context) {
   const normalized = [];
   const rejected = [];
   for (const feature of data.features || []) {
+    // CAP marks drills and keep-alive messages as Test, Exercise, System or Draft. They are not warnings.
+    if (!isActualAlert(feature)) continue;
     const result = normalizeNwsAlert(feature, now);
     if (result.event) normalized.push(result.event);
     else rejected.push({ id: feature?.properties?.id || feature?.id || null, errors: result.errors });

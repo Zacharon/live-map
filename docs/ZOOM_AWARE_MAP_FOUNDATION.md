@@ -40,7 +40,7 @@ Local transport example: `?demo=foundation&mapState=1&lat=25.4&lon=56.1&zoom=8&t
 
 Wind: Layers → Synthetic wind field. Native canvas samples a periodic mathematical vector field; metadata: synthetic model, m/s, illustrative 10 m surface, valid 2026-09-08 12:00 UTC, extent 60°S–75°N. Arrows point toward flow. Opacity works. No animation timer, no provider polling; off removes listeners and hidden tabs hide drawing. It is a renderer proof, not weather. No global field was fabricated from city forecasts.
 
-OpenStreetMap street is the default. QA observed the old CARTO dark endpoint returning “API KEY REQUIRED” image tiles despite successful HTTP loads; its selector is now disabled and old dark links resolve to street. Satellite remains selectable. Basemap entitlement and capacity must be reviewed before publication; tile HTTP success alone cannot detect watermark/access-denial imagery.
+The plain map is the default. In the dark theme it is the painted Earth (`src/map/earth-tiles.js`): bundled pictures to zoom 4, then Esri's ocean map and hillshade to zoom 9, Esri's grey canvas with hillshade closer in, and NASA's 2016 city lights to zoom 8 on the side where it is night. In the light theme it is Esri's light grey canvas. None needs a key. QA observed the old CARTO dark endpoint returning “API KEY REQUIRED” image tiles despite successful HTTP loads, so it is no longer used. Street and satellite remain selectable. Basemap entitlement and capacity must be reviewed before publication; tile HTTP success alone cannot detect watermark/access-denial imagery.
 
 ## Source/access matrix
 

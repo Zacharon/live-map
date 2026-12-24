@@ -23,6 +23,10 @@ export function addMapContext(group, map, L) {
   const pane = map.getPane('context-labels') || map.createPane('context-labels');
   pane.style.zIndex = '260';
   pane.style.pointerEvents = 'none';
+  // City names sit above the report markers and just over their own point, so a marker never covers the name.
+  const cityPane = map.getPane('context-cities') || map.createPane('context-cities');
+  cityPane.style.zIndex = '610';
+  cityPane.style.pointerEvents = 'none';
   const layer = L.layerGroup().addTo(group);
   const renderer = L.canvas({pane:'context-labels',padding:0.1});
   let revision = 0;
@@ -54,8 +58,8 @@ export function addMapContext(group, map, L) {
         occupied.push({x:point.x,y:point.y,radius});
         const label = document.createElement('span');
         label.textContent = name;
-        L.marker(pos,{pane:'context-labels',interactive:false,keyboard:false,
-          icon:L.divIcon({className:'context-city',html:label,iconSize:[2*radius,18]})}).addTo(layer);
+        L.marker(pos,{pane:'context-cities',interactive:false,keyboard:false,
+          icon:L.divIcon({className:'context-city',html:label,iconSize:[2*radius,18],iconAnchor:[radius,32]})}).addTo(layer);
       }
     }
   }

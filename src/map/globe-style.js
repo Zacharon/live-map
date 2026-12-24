@@ -85,18 +85,18 @@ export function severityColor(severity) {
 }
 
 /**
- * Marker grammar: the core keeps the category colour used by the 2D map key;
- * the ring and halo carry severity, and size grows with severity.
+ * Marker grammar, the same as the 2D map key: colour is severity, and size
+ * grows with severity. High and critical reports get a flat outer disc.
  */
 export function markerSpec(event = {}, selected = false) {
   const rank = severityRank(event.severity);
   const lead = Boolean(event.recordKind && event.recordKind !== "event");
   const core = selected ? 9 : [3, 4, 5, 6, 7][rank] ?? 4;
   return {
-    key: [event.taxonomyColor || "", event.severity || "", lead, selected].join("|"),
+    key: [event.severity || "", lead, selected].join("|"),
     core,
     ring: severityColor(event.severity),
-    fill: event.taxonomyColor || "#e9bb72",
+    fill: severityColor(event.severity),
     halo: selected || rank >= 3,
     haloAlpha: selected ? 0.45 : rank >= 4 ? 0.38 : 0.24,
     alpha: lead ? 0.5 : 1,

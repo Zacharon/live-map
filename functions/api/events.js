@@ -1,3 +1,4 @@
+import { withBriefOption } from "../../src/api/events-brief.js";
 import { guardApiRequest } from "../../src/api/rate-limit.js";
 
 function installCloudflareEnv(env) {
@@ -20,8 +21,8 @@ export async function onRequest(context) {
   // Load shared code after context.env is installed because provider modules may
   // inspect server-only environment during initialization in both runtimes.
   const { createEventsResponse } = await import("../../src/api/events-response.js");
-  return createEventsResponse(context.request, {
+  return withBriefOption(context.request, await createEventsResponse(context.request, {
     env: context.env,
     runtimeMode: "cloudflare-pages-function",
-  });
+  }));
 }

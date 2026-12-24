@@ -12,38 +12,114 @@
   <meta property="og:title" content="Live Map — public event map" />
   <meta property="og:description" content="Source-transparent public-information map. Not emergency dispatch." />
   <meta property="og:image" content="/favicon.svg" />
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="vendor/leaflet-markercluster/MarkerCluster.css" />
-  <link rel="stylesheet" href="vendor/leaflet-markercluster/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="source-explorer.css" />
-  <link rel="stylesheet" href="dashboard-v2.css" />
-  <link rel="stylesheet" href="map-workspace.css" />
   <link rel="stylesheet" href="chart-tokens.css" />
-  <link rel="stylesheet" href="chart.css" />
-  <link rel="stylesheet" href="sensor.css" />
-  <link rel="stylesheet" href="explore.css" />
-  <link rel="stylesheet" href="terminal.css" />
-  <link rel="stylesheet" href="orbit-view.css" />
-  <link rel="stylesheet" href="local-view.css" />
-  <link rel="stylesheet" href="markets-terminal.css" />
-  <link rel="stylesheet" href="overlays.css" />
-  <link rel="stylesheet" href="weather.css" />
-  <link rel="stylesheet" href="markets-workspace.css" />
-  <link rel="stylesheet" href="live-desk.css" />
-  <link rel="stylesheet" href="motion.css" />
-  <link rel="stylesheet" href="forecast.css" />
-  <link rel="stylesheet" href="traffic.css" />
-  <link rel="stylesheet" href="investigate.css" />
-  <link rel="stylesheet" href="alerts.css" />
-  <link rel="stylesheet" href="agent.css" />
-  <link rel="stylesheet" href="tool-desk.css" />
-  <link rel="stylesheet" href="palette.css" />
+  <link rel="stylesheet" href="near.css" />
+  <!-- boot.js copies these in for the full workspace only. Order matters. -->
+  <template id="workspaceStyles">
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="vendor/leaflet-markercluster/MarkerCluster.css" />
+    <link rel="stylesheet" href="vendor/leaflet-markercluster/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="source-explorer.css" />
+    <link rel="stylesheet" href="dashboard-v2.css" />
+    <link rel="stylesheet" href="map-workspace.css" />
+    <link rel="stylesheet" href="chart-tokens.css" />
+    <link rel="stylesheet" href="chart.css" />
+    <link rel="stylesheet" href="sensor.css" />
+    <link rel="stylesheet" href="explore.css" />
+    <link rel="stylesheet" href="terminal.css" />
+    <link rel="stylesheet" href="orbit-view.css" />
+    <link rel="stylesheet" href="local-view.css" />
+    <link rel="stylesheet" href="markets-terminal.css" />
+    <link rel="stylesheet" href="overlays.css" />
+    <link rel="stylesheet" href="weather.css" />
+    <link rel="stylesheet" href="markets-workspace.css" />
+    <link rel="stylesheet" href="live-desk.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <link rel="stylesheet" href="forecast.css" />
+    <link rel="stylesheet" href="traffic.css" />
+    <link rel="stylesheet" href="investigate.css" />
+    <link rel="stylesheet" href="alerts.css" />
+    <link rel="stylesheet" href="agent.css" />
+    <link rel="stylesheet" href="tool-desk.css" />
+    <link rel="stylesheet" href="palette.css" />
+    <link rel="stylesheet" href="console.css" />
+  </template>
+  <script src="boot.js"></script>
 </head>
-<body class="map-workspace">
+<body>
+  <div id="nearPage" class="near">
+    <header class="near-bar">
+      <a class="near-brand" href="/">Live Map</a>
+      <p class="near-state"><span id="nearCheckedAt" role="status">Loading reports</span> <button id="nearAgain" type="button" hidden>Check again</button></p>
+      <nav aria-label="More"><a href="/sources">Sources</a><a href="/diagnostics">Source status</a><a href="/about">About and limits</a><a href="/?view=explore">All tools</a></nav>
+    </header>
+    <main class="near-main">
+      <div class="near-column">
+        <section class="near-lead" aria-label="Look up a place">
+          <noscript><p class="near-missing">This page needs JavaScript to look up reports. The <a href="/sources">source list</a> has the original publishers.</p></noscript>
+          <form id="nearForm" class="near-search" autocomplete="off">
+            <label for="nearInput">Town or city</label>
+            <input id="nearInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="For example Kathmandu" aria-describedby="nearHelp" />
+            <ul id="nearMatches" class="near-matches" aria-label="Matching towns" hidden></ul>
+            <p id="nearHelp" class="near-help" role="status"></p>
+          </form>
+          <div id="nearPick">
+            <h1>What happened near a place you care about?</h1>
+            <p>Type a town to see what was reported around it this week, who says so, and what we could not check.</p>
+            <div class="near-tries">
+              <button id="nearLocate" type="button">Use the town nearest me</button>
+              <button type="button" data-near-place='{"name":"Los Angeles","country":"United States of America","lat":34.05,"lon":-118.24}'>Los Angeles</button>
+              <button type="button" data-near-place='{"name":"Tokyo","country":"Japan","lat":35.69,"lon":139.75}'>Tokyo</button>
+              <button type="button" data-near-place='{"name":"Kathmandu","country":"Nepal","lat":27.72,"lon":85.31}'>Kathmandu</button>
+            </div>
+          </div>
+          <div id="nearAnswer" hidden>
+            <div class="near-name"><p id="nearName"></p><button id="nearChange" type="button">Back to the world</button></div>
+            <h1 id="nearTitle" tabindex="-1"></h1>
+            <p id="nearDetail"></p>
+            <ul id="nearWarnings" class="near-alerts" aria-label="Weather warnings for this place"></ul>
+            <div class="near-place">
+              <label>Within <select id="nearRadius"></select></label>
+            </div>
+          </div>
+        </section>
+        <section class="near-kinds" aria-labelledby="nearKindsTitle">
+          <h2 id="nearKindsTitle">Shown on the map</h2>
+          <ul id="nearKinds"></ul>
+        </section>
+        <section class="near-notes" aria-labelledby="nearMissingTitle">
+          <h2 id="nearMissingTitle">What is missing</h2>
+          <p id="nearMissing">Loading.</p>
+          <details id="nearChecked">
+            <summary>What was checked</summary>
+            <ul id="nearSources"></ul>
+          </details>
+          <p class="near-small">Public reports only. Not an emergency service: in danger, call your local emergency number.</p>
+          <p class="near-small">Your place stays in this browser. For a US town we send its position to the National Weather Service. Map pictures come from Esri and NASA.</p>
+        </section>
+      </div>
+      <section class="near-stage" aria-label="Map">
+        <div id="nearGlobe" class="near-globe" tabindex="0" role="group" aria-label="Globe of this week's reports. Arrow keys turn it. The same reports are in the list."></div>
+        <div id="nearMap" class="near-map" hidden></div>
+        <div id="nearZoom" class="near-zoom"><button type="button" data-zoom="1.5" aria-label="Zoom in">+</button><button type="button" data-zoom="0.667" aria-label="Zoom out">&#8722;</button></div>
+        <p id="nearKey" class="near-key"><span data-severity="critical">Critical</span><span data-severity="high">High</span><span data-severity="medium">Medium</span><span data-severity="low">Low</span><span class="near-key-note" id="nearCaption">Bigger ring, stronger quake. Dark is night. City lights: 2016, not live.</span></p>
+      </section>
+      <section id="nearStrip" class="near-strip" aria-label="Time"></section>
+      <section class="near-feed" aria-labelledby="nearFeedTitle">
+        <header>
+          <h2 id="nearFeedTitle">Reports this week</h2>
+          <div class="near-order" role="group" aria-label="Order of the list"><button type="button" data-order="serious">Most serious</button><button type="button" data-order="newest">Newest</button></div>
+        </header>
+        <div id="nearList" class="near-list"></div>
+      </section>
+    </main>
+  </div>
+  <!-- The full workspace. boot.js copies it into the page when the address asks for it. -->
+  <template id="workspacePage">
   <div class="app-shell">
     <header class="topbar" role="banner">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M6 8h20M6 24h20"/></svg></span><div><strong>Live Map</strong><span>Public reports, linked to their sources</span></div></div>
+      <a class="brand" href="/" aria-label="Live Map: what happened near a place"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26M6 8h20M6 24h20"/></svg></span><div><strong>Live Map</strong><span>Public reports, linked to their sources</span></div></a>
       <nav id="dashboardNav" class="dashboard-nav consumer-nav" aria-label="Main navigation"><button class="dashboard-tab active" type="button">Watch</button><button class="dashboard-tab" type="button">Passages</button><button class="dashboard-tab" type="button">Open reports</button></nav>
       <section class="global-search search-wrap" aria-label="Global search">
         <label for="globalSearch">Search</label>
@@ -61,9 +137,11 @@
             <a href="/countries">Country scores</a>
             <button type="button" data-open-drawer="left">Advanced filters</button>
             <button type="button" data-open-drawer="right">Saved views</button>
-            <label for="baseMap">2D basemap</label><select id="baseMap"><option value="satellite">Satellite</option><option value="dark">Dark map</option><option value="street" selected>Street map</option><option value="local-earth">Offline dark geography</option></select>
+            <label for="baseMap">2D basemap</label><select id="baseMap"><option value="satellite">Satellite</option><option value="dark" selected>Plain map</option><option value="street">Street map</option><option value="local-earth">Offline dark geography</option></select>
             <label for="dataMode">Data mode</label><select id="dataMode"><option value="public">Public reports</option><option value="mixed">Demo / mixed</option></select>
             <button type="button" class="tools-theme" data-theme-toggle>Light theme</button>
+            <details class="tools-more"><summary>Map look</summary><div class="sensor-modes" role="group" aria-label="Map view mode"><button type="button" data-sensor-mode="normal" aria-pressed="true">Normal</button><button type="button" data-sensor-mode="night" aria-pressed="false">Night vision</button><button type="button" data-sensor-mode="thermal" aria-pressed="false">Thermal</button><button type="button" data-sensor-mode="crt" aria-pressed="false">Scanlines</button></div></details>
+            <details class="tools-more"><summary>Saved exchange rates</summary><section id="rateRail" aria-label="Saved exchange rates"><div>ECB snapshot<time></time></div><div class="rate-cards"></div></section></details>
           </div>
         </details>
         <span id="systemStatus" class="status" aria-live="polite"><i></i> Connecting</span>
@@ -166,7 +244,6 @@
       <output id="demoPerf" class="demo-perf" hidden aria-live="polite"></output>
       <div id="map"></div>
       <div class="sensor-frame" aria-hidden="true"></div>
-      <div class="sensor-modes" role="group" aria-label="Map view mode"><button type="button" data-sensor-mode="normal" aria-pressed="true">Normal</button><button type="button" data-sensor-mode="night" aria-pressed="false">Night vision</button><button type="button" data-sensor-mode="thermal" aria-pressed="false">Thermal</button><button type="button" data-sensor-mode="crt" aria-pressed="false">Scanlines</button></div>
       <div id="globeStage" class="globe-stage" hidden></div>
       <button type="button" id="priceStrip" data-markets hidden></button>
       <div class="map-toolbar">
@@ -174,7 +251,7 @@
         <button id="refreshNow">Refresh reports</button><button type="button" id="focusMap" aria-pressed="false">Focus map</button>
       </div>
       <div class="map-context"><span class="context-kicker">SPATIAL VIEW</span><strong id="mapScale">World</strong><span id="mapCount">Loading reports…</span><button type="button" id="streetDetail" data-basemap-switch="street" hidden>Use street tiles for detail</button><span id="watchModeChip" class="watch-mode-chip" data-watch-mode="historical">Historical public extract</span><details><summary>What this map leaves out</summary><p id="attentionNote"></p><p>Unreported areas are coverage gaps, not an indication of safety.</p></details></div>
-      <details class="map-legend-disclosure"><summary>Map key</summary><div id="mapLegend" class="legend"></div><p>Each dot is a report location. Zoom in to see more. The selected report has a ring.</p></details>
+      <details class="map-legend-disclosure"><summary>Map key</summary><div id="mapLegend" class="legend"></div></details>
       <details id="lensGuide" class="lens-guide" hidden><summary id="lensGuideTitle">Layer guide</summary><div id="lensGuideContent"></div></details>
       <div id="mapHealth" class="map-health" hidden></div>
       <div id="watchDockHost"></div>
@@ -200,7 +277,6 @@
         <div class="time-track"><div class="time-bars" aria-hidden="true"></div><input type="range" min="0" step="1" aria-label="Report window end in UTC" /></div>
         <button type="button" data-latest>Latest</button>
       </section>
-      <section id="rateRail" aria-label="Saved exchange rates"><div>ECB snapshot<time></time></div><div class="rate-cards"></div></section>
     </main>
 
     <aside id="eventDrawer" class="event-panel right-panel drawer drawer-right open" aria-label="Event feed">
@@ -298,5 +374,6 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/leaflet-markercluster/leaflet.markercluster.js"></script>
   <script type="module" src="app.js"></script>
+  </template>
 </body>
 </html>

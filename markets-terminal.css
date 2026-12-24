@@ -4,12 +4,12 @@
    selection and keyboard focus only. Numbers use tabular figures. */
 
 #marketsDialog[data-terminal] {
-  --mt-bg:#070d15; --mt-panel:#0a121d; --mt-raise:#0f1a28; --mt-hover:#13233a;
-  --mt-rule:#1b2735; --mt-rule-strong:#2f4052;
-  --mt-ink:#edf2f7; --mt-soft:#a9b8c8; --mt-faint:#7d8ea2;
-  --mt-aqua:#28e5e1; --mt-sel:#ff3689; --mt-on-sel:#ffffff; --mt-on-aqua:#03181a;
-  --mt-up:#28e5e1; --mt-down:#ff7d5c; --mt-warn:#f4b84a;
-  --mt-area-up:rgba(40,229,225,.13); --mt-area-down:rgba(255,125,92,.12);
+  --mt-bg:#101214; --mt-panel:#181b1e; --mt-raise:#1e2225; --mt-hover:#24292d;
+  --mt-rule:#2e3438; --mt-rule-strong:#4a5359;
+  --mt-ink:#eef0f0; --mt-soft:#a9b1b5; --mt-faint:#8d969b;
+  --mt-aqua:#eef0f0; --mt-sel:#ff5aa8; --mt-on-sel:#ffffff; --mt-on-aqua:#101214;
+  --mt-up:#86cb9e; --mt-down:#ff9084; --mt-warn:#f2b95c;
+  --mt-area-up:rgba(134,203,158,.13); --mt-area-down:rgba(255,125,92,.12);
   --mt-mono:"Overpass Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
   --mt-head:"Overpass","Atkinson Hyperlegible",system-ui,sans-serif;
   color-scheme:dark;
@@ -56,7 +56,7 @@ html.light #marketsDialog[data-terminal] {
   background:var(--mt-bg);color:var(--mt-ink);border:1px solid var(--mt-rule-strong);border-radius:3px;
   min-height:32px;padding:4px 8px;font:inherit;min-width:0;max-width:100%;
 }
-#marketsDialog[data-terminal] .mkt-term label {font:600 10.5px/1.3 var(--mt-head);letter-spacing:.08em;text-transform:uppercase;color:var(--mt-faint);margin:0}
+#marketsDialog[data-terminal] .mkt-term label {font:600 12px/1.3 var(--mt-head);color:var(--mt-faint);margin:0}
 #marketsDialog[data-terminal] .mkt-term label > :is(input,select) {display:block;width:100%;margin-top:4px;text-transform:none;letter-spacing:0;font:13px "Atkinson Hyperlegible",system-ui,sans-serif}
 #marketsDialog[data-terminal] .mkt-term input[type=file] {border-style:dashed;padding:6px;font-size:12px;color:var(--mt-soft)}
 #marketsDialog[data-terminal] .mkt-term input[type=file]::file-selector-button {
@@ -68,10 +68,10 @@ html.light #marketsDialog[data-terminal] {
   grid-area:bar;display:flex;align-items:center;gap:8px 14px;min-width:0;padding:6px 12px;background:var(--mt-panel);
   border-bottom:1px solid var(--mt-rule-strong);
 }
-#marketsDialog[data-terminal] .mkt-brand h2 {margin:0;font:700 15px/1 var(--mt-head);letter-spacing:.16em;text-transform:uppercase;color:var(--mt-ink);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-brand h2 {margin:0;font:700 15px/1 var(--mt-head);color:var(--mt-ink);white-space:nowrap}
 #marketsDialog[data-terminal] .mkt-chips {display:flex;gap:6px;margin:0;flex-wrap:wrap}
 #marketsDialog[data-terminal] .mkt-chip {
-  font:600 10.5px/1 var(--mt-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+  font:600 12px/1 var(--mt-mono);white-space:nowrap;
   padding:5px 7px;border:1px solid var(--mt-rule-strong);border-radius:3px;color:var(--mt-soft);
 }
 #marketsDialog[data-terminal] .mkt-chip[data-kind=snapshot] {color:var(--mt-aqua);border-color:var(--mt-aqua)}
@@ -97,9 +97,9 @@ html.light #marketsDialog[data-terminal] {
 #marketsDialog[data-terminal] .mkt-rail > .mkt-panel:last-child {flex:1}
 #marketsDialog[data-terminal] :is(.mkt-h,.mkt-rail section > h3) {
   display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;padding-bottom:7px;
-  border-bottom:1px solid var(--mt-rule);font:700 11px/1.2 var(--mt-head);letter-spacing:.12em;text-transform:uppercase;color:var(--mt-soft);
+  border-bottom:1px solid var(--mt-rule);font:700 12px/1.2 var(--mt-head);color:var(--mt-soft);
 }
-#marketsDialog[data-terminal] .mkt-h small {font:600 10.5px var(--mt-mono);letter-spacing:.02em;text-transform:none}
+#marketsDialog[data-terminal] .mkt-h small {font:600 12px var(--mt-mono);letter-spacing:.02em;text-transform:none}
 #marketsDialog[data-terminal] :is(.mkt-note,.mkt-rail section > p) {margin:0 0 8px;color:var(--mt-faint);font-size:12px}
 #marketsDialog[data-terminal] .mkt-rail section > details {margin:0 0 6px;font-size:12px;color:var(--mt-soft)}
 #marketsDialog[data-terminal] .mkt-rail section > details code {font-family:var(--mt-mono);color:var(--mt-ink);overflow-wrap:anywhere}
@@ -114,7 +114,7 @@ html.light #marketsDialog[data-terminal] {
 #marketsDialog[data-terminal] .mkt-table :is(td,th) {border-bottom:1px solid var(--mt-rule);padding:5px 4px;vertical-align:middle;text-align:left}
 #marketsDialog[data-terminal] .mkt-table thead th {
   position:sticky;top:0;z-index:1;background:var(--mt-panel);border-bottom-color:var(--mt-rule-strong);
-  font:600 10.5px/1.2 var(--mt-head);letter-spacing:.08em;text-transform:uppercase;color:var(--mt-faint);padding-block:2px;
+  font:600 12px/1.2 var(--mt-head);color:var(--mt-faint);padding-block:2px;
 }
 #marketsDialog[data-terminal] .mkt-term .mkt-table thead button {background:transparent;border:0;padding:4px 0;min-height:26px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
 #marketsDialog[data-terminal] .mkt-term .mkt-table thead button:hover {color:var(--mt-ink)}
@@ -123,8 +123,8 @@ html.light #marketsDialog[data-terminal] {
 #marketsDialog[data-terminal] .mkt-table tbody .mkt-c-percent {color:var(--mt-dir);white-space:nowrap}
 #marketsDialog[data-terminal] .mkt-c-percent br:first-of-type {display:none}
 #marketsDialog[data-terminal] .mkt-c-percent .mkt-pct {margin-left:6px}
-#marketsDialog[data-terminal] .mkt-c-percent small {font-size:10.5px}
-#marketsDialog[data-terminal] .mkt-table th[scope=row] small {font-size:10.5px}
+#marketsDialog[data-terminal] .mkt-c-percent small {font-size:12px}
+#marketsDialog[data-terminal] .mkt-table th[scope=row] small {font-size:12px}
 #marketsDialog[data-terminal] .mkt-term .mkt-table [data-mkt-open] {
   background:transparent;border:0;padding:3px 0;min-height:26px;font:600 13px/1.1 var(--mt-mono);color:var(--mt-ink);text-align:left;
 }
@@ -167,7 +167,7 @@ html.light #marketsDialog[data-terminal] {
 #marketsDialog[data-terminal] .mkt-inst-id p {margin:4px 0 0;color:var(--mt-soft);font-size:12px}
 #marketsDialog[data-terminal] .mkt-inst-id strong {font:600 12px var(--mt-mono);color:var(--mt-ink)}
 #marketsDialog[data-terminal] .mkt-badges {display:flex;flex-wrap:wrap;gap:6px;margin:0}
-#marketsDialog[data-terminal] .mkt-badge {font:600 10.5px/1 var(--mt-mono);letter-spacing:.05em;text-transform:uppercase;padding:5px 7px;border:1px solid var(--mt-rule-strong);border-radius:3px;color:var(--mt-soft)}
+#marketsDialog[data-terminal] .mkt-badge {font:600 12px/1 var(--mt-mono);padding:5px 7px;border:1px solid var(--mt-rule-strong);border-radius:3px;color:var(--mt-soft)}
 #marketsDialog[data-terminal] .mkt-badge[data-kind=snapshot] {color:var(--mt-aqua);border-color:var(--mt-aqua)}
 #marketsDialog[data-terminal] .mkt-badge[data-kind=file] {color:var(--mt-warn);border-color:var(--mt-warn)}
 #marketsDialog[data-terminal] .mkt-badge[data-age=stale] {color:var(--mt-warn);border-color:var(--mt-warn)}
@@ -180,12 +180,12 @@ html.light #marketsDialog[data-terminal] {
   background:var(--mt-bg);border-top:1px solid var(--mt-rule);border-left:1px solid var(--mt-rule);
 }
 #marketsDialog[data-terminal] .mkt-stats > div {padding:6px 9px;min-width:0;border-right:1px solid var(--mt-rule);border-bottom:1px solid var(--mt-rule)}
-#marketsDialog[data-terminal] .mkt-stats dt {font:600 10px/1.2 var(--mt-head);letter-spacing:.1em;text-transform:uppercase;color:var(--mt-faint)}
+#marketsDialog[data-terminal] .mkt-stats dt {font:600 12px/1.2 var(--mt-head);color:var(--mt-faint)}
 #marketsDialog[data-terminal] .mkt-stats dd {margin:3px 0 0;font:600 13px/1.25 var(--mt-mono);color:var(--mt-ink)}
-#marketsDialog[data-terminal] .mkt-stats dd small {display:block;font-weight:400;font-size:10.5px}
+#marketsDialog[data-terminal] .mkt-stats dd small {display:block;font-weight:400;font-size:12px}
 #marketsDialog[data-terminal] .mkt-chart-bar {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0 0 6px}
 #marketsDialog[data-terminal] .mkt-ranges {display:inline-flex;flex-wrap:wrap;border:1px solid var(--mt-rule-strong);border-radius:3px;overflow:hidden}
-#marketsDialog[data-terminal] .mkt-term .mkt-ranges button {border:0;border-right:1px solid var(--mt-rule);border-radius:0;background:transparent;padding:4px 11px;min-height:28px;font:600 11.5px/1 var(--mt-mono)}
+#marketsDialog[data-terminal] .mkt-term .mkt-ranges button {border:0;border-right:1px solid var(--mt-rule);border-radius:0;background:transparent;padding:4px 11px;min-height:28px;font:600 12px/1 var(--mt-mono)}
 #marketsDialog[data-terminal] .mkt-term .mkt-ranges button:last-child {border-right:0}
 #marketsDialog[data-terminal] .mkt-term .mkt-ranges button[aria-pressed=true] {background:var(--mt-sel);color:var(--mt-on-sel)}
 #marketsDialog[data-terminal] .mkt-readout {flex:1 1 440px;min-width:0;margin:0;text-align:right;font:12px/1.3 var(--mt-mono);color:var(--mt-soft);overflow-wrap:normal}
@@ -210,23 +210,23 @@ html.light #marketsDialog[data-terminal] {
 }
 #marketsDialog[data-terminal] .mkt-tip {
   position:absolute;top:4px;left:calc(var(--x) * 100%);transform:translateX(8px);pointer-events:none;white-space:nowrap;
-  padding:3px 7px;border:1px solid var(--mt-sel);border-radius:2px;background:var(--mt-raise);color:var(--mt-ink);font:600 11.5px/1.2 var(--mt-mono);
+  padding:3px 7px;border:1px solid var(--mt-sel);border-radius:2px;background:var(--mt-raise);color:var(--mt-ink);font:600 12px/1.2 var(--mt-mono);
 }
 #marketsDialog[data-terminal] .mkt-tip[data-flip=true] {transform:translateX(calc(-100% - 8px))}
 #marketsDialog[data-terminal] .mkt-yaxis {position:relative;grid-area:1/2;margin-top:10px;border-left:1px solid var(--mt-rule-strong)}
-#marketsDialog[data-terminal] .mkt-yl {position:absolute;left:7px;top:calc(var(--f) * 100%);transform:translateY(-50%);font:11px/1 var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-yl {position:absolute;left:7px;top:calc(var(--f) * 100%);transform:translateY(-50%);font:12px/1 var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
 #marketsDialog[data-terminal] .mkt-ytag {
   position:absolute;left:0;right:0;top:calc(var(--f) * 100%);transform:translateY(-50%);z-index:1;
-  padding:3px 5px;background:var(--mt-dir);color:var(--mt-on-aqua);font:600 11px/1 var(--mt-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:3px 5px;background:var(--mt-dir);color:var(--mt-on-aqua);font:600 12px/1 var(--mt-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 #marketsDialog[data-terminal] .mkt-plot[data-dir=down] .mkt-ytag {color:#1a0700}
 html.light #marketsDialog[data-terminal] .mkt-plot .mkt-ytag {color:#fff}
 #marketsDialog[data-terminal] .mkt-xaxis {position:relative;grid-area:2/1;border-top:1px solid var(--mt-rule-strong)}
-#marketsDialog[data-terminal] .mkt-xl {position:absolute;top:6px;left:calc(var(--f) * 100%);transform:translateX(-50%);font:11px/1 var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
+#marketsDialog[data-terminal] .mkt-xl {position:absolute;top:6px;left:calc(var(--f) * 100%);transform:translateX(-50%);font:12px/1 var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
 #marketsDialog[data-terminal] .mkt-xl[data-edge=start] {transform:none}
 #marketsDialog[data-terminal] .mkt-xl[data-edge=end] {transform:translateX(-100%)}
 #marketsDialog[data-terminal] .mkt-one {margin:12px 0;padding:24px;border:1px dashed var(--mt-rule-strong);color:var(--mt-soft);font-family:var(--mt-mono)}
-#marketsDialog[data-terminal] .mkt-caption {margin:6px 0 2px;font:11.5px/1.3 var(--mt-mono);color:var(--mt-faint)}
+#marketsDialog[data-terminal] .mkt-caption {margin:6px 0 2px;font:12px/1.3 var(--mt-mono);color:var(--mt-faint)}
 #marketsDialog[data-terminal] .mkt-values table {width:100%;max-width:320px;font:12px var(--mt-mono);border-collapse:collapse}
 #marketsDialog[data-terminal] .mkt-values :is(td,th) {padding:3px 6px;border-bottom:1px solid var(--mt-rule);text-align:left}
 #marketsDialog[data-terminal] .mkt-values[open] {max-height:260px;overflow:auto}
@@ -238,9 +238,9 @@ html.light #marketsDialog[data-terminal] .mkt-plot .mkt-ytag {color:#fff}
 /* Filings and reports */
 #marketsDialog[data-terminal] .mkt-reports {grid-area:reports;min-width:0;overflow:auto;background:var(--mt-panel)}
 #marketsDialog[data-terminal] .mkt-reports > section {padding:10px 16px}
-#marketsDialog[data-terminal] [data-market-mode] {margin:0 0 6px;font:11.5px var(--mt-mono);color:var(--mt-faint)}
+#marketsDialog[data-terminal] [data-market-mode] {margin:0 0 6px;font:12px var(--mt-mono);color:var(--mt-faint)}
 #marketsDialog[data-terminal] [data-report-filters] {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:end;gap:8px 12px;margin:0 0 6px}
-#marketsDialog[data-terminal] [data-report-count] {grid-column:auto;margin:0;font:11.5px var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
+#marketsDialog[data-terminal] [data-report-count] {grid-column:auto;margin:0;font:12px var(--mt-mono);color:var(--mt-faint);white-space:nowrap}
 #marketsDialog[data-terminal] [data-report-list] > p {color:var(--mt-soft);margin:8px 0}
 #marketsDialog[data-terminal] [data-report-list] article {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:6px 0;border-bottom:1px solid var(--mt-rule);
@@ -248,14 +248,14 @@ html.light #marketsDialog[data-terminal] .mkt-plot .mkt-ytag {color:#fff}
 #marketsDialog[data-terminal] [data-report-list] article:hover {background:var(--mt-raise)}
 #marketsDialog[data-terminal] [data-report-list] article > strong {grid-column:1;font-weight:600}
 #marketsDialog[data-terminal] [data-report-list] article > p {margin:0}
-#marketsDialog[data-terminal] [data-report-list] article > p:first-of-type {grid-column:2;grid-row:1;text-align:right;font:11.5px var(--mt-mono);color:var(--mt-faint)}
-#marketsDialog[data-terminal] [data-report-list] article > p:nth-of-type(2) {grid-column:1/-1;font:11.5px var(--mt-mono);color:var(--mt-soft)}
+#marketsDialog[data-terminal] [data-report-list] article > p:first-of-type {grid-column:2;grid-row:1;text-align:right;font:12px var(--mt-mono);color:var(--mt-faint)}
+#marketsDialog[data-terminal] [data-report-list] article > p:nth-of-type(2) {grid-column:1/-1;font:12px var(--mt-mono);color:var(--mt-soft)}
 #marketsDialog[data-terminal] .mkt-reports a[href="/sources"] {display:inline-block;margin-top:8px}
 
 /* Sources and status */
 #marketsDialog[data-terminal] .mkt-side {grid-area:side;min-width:0;overflow:auto;background:var(--mt-panel)}
 #marketsDialog[data-terminal] .mkt-providers {list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
-#marketsDialog[data-terminal] .mkt-providers li {padding:6px 8px 6px 10px;border:1px solid var(--mt-rule);border-left:3px solid var(--mt-faint);background:var(--mt-bg)}
+#marketsDialog[data-terminal] .mkt-providers li {padding:6px 8px 6px 10px;border:1px solid var(--mt-rule);background:var(--mt-bg)}
 #marketsDialog[data-terminal] .mkt-providers li[data-state=recent] {border-left-color:var(--mt-aqua)}
 #marketsDialog[data-terminal] .mkt-providers li[data-state=file] {border-left-color:var(--mt-warn)}
 #marketsDialog[data-terminal] .mkt-providers li[data-state=stale] {border-left-color:var(--mt-warn)}
@@ -266,7 +266,7 @@ html.light #marketsDialog[data-terminal] .mkt-plot .mkt-ytag {color:#fff}
 #marketsDialog[data-terminal] .market-status span {display:block;width:auto;margin:0;padding:5px 8px;background:var(--mt-bg);font:12px var(--mt-mono);color:var(--mt-soft)}
 #marketsDialog[data-terminal] .mkt-side details {font-size:12px;color:var(--mt-soft);margin:4px 0}
 #marketsDialog[data-terminal] .mkt-side details :is(h4,p,ul) {margin:6px 0}
-#marketsDialog[data-terminal] .mkt-side h4 {font:700 11px var(--mt-head);letter-spacing:.08em;text-transform:uppercase;color:var(--mt-ink)}
+#marketsDialog[data-terminal] .mkt-side h4 {font:700 12px var(--mt-head);color:var(--mt-ink)}
 
 /* Tablet: two columns, the dialog scrolls. */
 @media (max-width:1180px) {

@@ -3,6 +3,9 @@ import { getGlobeHandle } from "./globe-controller.js";
 import { stabilizeScreenRotation } from './contact-orientation.js';
 import { escapeHtml } from '../events/event-normalizer.js';
 import { inViewport } from './attention-policy.js';
+import { createCanvasTiles } from './canvas-tiles.js';
+import { clusterIcon } from './marker-renderer.js';
+import { PICKED } from '../config.js';
 import { addOfflineDarkLayer, OFFLINE_BASEMAP_CREDIT } from "./offline-basemap.js";
 export function createMapController(options = {}) {
   const mapElement = document.getElementById("map");
@@ -56,6 +59,7 @@ export function createMapController(options = {}) {
   const view = options.view || { lat:22,lon:10,zoom:2,basemap:'dark' };
   const map = L.map("map", { zoomControl: false, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.zoom);
   L.control.zoom({ position: "bottomright" }).addTo(map);
+  map.attributionControl?.setPrefix?.('<a href="https://leafletjs.com">Leaflet</a>');
   // Below the zoom where the world fills the map's height, empty bands show above and below the tiles. The zoom
   // floor follows the map's height and panning stops at the poles; longitude still wraps. Quarter-step zoom
   // (zoomSnap) lets the world view fit the free map area instead of jumping a whole level past it.
@@ -91,16 +95,12 @@ export function createMapController(options = {}) {
       attribution: "Labels (c) Esri",
       pane: "overlayPane",
     }),
-    dark: L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      maxZoom: 19,
-      attribution: "(c) OpenStreetMap (c) CARTO",
-      errorTileUrl: "",
-    }),
     street: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "(c) OpenStreetMap contributors" }),
   };
   let activeBase = "satellite";
   let offlineLayer = null;
-  let darkFailCount = 0;
+  let canvasTiles = null;
+  let sunTime = null;
 
   function resetTileHealth(name) {
     health.selectedBasemap = name;
@@ -164,7 +164,8 @@ export function createMapController(options = {}) {
         maxClusterRadius: 52,
         spiderfyOnMaxZoom: true,
         disableClusteringAtZoom: 8,
-        polygonOptions: { weight: 1, color: "#2fe0c8", opacity: 0.35, fillOpacity: 0.04 },
+        polygonOptions: { weight: 1, color: "#c9cfd2", opacity: 0.4, fillOpacity: 0.04 },
+        iconCreateFunction: clusterIcon,
       }).addTo(map)
     : L.layerGroup({ pane: "of-events" }).addTo(map);
   const clusterHighlightLayer = L.layerGroup({ pane: "of-highlight" }).addTo(map);
@@ -195,7 +196,7 @@ export function createMapController(options = {}) {
 
   function showOfflineDark(reason) {
     clearOffline();
-    Object.values(basemaps).forEach((layer) => map.hasLayer(layer) && map.removeLayer(layer));
+    [...Object.values(basemaps), canvasTiles].forEach((layer) => layer && map.hasLayer(layer) && map.removeLayer(layer));
     offlineLayer = addOfflineDarkLayer(map, L);
     health.tileStatus = "offline-fallback";
     health.safeMessage = `${OFFLINE_BASEMAP_CREDIT}. ${reason}`;
@@ -205,42 +206,41 @@ export function createMapController(options = {}) {
   }
 
   function switchBase(name) {
-    Object.values(basemaps).forEach((layer) => map.hasLayer(layer) && map.removeLayer(layer));
+    [...Object.values(basemaps), canvasTiles].forEach((layer) => layer && map.hasLayer(layer) && map.removeLayer(layer));
     clearOffline();
     activeBase = name;
     // Lets the stylesheet tint street tiles for the dark sensor theme.
     mapElement.dataset.basemap = name;
     resetTileHealth(name);
-    darkFailCount = 0;
     if (name === "satellite") {
       basemaps.satellite.addTo(map);
       basemaps.labels.addTo(map);
-    } else if (name === "dark" || name === "local-earth" || name === "dark-offline") {
-      showOfflineDark(name === "dark"
-        ? "CARTO dark raster currently requires an API key; using local simplified geography."
-        : "Requested offline geography.");
-    } else if (name === "dark-online") {
-      basemaps.dark.addTo(map);
-      const onError = () => {
-        darkFailCount += 1;
-        if (darkFailCount >= 3) {
-          basemaps.dark.off("tileerror", onError);
-          showOfflineDark("Online dark tiles failed (blocked, missing key, or network).");
-        }
-      };
-      basemaps.dark.on("tileerror", onError);
-      basemaps.dark.on("tileload", () => {
-        health.loadedTiles += 1;
-        health.tileStatus = "operational";
-        health.safeMessage = "Dark tiles loaded from CARTO. Attribution required. Watermarks mean an API key is required.";
-        notifyHealth();
+    } else if (name === "dark" || name === "dark-online") {
+      // Follows the page theme, so a light page never holds a dark map.
+      canvasTiles = createCanvasTiles(L, {
+        light: document.documentElement?.classList.contains("light") ?? false,
+        onLoad: () => {
+          health.loadedTiles += 1;
+          health.tileStatus = "operational";
+          health.safeMessage = "Plain map tiles loaded from Esri.";
+          notifyHealth();
+        },
+        onFail: () => { if (map.hasLayer(canvasTiles)) showOfflineDark("The plain map tiles did not load (blocked or no network)."); },
       });
+      canvasTiles.setTime(sunTime);
+      canvasTiles.addTo(map);
+    } else if (name === "local-earth" || name === "dark-offline") {
+      showOfflineDark("Requested offline geography.");
     } else if (basemaps[name]) {
       basemaps[name].addTo(map);
     }
     restackAttentionLayers();
     invalidateMapSize();
   }
+
+  document.addEventListener("livemap:theme", () => {
+    if (map.hasLayer(canvasTiles)) switchBase(activeBase);
+  });
 
   function currentBbox() {
     const bounds = map.getBounds();
@@ -295,7 +295,7 @@ export function createMapController(options = {}) {
       const bounds = [[country.bounds.south, country.bounds.west], [country.bounds.north, country.bounds.east]];
       const rectangle = L.rectangle(bounds, {
         pane: "of-country",
-        color: selected ? "#38e0a3" : score?.color || "#8fb3c7",
+        color: selected ? PICKED : score?.color || "#8d969b",
         weight: selected ? 3 : 1,
         opacity: selected ? 0.9 : 0.28,
         fillColor: score?.color || "#8fb3c7",
@@ -506,14 +506,14 @@ export function createMapController(options = {}) {
       L.circle([watch.lat, watch.lon], {
         pane: "of-reference",
         radius: Number(watch.radiusKm) * 1000,
-        color: selected ? "#a1125e" : "#12304a",
+        color: selected ? PICKED : "#c9d0d4",
         weight: selected ? 2 : 1.5,
         dashArray: "6 5",
         fill: true,
         fillOpacity: 0.04,
         interactive: false,
       }).addTo(placeWatchLayer);
-      L.circleMarker([watch.lat, watch.lon], { pane: "of-reference", radius: 4, color: "#12304a", fillColor: "#fafcfb", fillOpacity: 1, weight: 2 })
+      L.circleMarker([watch.lat, watch.lon], { pane: "of-reference", radius: 4, color: "#15181b", fillColor: "#c9d0d4", fillOpacity: 1, weight: 2 })
         .bindTooltip(`<strong>${escapeHtml(watch.name)}</strong><br>Watching within ${escapeHtml(String(watch.radiusKm))} km`)
         .addTo(placeWatchLayer);
     });
@@ -551,5 +551,7 @@ export function createMapController(options = {}) {
     invalidateMapSize,
     health: () => ({ ...health }),
     activeBase: () => activeBase,
+    /** Light the plain map for a past moment, or for now when given null. */
+    setSunTime: (ms) => { sunTime = ms; canvasTiles?.setTime(ms); },
   };
 }

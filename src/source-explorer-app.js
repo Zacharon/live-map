@@ -301,7 +301,7 @@ for (const key of ["dashboard", "sort", "group", "cards"]) {
   const value = currentParams.get(key);
   if (value) dashboardParams.set(key, value);
 }
-els.backToMap.href = `/${dashboardParams.toString() ? `?${dashboardParams}` : ""}`;
+els.backToMap.href = `/?${dashboardParams.toString() || "view=explore"}`;
 readUrl();
 foldFiltersOnPhones(document.getElementById("sourceFilters"));
 loadSources();

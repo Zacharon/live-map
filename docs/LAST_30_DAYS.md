@@ -1,3 +1,34 @@
+## 2026-12-23 - Pages for countries, organisations, leaders and reports (branch t3/live-map-profiles)
+
+- `/profile` has a linked page for 250 countries and territories, 22 organisations, their heads of state and government, and each report of the week. The first screen links to them.
+- A country page shows who runs it, seven figures over twelve years, people killed in conflict by month, neighbours, memberships and the reports inside its border.
+- A leader is named only when Wikidata and the CIA's World Leaders list agree. Otherwise the page says the sources differ.
+- `/api/country-pack` picks up a new fact file from this repository's releases, so weekly updates from CAIRN need no deploy. Nothing is published there yet, so the site uses the copy in `data/profiles/`.
+- `docs/PRO_GAPS_PLAN.md` lists what Palantir, Liveuamap, God's Eye View, World Monitor and Fincept still have that Live Map does not.
+
+## 2026-12-23 - One Earth, one console (branch t3/live-map-nearby-clarity)
+
+- Every map now shows the same planet: relief, sea floor, and night where it is night, with NASA's 2016 city lights. It follows the time control. The first screen's Earth costs 191 KB in two requests, where the old picture took 358 KB in 32.
+- The first screen has a globe with the week's reports, a time strip that plays the week, and a list by seriousness or time.
+- The workspace is docked: tool rail, map, report column, time strip. An open report leads with its numbers, then what else happened within 300 km.
+- Sources, Countries, Diagnostics, About and the 404 page use the same dark theme as the map.
+- CARTO's dark tiles stopped working without a key and were replaced by Esri's keyless tiles.
+- Searching "M5" or "M6.2" finds earthquakes of that magnitude.
+- The header names the missing sources instead of saying "Partial data".
+- Floods, droughts, storms and tsunami alerts from GDACS are back. Its old address had moved, and the old request only ever returned its serious alerts. One cyclone or quake reported by two agencies counts once, and the page says that long events are listed only if they began this week.
+
+## 2026-12-21 - One job first: what happened near a place (branch t3/live-map-nearby-clarity)
+
+The bare address now opens a short "near a place" screen. The full workspace is unchanged in scope and sits behind **All tools** (`/?view=explore`); saved and shared links still open it. No tool was deleted. `/api/events` gained `fields=brief`.
+
+Fixes, each with a test in `tests/nearby-clarity-tests.mjs` or `tests/near-page-tests.mjs` that fails on the old behaviour:
+- Group headers count critical and high reports separately.
+- An advance notice dated weeks ahead no longer stretches the report timeline into the future.
+- A remembered topic tab is applied, not only highlighted, so Conflict no longer lists weather bulletins.
+- Two different earthquakes close in time and place stay two reports, and magnitudes use one severity scale. Stored USGS records may show one `severity-band-change` after this.
+- US weather alerts without a shape are no longer drawn at a made-up point in Kansas. Weather service test messages are dropped. Planned burns are not rated high.
+- Weather titles name the warning and the area instead of the raw bulletin text.
+
 ## 2026-12-17 - Professional features (branch feature/pro-features-20261217)
 
 Four tools join the Tools panel: forecast, flights and ships, investigate, and alerts, plus a command search (Alt+P). Market widgets gain company accounts, insider filings, a screener, country statistics and chart studies. Data layers gain UCDP conflict events and six environment layers; the live desk gains six incident feeds and three camera networks. New routes: `/api/forecast`, `/api/traffic`, `/api/research`. The page policy gained the hosts those layers and cameras read. An ECB rate series that is slow or down no longer takes the other rates with it. The plan and what stays out is in [PRO_GAPS_PLAN](PRO_GAPS_PLAN.md).

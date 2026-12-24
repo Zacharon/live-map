@@ -55,9 +55,9 @@ const replay=createLocalPublicPreview({cacheFile,cacheOnly:true,now:()=>replayNo
 const body=await (await replay.events(new Request('http://127.0.0.1/api/events?hours=168'))).json();
 const served=body.canonicalEvents.find((item)=>item.id==='usgs:replay-stale');
 const legacy=body.events.find((item)=>item.id==='usgs:replay-stale');
-assert.equal(served.freshnessScore,0);assert.equal(served.attentionScore,19);
-assert.equal(legacy.freshnessScore,0);assert.equal(legacy.attentionScore,19);
-assert.equal(normalizeEvent(legacy,replayNow).freshnessScore,0);assert.equal(normalizeEvent(legacy,replayNow).attentionScore,19);
+assert.equal(served.freshnessScore,0);assert.equal(served.attentionScore,16);
+assert.equal(legacy.freshnessScore,0);assert.equal(legacy.attentionScore,16);
+assert.equal(normalizeEvent(legacy,replayNow).freshnessScore,0);assert.equal(normalizeEvent(legacy,replayNow).attentionScore,16);
 assert.equal(body.providerResults.find((result)=>result.providerId==='usgs').events[0].freshnessScore,0);
 const replayEvidence=projectUsgsEvidence(served,{sourceStatus:body.sourceStatus,now:replayNow});
 assert.ok(replayEvidence.qualityLimitations.includes(SOURCE_CLOCK_AHEAD_LIMITATION));

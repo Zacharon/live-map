@@ -1,12 +1,14 @@
+import { addEarthImagery } from './earth-imagery.js';
 import {segments} from '../moving-objects/contact-history.js';
 /**
  * Lazy CesiumJS adapter. No ion account, no default demo token, no paid terrain.
  * Local Natural Earth II when vendored; otherwise ellipsoid + Leaflet fallback.
- * Styling (night atlas, atmosphere, graticule, borders, markers) uses only
- * same-origin assets, so it needs no CSP origin beyond 'self', data: and blob:.
+ * The globe opens from same-origin assets alone. The painted Earth (earth-imagery.js) then
+ * lies over them, and only its close-up detail comes from Esri and NASA.
  */
 
 import { createCelestialScene } from "./celestial-scene.js";
+import { PICKED } from "../config.js";
 import { BORDER_CREDIT, GLOBE_STYLES, GLOBE_TILE_LOADING, NATURAL_EARTH_BORDERS_URL, borderLines, clusterSpec, flightDuration, globeStyleFor, graticuleLines, markerSpec, naturalEarthIiTilePaths, naturalEarthTileKey } from "./globe-style.js";
 
 export const CESIUM_VERSION = "1.145.0";
@@ -57,16 +59,13 @@ function markerGlyph(spec) {
   const c = spec.size / 2;
   context.globalAlpha = spec.alpha;
   if (spec.halo) {
-    const glow = context.createRadialGradient(c, c, spec.core, c, c, c);
-    glow.addColorStop(0, spec.selected ? `rgba(94, 234, 255, ${spec.haloAlpha})` : hexToRgba(spec.ring, spec.haloAlpha));
-    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-    context.fillStyle = glow;
+    context.fillStyle = hexToRgba(spec.selected ? PICKED : spec.ring, spec.haloAlpha);
     context.beginPath(); context.arc(c, c, c, 0, Math.PI * 2); context.fill();
   }
   context.beginPath(); context.arc(c, c, spec.core + 4, 0, Math.PI * 2);
   context.fillStyle = "rgba(4, 10, 20, 0.85)"; context.fill();
   context.lineWidth = spec.selected ? 3 : 2.25;
-  context.strokeStyle = spec.selected ? "#5eeaff" : spec.ring; context.stroke();
+  context.strokeStyle = spec.selected ? PICKED : spec.ring; context.stroke();
   context.beginPath(); context.arc(c, c, spec.core, 0, Math.PI * 2);
   context.fillStyle = spec.fill; context.fill();
   const result = { image: element, size: spec.size };
@@ -304,6 +303,16 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   scene.globe.translucency.enabled = false;
   // Smooths orbit arcs and label edges; a single cheap full-screen pass.
   if (scene.postProcessStages?.fxaa) scene.postProcessStages.fxaa.enabled = true;
+
+  // The painted Earth goes above the bundled base once its pictures are in. Until then the base shows.
+  let earthLayer = null;
+  if (styleName === "night") {
+    addEarthImagery(Cesium, viewer).then((added) => {
+      earthLayer = added;
+      if (!added) return;
+      if (alive) container.dataset.globeEarth = "painted"; else added.stop();
+    }).catch(() => { /* the bundled base stays */ });
+  }
 
   // Static reference layers: polylines with no id, so picks fall through to events.
   const referenceLines = scene.primitives.add(new Cesium.PolylineCollection());
@@ -809,6 +818,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
       viewer.camera.moveEnd.removeEventListener(onCameraMoveEnd);
       viewer.camera.changed.removeEventListener(scheduleLabels);
       viewer.scene.globe.tileLoadProgressEvent.removeEventListener(onTileProgress);
+      earthLayer?.stop();
       handler.destroy();
       setTraffic([]);
       celestial.destroy();

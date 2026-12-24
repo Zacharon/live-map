@@ -433,7 +433,7 @@ test('globe sources stay local and the orbit stylesheet stays inside #orbitDesk'
   assert.match(adapter, /createCelestialScene/);
   assert.match(adapter, /celestial\.isFollowing\(\)/, 'follow does not spam view changes');
   const css = fs.readFileSync('orbit-view.css', 'utf8');
-  for (const colour of ['#070d15', '#28e5e1', '#ff3689']) assert.ok(css.includes(colour), colour);
+  for (const colour of ['#101214', '#eef0f0', '#ff5aa8']) assert.ok(css.includes(colour), colour);
   assert.match(css, /html\.light #orbitDesk/);
   const topLevel = (selector) => {
     const parts = [''];

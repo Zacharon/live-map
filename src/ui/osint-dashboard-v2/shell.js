@@ -72,6 +72,7 @@ export function renderOsintEventDetailDrawer(container, {
   cluster = null,
   changeStatus = null,
   allEvents = [],
+  loadedEvents = allEvents,
   clusters = [],
   sourceStatus = {},
 } = {}) {
@@ -79,7 +80,7 @@ export function renderOsintEventDetailDrawer(container, {
   const active = Boolean(event || cluster);
   const markup = cluster
     ? renderClusterDetailDrawer(cluster, { allEvents })
-    : renderEventDetailDrawer(event, { changeStatus, allEvents, clusters, sourceStatus });
+    : renderEventDetailDrawer(event, { changeStatus, allEvents, loadedEvents, clusters, sourceStatus });
   // Camera changes must not replace a focused inspector or collapse its disclosures.
   if (container.dataset.renderedMarkup !== markup) {
     const focused = container.contains(document.activeElement) ? document.activeElement : null;

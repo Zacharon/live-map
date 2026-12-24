@@ -36,7 +36,7 @@ Group modes include:
 - day
 - incident
 
-Groups are collapsible and store collapsed preferences in local storage. Group headers show event count, high/critical count, new event count, latest update and provider warning state.
+Groups are collapsible and store collapsed preferences in local storage. Group headers show event count, critical count, high count, new event count, latest update and a note when a source in the group is late or incomplete. Critical reports are never counted as high.
 
 ## Saved Views
 

@@ -1,4 +1,5 @@
 import { withSecurityHeaders } from "./security-headers.js";
+import { withBriefOption } from "./api/events-brief.js";
 import { guardApiRequest } from "./api/rate-limit.js";
 
 function installCloudflareEnv(env) {
@@ -26,10 +27,10 @@ function jsonResponse(payload, status = 200) {
 async function eventsResponse(request, env) {
   installCloudflareEnv(env);
   const { createEventsResponse } = await import("./api/events-response.js");
-  return createEventsResponse(request, {
+  return withBriefOption(request, await createEventsResponse(request, {
     env,
     runtimeMode: "cloudflare-workers",
-  });
+  }));
 }
 
 async function sourcesResponse(request) {
@@ -84,6 +85,11 @@ export default {
 
     if (url.pathname === "/api/provider-health") {
       return providerHealthResponse(request, env);
+    }
+
+    if (url.pathname === "/api/country-pack") {
+      const { createCountryPackResponse } = await import("./api/country-pack-response.js");
+      return createCountryPackResponse(request);
     }
 
     if (url.pathname === "/api/weather") {

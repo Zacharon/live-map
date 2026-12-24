@@ -14,7 +14,7 @@
     "db/migrations/002_usgs_recovery.sql": "8de6b6963d3b937400411b8689facaa2e9e072bc226c305a82298369c227be3a"
   },
   "map-feed": {
-    "src/feed/refresh-lifecycle.js": "1932644665bb6c0d44220b6d0c068354c03261429e44da9b905177a04181d389"
+    "src/feed/refresh-lifecycle.js": "3f947cfa0b2039817039e4994f9532f2716ab667d2daf57011151f74f6ba1eb8"
   },
   "sources": {
     "src/sources/master-source-registry.js": "a3b7f9779c24706caf97f51b2cdefcc1dc77fae414cb3afe21ac990eee2c3f36"

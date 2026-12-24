@@ -10,7 +10,7 @@ import { classifyFetchError, createGenerationGate, failureMessage, isWarning, ou
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
 import { initSensorView, toggleTheme } from './ui/sensor-view.js';
 import { initPhoneShell } from './ui/phone-shell.js';
-import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide } from './ui/watch-workspace.js';
+import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide, shownCount } from './ui/watch-workspace.js';
 import { normalizeVerificationStatus } from './events/event-quality.js';
 import { workspaceStorage } from './ui/workspace-storage.js';
 import { nearbyContacts, updateContactRoster, renderContactDetail } from './map/contact-roster.js';
@@ -52,7 +52,7 @@ import { renderSourcesStatusPanel, emptyDomainMessage } from "./ui/sources-statu
 import { loadSavedViews, saveView, serializeView } from "./ui/saved-views.js";
 import { openEventDialog, openMethodologyDialog } from "./ui/dialogs.js";
 import { renderDashboardPanel, applyDashboardTitle } from "./dashboards/dashboard-renderer.js";
-import { CONSUMER_PRESETS, PRESET_ORDER, presetById, severitySetFromMinimum } from "./consumer/presets.js";
+import { CONSUMER_PRESETS, PRESET_ORDER, presetById, severitySetFromMinimum, shownPresetId } from "./consumer/presets.js";
 import { buildGlobalSearchResults, groupSearchResults } from "./search/global-search.js";
 import { renderOsintDashboardShell, renderOsintEventDetailDrawer } from "./ui/osint-dashboard-v2/shell.js";
 import { buildEventClusters, clusterMemberIds, findClusterById } from "./events/clustering.js";
@@ -75,6 +75,7 @@ import { applyEvidenceMutation, createInvestigationCase, reviewAssessment, SYNTH
 import { parseCaseFile, serializeCase } from "./intelligence/case-io.js";
 import {isAviationCase, AVIATION_CASE_ID} from './intelligence/aviation-incident.js';
 import { projectPublicAssessment, renderPublicMarkdown } from "./intelligence/public-projection.js";
+import { mapKeyRows } from "./ui/osint-dashboard-v2/legend-panel.js";
 
 function ids(names) {
   return Object.fromEntries(names.map((id) => [id, document.getElementById(id)]));
@@ -160,8 +161,8 @@ function renderList(els, events) {
   const groups = groupEvents(events.slice(state.listPage*60,(state.listPage+1)*60), state.groupBy, state.sourceStatus);
   const markup = groups.map((group) => {
     const collapsed = state.collapsedGroups.has(group.id);
-    const warning = group.stats.providerWarning ? '<span class="group-warning">provider warning</span>' : "";
-    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.highCount} high, ${group.stats.newCount} new, updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
+    const warning = group.stats.providerWarning ? '<span class="group-warning">a source here is late or incomplete</span>' : "";
+    return `<section class="event-group"><button class="group-header" type="button" aria-expanded="${collapsed ? "false" : "true"}" data-group-toggle="${escapeHtml(group.id)}"><span>${collapsed ? "+" : "-"}</span><strong>${escapeHtml(group.label)}</strong><small>${group.stats.total} ${group.stats.total===1?"report":"reports"}, ${group.stats.criticalCount ? `${group.stats.criticalCount} critical, ` : ""}${group.stats.highCount} high, ${group.stats.newCount ? `${group.stats.newCount} new, ` : ""}updated ${group.stats.newestUpdate}</small>${warning}</button><div class="group-body" ${collapsed ? "hidden" : ""}>${group.events.slice(0, 80).map(renderEventCard).join("")}${group.events.length > 80 ? `<div class="empty">${group.events.length - 80} more events hidden for performance.</div>` : ""}</div></section>`;
   }).join("");
   updateFeedMarkup(els.eventList, markup + `<div class="list-pagination"><button data-list-page="prev" ${state.listPage===0?'disabled':''}>Previous</button><span>${state.listPage+1} / ${pageCount} · ${events.length} ${events.length===1?"record":"records"}</span><button data-list-page="next" ${state.listPage===pageCount-1?'disabled':''}>Next</button></div>`);
 }
@@ -171,22 +172,13 @@ function renderFilters(els) {
   els.domainFilters.innerHTML = domainOptions().map((domain) => `<button class="filter-item ${filters.domains.has(domain.id) ? "active" : ""}" title="Domains organize events by intelligence category." style="--category:${domain.defaultColor}" data-domain="${domain.id}"><span><i class="dot"></i>${domain.label}</span><b>${state.events.filter((event) => event.domain === domain.id).length}</b></button>`).join("");
   els.layerFilters.innerHTML = Object.entries(CATEGORIES).map(([key, category]) => `<button class="filter-item ${filters.categories.has(key) ? "active" : ""}" title="Layers control which concrete event types appear on the map." style="--category:${category.color}" data-category="${key}"><span><i class="dot"></i>${category.label}</span><b>${state.events.filter((event) => event.category === key).length}</b></button>`).join("");
   els.severityFilters.innerHTML = Object.entries(SEVERITIES).map(([key, severity]) => `<button class="severity-btn ${filters.severities.has(key) ? "active" : ""}" style="--sev:${severity.color}" data-severity="${key}">${severity.label}</button>`).join("");
-  const activeDomains = domainOptions().filter((domain) => state.events.some((event) => event.domain === domain.id));
   const layerQuery = document.getElementById('layerSearch')?.value.toLowerCase() || '';
   els.layerFilters.querySelectorAll('button').forEach(button=>{button.hidden=!button.textContent.toLowerCase().includes(layerQuery); button.setAttribute('aria-pressed',String(button.classList.contains('active')));const records=state.events.filter(e=>e.category===button.dataset.category);button.title=records.length ? `${records.length} reports. Sources: ${[...new Set(records.map(e=>e.sourceName))].join(', ')}. Latest event ${relativeTime(Math.max(...records.map(e=>e.occurredAt)))}` : 'No available reports. Check Sources for coverage and provider access.';});
-  const recordLegend = state.events.some((event) => (event.recordKind || "event") !== "event")
-    ? '<div class="legend-row"><i class="dot record-dot"></i>Lead / observation</div>'
-    : "";
   const chokepointLegend =
     state.activeArea === "chokepoints" || document.body.classList.contains("view-chokepoints")
-      ? '<div class="legend-row legend-row-chokepoint"><i class="dot chokepoint-legend-dot"></i>Chokepoint condition</div><div class="legend-row legend-hint">Infrastructure context · not control</div>'
+      ? '<div class="legend-row legend-row-chokepoint"><i class="dot chokepoint-legend-dot"></i>Chokepoint condition</div><div class="legend-row legend-hint">A chokepoint mark describes shipping conditions. It does not show who controls the water.</div>'
       : "";
-  const domainRows = activeDomains
-    .slice(0, 6)
-    .map((domain) => `<div class="legend-row"><i class="dot" style="--category:${domain.defaultColor}"></i>${domain.label}</div>`)
-    .join("");
-  const more = activeDomains.length > 6 ? `<div class="legend-row legend-hint">+${activeDomains.length - 6} domains in filters</div>` : "";
-  els.mapLegend.innerHTML = `${domainRows}${more}${recordLegend}${chokepointLegend}`;
+  els.mapLegend.innerHTML = `${mapKeyRows({ leads: state.events.some((event) => (event.recordKind || "event") !== "event") })}${chokepointLegend}`;
 }
 
 function renderMapHealth(element, health) {
@@ -198,7 +190,7 @@ function renderMapHealth(element, health) {
   const show = ["degraded", "unavailable"].includes(health.tileStatus) || health.containerWidth <= 0 || health.containerHeight <= 0;
   element.hidden = !show;
   if (!show) return;
-  element.innerHTML = `<strong>Map ${escapeHtml(health.tileStatus)}</strong><p>${escapeHtml(health.safeMessage)}</p><div><button type="button" data-basemap-switch="dark">Use offline dark</button><button type="button" data-basemap-switch="dark-online">Retry online dark tiles</button><button type="button" data-basemap-switch="street">Switch to Street Map</button></div>`;
+  element.innerHTML = `<strong>Map ${escapeHtml(health.tileStatus)}</strong><p>${escapeHtml(health.safeMessage)}</p><div><button type="button" data-basemap-switch="dark-offline">Use offline dark</button><button type="button" data-basemap-switch="dark">Retry online dark tiles</button><button type="button" data-basemap-switch="street">Switch to Street Map</button></div>`;
 }
 
 function renderFeedError(element) {
@@ -333,6 +325,10 @@ function applyPreset(presetId, renderAfter = true) {
   return state.hours !== previousHours;
 }
 
+function litPreset() {
+  return state.spaceLens ? null : shownPresetId(state.selectedPreset, dashboardFilters());
+}
+
 function standardEventVisible(event) {
   if (state.interfaceMode === "advanced") return true;
   const recordKind = event.recordKind || "event";
@@ -345,7 +341,7 @@ function standardEventVisible(event) {
 function renderPresetList() {
   return PRESET_ORDER.map((id) => {
     const preset = CONSUMER_PRESETS[id];
-    return `<button type="button" class="preset-chip ${state.selectedPreset === id ? "active" : ""}" data-preset="${escapeHtml(id)}">${escapeHtml(preset.label)}</button>`;
+    return `<button type="button" class="preset-chip ${litPreset() === id ? "active" : ""}" data-preset="${escapeHtml(id)}">${escapeHtml(preset.label)}</button>`;
   }).join("");
 }
 
@@ -433,7 +429,7 @@ function applyShellState(els) {
   if (mapStage) mapStage.inert = narrow && (state.mobilePane === 'feed' || state.leftDrawerOpen);
   document.querySelectorAll('[data-mobile-pane]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.mobilePane === state.mobilePane)));
   document.querySelector('[data-space-lens]')?.setAttribute('aria-pressed',String(Boolean(state.spaceLens)));
-  document.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed',String(!state.spaceLens && button.dataset.preset===state.selectedPreset)));
+  document.querySelectorAll('[data-preset]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.preset===litPreset())));
   renderLensGuide(document.getElementById('lensGuide'), state);
   if (els.advancedMode) els.advancedMode.checked = state.interfaceMode === "advanced";
   if (els.aircraftToggle) els.aircraftToggle.checked = state.tracking.aircraft;
@@ -503,7 +499,8 @@ export function bootLiveMap() {
     mode: startupQuery.get('case') === AVIATION_CASE_ID ? 'aviation' : startupQuery.get("case") === "synthetic-hormuz-2026-06" ? "synthetic" : "genuine",
     selectionNotice: null,
   };
-  if(state.demo || !new URLSearchParams(window.location.search).has("basemap")) state.mapView.basemap="local-earth";
+  if (state.demo) state.mapView.basemap = "local-earth";
+  else if (!new URLSearchParams(window.location.search).has("basemap")) state.mapView.basemap = "dark";
   const mapController = createMapController({ view: { ...state.mapView, basemap: state.mapView.basemap || "street" }, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
   // A first visit has no camera in the address: show the whole world once the panels are laid out.
   if (!new URLSearchParams(window.location.search).has("lat") && state.mapMode === "2d") window.setTimeout(() => mapController.fitWorld(), 250);
@@ -912,7 +909,7 @@ export function bootLiveMap() {
     const presentation = selectMapEvents(events,{zoom:viewport.zoom,bbox:viewport.bbox,selectedId:state.selectedEventId});
     state.visibleMapEvents = presentation.displayed.length;
     document.getElementById('mapScale').textContent = presentation.band;
-    document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : `Showing ${presentation.displayed.length} of ${presentation.eligible} mapped ${presentation.eligible===1?"report":"reports"}`;
+    document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : shownCount(presentation.displayed.length, presentation.eligible);
     renderWorkspaceSummary(document.getElementById('workspaceSummary'), { state, events, band: presentation.band });
     document.getElementById('attentionNote').textContent = `${presentation.hiddenByScale} hidden until closer zoom; ${presentation.hiddenByBudget} hidden by the ${presentation.budget}-marker limit. ${events.length} records available in the list. ${presentation.explanation}`;
     const markerStats = renderMarkers(mapController.markerLayer, presentation.displayed, (event) => {
@@ -1039,7 +1036,7 @@ export function bootLiveMap() {
       const el = document.getElementById(id);
       if (el) el.checked = Boolean(state.mapView[key]);
     }
-    document.querySelectorAll('[data-preset]').forEach(el => { el.classList.toggle('active',el.dataset.preset===state.selectedPreset); el.setAttribute('aria-pressed',String(el.dataset.preset===state.selectedPreset)); });
+    document.querySelectorAll('[data-preset]').forEach(el => { el.classList.toggle('active',el.dataset.preset===litPreset()); el.setAttribute('aria-pressed',String(el.dataset.preset===litPreset())); });
     document.querySelectorAll('[data-open-drawer]').forEach(el=>el.setAttribute('aria-expanded',String(el.dataset.openDrawer==='left'?state.leftDrawerOpen:state.rightDrawerOpen)));
     if (mapController.map.getZoom()<7 && (state.tracking.aircraft || state.tracking.vessels)) els.trackingStatus.textContent = 'Zoom to local scale to request positions. No global fleet is loaded.';
     if (els.presetList) els.presetList.innerHTML = renderPresetList();
@@ -1103,6 +1100,7 @@ export function bootLiveMap() {
         cluster: selectedCluster,
         changeStatus: selectedChangeStatus,
         allEvents: events,
+        loadedEvents: state.events,
         clusters,
       });
     }
@@ -1141,6 +1139,7 @@ export function bootLiveMap() {
     document.body.dataset.liveMapReady = "1";
     document.body.dataset.liveMapMode = state.mapMode;
     document.body.dataset.liveMapAsOf = state.mapView.asOf || "";
+    mapController.setSunTime?.(state.mapView.asOf ? Date.parse(state.mapView.asOf) : null);
     document.body.dataset.liveMapScenario = state.mapView.scenarioStage || "";
     document.body.dataset.liveMapWorkbench = investigation.open ? "1" : "0";
     document.body.dataset.liveMapChokepoint = state.selectedChokepointId || "";
@@ -1477,6 +1476,7 @@ export function bootLiveMap() {
       state.nextRetryAt = Date.now() + CONFIG.refreshSeconds * 1000;
       outcome = successOutcome(result, { eventCount: state.events.length, errorCount: state.errors.length });
       els.systemStatus.classList.toggle("warn", isWarning(outcome));
+      els.systemStatus.classList.toggle("answered", true);
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       renderSourceHealth(els.sourceHealth, result, state.errors);
       render();
@@ -1513,6 +1513,7 @@ export function bootLiveMap() {
       state.nextRetryAt = kind === "offline-preview" ? null : Date.now() + retryDelay;
       state.apiFailure = { kind, message: failureMessage(kind), detail: error.message || "Request failed" };
       els.systemStatus.classList.add("warn");
+      els.systemStatus.classList.toggle("answered", false);
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
       if (els.sourceHealth) els.sourceHealth.textContent = kind === "offline-preview" ? "Preview APIs return 503 by design. This is not live data and is not retried as a production outage." : cached ? "Showing last successful cached data" : "No live source connected";
       if (kind === "offline-preview") {
@@ -1613,7 +1614,7 @@ export function bootLiveMap() {
   renderChokepointControls();
   const startupParams = new URLSearchParams(window.location.search);
   state.mobilePane = state.selectedEventId ? 'detail' : investigation.open || state.activeArea==='feed' ? 'feed' : 'map';
-  if (state.selectedPreset === "explore" && !startupParams.has("tracking") && !startupParams.has("view") && !startupParams.has('mapState') && !state.selectedEventId && !investigation.open) applyPreset("explore", false);
+  if (!startupParams.has("tracking") && !startupParams.has("view") && !startupParams.has('mapState') && !state.selectedEventId && !investigation.open) applyPreset(state.selectedPreset, false);
   if (els.timeWindow) els.timeWindow.value = String(state.hours);
   els.search.value = dashboardFilters().query;
   if (els.globalSearch) els.globalSearch.value = dashboardFilters().query;

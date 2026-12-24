@@ -17,7 +17,7 @@ The CSP in `netlify.toml` is intentionally explicit:
 - no `unsafe-eval`, except on the 3D globe page (below)
 - no wildcard source
 - no `unpkg.com`
-- tile image/connect sources are limited to the actual Esri, OpenStreetMap, and CARTO tile hosts used by the app
+- tile image/connect sources are limited to the actual Esri, NASA GIBS and OpenStreetMap tile hosts used by the app (the CARTO hosts are still allowed but no longer used)
 - provider `connect-src` entries include the implemented and planned official API hosts
 
 The policy is set per path, not on `/*`, so no response carries two CSP headers (browsers enforce both, and the stricter one wins). The `/*` rule keeps only `X-Content-Type-Options` and `Referrer-Policy`. Every page, `/404.html`, `/favicon.svg` and `/vendor/*` get the strict policy.
@@ -27,6 +27,8 @@ The policy is set per path, not on `/*`, so no response carries two CSP headers 
 On Cloudflare, `src/worker.js` adds the same headers to pages. `src/security-headers.js` holds both policies, and `scripts/check-cloudflare-functions.mjs` fails if they differ from `netlify.toml`. `wrangler.toml` lists each page in `run_worker_first` so the Worker sees it; other static files are served directly without a CSP, and an unknown path that falls back to `index.html` also gets none.
 
 `frame-src 'self' https://app.netlify.com` exists for the optional Netlify deploy-preview toolbar frame. It is separate from the map.
+
+`boot.js` copies the workspace out of its `<template>` elements and adds its scripts one by one in order. Every script is a same-origin file, so the policy needs no exception for it. The first screen calls `/api/events`, `api.weather.gov` (US towns only) and OpenStreetMap tiles, all already allowed.
 
 ## Extension and Preview-Tooling Warnings
 

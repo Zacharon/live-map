@@ -1,8 +1,8 @@
 /* Investigate (src/investigate). Every rule is scoped to .lm-investigate or an lm-inv-* class the
    module adds on the map. Dark by default like the map workspace; html.light uses the chart palette. */
 .lm-investigate {
-  --inv-bg: #0d1722; --inv-raise: #132232; --inv-edge: #304153; --inv-text: #e6eef5; --inv-quiet: #a1b7c8;
-  --inv-accent: #58dedf; --inv-warn: #ffbc56; --inv-bad: #ff8a80; --inv-focus: #58dedf;
+  --inv-bg: #181b1e; --inv-raise: #1e2225; --inv-edge: #2e3438; --inv-text: #eef0f0; --inv-quiet: #a9b1b5;
+  --inv-accent: #eef0f0; --inv-warn: #f2b95c; --inv-bad: #ff9084; --inv-focus: #eef0f0;
   --inv-report: #6cb6ff; --inv-contact: #b197fc; --inv-feature: #8ce99a; --inv-conflict: #ff922b; --inv-entity: #ffd43b; --inv-user: #f783ac;
   display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; box-sizing: border-box; max-width: 100%;
   color: var(--inv-text); background: var(--inv-bg);
@@ -18,7 +18,7 @@ html.light .lm-investigate {
 .lm-investigate :is(button, select, input, textarea, a, [tabindex]):focus-visible { outline: 2px solid var(--inv-focus); outline-offset: 2px; }
 .lm-investigate :is(button, select, input[type="text"], input[type="number"], input[type="datetime-local"], textarea) {
   min-height: 40px; padding: 6px 10px; box-sizing: border-box; max-width: 100%;
-  color: var(--inv-text); background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 6px; font: inherit;
+  color: var(--inv-text); background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 3px; font: inherit;
 }
 .lm-investigate input[type="number"] { width: 5.5em; }
 .lm-investigate button { cursor: pointer; font-weight: 600; }
@@ -35,16 +35,16 @@ html.light .lm-investigate {
 .lm-inv-note, .lm-inv-status { margin: 0; color: var(--inv-quiet); font-size: 12px; overflow-wrap: anywhere; }
 .lm-inv-status { color: var(--inv-text); font-size: 13px; }
 .lm-inv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.lm-inv-kinds { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 4px 8px 6px; border: 1px solid var(--inv-edge); border-radius: 6px; }
+.lm-inv-kinds { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 4px 8px 6px; border: 1px solid var(--inv-edge); border-radius: 3px; }
 .lm-inv-kinds legend { padding: 0 4px; color: var(--inv-quiet); font-size: 12px; }
 .lm-inv-kinds label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
 .lm-inv-kinds input { width: 18px; height: 18px; margin: 0; accent-color: var(--inv-accent); }
-.lm-inv-badge { margin-left: 6px; padding: 0 5px; border: 1px solid var(--inv-warn); border-radius: 3px; color: var(--inv-warn); font: 700 10px var(--font-data, monospace); text-transform: uppercase; white-space: nowrap; }
+.lm-inv-badge { margin-left: 6px; padding: 0 5px; border: 1px solid var(--inv-warn); border-radius: 3px; color: var(--inv-warn); font: 700 12px var(--font-data, monospace); white-space: nowrap; }
 
 /* Timeline */
 .lm-inv-timeline { display: flex; flex-direction: column; gap: 4px; }
-.lm-inv-timeline-chart { width: 100%; height: 72px; background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 4px; touch-action: none; cursor: crosshair; }
-.lm-inv-axis { display: flex; justify-content: space-between; color: var(--inv-quiet); font: 11px var(--font-data, monospace); }
+.lm-inv-timeline-chart { width: 100%; height: 72px; background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 3px; touch-action: none; cursor: crosshair; }
+.lm-inv-axis { display: flex; justify-content: space-between; color: var(--inv-quiet); font: 12px var(--font-data, monospace); }
 .lm-inv-bar.lm-inv-kind-report { fill: var(--inv-report); }
 .lm-inv-bar.lm-inv-kind-contact { fill: var(--inv-contact); }
 .lm-inv-bar.lm-inv-kind-feature { fill: var(--inv-feature); }
@@ -56,7 +56,7 @@ html.light .lm-investigate {
 .lm-inv-panel { min-width: 0; }
 
 /* Table */
-.lm-inv-tablewrap { max-height: 48vh; overflow: auto; border: 1px solid var(--inv-edge); border-radius: 4px; }
+.lm-inv-tablewrap { max-height: 48vh; overflow: auto; border: 1px solid var(--inv-edge); border-radius: 3px; }
 .lm-inv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .lm-inv-table th { position: sticky; top: 0; background: var(--inv-raise); text-align: left; }
 .lm-inv-table :is(th, td) { padding: 3px 6px; border-bottom: 1px solid color-mix(in srgb, var(--inv-edge) 55%, transparent); vertical-align: top; overflow-wrap: anywhere; }
@@ -75,7 +75,7 @@ html.light .lm-investigate {
 
 /* Graph */
 .lm-inv-graphbox { display: flex; flex-direction: column; gap: 6px; }
-.lm-inv-graph { width: 100%; height: auto; aspect-ratio: 600 / 420; background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 4px; touch-action: none; cursor: grab; }
+.lm-inv-graph { width: 100%; height: auto; aspect-ratio: 600 / 420; background: var(--inv-raise); border: 1px solid var(--inv-edge); border-radius: 3px; touch-action: none; cursor: grab; }
 .lm-inv-link { stroke: var(--inv-quiet); stroke-opacity: .55; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .lm-inv-link-entity { stroke: var(--inv-entity); }
 .lm-inv-link-same-record { stroke: var(--inv-report); stroke-width: 2; }
@@ -118,7 +118,7 @@ path.lm-inv-mark.lm-inv-kind-feature { fill: #8ce99a; stroke: #8ce99a; }
 path.lm-inv-mark.lm-inv-kind-conflict { fill: #ff922b; stroke: #ff922b; }
 path.lm-inv-mark.is-focus { stroke: #ffffff; stroke-width: 3; }
 html.light path.lm-inv-mark.is-focus { stroke: #a1125e; }
-path.lm-inv-box { stroke: #58dedf; }
+path.lm-inv-box { stroke: #eef0f0; }
 html.light path.lm-inv-box { stroke: #0e5a82; }
 path.lm-inv-radius { stroke: #ff922b; fill: #ff922b; }
 
@@ -131,7 +131,7 @@ path.lm-inv-radius { stroke: #ff922b; fill: #ff922b; }
 }
 @media (max-width: 480px) {
   .lm-investigate { padding: 8px; }
-  .lm-inv-table { font-size: 11px; }
+  .lm-inv-table { font-size: 12px; }
   .lm-inv-row > input[type="text"], .lm-inv-row > select { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -251,7 +251,7 @@ test('the stylesheet is scoped to the terminal and keeps both themes', () => {
     // Split on top-level commas only; :is(a,b) stays whole.
     for (const part of selector.split(/,(?![^(]*\))/)) assert.match(part.trim(), /^(html\.light )?#marketsDialog\[data-terminal\]/, part);
   }
-  for (const token of ['#070d15', '#28e5e1', '#ff3689', 'tabular-nums', 'html.light #marketsDialog[data-terminal]', '@media (max-width:719px)']) assert.ok(css.includes(token), token);
+  for (const token of ['#101214', '#eef0f0', '#ff5aa8', 'tabular-nums', 'html.light #marketsDialog[data-terminal]', '@media (max-width:719px)']) assert.ok(css.includes(token), token);
   assert.doesNotMatch(css, /!important/);
 });
 
@@ -279,7 +279,7 @@ test('a visitor reads the terminal on desktop and phone', async (context) => {
       rail:box('.mkt-rail'), stage:box('.mkt-stage'), side:box('.mkt-side'), reports:box('.mkt-reports'), plot:box('[data-published-chart] .mkt-plot')};
   })())`));
   assert.deepEqual([layout.width, layout.height], [1440, 900]);
-  assert.equal(layout.bg, 'rgb(7, 13, 21)');
+  assert.equal(layout.bg, 'rgb(16, 18, 20)');
   assert.ok(layout.rail.right <= layout.stage.left && layout.stage.right <= layout.side.left, 'rail, stage and sources sit side by side');
   assert.ok(layout.reports.top >= layout.stage.bottom, 'reports sit under the chart');
   assert.ok(layout.plot.height >= 200 && layout.plot.width >= 500, 'the chart is prominent');

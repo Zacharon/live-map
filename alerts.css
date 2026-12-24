@@ -1,8 +1,8 @@
 /* Alerts tool (src/alerts/). Everything is scoped under .lm-alerts, except the unread badge that the
    page places on its own button. Dark is the default; :root.light switches the theme. */
 .lm-alerts {
-  --al-bg: #070d15; --al-surface: #0b1420; --al-surface-2: #101b2a; --al-rule: #1f2e40; --al-rule-strong: #52708b;
-  --al-ink: #e6f0f7; --al-ink-soft: #9fb3c4; --al-accent: #28e5e1; --al-warn: #f2d04b; --al-bad: #ff6b5e;
+  --al-bg: #101214; --al-surface: #181b1e; --al-surface-2: #1e2225; --al-rule: #2e3438; --al-rule-strong: #727c82;
+  --al-ink: #eef0f0; --al-ink-soft: #a9b1b5; --al-accent: #eef0f0; --al-warn: #e9cd62; --al-bad: #ff5a4f;
   box-sizing: border-box; padding: 12px; background: var(--al-bg); color: var(--al-ink); font: 14px/1.45 var(--font-body, system-ui, sans-serif);
 }
 :root.light .lm-alerts {
@@ -14,7 +14,7 @@
 .lm-alerts-title { margin: 0 0 6px; font-size: 18px; outline: none; }
 .lm-alerts h4 { margin: 12px 0 4px; font-size: 14px; }
 .lm-alerts p { margin: 6px 0; }
-.lm-alerts-warning { padding: 8px 10px; border: 1px solid var(--al-warn); border-left-width: 4px; border-radius: 6px; background: var(--al-surface); font-size: 13px; }
+.lm-alerts-warning { padding: 8px 10px; border: 1px solid var(--al-warn); border-radius: 3px; background: var(--al-surface); font-size: 13px; }
 .lm-alerts-fine, .lm-alerts-meta { font-size: 12px; color: var(--al-ink-soft); }
 .lm-alerts-status { min-height: 1.4em; font-size: 13px; }
 .lm-alerts-empty { color: var(--al-ink-soft); }
@@ -23,7 +23,7 @@
 .lm-alerts :focus-visible { outline: 2px solid var(--al-accent); outline-offset: 2px; }
 
 .lm-alerts button, .lm-alerts select, .lm-alerts input[type=text], .lm-alerts input[type=number], .lm-alerts input[type=time] {
-  min-height: 44px; padding: 4px 10px; font: inherit; color: inherit; background: var(--al-surface); border: 1px solid var(--al-rule-strong); border-radius: 6px;
+  min-height: 44px; padding: 4px 10px; font: inherit; color: inherit; background: var(--al-surface); border: 1px solid var(--al-rule-strong); border-radius: 3px;
 }
 .lm-alerts button { cursor: pointer; }
 .lm-alerts button:hover:not(:disabled) { border-color: var(--al-accent); }
@@ -33,17 +33,17 @@
 .lm-alerts-primary { background: var(--al-accent) !important; color: var(--al-bg) !important; border-color: transparent !important; font-weight: 600; }
 
 .lm-alerts-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0 4px; border-bottom: 1px solid var(--al-rule); }
-.lm-alerts-tabs [role=tab] { border-color: transparent; border-radius: 6px 6px 0 0; background: transparent; }
+.lm-alerts-tabs [role=tab] { border-color: transparent; border-radius: 3px 6px 0 0; background: transparent; }
 .lm-alerts-tabs [role=tab][aria-selected=true] { border-color: var(--al-rule-strong); border-bottom-color: var(--al-bg); background: var(--al-surface); box-shadow: inset 0 -2px 0 var(--al-accent); }
 .lm-alerts-panel { padding-top: 8px; outline: none; }
 
 .lm-alerts-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .lm-alerts-bar strong { flex: 1 1 140px; }
 .lm-alerts-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.lm-alerts-item { padding: 8px 10px; background: var(--al-surface); border: 1px solid var(--al-rule); border-left: 4px solid var(--al-rule-strong); border-radius: 6px; overflow-wrap: anywhere; }
-.lm-alerts-item.unread { border-color: var(--al-rule-strong); border-left-color: var(--al-accent); }
-.lm-alerts-item[data-severity=critical] { border-left-color: var(--al-bad); }
-.lm-alerts-item[data-severity=high] { border-left-color: var(--al-warn); }
+.lm-alerts-item { padding: 8px 10px; background: var(--al-surface); border: 1px solid var(--al-rule); border-radius: 3px; overflow-wrap: anywhere; }
+.lm-alerts-item.unread { border-color: var(--al-rule-strong); border-color: var(--al-accent); }
+.lm-alerts-item[data-severity=critical] { border-color: var(--al-bad); }
+.lm-alerts-item[data-severity=high] { border-color: var(--al-warn); }
 .lm-alerts-item-head { display: flex; gap: 8px; align-items: baseline; }
 .lm-alerts-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--al-accent); }
 .lm-alerts-body { font-size: 13px; }
@@ -56,11 +56,11 @@
 .lm-alerts-group { display: flex; flex-direction: column; gap: 8px; }
 .lm-alerts-setting { margin: 4px 0; }
 .lm-alerts-setting label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.lm-alerts-quiet { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--al-rule); border-radius: 6px; padding: 8px; margin: 8px 0; }
+.lm-alerts-quiet { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 1px solid var(--al-rule); border-radius: 3px; padding: 8px; margin: 8px 0; }
 .lm-alerts-quiet .lm-alerts-setting { flex: 1 1 100%; }
 
 /* The unread badge sits in the page's own button. */
-.lm-alerts-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #d63a2f; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.lm-alerts-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: var(--al-bad); color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .lm-alerts-badge[hidden] { display: none; }
 .lm-alerts-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
