@@ -14,6 +14,10 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   // Only pages of this site.
-  const url = new URL(event.notification.data?.url || '/', self.location.origin);
-  event.waitUntil(self.clients.openWindow(url.origin === self.location.origin ? url.href : '/'));
+  let page = '/';
+  try {
+    const url = new URL(event.notification.data?.url || '/', self.location.origin);
+    if (url.origin === self.location.origin) page = url.href;
+  } catch { /* not an address: open the first page */ }
+  event.waitUntil(self.clients.openWindow(page));
 });

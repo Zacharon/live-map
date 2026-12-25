@@ -63,9 +63,21 @@ export function readSubscription(raw) {
     const url = new URL(raw.endpoint);
     if (raw.endpoint.length > 1000 || url.protocol !== 'https:' || url.port || url.username || url.password || !HOSTS.some((host) => host.test(url.hostname))) return null;
     const { p256dh, auth } = raw.keys;
-    if (fromBase64Url(p256dh).length !== 65 || fromBase64Url(auth).length !== 16) return null;
+    const key = fromBase64Url(p256dh);
+    // 4 marks a key written out in full, the only form browsers send.
+    if (key.length !== 65 || key[0] !== 4 || fromBase64Url(auth).length !== 16) return null;
     return { endpoint: url.href, p256dh, auth };
   } catch { return null; }
+}
+
+// One signature serves every message of a run to the same push service.
+const signed = new WeakMap();
+function headerFor(endpoint, vapid, options) {
+  const known = signed.get(vapid) || new Map();
+  signed.set(vapid, known);
+  const { origin } = new URL(endpoint);
+  if (!known.has(origin)) known.set(origin, vapidHeader(endpoint, vapid, options));
+  return known.get(origin);
 }
 
 /** Sends one message. Answers "sent", "gone" when the subscription no longer exists, or "failed". */
@@ -73,7 +85,7 @@ export async function send(subscription, message, vapid, { fetchImpl = fetch, su
   try {
     const response = await fetchImpl(subscription.endpoint, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
-      headers: { authorization: await vapidHeader(subscription.endpoint, vapid, { subject, now }), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(ttlSeconds), urgency: 'normal' },
+      headers: { authorization: await headerFor(subscription.endpoint, vapid, { subject, now }), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(ttlSeconds), urgency: 'normal' },
       body: await encrypt(message, subscription),
     });
     await response.body?.cancel();

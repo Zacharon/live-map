@@ -55,7 +55,7 @@ In the order worth doing:
 | # | Gap | Who has it | What it takes here | Cost |
 | --- | --- | --- | --- | --- |
 | 1 | News placed on the map, at town level | Liveuamap, World Monitor | **Closed 2026-12-24.** [NEWS_AND_HISTORY.md](NEWS_AND_HISTORY.md). English headlines only, attacks and protests only, and no person checks them as Liveuamap's editors do | Free |
-| 2 | Alerts with the tab closed | Palantir, Liveuamap, World Monitor | **Closed 2026-12-24.** [ALERTS_WHEN_CLOSED.md](ALERTS_WHEN_CLOSED.md). Up to 500 browsers on the free plan, and up to half an hour late | Free |
+| 2 | Alerts with the tab closed | Palantir, Liveuamap, World Monitor | **Closed 2026-12-24.** [ALERTS_WHEN_CLOSED.md](ALERTS_WHEN_CLOSED.md). Up to 500 browsers on the free plan, usually within half an hour for earthquakes and disasters and three hours for news | Free |
 | 3 | History beyond a week | Liveuamap (paid), Palantir | **Closed 2026-12-24** back to January 2026, with less in it than the live week. News starts on the day CAIRN first ran | Free |
 | 4 | Expand a graph from any object, step by step | Palantir | **Closed 2026-12-24.** Every profile page has a Links view, up to 60 things. Links are borders, memberships, offices and position; Palantir's customers link their own data | Free |
 | 5 | Saved searches that show what is new | Palantir | **Closed 2026-12-24** for reports. Kept in the browser, up to 20. Profiles are not searched | Free |

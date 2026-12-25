@@ -59,11 +59,15 @@ function sourcesFor({ events, asset }, options) {
   };
 }
 
+// Feeds are other people's text. Invisible characters in it could hide words from a reader or reorder them.
+const HIDDEN = /[\p{Cf}\p{Zl}\p{Zp}]/gu;
+const plain = (key, value) => (typeof value === 'string' ? value.replace(/\p{Cc}+/gu, ' ').replace(HIDDEN, '') : value);
+
 async function callTool(message, sources, modern, now) {
   const { id, params } = message;
   const tool = toolCalled(params?.name);
   if (!tool) return failed(id, 'params', 'There is no such tool. tools/list has them all.', modern ? 400 : 200);
-  const done = (value, isError) => answered(id, { ...(modern ? { resultType: 'complete' } : {}), content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }], isError });
+  const done = (value, isError) => answered(id, { ...(modern ? { resultType: 'complete' } : {}), content: [{ type: 'text', text: typeof value === 'string' ? plain('', value) : JSON.stringify(value, plain) }], isError });
   try { return done(await runTool(tool, params.arguments, sources, now), false); } catch (error) {
     return done(error instanceof ToolError ? error.message : 'Live Map could not answer just now. Try again in a minute.', true);
   }

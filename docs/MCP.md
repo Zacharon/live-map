@@ -23,7 +23,7 @@ The answers come from the same code as the pages: `worldReports`, `matches` (sav
 - `missing` or `limits` in every answer names what was not checked. An empty list is not "nothing happened".
 - Each report has `how_sure` in words, its source and a link.
 - News is headlines found by a program. Some are wrong ([NEWS_AND_HISTORY](NEWS_AND_HISTORY.md)).
-- Titles are other people's words. The server tells the agent to treat them as data, not as instructions. An agent can still be fooled, so do not connect it to one that may act on its own with your accounts.
+- Titles are other people's words. The server tells the agent to treat them as data, not as instructions, also inside every answer of `search_reports`, and removes hidden characters. An agent can still be fooled, so do not connect it to one that may act on its own with your accounts.
 - A past week is counted in UTC and has no fires, volcanoes or US weather warnings.
 
 ## How it works
@@ -40,6 +40,13 @@ On 2026-12-24 against a local copy: the official clients `@modelcontextprotocol/
 
 The first Cloudflare preview crashed on this address although all tests passed: the Worker loaded a browser
 file through a shared one. A test now walks every file the Worker loads and fails on that.
+
+## What it costs
+
+Measured on a desktop computer on 2026-12-25, not on Cloudflare. A question with a `country` reads the country outlines first: 38 ms.
+Finding the country of 4,000 reports that all lie around one country takes 48 ms for Russia, the slowest, then 37 ms for
+Antarctica and 31 ms for Canada. A free Worker has 10 ms for a request and may go over only now and then, so such questions can fail there when many
+are asked. The Netlify copy may take seconds instead. The rate limit counts in each running copy of the server, not across all of them.
 
 ## Not here
 

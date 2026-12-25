@@ -6,6 +6,8 @@ import { make } from './report-list.js';
 import { workspaceStorage } from './workspace-storage.js';
 
 const KEY = 'liveMap.searches';
+// The times are explained in docs/ALERTS_WHEN_CLOSED.md.
+const ALERTS_ON = 'Alerts are on, also when this page is closed, until 90 days pass without a visit. Earthquakes and disasters usually come within half an hour of being published and news within three hours. When many people are alerted at once it can take hours longer, and some alerts never come: do not rely on them for your safety.';
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(36).padStart(2, '0')).join('');
 
 /**
@@ -40,7 +42,7 @@ export function createSavedSearches({ box, list, note }, { rows, onOpen }) {
       if (on && await Notification.requestPermission() !== 'granted') { say('Your browser did not allow notifications, so nothing was switched on.'); return; }
       await setAlerts(alerting(saved.map((entry) => (entry.id === one.id ? { ...entry, alert: on } : entry))), workspaceStorage);
       change(one.id, (entry) => ({ ...entry, alert: on }));
-      say(on ? 'Alerts are on, also when this page is closed. They can come up to half an hour late, or not at all: do not rely on them for your safety.' : 'Alerts for this search are off.');
+      say(on ? `${ALERTS_ON}${!one.kinds.length || one.kinds.includes('warning') ? ' US weather warnings are never sent.' : ''}` : 'Alerts for this search are off.');
     } catch (error) {
       say(on ? `Alerts were not switched on. ${error.message}` : `The alert service did not answer, so alerts may still come. ${error.message}`);
     } finally {

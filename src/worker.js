@@ -55,8 +55,11 @@ function assetAliasRequest(request, pathname) {
 
 export default {
   async scheduled(controller, env) {
-    const { enqueueDueUsgs } = await import("./ingestion/worker-handlers.js");
-    await enqueueDueUsgs(controller, env);
+    // The timer runs every minute for the alerts. Collecting stays at every five.
+    if (new Date(controller.scheduledTime).getUTCMinutes() % 5 === 0) {
+      const { enqueueDueUsgs } = await import("./ingestion/worker-handlers.js");
+      await enqueueDueUsgs(controller, env);
+    }
     if (env.PUSH_DB) {
       const { runAlerts } = await import("./push/run.js");
       const { pushStore } = await import("./push/store.js");

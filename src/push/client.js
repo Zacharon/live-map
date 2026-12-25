@@ -1,6 +1,7 @@
 // The page's side of alerts while it is closed: asks the browser for permission and an address, and tells
 // the server which searches to watch. Nothing here runs until somebody presses "Alert me".
 import { getJson } from '../feeds/load.js';
+import { alertsUrl } from './site.js';
 import { fromBase64Url } from './web-push.js';
 
 const VISIT_KEY = 'liveMap.alertVisit';
@@ -17,7 +18,7 @@ export function whyNot() {
 }
 
 async function tell(subscription, searches) {
-  const response = await fetch('/api/push', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ subscription: subscription.toJSON(), searches }) });
+  const response = await fetch(alertsUrl(location.hostname), { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ subscription: subscription.toJSON(), searches }) });
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || 'The alert service did not answer.');
 }
 
@@ -31,7 +32,7 @@ export async function setAlerts(searches, storage) {
     return;
   }
   if (!subscription) {
-    const service = await getJson('/api/push').catch(() => null);
+    const service = await getJson(alertsUrl(location.hostname)).catch(() => null);
     if (!service?.available) throw new Error('Alerts are not set up on this site yet.');
     await navigator.serviceWorker.ready;
     subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64Url(service.key) });

@@ -16,10 +16,12 @@ run_worker_first = ["/api/*", "/sources", "/", "/index.html", "/globe", "/globe.
 
 # Alerts while the page is closed (docs/ALERTS_WHEN_CLOSED.md). By name, a deploy connects to this
 # database when it exists and creates it when it does not. Without the name, a build after a preview tries
-# to create it a second time and fails. Free: one timer of five, and far below D1's daily limits.
+# to create it a second time and fails. Preview builds get it too, but the code keeps them out
+# (src/push/site.js), and the timer runs for production only. Free: one timer of five, and far below D1's daily limits.
 [[d1_databases]]
 binding = "PUSH_DB"
 database_name = "live-map-push-db"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# Every minute, because one run may use only 10 ms: what does not fit waits for the next.
+crons = ["* * * * *"]

@@ -4,7 +4,6 @@ import { createDecipheriv, createECDH, hkdfSync, randomBytes } from "node:crypto
 import { readFileSync } from "node:fs";
 import worker from "../src/worker.js";
 import { MAX_SUBSCRIPTIONS, createPushResponse } from "../src/api/push-response.js";
-import { clearFeedCaches } from "../src/api/feeds-response.js";
 import { feedFor } from "../src/push/feeds.js";
 import { KEEP_DAYS, freshFor, messageFor, runAlerts } from "../src/push/run.js";
 import { MAX_PAYLOAD, encrypt, fromBase64Url, newVapidKey, readSubscription, send, vapidHeader } from "../src/push/web-push.js";
@@ -61,6 +60,7 @@ test("Only addresses of known push services are accepted", () => {
   for (const good of ["https://fcm.googleapis.com/fcm/send/a", "https://updates.push.services.mozilla.com/wpush/v2/a", "https://web.push.apple.com/a", "https://wns2-by3p.notify.windows.com/w/?token=a"]) assert.ok(readSubscription({ endpoint: good, keys }), good);
   for (const bad of ["http://fcm.googleapis.com/a", "https://evil.example/a", "https://fcm.googleapis.com.evil.example/a", "https://evilnotify.windows.com/a", "https://fcm.googleapis.com:8443/a", "https://u:p@fcm.googleapis.com/a", "https://127.0.0.1/a", "x"]) assert.equal(readSubscription({ endpoint: bad, keys }), null, bad);
   assert.equal(readSubscription({ endpoint: address().endpoint, keys: { ...keys, p256dh: "AAAA" } }), null);
+  assert.equal(readSubscription({ endpoint: address().endpoint, keys: { ...keys, p256dh: Buffer.concat([Buffer.of(5), browser.getPublicKey().subarray(1)]).toString("base64url") } }), null, "not a key a browser would send");
   assert.equal(readSubscription(null), null);
 });
 
@@ -92,22 +92,22 @@ function world(features) {
   };
   return state;
 }
-const post = (body, headers = { "content-type": "application/json" }) => new Request("https://live.test/api/push", { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
+const post = (body, headers = { "content-type": "application/json" }) => new Request("https://live-map.zacharyfavaron.workers.dev/api/push", { method: "POST", headers, body: typeof body === "string" ? body : JSON.stringify(body) });
 
 for (const [name, fresh] of await stores()) {
   test(`${name}: a new subscription is tested first, then hears about new reports only, once`, async () => {
     const store = fresh();
     const outside = world([quake("old", 4)]);
     const options = { fetchImpl: outside.fetchImpl, now: NOW, store };
-    const first = await (await createPushResponse(new Request("https://live.test/api/push"), {}, options)).json();
+    const first = await (await createPushResponse(new Request("https://live-map.zacharyfavaron.workers.dev/api/push"), {}, options)).json();
     assert.equal(first.available, true);
     assert.equal(fromBase64Url(first.key).length, 65);
-    assert.equal((await (await createPushResponse(new Request("https://live.test/api/push"), {}, options)).json()).key, first.key, "one key for good");
+    assert.equal((await (await createPushResponse(new Request("https://live-map.zacharyfavaron.workers.dev/api/push"), {}, options)).json()).key, first.key, "one key for good");
     assert.deepEqual(await runAlerts(store, { scheduledTime: turn(0), ...options }), { idle: true }, "nobody to alert, nothing read");
 
     assert.deepEqual(await (await createPushResponse(post({ subscription: address(1), searches: [TOKYO] }), {}, options)).json(), { ok: true, alerts: 1 });
     assert.deepEqual(outside.sent, ["1"], "the test message");
-    assert.equal((await store.subscriptions())[0].searches[0].place.lat, 35.7, "the place is kept to about 10 km");
+    assert.equal((await store.subscribers("", 1))[0].searches[0].place.lat, 35.7, "the place is kept to about 10 km");
 
     const run = (n) => runAlerts(store, { scheduledTime: turn(n), fetchImpl: outside.fetchImpl, now: NOW + n * 600000 });
     assert.equal((await run(0)).found, 0, "what was there before is not news");
@@ -158,7 +158,7 @@ for (const [name, fresh] of await stores()) {
     const later = NOW + (KEEP_DAYS + 1) * 86400000;
     await runAlerts(store, { scheduledTime: later - (later % 86400000), fetchImpl: outside.fetchImpl, now: later });
     assert.equal(await store.count(), 0, "forgotten after 90 days without a visit");
-    for (let n = 0; n < MAX_SUBSCRIPTIONS; n += 1) await store.save({ id: `x${n}`, endpoint: "e", p256dh: "p", auth: "a", searches: [], visited: NOW });
+    for (let n = 0; n < MAX_SUBSCRIPTIONS; n += 1) await store.save({ id: `x${n}`, endpoint: "e", p256dh: "p", auth: "a", searches: [], visited: NOW }, MAX_SUBSCRIPTIONS);
     assert.equal((await createPushResponse(post({ subscription: address(9), searches: [TOKYO] }), {}, options)).status, 503);
   });
 }
@@ -175,7 +175,7 @@ test("Requests that are not ours, not JSON, too large or malformed are refused",
   assert.equal(await status(post({ subscription: { endpoint: "https://evil.example/a", keys }, searches: [TOKYO] })), 400);
   assert.equal(await status(post({ subscription: address(), searches: Array.from({ length: 11 }, () => TOKYO) })), 400);
   assert.equal(await status(post({ subscription: address(), searches: [{ place: { name: "x" } }] })), 400);
-  assert.equal(await status(new Request("https://live.test/api/push", { method: "DELETE" })), 405);
+  assert.equal(await status(new Request("https://live-map.zacharyfavaron.workers.dev/api/push", { method: "DELETE" })), 405);
   assert.deepEqual(outside.sent, [], "nothing was sent for any of them");
   outside.answer = 403;
   assert.equal(await status(post({ subscription: address(), searches: [TOKYO] })), 502);
@@ -183,7 +183,7 @@ test("Requests that are not ours, not JSON, too large or malformed are refused",
 });
 
 test("Without a database the site says so and the timer does nothing", async () => {
-  assert.deepEqual(await (await worker.fetch(new Request("https://live.test/api/push"), {})).json(), { available: false });
+  assert.deepEqual(await (await worker.fetch(new Request("https://live-map.zacharyfavaron.workers.dev/api/push"), {})).json(), { available: false });
   assert.equal((await worker.fetch(post({}), {})).status, 503);
   await worker.scheduled({ scheduledTime: NOW }, {});
 });
@@ -203,14 +203,18 @@ test("One alert covers everything new, and says where it comes from", () => {
 
 test("Every feed gets its turn, and a story that spreads becomes serious", async () => {
   assert.deepEqual([...new Set([0, 1, 2, 3].map((n) => feedFor(n * 300000)))].sort(), ["hazards", "news", "quakes"]);
-  clearFeedCaches();
   const [[, fresh]] = await stores();
   const store = fresh();
-  const story = (outlets) => ({ schema: "live-map-news/1", builtAt: "2026-12-24T11:00:00Z", through: "2026-12-24T11:00:00Z", startedAt: "2026-12-23T11:00:00Z", stories: outlets.length ? [{ id: "news:aaaaaaaaaaaaaa", kind: "attack", place: "Kyiv", level: "town", country: null, lat: 50.4, lon: 30.5, first: "2026-12-24T09:00:00Z", last: "2026-12-24T10:00:00Z", outlets, reports: [{ title: "Drone strike hits Kyiv", url: "https://a.example/1", outlet: "a.example", at: "2026-12-24T09:00:00Z" }] }] : [] });
+  const story = (outlets) => ({ schema: "live-map-news/1", builtAt: `2026-12-24T11:00:0${outlets.length}Z`, through: "2026-12-24T11:00:00Z", startedAt: "2026-12-23T11:00:00Z", stories: outlets.length ? [{ id: "news:aaaaaaaaaaaaaa", kind: "attack", place: "Kyiv", level: "town", country: null, lat: 50.4, lon: 30.5, first: "2026-12-24T09:00:00Z", last: "2026-12-24T10:00:00Z", outlets, reports: [{ title: "Drone strike hits Kyiv", url: "https://a.example/1", outlet: "a.example", at: "2026-12-24T09:00:00Z" }] }] : [] });
   let outlets = [], sent = 0;
   const fetchImpl = async (url) => { if (String(url).startsWith("https://fcm.")) { sent += 1; return new Response(null, { status: 201 }); } return Response.json(story(outlets)); };
   await createPushResponse(post({ subscription: address(1), searches: [STRONG] }), {}, { fetchImpl, now: NOW, store });
-  const run = (n) => runAlerts(store, { scheduledTime: NOW - (NOW % 1200000) + 300000, fetchImpl, now: NOW + n * 1200000 });
+  // The turn of the news, and the minute after it: reading the file takes a run of its own.
+  const run = async (n) => {
+    const at = NOW - (NOW % 1200000) + 300000 + n * 1200000;
+    await runAlerts(store, { scheduledTime: at, fetchImpl, now: at });
+    return runAlerts(store, { scheduledTime: at + 60000, fetchImpl, now: at + 60000 });
+  };
   await run(0);
   outlets = ["a.example"];
   assert.equal((await run(1)).found, 0, "one outlet is not serious yet");
@@ -218,14 +222,12 @@ test("Every feed gets its turn, and a story that spreads becomes serious", async
   assert.equal((await run(2)).found, 1);
   assert.equal((await run(3)).found, 0);
   assert.equal(sent, 2, "the test message and the alert");
-  clearFeedCaches();
 });
 
 test("Both hosts are set up, and the service worker keeps nothing", () => {
   const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
-  assert.match(read("netlify.toml"), /from = "\/api\/push"\n {2}to = "https:\/\/live-map\.zacharyfavaron\.workers\.dev\/api\/push"/);
   assert.match(read("wrangler.toml"), /binding = "PUSH_DB"/);
-  assert.match(read("wrangler.toml"), /crons = \["\*\/5 \* \* \* \*"\]/);
+  assert.match(read("wrangler.toml"), /crons = \["\* \* \* \* \*"\]/);
   assert.doesNotMatch(read("sw.js"), /caches|addEventListener\('fetch'/);
   assert.equal(JSON.parse(read("manifest.webmanifest")).display, "standalone");
 });

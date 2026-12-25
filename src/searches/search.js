@@ -18,7 +18,15 @@ export const LEVELS = Object.freeze([
 ]);
 
 const KIND_IDS = KINDS.map((kind) => kind.id);
-const words = (text) => foldText(text).split(' ').filter(Boolean).slice(0, 6);
+
+// Folding text is by far the slowest part of a match, so each search and each report is folded once and
+// remembered for as long as it exists. Neither is changed after it is made.
+const remembered = (make) => { const kept = new WeakMap(); return (key) => { let value = kept.get(key); if (value === undefined) kept.set(key, value = make(key)); return value; }; };
+const wordsOf = remembered((search) => foldText(search.words).split(' ').filter(Boolean).slice(0, 6).map((word) => ` ${word}`));
+/** A report's words, ready to match. A row that carries them as `folded` was read back from storage. */
+export const textOf = remembered((row) => row.folded ?? ` ${foldText([row.title, row.where, kindOf(row.kind).label, ...(row.news?.reports || []).map((one) => one.title)].join(' '))}`);
+/** A degree of latitude is a little more than this, so a wider gap needs no exact distance. */
+const KM_PER_DEGREE = 111;
 
 /** What a report counts as when a search asks for serious ones only. Widely reported news counts as high. */
 export const weightOf = (row) => (row.news ? (row.news.outlets >= WIDELY ? 3 : 0) : severityRank(row.severity));
@@ -43,11 +51,8 @@ export function readSearch(raw) {
 export function matches(search, row) {
   if (search.kinds.length && !search.kinds.includes(row.kind)) return false;
   if (weightOf(row) < search.min) return false;
-  if (search.place && !(Number.isFinite(row.lat) && haversineKm(search.place, row) <= search.km)) return false;
-  const wanted = words(search.words);
-  if (!wanted.length) return true;
-  const text = ` ${foldText([row.title, row.where, kindOf(row.kind).label, ...(row.news?.reports || []).map((one) => one.title)].join(' '))}`;
-  return wanted.every((word) => text.includes(` ${word}`));
+  if (search.place && !(Number.isFinite(row.lat) && Math.abs(row.lat - search.place.lat) * KM_PER_DEGREE <= search.km && haversineKm(search.place, row) <= search.km)) return false;
+  return !search.words || wordsOf(search).every((word) => textOf(row).includes(word));
 }
 
 /** A name built from the search itself: "Floods, high and up, within 250 km of Dhaka". */

@@ -1,3 +1,11 @@
+## 2026-12-25 - Alerts hold up under load (branch claude/closed-page-alerts-20261225)
+
+- One internet address can take ten new places a day, and requests that arrive together cannot pass the total of 500.
+- Push addresses that fail step aside and are dropped after six failures in a row. They no longer hold up the others.
+- A run counts its work, stops before Cloudflare's limit and goes on a minute later. The timer now runs every minute.
+- Preview builds neither take nor send alerts. Pages on Netlify call the Cloudflare copy directly.
+- The server no longer stores the name of a place, and the page says what is stored, for how long and how late an alert can be.
+
 ## 2026-12-24 - Follow links step by step, and a connection for AI agents (branch t3/live-map-links-mcp)
 
 - Every profile page has a Links view. Press a country, organisation, leader or report to add what it is linked to; each link says why. The same links are in a list.
