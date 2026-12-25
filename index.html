@@ -43,6 +43,44 @@
     <link rel="stylesheet" href="palette.css" />
     <link rel="stylesheet" href="console.css" />
   </template>
+  <!-- The scripts each version loads, so the browser asks for them all at once. boot.js copies in one list. -->
+  <template id="nearModules">
+  <!-- modules:near written by scripts/build-module-lists.mjs -->
+<link rel="modulepreload" href="src/ui/near-page.js" />
+<link rel="modulepreload" href="src/alerts/nearby.js" />
+<link rel="modulepreload" href="src/map/light-globe.js" />
+<link rel="modulepreload" href="src/map/canvas-tiles.js" />
+<link rel="modulepreload" href="src/map/offline-basemap.js" />
+<link rel="modulepreload" href="src/map/report-symbols.js" />
+<link rel="modulepreload" href="src/ui/time-strip.js" />
+<link rel="modulepreload" href="src/feeds/load.js" />
+<link rel="modulepreload" href="src/feeds/live-feeds.js" />
+<link rel="modulepreload" href="src/ui/report-list.js" />
+<link rel="modulepreload" href="src/ui/workspace-storage.js" />
+<link rel="modulepreload" href="src/profiles/profile-model.js" />
+<link rel="modulepreload" href="src/ui/near-model.js" />
+<link rel="modulepreload" href="src/alerts/place-watch.js" />
+<link rel="modulepreload" href="src/alerts/rules.js" />
+<link rel="modulepreload" href="src/sources/source-url.js" />
+<link rel="modulepreload" href="src/map/earth-paint.js" />
+<link rel="modulepreload" href="src/map/globe-math.js" />
+<link rel="modulepreload" href="src/map/earth-tiles.js" />
+<link rel="modulepreload" href="src/map/context-geography.js" />
+<link rel="modulepreload" href="src/data/providers/gdacs.js" />
+<link rel="modulepreload" href="src/data/providers/usgs.js" />
+<link rel="modulepreload" href="src/events/severity.js" />
+<link rel="modulepreload" href="src/profiles/locate.js" />
+<link rel="modulepreload" href="src/data/providers/nws.js" />
+<link rel="modulepreload" href="src/config.js" />
+<link rel="modulepreload" href="src/annotate/geofence.js" />
+<link rel="modulepreload" href="src/events/normalized-event.js" />
+<link rel="modulepreload" href="src/events/value-semantics.js" />
+<link rel="modulepreload" href="src/events/event-values.js" />
+<link rel="modulepreload" href="src/annotate/geometry.js" />
+<link rel="modulepreload" href="src/events/event-quality.js" />
+<link rel="modulepreload" href="src/events/taxonomy.js" />
+  <!-- /modules:near -->
+  </template>
   <script src="boot.js"></script>
 </head>
 <body>
