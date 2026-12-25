@@ -37,6 +37,7 @@ export const keptFeedLabel = (saved, hours) => `Showing last successful cached d
 export async function readLastFeed(scope = globalThis) {
   try {
     const saved = await (await scope.caches.open(STORE)).match(KEY);
-    return saved ? await saved.json() : null;
+    const feed = saved ? await saved.json() : null;
+    return Array.isArray(feed?.events) ? feed : null;
   } catch { return null; }
 }

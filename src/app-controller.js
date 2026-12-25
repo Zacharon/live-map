@@ -1452,10 +1452,14 @@ export function bootLiveMap() {
       if (!eventGate.isCurrent(generation)) return;
       // The shared copy can be older than what a manual refresh put on the page: never go back in time.
       if (!fresh && shownHours === result.hours && result.generatedAt < state.lastLoaded) { await loadEvents(false, { fresh: true }); return; }
+      // The server also answers 200 when every source failed, with no reports. Those on the page or kept in the browser are worth more.
+      const outage = result.systemStatus === "major-provider-outage";
+      if (outage && (state.events.length || (await readLastFeed())?.events.length)) throw Object.assign(new Error("Every source failed"), { providerOutage: true });
+      if (!eventGate.isCurrent(generation)) return;
       state.apiStatus='ready';
       applyResult(result);
       shownHours = result.hours;
-      void saveLastFeed(copy);
+      if (!outage) void saveLastFeed(copy);
       scheduleChangePoll(result.changeCursor);
       retryAttempts = 0;
       state.apiFailure = null;
@@ -1493,7 +1497,7 @@ export function bootLiveMap() {
       const retryDelay = retryDelayMs(retryAttempts);
       state.retryDelayMs = kind === "offline-preview" ? 0 : retryDelay;
       state.nextRetryAt = kind === "offline-preview" ? null : Date.now() + retryDelay;
-      state.apiFailure = { kind, message: failureMessage(kind), detail: error.message || "Request failed" };
+      state.apiFailure = { kind, message: error.providerOutage ? "None of the report sources answered." : failureMessage(kind), detail: error.message || "Request failed" };
       els.systemStatus.classList.add("warn");
       els.systemStatus.classList.toggle("answered", false);
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;

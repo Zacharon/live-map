@@ -4,6 +4,7 @@ import { briefPayload, shapedPayload } from "../src/api/events-brief.js";
 import { createEventsResponse } from "../src/api/events-response.js";
 import { EVENT_PROVIDERS } from "../src/data/providers/registry.js";
 import { alertsReachHiddenTab, SETTINGS_KEY } from "../src/alerts/schedule.js";
+import { renderOperatorCommandBar } from "../src/ui/osint-dashboard-v2/operator-command-bar.js";
 import { keptFeed, keptFeedLabel, readLastFeed, saveLastFeed } from "../src/feed/last-feed.js";
 
 const now = Date.UTC(2026, 11, 24, 12);
@@ -55,6 +56,18 @@ test("A kept feed never reads as live, and says when it covers a shorter time", 
   assert.deepEqual(kept.providerResults, [{ providerId: "usgs", status: "cached", stale: true }]);
   assert.match(keptFeedLabel(kept, 720), /last 24 hours only/);
   assert.doesNotMatch(keptFeedLabel(kept, 24), /only/);
+});
+
+test("The command bar says that kept reports are saved ones, however recent", () => {
+  const bar = (systemStatus, minutes) => renderOperatorCommandBar({ systemStatus, lastLoaded: Date.now() - minutes * 60_000 });
+  for (const minutes of [3, 60]) assert.match(bar("browser-cache", minutes), /Saved reports from [^<]* live feed unavailable/);
+  assert.doesNotMatch(bar("operational", 3), /Saved reports/);
+});
+
+test("A saved value without a list of reports counts as nothing saved", async () => {
+  const holding = (text) => ({ caches: { open: async () => ({ match: async () => new Response(text) }) } });
+  for (const text of ["{}", "null", '{"events":{}}', "not json"]) assert.equal(await readLastFeed(holding(text)), null, text);
+  assert.deepEqual(await readLastFeed(holding('{"events":[]}')), { events: [] });
 });
 
 test("The last feed survives a reload, and missing storage is harmless", async () => {

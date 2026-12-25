@@ -399,6 +399,52 @@ test("Failed first refresh restores cached reports without inventing new clocks"
   assert.match(h.els.sourceHealth.textContent, /cached data/);
 });
 
+const ALL_SOURCES_FAILED = { events: [], generatedAt: 9000, hours: 168, systemStatus: "major-provider-outage" };
+
+test("When every source fails, the kept reports are shown as saved and stay saved", async () => {
+  const h = refreshHarness();
+  h.state.events = [];
+  const pending = h.load(false);
+  h.respond(0, ALL_SOURCES_FAILED);
+  await pending;
+  assert.deepEqual(h.saved, [], "the empty answer never replaces the kept one");
+  assert.equal(h.state.events[0].id, "synthetic-cached");
+  assert.equal(h.state.lastLoaded, 3000);
+  assert.match(h.els.sourceHealth.textContent, /cached data/);
+  assert.match(h.els.systemStatus.innerHTML, /Feed unavailable/);
+  assert.match(h.els.feedError.innerHTML, /None of the report sources answered/);
+});
+
+test("When every source fails, reports already on the page stay", async () => {
+  const h = refreshHarness();
+  h.state.events = [{ id: "on-the-page" }];
+  const pending = h.load(false);
+  h.respond(0, ALL_SOURCES_FAILED);
+  await pending;
+  assert.deepEqual(h.state.events, [{ id: "on-the-page" }]);
+  assert.deepEqual(h.saved, []);
+});
+
+test("When every source fails and nothing is kept, the answer is shown but not saved", async () => {
+  const h = refreshHarness({ cacheAvailable: false });
+  const pending = h.load(false);
+  h.respond(0, ALL_SOURCES_FAILED);
+  await pending;
+  assert.equal(h.state.lastLoaded, 9000);
+  assert.equal(h.state.apiFailure, null);
+  assert.deepEqual(h.saved, []);
+});
+
+test("A real empty answer is not an outage: it replaces the reports and is saved", async () => {
+  const h = refreshHarness();
+  const pending = h.load(false);
+  h.respond(0, { ...ALL_SOURCES_FAILED, systemStatus: "no-current-provider-data" });
+  await pending;
+  assert.deepEqual(h.state.events, []);
+  assert.deepEqual(h.saved, ["copy"]);
+  assert.match(h.els.systemStatus.innerHTML, /No provider data/);
+});
+
 test("Failure without cached reports keeps an empty recoverable state", async () => {
   const h = refreshHarness({ cacheAvailable: false });
   const pending = h.load(true);
