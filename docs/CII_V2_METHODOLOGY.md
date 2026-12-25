@@ -34,4 +34,6 @@ Discovery leads and observations are penalized compared with confirmed events. T
 
 The API returns raw, smoothed, previous, 7-day, and 30-day score values when available, plus level, confidence, completeness, top factors, provider coverage, limitations, and distribution warnings.
 
+The 7-day and 30-day values are estimates made from today's records. No score from an earlier day is stored, so the countries page does not show them as changes.
+
 See also `docs/CII_SCORE_DISTRIBUTION.md`.

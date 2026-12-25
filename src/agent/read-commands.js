@@ -172,7 +172,7 @@ export function summarise(selection, input = {}) {
     bySeverity,
     byDomain,
     freshness: ages.length ? { newestHours: Math.min(...ages), oldestHours: Math.max(...ages), unknownTime: reports.length - ages.length } : { unknownTime: reports.length },
-    quality: { unverified, withoutConfidence: noConfidence, withoutCoordinates: unmapped },
+    quality: { unverified, withoutConfidence: noConfidence, withoutCoordinates: unmapped, olderThan3Days: ages.filter(age => age > 72).length },
     sources: [...sources].slice(0, 15).map(([name, url]) => ({ name, url })),
     top: reports.slice(0, input.top || 5),
   };

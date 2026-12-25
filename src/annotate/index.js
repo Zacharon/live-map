@@ -528,6 +528,8 @@ export function mountAnnotate({map, L = globalThis.L, getGlobe, host, getState =
   // ---------- commands ----------
   const coordList = {type: 'array', maxItems: LIMITS.positionsPerFeature, items: {type: 'array', maxItems: 2, items: {type: 'number'}}};
   const reg = (spec) => { if (commands?.register) disposers.push(commands.register(spec)); };
+  // A command must not report a geofence that the monitor would leave out.
+  const roomForFence = () => { if (fences().length >= FENCE_LIMIT) throw new Error(`At most ${FENCE_LIMIT} geofences`); };
   reg({
     name: 'annotate.add', title: 'Add annotation', effect: 'write',
     description: 'Add a point, line, polygon, circle, text or entity to the active board. coordinates are [lon, lat]; a circle needs one centre and radiusM.',
@@ -536,6 +538,7 @@ export function mountAnnotate({map, L = globalThis.L, getGlobe, host, getState =
       coordinates: coordList, radiusM: {type: 'number', minimum: 1, maximum: LIMITS.maxRadiusM}, geofence: {type: 'boolean'},
     }},
     run: (input) => {
+      if (input.geofence === true) roomForFence();
       const c = input.coordinates || [];
       let geometry = null;
       if (input.kind === 'point' || input.kind === 'text' || input.kind === 'circle') geometry = {type: 'Point', coordinates: c[0]};
@@ -573,6 +576,7 @@ export function mountAnnotate({map, L = globalThis.L, getGlobe, host, getState =
         if (!f) throw new Error('No annotation with that id on the active board');
         const problem = fenceProblem(f);
         if (problem) throw new Error(problem);
+        if (!f.properties.geofence) roomForFence();
         toggleFence(f.id, true);
         return {id: f.id, geofence: true};
       }
@@ -582,6 +586,7 @@ export function mountAnnotate({map, L = globalThis.L, getGlobe, host, getState =
       const probe = cleanFeature({type: 'Feature', ...raw});
       const problem = fenceProblem(probe);
       if (problem) throw new Error(problem);
+      roomForFence();
       const f = addFeature(raw, `Geofence ${input.name || ''} added`.trim());
       return {id: f.id, geofence: true};
     },

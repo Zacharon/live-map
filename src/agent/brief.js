@@ -54,7 +54,7 @@ export function weaknessText(summary, reports = []) {
   if (q.withoutCoordinates) lines.push(`- Without coordinates, so a map view misses them: ${q.withoutCoordinates}.`);
   if ((summary.sources || []).length === 1) lines.push(`- Every report comes from one source (${cleanText(summary.sources[0].name, 60)}). Nothing here is independently corroborated.`);
   const stale = reports.filter(report => report.ageHours !== null && report.ageHours > 72);
-  if (stale.length) lines.push(`- Older than 3 days: ${stale.length} (${stale.slice(0, 3).map(citation).join(', ')}).`);
+  if (q.olderThan3Days) lines.push(`- Older than 3 days: ${q.olderThan3Days}${stale.length ? ` (such as ${stale.slice(0, 3).map(citation).join(', ')})` : ''}.`);
   if (lines.length === 1) lines.push('- No obvious gaps in the fields Live Map holds. That does not verify the events.');
   lines.push('- Severity is the publisher\'s or a derived band. It does not measure confidence or impact.');
   return lines.join('\n');

@@ -31,14 +31,6 @@ export const SEVERITIES = {
 /** The one colour that means "you picked this". The same value as --chart-overprint in the dark theme. */
 export const PICKED = "#ff5aa8";
 
-export const CII_WEIGHTS = {
-  conflictActivity: 0.3,
-  eventSeverity: 0.25,
-  naturalHazards: 0.2,
-  dataFreshness: 0.15,
-  sourceConfidence: 0.1,
-};
-
 export const CII_LEVELS = [
   { level: "stable", label: "Stable", min: 0, max: 19, color: "#38e0a3" },
   { level: "guarded", label: "Guarded", min: 20, max: 39, color: "#8bd46e" },

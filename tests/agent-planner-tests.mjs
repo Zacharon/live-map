@@ -128,8 +128,8 @@ test('weather, satellites and hiding use their own commands, and a long layer li
   commands.register({ name: 'layers.set', title: 'Set', description: 'Set', effect: 'view', input: { type: 'object', properties: { id: { type: 'string' }, on: { type: 'boolean' } } }, run: input => { toggled.push([input.id, input.on]); } });
   for (const name of ['weather.show', 'weather.hide', 'layers.clear']) commands.register({ name, title: name, description: name, effect: 'view', input: { type: 'object', properties: { layers: { type: 'array', items: { type: 'string' } } } }, run: input => { calls.push([name, input.layers]); } });
 
-  assert.match((await run(commands, 'show radar and military bases near Germany')).answer, /Turned on: military bases .*weather radar/);
-  assert.match((await run(commands, 'hide military bases')).answer, /Turned off: military bases/);
+  assert.match((await run(commands, 'show radar and military bases near Germany')).answer, /Turned on: Military bases .*weather radar/);
+  assert.match((await run(commands, 'hide military bases')).answer, /Turned off: Military bases/);
   assert.deepEqual(toggled, [['military-bases', true], ['military-bases', false]]);
   assert.match((await run(commands, 'clear all layers')).answer, /every added layer off/);
   assert.deepEqual(calls, [['weather.show', ['radar']], ['layers.clear', undefined], ['weather.hide', undefined]]);

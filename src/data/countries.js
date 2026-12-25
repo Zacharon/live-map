@@ -121,23 +121,30 @@ export function resolveCountryQuery(value) {
   return match ? { kind: "country", country: match } : { kind: "unknown", requested: text.slice(0, MAX_REQUESTED_ECHO) };
 }
 
+// Names to look for inside a place description, longest first, so "Papua New Guinea" is never Guinea.
+// Short forms count only in capitals. Two-letter codes do not count, except the three below, which are
+// no US state, no compass point and no word: "SE of Chiniak, Alaska" is not Sweden, "Pinnacles, CA" is not Canada.
+const SAFE_SHORT_FORMS = { GB: "UK", US: "US", MX: "MX" };
+const PLACE_NAMES = COUNTRIES.flatMap((item) =>
+  [SAFE_SHORT_FORMS[item.iso2], item.iso3, item.name, item.shortName, ...(item.aliases || [])].filter((value) => value && (value.length > 2 || value === SAFE_SHORT_FORMS[item.iso2])).map((value) => {
+    const escaped = String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // New Mexico and New Jersey are US states.
+    const pattern = `(?<![\\p{L}\\p{N}])(?<!\\bnew )${escaped}(?![\\p{L}\\p{N}])`;
+    return { item, length: value.length, pattern: new RegExp(pattern, value.length <= 3 ? "u" : "iu") };
+  })).sort((a, b) => b.length - a.length);
+
 export function countryForEvent(event = {}) {
-  for (const value of [event.countryCode, event.iso2, event.iso3, event.country, event.countryName]) {
+  for (const value of [event.countryCode, event.iso2, event.iso3]) {
     const direct = countryByCode(value);
     if (direct) return direct;
   }
-  const text = `${event.country || ""} ${event.countryName || ""} ${event.place || ""} ${event.location || ""}`.toLowerCase();
-  const tokens = new Set(text.split(/[^a-z0-9]+/i).filter(Boolean));
-  return COUNTRIES.find((item) =>
-    [item.iso2, item.iso3, item.name, item.shortName, ...(item.aliases || [])]
-      .filter(Boolean)
-      .some((value) => {
-        const normalized = String(value).toLowerCase();
-        if (normalized.length <= 3) return tokens.has(normalized);
-        const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        return text === normalized || new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(text);
-      })
-  ) || null;
+  for (const value of [event.country, event.countryName]) {
+    // Providers put the end of a place name here, so two letters are more often a US state than a country.
+    const direct = String(value || "").trim().length > 2 ? countryByCode(value) : null;
+    if (direct) return direct;
+  }
+  const text = [event.country, event.countryName, event.place, event.location].filter((value) => typeof value === "string").join(" | ");
+  return PLACE_NAMES.find(({ pattern }) => pattern.test(text))?.item || null;
 }
 
 export function countryBoundsArray(countryRecord) {

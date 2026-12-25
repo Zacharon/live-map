@@ -65,6 +65,9 @@ function geometryStyle(event, { selected = false, inCluster = false, dimmed = fa
 
 const renderedLayers = new WeakMap();
 
+// Read when the tooltip opens, so "2m ago" is not still there an hour later.
+const tooltipText = (event) => `<strong>${escapeHtml(event.title)}</strong><br>${escapeHtml(event.place)} - ${relativeTime(event.occurredAt)}`;
+
 export function renderMarkers(markerLayer, events, onSelect, options = {}) {
   const { selectedEventId = null, clusterMemberIds = null, changeStatusById = null, relatedEventIds = null } = options;
   const memberSet = clusterMemberIds ? new Set(clusterMemberIds) : null;
@@ -102,7 +105,7 @@ export function renderMarkers(markerLayer, events, onSelect, options = {}) {
         pane: "of-events",
         style: geometryStyle(event, { selected, inCluster, dimmed }),
       });
-      record.geometry.bindTooltip(`<strong>${escapeHtml(event.title)}</strong><br>${escapeHtml(event.place)} - ${relativeTime(event.occurredAt)}`, { direction: "top" });
+      record.geometry.bindTooltip(() => tooltipText(record.event), { direction: "top" });
       record.geometry.on("click", () => record.onSelect(record.event));
       targetLayer.addLayer(record.geometry);
     }
@@ -136,7 +139,7 @@ export function renderMarkers(markerLayer, events, onSelect, options = {}) {
       if (record.layer !== targetLayer) targetLayer.addLayer(record.marker);
     }
     const marker = record.marker;
-    marker.bindTooltip(`<strong>${escapeHtml(event.title)}</strong><br>${escapeHtml(event.place)} - ${relativeTime(event.occurredAt)}<br>${escapeHtml(event.coordinateMethod || 'Geographic precision not supplied')}`, { direction: "top" });
+    marker.bindTooltip(() => `${tooltipText(record.event)}<br>${escapeHtml(record.event.coordinateMethod || 'Geographic precision not supplied')}`, { direction: "top" });
     record.layer = targetLayer;
     record.signature = signature;
   });

@@ -6,6 +6,20 @@
 - The list's first order is now called Top: serious reports, then what most outlets report, then the rest. US weather warnings no longer fill it.
 - The first real country pack from CAIRN is published, and the Cloudflare copy of the site reads it.
 
+## 2026-12-25 - Wrong facts corrected (branch claude/wrong-facts-fixes-20261225)
+
+Each has a test in `tests/wrong-facts-tests.mjs` that fails on the old behaviour:
+- A report's country is no longer guessed from two-letter words. "Pinnacles, CA" was counted for Canada, "SE of Chiniak, Alaska" for Sweden and "New Mexico" for Mexico, and the country scores used that.
+- The countries page no longer shows 7-day and 30-day changes. No earlier score is stored, so those numbers were made up from today's reports.
+- The score dialog lists the blocks the score is built from, not five weights it never used.
+- A strait is not called closed because a notice says "not closed" or mentions a closed road.
+- Reports without a position are no longer joined into one incident because their distance could not be measured.
+- Market data the server marked old stays marked old when it is read again within a minute.
+- Marker tooltips give the age at the moment they open.
+- Space weather alerts are titled with their headline, and news leads keep the time GDELT gave.
+- The map assistant tells ports from airports, names the layer it switched on and counts old reports over all matches. It refuses a geofence over the limit instead of reporting success.
+- Marking an alert read no longer hides reports of that severity, and a 3-day window is not labelled 7d.
+
 ## 2026-12-23 - Pages for countries, organisations, leaders and reports (branch t3/live-map-profiles)
 
 - `/profile` has a linked page for 250 countries and territories, 22 organisations, their heads of state and government, and each report of the week. The first screen links to them.
