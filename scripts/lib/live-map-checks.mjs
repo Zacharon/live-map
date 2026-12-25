@@ -3,6 +3,7 @@ import { validCoordinates } from "../../src/events/value-semantics.js";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -82,13 +83,20 @@ export async function findFiles(root, predicate) {
 
 export async function runSyntaxChecks(root, reporter) {
   const files = await findFiles(root, (file) => JAVASCRIPT_EXTENSIONS.has(path.extname(file)));
-  for (const file of files) {
-    try {
-      await execFileAsync(process.execPath, ["--check", file], { cwd: root });
-    } catch (error) {
-      reporter.fail("JavaScript syntax", `${path.relative(root, file)}: ${error.stderr || error.message}`);
-      return;
+  const failures = [];
+  const queue = [...files];
+  await Promise.all(Array.from({ length: availableParallelism() }, async () => {
+    for (let file = queue.shift(); file; file = queue.shift()) {
+      try {
+        await execFileAsync(process.execPath, ["--check", file], { cwd: root });
+      } catch (error) {
+        failures.push(`${path.relative(root, file)}: ${error.stderr || error.message}`);
+      }
     }
+  }));
+  if (failures.length) {
+    reporter.fail("JavaScript syntax", failures.sort().join("\n"));
+    return;
   }
   reporter.pass("JavaScript syntax", `${files.length} files checked`);
 }
