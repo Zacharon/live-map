@@ -1,6 +1,6 @@
 // Markets terminal: dated ranges, chart reading, list sparklines, provider state, the
 // rate selection event and the full-screen layout. Run: node --test tests/reference-markets-tests.mjs
-// The last test drives a real browser (Chromium or Edge) like tests/explore-browser.mjs.
+// The last test drives a real browser (Chromium or Edge) like tests/explore-browser-tests.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -315,8 +315,10 @@ test('a visitor reads the terminal on desktop and phone', async (context) => {
   await page.click('[data-remove-closes]');
   await page.waitFor("document.querySelector('#marketsDialog').dataset.active==='ecb'");
 
+  const dialogColour = () => page.evaluate("getComputedStyle(document.querySelector('#marketsDialog')).backgroundColor");
+  const dark = await dialogColour();
   await page.evaluate("document.documentElement.classList.add('light')");
-  assert.notEqual(await page.evaluate("getComputedStyle(document.querySelector('#marketsDialog')).backgroundColor"), 'rgb(7, 13, 21)');
+  assert.notEqual(await dialogColour(), dark);
   await page.evaluate("document.documentElement.classList.remove('light')");
 
   await page.size(390, 844, true);

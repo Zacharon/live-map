@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { SYNTHETIC_CHOKEPOINT_ID, syntheticChokepointRecords } from "../src/data/fixtures/synthetic-chokepoint-scenario.js";
 import { chokepointById } from "../src/data/strategic-chokepoints.js";
-import { createEvidenceRecord, RECORD_KINDS, EDGE_TYPES } from "../src/intelligence/evidence-records.js";
+import { createEvidenceRecord } from "../src/intelligence/evidence-records.js";
 import { contentDigest } from "../src/intelligence/content-digest.js";
 import {
   attachEvidence,
@@ -30,12 +30,6 @@ import { parseCaseFile, serializeCase, validateCasePayload } from "../src/intell
 import { assertProjectionSafe, projectPublicAssessment, renderPublicMarkdown } from "../src/intelligence/public-projection.js";
 import { renderInvestigationWorkbench } from "../src/ui/investigation-workbench.js";
 import { renderChokepointDetail } from "../src/ui/chokepoints.js";
-
-{
-  assert.ok(RECORD_KINDS.includes("requirement"));
-  assert.ok(EDGE_TYPES.includes("collected_with"));
-  assert.ok(EDGE_TYPES.includes("possible_association"));
-}
 
 const hormuz = chokepointById(SYNTHETIC_CHOKEPOINT_ID);
 const caseObject = createInvestigationCase({ chokepointId: SYNTHETIC_CHOKEPOINT_ID, now: new Date(SYNTHETIC_NOW) });

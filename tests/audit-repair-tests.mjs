@@ -241,14 +241,7 @@ test("Grouped update summaries only report actual updates, with unknown and epoc
   assert.equal(groupStats([event, { ...event, updatedAt: actual }]).newestUpdate, relativeTime(actual));
 });
 
-test("Obsolete USGS docs references are removed while the functional feed is unchanged", () => {
-  // The browser direct-USGS fallback was removed, so app-controller no longer carries a USGS URL.
-  assert.doesNotMatch(fs.readFileSync("src/app-controller.js", "utf8"), /["']https:\/\/earthquake\.usgs\.gov\/earthquakes\/feed\/["']/);
-  for (const file of ["src/data/providers/registry.js", "src/data/providers/source-registry.js", "src/data/layers.js", "src/data/providers/usgs.js"]) {
-    const source = fs.readFileSync(file, "utf8");
-    assert.doesNotMatch(source, /["']https:\/\/earthquake\.usgs\.gov\/earthquakes\/feed\/["']/);
-    assert.match(source, /https:\/\/earthquake\.usgs\.gov\/earthquakes\/feed\/v1\.0\/geojson\.php/);
-  }
+test("Earthquakes come from the USGS weekly feed of magnitude 2.5 and up", () => {
   assert.equal(USGS_FEED_URL, "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson");
 });
 

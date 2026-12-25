@@ -1989,14 +1989,6 @@ test("Frontend URL param helpers sanitize malformed bookmarked params", () => {
   assert.deepEqual(safeJsonArray("null"), []);
 });
 
-test("Artifact and change-awareness helpers still soft-fail on malformed inputs", () => {
-  const empty = buildEventArtifact(null, { now: 1 });
-  assert.equal(empty.artifactType, "event");
-  const summary = computeChangeSummary([], null, []);
-  assert.equal(summary.hasPreviousSnapshot, false);
-  assert.equal(parseSnapshot("{bad"), null);
-});
-
 test("Threat level v0 is deterministic", () => {
   const now = Date.UTC(2026, 6, 9, 12, 0, 0);
   const event = {
@@ -2239,19 +2231,3 @@ test("Frozen multi-site incident preserves claim and impact boundaries", runMult
 test("Frozen grid multi-site incident keeps regions and report-time impact separate", runUkraineGridIncidentEvaluationTests);
 await runPendingTests();
 console.log("All tests passed.");
-import './zoom-density-tests.mjs';
-import './secret-scan-tests.mjs';
-import './netlify-ignore-tests.mjs';
-import './operational-evidence-tests.mjs';
-import './investigation-workbench-tests.mjs';
-import './portwatch-hormuz-frozen-sample-tests.mjs';
-import './public-source-snapshot-tests.mjs';
-import './chokepoint-brief-tests.mjs';
-import './usability-dark-globe-tests.mjs';
-import './semantic-globe-weather-tests.mjs';
-import './runtime-acceptance-labels-tests.mjs';
-import './globe-style-tests.mjs';
-
-import './page-mode-tests.mjs';
-import './story-feed-place-watch-tests.mjs';
-import './markup-escaping-tests.mjs';

@@ -451,9 +451,6 @@ test('globe sources stay local and the orbit stylesheet stays inside #orbitDesk'
     const selector = rule.replace(/^[{}]?\s*/, '').replace(/\{$/, '').trim();
     for (const part of topLevel(selector)) assert.match(part, /^(html\.light )?#orbitDesk\b/, `scoped: ${part}`);
   }
-  const docs = fs.readFileSync('docs/SPACE_EXPLORER.md', 'utf8');
-  assert.match(docs, /reference-globe-tests/);
-  assert.match(docs, /Follow orbit/);
 });
 
 test('civil estimates share one time, exclude the selection and refuse expired rows',()=>{

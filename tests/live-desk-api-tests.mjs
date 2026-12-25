@@ -122,8 +122,13 @@ test('XML feeds and XML camera lists are read as text from their fixed hosts', a
 
 test('every new feed and camera host is on the proxy list and nothing else is added', async () => {
   const { ALLOWED_PROXY_HOSTS } = await import('../src/live/feeds.js');
-  for (const host of ['www.toronto.ca', 'www1.cityoforlando.net', 'data.calgary.ca', 'api.tfl.gov.uk', 'emergency.vic.gov.au', 'www.livetraffic.com', 'tie.digitraffic.fi', 'static.data.gov.hk']) assert.ok(ALLOWED_PROXY_HOSTS.has(host), host);
-  assert.ok([...ALLOWED_PROXY_HOSTS].every((host) => /^[a-z0-9.-]+$/.test(host) && !host.startsWith('*')), 'no wildcard host');
+  assert.deepEqual([...ALLOWED_PROXY_HOSTS].sort(), [
+    'api.tfl.gov.uk', 'data.austintexas.gov', 'data.calgary.ca', 'data.montgomerycountymd.gov',
+    'data.nola.gov', 'data.seattle.gov', 'data.sfgov.org', 'emergency.vic.gov.au',
+    'media.chp.ca.gov', 'static.data.gov.hk', 'tie.digitraffic.fi', 'web.seattle.gov',
+    'webcams.nyctmc.org', 'www.dallasopendata.com', 'www.livetraffic.com', 'www.ndbc.noaa.gov',
+    'www.toronto.ca', 'www.tsunami.gov', 'www1.cityoforlando.net',
+  ]);
 });
 
 test('Digitraffic gets its client header, and a source with a large list may raise the byte cap but never past 4 MB', async () => {

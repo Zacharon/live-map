@@ -41,4 +41,4 @@ FAIR, TAXII, ATT&CK ingestion, SpiderFoot/Recon-ng/Kali, live PortWatch/GFS/Cele
 
 ## Tests
 
-`node tests/investigation-workbench-tests.mjs` (also imported by `tests/run-tests.mjs`).
+`node tests/investigation-workbench-tests.mjs`.
