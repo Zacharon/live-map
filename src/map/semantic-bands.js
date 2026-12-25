@@ -4,8 +4,6 @@
  * only — it does not change evidence quality, freshness, or dataset altitude.
  */
 
-export const SEMANTIC_BANDS = ["local", "regional", "global", "weather-atmosphere", "orbital"];
-
 export const DEFAULT_BAND_CONFIG = {
   localMinZoom: 7,
   regionalMinZoom: 4,
@@ -68,14 +66,4 @@ export function autoRenderer(zoom, { webgl = true, previous = "leaflet", hystere
   const z = Number(zoom);
   if (previous === "cesium") return z >= 4 + hysteresis ? "leaflet" : "cesium";
   return z <= 4 - hysteresis ? "cesium" : "leaflet";
-}
-
-export function bandPresentation(band) {
-  return {
-    local: { events: "detailed-markers", relationships: "selected-only", infrastructure: "local", weather: "optional-pin" },
-    regional: { events: "summaries", relationships: "selected", infrastructure: "relevant", weather: "optional-pin" },
-    global: { events: "highest-priority", relationships: "bounded-geographic", infrastructure: "chokepoints", weather: "optional-pin" },
-    "weather-atmosphere": { events: "highest-priority", relationships: "bounded-geographic", infrastructure: "chokepoints", weather: "readable-field" },
-    orbital: { events: "highest-priority", relationships: "bounded-geographic", infrastructure: "chokepoints", weather: "optional-pin", orbital: "selected-groups" },
-  }[band] || { events: "highest-priority" };
 }

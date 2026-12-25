@@ -29,16 +29,8 @@ function failFlags() {
   };
 }
 
-export function currentRenderer() {
-  return lastRenderer;
-}
-
 export function getGlobeHandle() {
   return globeHandle;
-}
-
-export function globeCreateCount() {
-  return createCount;
 }
 
 // The 3D globe has its own page (globe.html) whose CSP allows the eval that
@@ -234,11 +226,3 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
   globeHandle.setChokepoints?.(options.chokepoints, options.assessments, options.selectedChokepointId);
   return { ...publishRenderer(serial, "cesium"), band, webgl, eventCount: events.length, createCount };
 }
-
-export function destroyGlobe() {
-  globeHandle?.destroy?.();
-  globeHandle = null;
-  activeOptions = null;
-}
-
-export { webglAvailable };

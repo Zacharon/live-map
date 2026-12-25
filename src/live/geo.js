@@ -49,9 +49,3 @@ export function boundsIntersect(a, b) {
 export function boundsFromArray(box) {
   return { west: box[0], south: box[1], east: box[2], north: box[3] };
 }
-
-export function sortByDistance(items, center) {
-  return items
-    .map((item) => ({ item, km: haversineKm(center, item) }))
-    .sort((x, y) => x.km - y.km);
-}

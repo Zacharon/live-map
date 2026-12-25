@@ -4,7 +4,6 @@
  */
 
 import { MASTER_SOURCE_REGISTRY, sourceById } from "../sources/master-source-registry.js";
-import { uniqueOriginKeys } from "./evidence-records.js";
 import { sourceIndependence } from "./source-independence.js";
 
 const CONFIRMED = new Set(["primary-confirmed", "corroborated"]);
@@ -25,26 +24,6 @@ export function isAuthoritativeSource(record, registry = MASTER_SOURCE_REGISTRY)
   if (record?.sourceTier === TIER_ONE && record.official === true) return true;
   if (record?.verificationStatus === "primary-confirmed") return true;
   return false;
-}
-
-export function authorityForClaim(record, registry = MASTER_SOURCE_REGISTRY) {
-  const source = registrySourceFor(record, registry);
-  const authoritative = isAuthoritativeSource(record, registry);
-  const scope = record?.claimScope || {};
-  return {
-    authoritative,
-    sourceId: source?.id || record?.sourceId || null,
-    sourceTier: source?.sourceTier || record?.sourceTier || null,
-    official: Boolean(source?.official),
-    claimScope: scope,
-    reason: authoritative
-      ? "registry-official-or-primary-confirmed-tier"
-      : "not-an-authoritative-operating-source",
-  };
-}
-
-export function independentOrigins(records = []) {
-  return uniqueOriginKeys(records);
 }
 
 export function independencePairs(left, right) {

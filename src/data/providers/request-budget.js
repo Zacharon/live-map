@@ -50,18 +50,6 @@ export function createMemoryRequestBudgetStore() {
       memoryBudgets.set(providerId, next);
       return next;
     },
-    async setRateLimited(providerId, allowedRequests, retryAfter = null) {
-      const budget = await this.get(providerId, allowedRequests);
-      const next = { ...budget, status: "rate-limited", retryAfterMs: retryAfterMs(retryAfter) };
-      memoryBudgets.set(providerId, next);
-      return next;
-    },
-    async setDisabled(providerId, allowedRequests, reason) {
-      const budget = await this.get(providerId, allowedRequests);
-      const next = { ...budget, status: "disabled", reason };
-      memoryBudgets.set(providerId, next);
-      return next;
-    },
   };
 }
 

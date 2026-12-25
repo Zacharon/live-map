@@ -91,8 +91,6 @@ export const OPERATIONAL_STATES = ["unknown", "restricted", "disrupted", "closed
 
 export const DIMENSION_IDS = ["diplomacy", "physicalAccess", "throughput", "commercialAccess"];
 
-export const DIMENSION_STATES = ["unknown", "impaired", "restricted", "disrupted", "improving", "normal"];
-
 export const GEOMETRY_PRECISIONS = ["exact", "approximate", "region", "unknown"];
 
 const HTTPS = /^https:\/\//i;
@@ -272,15 +270,6 @@ export function recordsKnownBy(records = [], asOf) {
   return records.filter((record) => {
     const known = new Date(record.retrievedAt || record.reportedAt || 0).getTime();
     return Number.isFinite(known) && known <= cutoff;
-  });
-}
-
-export function occurredBy(records = [], asOf) {
-  if (!asOf) return records.slice();
-  const cutoff = new Date(asOf).getTime();
-  return records.filter((record) => {
-    const occurred = new Date(record.observedAt || record.effectiveStart || record.reportedAt || 0).getTime();
-    return Number.isFinite(occurred) && occurred <= cutoff;
   });
 }
 

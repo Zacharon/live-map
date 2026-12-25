@@ -1,5 +1,5 @@
 import { severityScore, severityBand } from "./severity.js";
-import { CATEGORIES, SEVERITIES } from "../config.js";
+import { CATEGORIES } from "../config.js";
 import { computeQualityDimensions } from "./event-quality.js";
 import { classifyEvent } from "./taxonomy.js";
 import { safeSourceUrl } from "../sources/source-url.js";
@@ -13,10 +13,6 @@ export { safeSourceUrl };
 
 export function safeCategory(category) {
   return CATEGORIES[category] ? category : "other";
-}
-
-export function safeSeverity(severity) {
-  return SEVERITIES[severity] ? severity : "unknown";
 }
 
 function firstTimestamp(...values) {

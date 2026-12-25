@@ -38,8 +38,6 @@ export function createContactTable({onActivate, onSort, label = 'Loaded aircraft
   let activeId = null;
   let focusIndex = 0;
   let frame = 0;
-  let sortKey = 'ageS';
-  let sortDir = 'asc';
 
   const headerCells = COLUMNS.map((col) => h('div', {role: 'columnheader', class: col.className || null, 'aria-sort': 'none'},
     h('button', {type: 'button', class: 'lm-traffic-sort', 'aria-label': `Sort by ${col.label}`, title: col.label, onclick: () => onSort?.(col.key)}, col.short || col.label)));
@@ -115,9 +113,7 @@ export function createContactTable({onActivate, onSort, label = 'Loaded aircraft
       render();
     },
     setSort(key, dir) {
-      sortKey = key;
-      sortDir = dir;
-      COLUMNS.forEach((col, i) => headerCells[i].setAttribute('aria-sort', col.key === sortKey ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'));
+      COLUMNS.forEach((col, i) => headerCells[i].setAttribute('aria-sort', col.key === key ? (dir === 'desc' ? 'descending' : 'ascending') : 'none'));
     },
     refresh: render,
     destroy() { cancelAnimationFrame(frame); clear(root); },

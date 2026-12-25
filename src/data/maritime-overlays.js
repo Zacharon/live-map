@@ -40,25 +40,6 @@ export const PORTWATCH_META = {
   },
 };
 
-export const REFERENCE_CORRIDORS = [
-  {
-    id: "hormuz-reference",
-    name: "Strait of Hormuz reference corridor",
-    chokepointId: "strait-of-hormuz",
-    geometry: { type: "LineString", coordinates: [[56.1, 26.55], [56.65, 26.45]] },
-    source: "Live Map strategic chokepoint registry — generalized, not navigation",
-    limits: "Approximate operational geometry. Not a legal or navigation channel.",
-  },
-  {
-    id: "cape-reference",
-    name: "Cape of Good Hope reference corridor",
-    chokepointId: "cape-of-good-hope",
-    geometry: { type: "LineString", coordinates: [[18.2, -34.6], [19.2, -35.2]] },
-    source: "Live Map strategic chokepoint registry — generalized, not navigation",
-    limits: "Approximate operational geometry. Not a legal or navigation channel.",
-  },
-];
-
 export function densityLabel(_meta = SHIPPING_DENSITY_META) {
   return densityUiLabel();
 }

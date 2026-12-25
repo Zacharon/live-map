@@ -98,5 +98,5 @@ export function createNewsPanel({ announce = () => {}, timers = globalThis } = {
     if (current && current.tile.hidden) stop();
   }
 
-  return { root, stop: () => stop('Stopped. Nothing is loaded.'), isPlaying: () => Boolean(current), playing: () => current?.channel.id || null, play: (id) => { const c = NEWS_CHANNELS.find((x) => x.id === id); if (c) play(c); } };
+  return { root, stop: () => stop('Stopped. Nothing is loaded.') };
 }

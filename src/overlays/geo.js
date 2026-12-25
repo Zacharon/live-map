@@ -51,12 +51,6 @@ export function isWorld(bbox) {
   return Boolean(bbox) && bboxWidth(bbox) >= 360 && bbox.south <= -85 && bbox.north >= 85;
 }
 
-export function pointInBbox(lon, lat, bbox) {
-  if (!bbox || lat < bbox.south || lat > bbox.north) return false;
-  if (crossesAntimeridian(bbox)) return lon >= bbox.west || lon <= bbox.east;
-  return lon >= bbox.west && lon <= bbox.east;
-}
-
 // Grow a box by a fraction of its size on every side (load a margin so small pans reuse data).
 export function padBbox(bbox, fraction = 0.25) {
   if (!bbox) return null;

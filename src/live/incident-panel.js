@@ -2,7 +2,6 @@
 // What it never claims: a call is not a confirmed crime or emergency, status is shown only when the
 // source states it, and every feed shows how old its newest row is.
 import { h, externalLink, clock } from './dom.js';
-import { INCIDENT_FEEDS } from './feeds.js';
 import { incidentTimeline } from './incident-adapters.js';
 import { ageLabel } from './time.js';
 import { inBounds } from './geo.js';
@@ -107,6 +106,5 @@ export function createIncidentPanel({ store, getView, flyTo, now = () => Date.no
     show() { shown = true; render(); },
     hide() { shown = false; },
     update() { if (shown) render(); },
-    feedsCatalog: () => INCIDENT_FEEDS,
   };
 }

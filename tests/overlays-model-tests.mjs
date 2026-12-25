@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collectDefinitions, groupDefinitions, matchesQuery, normalizeCollection, safeTileTemplate, stackOrder, validateDefinition } from '../src/overlays/definitions.js';
-import { bboxContains, isWorld, leafletBoundsToBbox, normalizeBbox, padBbox, pointInBbox, splitBbox, wrapLon } from '../src/overlays/geo.js';
+import { bboxContains, isWorld, leafletBoundsToBbox, normalizeBbox, padBbox, splitBbox, wrapLon } from '../src/overlays/geo.js';
 import { parseIds, readSelection, shareUrl, STORAGE_KEY, writeSelection } from '../src/overlays/selection.js';
 import { compactCount, SHAPE_NAMES, shapeFor, shapeSvg, traceShape } from '../src/overlays/shapes.js';
 import { cellSizeFor, createFan, gridCluster, hitTest } from '../src/overlays/cluster.js';
@@ -96,9 +96,6 @@ test('bboxes handle the antimeridian and world copies', () => {
   assert.equal(wrapLon(540), 180);
   const crossing = normalizeBbox({ west: 170, south: -10, east: 190, north: 10 });
   assert.deepEqual(crossing, { west: 170, south: -10, east: -170, north: 10 });
-  assert.equal(pointInBbox(175, 0, crossing), true);
-  assert.equal(pointInBbox(-175, 0, crossing), true);
-  assert.equal(pointInBbox(0, 0, crossing), false);
   assert.deepEqual(splitBbox(crossing).map((box) => [box.west, box.east]), [[170, 180], [-180, -170]]);
   assert.equal(isWorld(normalizeBbox({ west: -400, south: -90, east: 400, north: 90 })), true);
   // A Cesium rectangle that already crosses.

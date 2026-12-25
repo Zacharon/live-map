@@ -28,11 +28,9 @@ const els = {
 const state = {
   sources: MASTER_SOURCE_REGISTRY,
   stats: sourceRegistryStats(MASTER_SOURCE_REGISTRY),
-  generatedAt: null,
   requestId: "",
   registryVersion: "local-fallback",
   warnings: [],
-  errors: [],
   loading: false,
   apiFailed: false,
   selectedId: "",
@@ -261,11 +259,9 @@ async function loadSources() {
     const data = body.data || body;
     state.sources = data.sources || body.sources || MASTER_SOURCE_REGISTRY;
     state.stats = data.statistics || body.stats || sourceRegistryStats(state.sources);
-    state.generatedAt = body.generatedAt || Date.now();
     state.requestId = body.requestId || "";
     state.registryVersion = data.registryVersion || "1";
     state.warnings = body.warnings || [];
-    state.errors = body.errors || [];
     if (body.selectedSource?.id) state.selectedId = body.selectedSource.id;
     state.lastSuccessfulLoadAt = Date.now();
     state.apiFailed = false;
@@ -273,11 +269,9 @@ async function loadSources() {
     console.warn("Source API unavailable; using local source registry fallback.", error);
     state.sources = MASTER_SOURCE_REGISTRY;
     state.stats = sourceRegistryStats(MASTER_SOURCE_REGISTRY);
-    state.generatedAt = Date.now();
     state.requestId = "local-fallback";
     state.registryVersion = "local-fallback";
     state.warnings = ["Source API fallback active."];
-    state.errors = [String(error.message || error)];
     state.apiFailed = true;
   } finally {
     state.loading = false;

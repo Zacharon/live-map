@@ -10,6 +10,7 @@ import { ROLES, roleCommands, systemPrompt } from './roles.js';
 import { APPROVALS, loadPrefs, savePrefs } from './prefs.js';
 import { exportJson, exportMarkdown } from './run-log.js';
 import { cleanText } from './untrusted.js';
+import { h as el } from '../alerts/dom.js';
 
 const SUGGESTIONS = [
   'show cables and nuclear plants near Taiwan',
@@ -21,19 +22,6 @@ const SUGGESTIONS = [
 ];
 const MODE_LABELS = { builtin: 'Built in (no key)', local: 'Local model', server: 'Server key' };
 const APPROVAL_LABELS = { 'ask-writes': 'Ask before saving or changing data', 'ask-all': 'Ask before every map change too', 'never-write': 'Never save or change data' };
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === undefined || value === null || value === false) continue;
-    if (key === 'class') node.className = value;
-    else if (key === 'text') node.textContent = value;
-    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? '' : String(value));
-  }
-  for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) node.append(child);
-  return node;
-}
 
 // Renders answer text without innerHTML: **bold** and [label](http-url) only. Everything else is text.
 export function renderRich(text) {

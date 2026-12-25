@@ -1,6 +1,5 @@
 const memoryState = new Map();
 const memoryCache = new Map();
-const memoryBudgets = new Map();
 const locks = new Map();
 
 function keyFor(providerId, entityId) {
@@ -12,14 +11,6 @@ export function createMemoryProviderStateStore() {
     mode: "memory",
     async get(providerId, entityId = "default") {
       return memoryState.get(keyFor(providerId, entityId)) || null;
-    },
-    async getProviderState(providerId, entityId = "default") {
-      return this.get(providerId, entityId);
-    },
-    async setProviderState(providerId, entityId = "default", state = {}) {
-      const next = { ...state, providerId, entityId, updatedAt: new Date().toISOString() };
-      memoryState.set(keyFor(providerId, entityId), next);
-      return next;
     },
     async update(providerId, entityId = "default", patch = {}) {
       const key = keyFor(providerId, entityId);
@@ -34,14 +25,6 @@ export function createMemoryProviderStateStore() {
     async setCacheEntry(providerId, cacheKey = "default", payload = null, metadata = {}) {
       const record = { providerId, cacheKey, payload, metadata, updatedAt: new Date().toISOString() };
       memoryCache.set(keyFor(providerId, cacheKey), record);
-      return record;
-    },
-    async getBudgetState(providerId, budgetKey = "default") {
-      return memoryBudgets.get(keyFor(providerId, budgetKey)) || null;
-    },
-    async setBudgetState(providerId, budgetKey = "default", state = {}) {
-      const record = { ...state, providerId, budgetKey, updatedAt: new Date().toISOString() };
-      memoryBudgets.set(keyFor(providerId, budgetKey), record);
       return record;
     },
     async acquireLock(providerId, lockKey = "default", ttlMs = 30000) {

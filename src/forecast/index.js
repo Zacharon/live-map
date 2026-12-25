@@ -3,6 +3,7 @@
 // mountForecast() builds the panel, and nothing loads until a map layer is switched on or a
 // point forecast is asked for.
 
+import { h as el } from "../alerts/dom.js";
 import { safeSourceUrl } from "../sources/source-url.js";
 import { createFramePlayer, SPEEDS } from "../weather/frames.js";
 import { createGlobeImagery } from "../weather/globe.js";
@@ -24,19 +25,6 @@ async function defaultFetchJson(url, { signal } = {}) {
   const body = await response.json().catch(() => null);
   if (!response.ok || !body) throw new Error(body?.error || `HTTP ${response.status}`);
   return body;
-}
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value == null || value === false) continue;
-    if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
-    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? "" : String(value));
-  }
-  for (const child of children) if (child != null) node.append(child);
-  return node;
 }
 
 function link(href, text) {
