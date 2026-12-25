@@ -20,6 +20,15 @@ These rules capture the current security baseline, including PR #36.
 - Empty valid bodies may be treated as `{}` only when route behavior explicitly allows it.
 - Parsing must fail closed when body size cannot be bounded.
 
+## Alerts while the page is closed
+
+- `/api/mcp` only reads. A tool never writes, never takes an address to fetch, and never returns raw upstream errors. A request with an `Origin` other than the site's own is refused. Arguments are checked against the published schema and unknown ones are refused.
+- `/api/push` sends requests to an address a visitor gives. Only the push services in `readSubscription` (`src/push/web-push.js`) are accepted, by exact host, over HTTPS, without port or credentials, and redirects are not followed.
+- A subscription is stored only after its push service accepted a test message, so invented addresses do not fill the table. The total is capped.
+- Push addresses, their keys and the sender's private key stay in the database. They are never returned, logged or put in an error.
+- Places are rounded to 0.1 degree before they are stored.
+- `sw.js` has no `fetch` handler and no cache, and opens only pages of this site.
+
 ## Secrets
 
 - No real API keys, tokens, OAuth secrets, auth emails used as credentials, or private keys in source, docs, tests, fixtures, screenshots, or frontend bundles.

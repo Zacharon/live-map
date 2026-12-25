@@ -111,8 +111,21 @@
   force = true
 
 [[redirects]]
+  from = "/api/mcp"
+  to = "/.netlify/functions/mcp"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/history"
   to = "/.netlify/functions/history"
+  status = 200
+  force = true
+
+# Alerts need a database and a timer, which only the Cloudflare copy of the site has.
+[[redirects]]
+  from = "/api/push"
+  to = "https://live-map.zacharyfavaron.workers.dev/api/push"
   status = 200
   force = true
 

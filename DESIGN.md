@@ -27,6 +27,7 @@ The bare address (`/`) answers one question: what happened near a place I care a
 - Before a place is chosen the globe shows the week's reports. Choosing a place swaps it for a flat map with a dot for the place and a ring for the distance.
 - The globe (`src/map/light-globe.js`) is one shader and one drawing canvas. It exists beside the Cesium globe because Cesium needs several megabytes before it shows anything, and this page has one job.
 - The night on the globe follows the time strip. Dragging the strip moves the sun as well as the reports.
+- The filter sits above the list it filters and works on the map and the counts too. A saved search is named by what it does, so nobody has to invent a name. "New" is a word in a box, never a colour.
 - News has no rating, so its marks are grey with a symbol, and a story that names only a country gets no mark. The Top order puts what several outlets report after the serious reports.
 - The date under the globe moves the whole page to a past week. The heading, the empty texts and the missing box name that week.
 - Every row says what, how far, how long ago, who says so and how sure they are, in words.
