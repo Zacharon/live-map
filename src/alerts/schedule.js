@@ -83,3 +83,12 @@ export function notificationFor(items) {
   const top = items.slice(0, 3).map((item) => item.title).join('; ');
   return { title: `${items.length} new alerts in Live Map`, body: items.length > 3 ? `${top}; and ${items.length - 3} more` : top, tag: 'alerts-batch' };
 }
+
+export const SETTINGS_KEY = 'liveMapAlertSettings';
+
+// Whether an alert could reach someone who is not looking at this tab: as a system
+// notification or as a sound. If not, a hidden tab has no reason to keep loading reports.
+export function alertsReachHiddenTab(storage, scope = globalThis) {
+  if (scope.Notification?.permission === 'granted') return true;
+  try { return JSON.parse(storage.getItem(SETTINGS_KEY) || 'null')?.sound === true; } catch { return false; }
+}

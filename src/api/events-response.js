@@ -6,6 +6,7 @@ import { countryByCode, countryForEvent } from "../data/countries.js";
 import { RECORD_KINDS } from "../events/normalized-event.js";
 import { SOURCE_DOMAINS, VERIFICATION_STATES } from "../sources/master-source-registry.js";
 import { allowedValue, parseHoursParam, sanitizeCountryCode } from "./request-validation.js";
+import { shapedPayload } from "./events-brief.js";
 import { readStoredUsgs, unavailableStoredUsgs } from "../ingestion/usgs-read-model.js";
 
 const headers = {
@@ -224,7 +225,7 @@ export async function createEventsResponse(request, options = {}) {
     const responseHeaders = options.usgsDb || options.env?.LIVE_MAP_STORED_USGS === "true"
       ? { ...headers, "cache-control": "public, max-age=15, s-maxage=30" }
       : headers;
-    return new Response(JSON.stringify(result), { status: 200, headers: responseHeaders });
+    return new Response(JSON.stringify(shapedPayload(new URL(request.url).searchParams, result)), { status: 200, headers: responseHeaders });
   } catch {
     return new Response(
       JSON.stringify({

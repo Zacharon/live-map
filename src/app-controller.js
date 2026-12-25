@@ -37,6 +37,8 @@ import { correlateEventsToChokepoints, enrichEventsWithChokepoints } from "./int
 import { assessChokepoints } from "./intelligence/chokepoint-condition.js";
 import { computeCountryRiskScores } from "./risk/country-risk.js";
 import { exchangeMarkers } from "./finance/finance-adapter.js";
+import { alertsReachHiddenTab } from "./alerts/schedule.js";
+import { keptFeed, keptFeedLabel, readLastFeed, saveLastFeed } from "./feed/last-feed.js";
 import { loadAlertRules, saveAlertRules, createLocalRule, validateAlertRule, previewAlerts } from "./alerts/alert-rules.js";
 import { createMapController } from "./map/map-controller.js";
 import { renderMarkers } from "./map/marker-renderer.js";
@@ -81,34 +83,7 @@ function ids(names) {
   return Object.fromEntries(names.map((id) => [id, document.getElementById(id)]));
 }
 
-const EVENT_CACHE_KEY = "live-map-last-successful-events-v2";
 let densityGridCache = null;
-function readEventCache() {
-  try {
-    return JSON.parse(workspaceStorage.getItem(EVENT_CACHE_KEY) || "null");
-  } catch {
-    return null;
-  }
-}
-
-function writeEventCache(result) {
-  try {
-    workspaceStorage.setItem(EVENT_CACHE_KEY, JSON.stringify({
-      localPreview: result.localPreview || null,
-      events: result.events || [],
-      generatedAt: result.generatedAt || Date.now(),
-      sources: result.sources || [],
-      sourceStatus: result.sourceStatus || {},
-      providerResults: result.providerResults || [],
-      systemStatus: result.systemStatus || "cached",
-      domainSourceStatus: result.domainSourceStatus || {},
-      cachedAt: Date.now(),
-    }));
-  } catch {
-    // Local storage is best-effort; the app must still work without it.
-  }
-}
-
 /** Change statuses belong to the workspace; the card renderer receives values. */
 let activeChangeStatusById = new Map();
 function renderEventCard(event) {
@@ -508,6 +483,7 @@ export function bootLiveMap() {
   let placeWatch = null;
   els.baseMap.value = state.mapView.basemap;
   let refreshTimer = null;
+  let refreshOverdue = false;
   const eventGate = createGenerationGate();
   let eventRequestController = null;
   let changeTimer = null;
@@ -1383,7 +1359,12 @@ export function bootLiveMap() {
 
   function scheduleNextLoad(delayMs) {
     if (refreshTimer) window.clearTimeout(refreshTimer);
-    refreshTimer = window.setTimeout(() => loadEvents(false), delayMs);
+    refreshOverdue = false;
+    refreshTimer = window.setTimeout(() => {
+      // Nobody sees a hidden tab, so it waits, unless an alert could still reach the visitor from there.
+      if (document.hidden && !alertsReachHiddenTab(workspaceStorage)) refreshOverdue = true;
+      else loadEvents(false);
+    }, delayMs);
   }
 
   function scheduleChangePoll(nextCursor, delayMs = 30000) {
@@ -1398,11 +1379,11 @@ export function bootLiveMap() {
     const requestedCursor = changeCursor;
     try {
       const response = await fetch(`/api/changes?cursor=${encodeURIComponent(requestedCursor)}&limit=50`, { cache: "no-store" });
-      if (response.status === 409) { await loadEvents(false); return; }
+      if (response.status === 409) { await loadEvents(false, { fresh: true }); return; }
       if (!response.ok) throw new Error(`Changes API ${response.status}`);
       const body = await response.json();
       if (changeCursor !== requestedCursor) return;
-      if (body.changes?.length) { await loadEvents(false); return; }
+      if (body.changes?.length) { await loadEvents(false, { fresh: true }); return; }
       scheduleChangePoll(body.nextCursor, 30000);
     } catch {
       if (changeCursor === requestedCursor) scheduleChangePoll(changeCursor, 30000);
@@ -1428,7 +1409,9 @@ export function bootLiveMap() {
     state.errors = result.errors || [];
   }
 
-  async function loadEvents(manual = false) {
+  let shownHours = null;
+  /** An automatic load may take the host's shared copy, up to a few minutes old and dated as such; `fresh` asks past it. */
+  async function loadEvents(manual = false, { fresh = manual } = {}) {
     if (state.demo) {
       const { foundationEvents } = await import('./data/foundation-demo.js');
       const demoNow=Date.now();
@@ -1454,7 +1437,7 @@ export function bootLiveMap() {
     /** @type {import("./feed/refresh-lifecycle.js").RefreshOutcome} */
     let outcome = { kind: "failed", failure: "request-failure" };
     try {
-      const response = await fetch(`${CONFIG.endpoint}?hours=${state.hours}&t=${Date.now()}`, { cache: "no-store", signal: controller.signal });
+      const response = await fetch(`${CONFIG.endpoint}?hours=${state.hours}&fields=workspace${fresh ? `&t=${Date.now()}` : ""}`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) {
         let body = null;
         try { body = await response.json(); } catch { body = null; }
@@ -1464,11 +1447,15 @@ export function bootLiveMap() {
       }
       const contentType = response.headers.get("content-type") || "";
       if (!contentType.includes("json")) throw new Error("Non-JSON event API response");
+      const copy = response.clone();
       const result = await response.json();
       if (!eventGate.isCurrent(generation)) return;
+      // The shared copy can be older than what a manual refresh put on the page: never go back in time.
+      if (!fresh && shownHours === result.hours && result.generatedAt < state.lastLoaded) { await loadEvents(false, { fresh: true }); return; }
       state.apiStatus='ready';
       applyResult(result);
-      writeEventCache(result);
+      shownHours = result.hours;
+      void saveLastFeed(copy);
       scheduleChangePoll(result.changeCursor);
       retryAttempts = 0;
       state.apiFailure = null;
@@ -1497,16 +1484,11 @@ export function bootLiveMap() {
       console.error(error);
       const kind = error.offlinePreview ? "offline-preview" : classifyFetchError(error, navigator.onLine);
       outcome = { kind: "failed", failure: kind };
-      const cached = readEventCache();
+      const cached = await readLastFeed();
+      if (!eventGate.isCurrent(generation)) return;
       // Cached reports keep their sources, but nothing in them is live now:
       // never carry the cached "operational" or per-source ok status forward.
-      if (cached && !state.events.length && kind !== "offline-preview") applyResult({
-        ...cached,
-        mode: "browser-cache",
-        systemStatus: "browser-cache",
-        sourceStatus: Object.fromEntries(Object.entries(cached.sourceStatus || {}).map(([id, source]) => [id, { ...source, ok: false, stale: true, status: "cached" }])),
-        errors: ["Showing last successful browser cache because live requests failed."],
-      });
+      if (cached && !state.events.length && kind !== "offline-preview") applyResult(keptFeed(cached));
       retryAttempts += 1;
       const retryDelay = retryDelayMs(retryAttempts);
       state.retryDelayMs = kind === "offline-preview" ? 0 : retryDelay;
@@ -1515,7 +1497,7 @@ export function bootLiveMap() {
       els.systemStatus.classList.add("warn");
       els.systemStatus.classList.toggle("answered", false);
       els.systemStatus.innerHTML = `<i></i> ${statusLabel(outcome)}`;
-      if (els.sourceHealth) els.sourceHealth.textContent = kind === "offline-preview" ? "Preview APIs return 503 by design. This is not live data and is not retried as a production outage." : cached ? "Showing last successful cached data" : "No live source connected";
+      if (els.sourceHealth) els.sourceHealth.textContent = kind === "offline-preview" ? "Preview APIs return 503 by design. This is not live data and is not retried as a production outage." : cached ? keptFeedLabel(cached, state.hours) : "No live source connected";
       if (kind === "offline-preview") {
         await hydrateSnapshotRecords();
         await loadPublicSnapshots();
@@ -2372,7 +2354,10 @@ export function bootLiveMap() {
   scheduleMovingRefresh();
   document.addEventListener("visibilitychange", () => {
     if(document.hidden) { movingRequest++; movingAbort?.abort(); }
-    else if (changeCursor) scheduleChangePoll(changeCursor, 1000);
+    else {
+      if (changeCursor) scheduleChangePoll(changeCursor, 1000);
+      if (refreshOverdue) { refreshOverdue = false; loadEvents(false); }
+    }
     scheduleMovingRefresh();
   });
   let viewportTimer;
