@@ -1,0 +1,3 @@
+interface:
+  display_name: "Verify Live Map"
+  short_description: "Check report search, place alerts and country scores"
