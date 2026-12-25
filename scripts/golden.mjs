@@ -6,9 +6,10 @@
 //   node scripts/golden.mjs run <id...|all>    run a path's e2e test, tests and model
 //   node scripts/golden.mjs unguarded          runtime files no golden path reaches
 //   node scripts/golden.mjs relock <id...>     re-prove a path's model, then re-pin its modelled files
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 /** @typedef {{ kind: "tla" | "property", file: string, models: string[] }} Model */
@@ -154,21 +155,24 @@ function unguarded() {
   return [...tracked].filter((file) => /^(?:src|netlify\/functions|functions)\/.*\.m?js$|^[^/]+\.html$/.test(file) && !reached.has(file)).sort();
 }
 
-/** @param {string} label @param {string[]} command */
+/** @param {string} label @param {string[]} command @returns {Promise<boolean>} */
 function step(label, command) {
   const started = Date.now();
-  const result = spawnSync(process.execPath, command, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 240_000 });
-  const output = `${result.stdout}${result.stderr}`;
-  // Skipped or todo tests are a bypass: a golden proof either runs or fails.
-  const skipped = /^(?:ℹ|#) (?:skipped|todo) [1-9]/m.test(output);
-  const ok = result.status === 0 && !skipped;
-  console.log(`${ok ? "PASS" : "FAIL"} ${label} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
-  if (!ok) {
-    if (result.error) console.error(result.error.message);
-    console.error(output.split("\n").slice(-80).join("\n"));
-    if (skipped) console.error(`Fix: ${label} skipped or marked tests todo. Golden proofs must run: remove the skip or delete the test.`);
-  }
-  return ok;
+  return new Promise((resolve) => {
+    execFile(process.execPath, command, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 240_000 }, (error, stdout, stderr) => {
+      const output = `${stdout}${stderr}`;
+      // Skipped or todo tests are a bypass: a golden proof either runs or fails.
+      const skipped = /^(?:ℹ|#) (?:skipped|todo) [1-9]/m.test(output);
+      const ok = !error && !skipped;
+      console.log(`${ok ? "PASS" : "FAIL"} ${label} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+      if (!ok) {
+        if (error?.killed || typeof error?.code === "string") console.error(`${label} did not finish: ${error.code ?? "stopped after 240 s"}`);
+        console.error(output.split("\n").slice(-80).join("\n"));
+        if (skipped) console.error(`Fix: ${label} skipped or marked tests todo. Golden proofs must run: remove the skip or delete the test.`);
+      }
+      resolve(ok);
+    });
+  });
 }
 
 /** @param {GoldenPath} p */
@@ -178,23 +182,31 @@ function proveModel(p) {
     : step(`${p.id} model ${p.model.file}`, [p.model.file]);
 }
 
+// Every step has its own process, port, browser profile and temporary folder, so they can run side by side.
+const STEPS_AT_ONCE = Math.max(1, Math.min(4, process.env.CI ? os.availableParallelism() : Math.floor(os.availableParallelism() / 4)));
+
 /** @param {GoldenPath[]} paths */
-function run(paths) {
-  let ok = true;
-  for (const p of paths) {
-    console.log(`\n== ${p.id}: ${p.name}`);
-    ok = step(`${p.id} e2e ${p.e2e}`, [p.e2e]) && ok;
-    for (const test of p.tests) ok = step(`${p.id} ${test}`, [test]) && ok;
-    ok = proveModel(p) && ok;
-  }
-  return ok;
+async function run(paths) {
+  for (const p of paths) console.log(`== ${p.id}: ${p.name}`);
+  const waiting = paths.flatMap((p) => [
+    () => step(`${p.id} e2e ${p.e2e}`, [p.e2e]),
+    ...p.tests.map((test) => () => step(`${p.id} ${test}`, [test])),
+    () => proveModel(p),
+  ]);
+  const total = waiting.length;
+  let passed = 0;
+  await Promise.all(Array.from({ length: STEPS_AT_ONCE }, async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) if (await next()) passed++;
+  }));
+  console.log(`${passed} of ${total} steps passed.`);
+  return passed === total;
 }
 
 /** @param {GoldenPath[]} paths */
-function relock(paths) {
+async function relock(paths) {
   const lock = readLock();
   for (const p of paths) {
-    if (!proveModel(p) || !step(`${p.id} e2e ${p.e2e}`, [p.e2e])) {
+    if (!(await proveModel(p)) || !(await step(`${p.id} e2e ${p.e2e}`, [p.e2e]))) {
       console.error(`Not relocked: ${p.id}. Its model or e2e test fails.`);
       return false;
     }
@@ -223,7 +235,7 @@ const selected = () => {
   return named.includes("all") ? registry.paths : named.map(pathById);
 };
 
-/** @type {Record<string, () => boolean>} */
+/** @type {Record<string, () => boolean | Promise<boolean>>} */
 const commands = {
   check,
   affected: () => {
@@ -246,4 +258,4 @@ if (!handler) {
   console.error(`Unknown command "${command}". Use: ${Object.keys(commands).join(", ")}`);
   process.exit(2);
 }
-process.exit(handler() ? 0 : 1);
+process.exit((await handler()) ? 0 : 1);
