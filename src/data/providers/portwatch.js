@@ -6,8 +6,6 @@
 
 import { PORTWATCH_META } from "../maritime-overlays.js";
 
-export const PORTWATCH_STATUS = "public-arcgis-rest-discovered-not-activated";
-
 export function portwatchQueryUrl(portid, { start = null, end = null } = {}) {
   const url = new URL(PORTWATCH_META.endpoints.chokepointDaily);
   url.searchParams.set("where", `portid = '${String(portid).replace(/'/g, "")}'`);
@@ -35,10 +33,6 @@ export function normalizePortwatchFeature(feature, { retrievedAt = new Date().to
     source: "IMF PortWatch",
     sourceUrl: PORTWATCH_META.endpoints.docs,
   };
-}
-
-export function portwatchChokepointId(liveMapId) {
-  return PORTWATCH_META.ids[liveMapId] || null;
 }
 
 export async function fetchPortwatchChokepoint(_portid, { enabled = false } = {}) {

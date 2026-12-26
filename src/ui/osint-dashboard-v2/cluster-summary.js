@@ -35,5 +35,3 @@ export function renderClusterSummary(events = [], selectedClusterId = null) {
   }
   return `<section class="v2-clusters" aria-label="Event clusters"><div class="v2-section-title"><span>Related clusters</span><small>${clusters.length} groups</small></div><div class="v2-cluster-list">${clusters.map((cluster) => renderClusterCard(cluster, cluster.clusterId === selectedClusterId)).join("")}</div></section>`;
 }
-
-export { buildEventClusters } from "../../events/clustering.js";

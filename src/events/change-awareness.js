@@ -135,10 +135,6 @@ export function loadSnapshotWithMeta(storage = getStorage()) {
   }
 }
 
-export function loadSnapshot(storage = getStorage()) {
-  return loadSnapshotWithMeta(storage).snapshot;
-}
-
 export function saveSnapshot(snapshot, storage = getStorage()) {
   if (!storage || !snapshot) return false;
   try {

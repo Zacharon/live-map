@@ -1,11 +1,7 @@
 import { sanitizeText, sanitizeToken } from "./api/request-validation.js";
 
 export function safeSearchParams(search = typeof window !== "undefined" ? window.location.search : "") {
-  try {
-    return new URLSearchParams(search || "");
-  } catch {
-    return new URLSearchParams();
-  }
+  return new URLSearchParams(search || "");
 }
 
 export function textParam(params, key, fallback = "", maxLength = 120) {

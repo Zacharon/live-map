@@ -24,22 +24,6 @@ export function uiSeverityFromScore(score) {
   return label === "moderate" ? "medium" : label;
 }
 
-export function scoreFromLegacySeverity(severity) {
-  switch (severity) {
-    case "critical":
-      return 90;
-    case "high":
-      return 70;
-    case "moderate":
-    case "medium":
-      return 45;
-    case "low":
-      return 20;
-    default:
-      return null;
-  }
-}
-
 export function toIsoString(value, fallback = null) {
   const timestamp = timestampMs(value);
   return timestamp === null ? fallback : new Date(timestamp).toISOString();

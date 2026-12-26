@@ -1,16 +1,8 @@
 import { escapeHtml, relativeTime } from "../events/event-normalizer.js";
+import { safeSourceUrl as safeUrl } from "../sources/source-url.js";
 import { renderMaritimeSignals } from "./maritime-signals.js";
 
 const DIRECT = new Set(["directly-references", "inside", "affects-adjacent-port", "affects-route"]);
-
-function safeUrl(value) {
-  try {
-    const url = new URL(value);
-    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 function inWindow(stamp, start, end) {
   const t = new Date(stamp || 0).getTime();

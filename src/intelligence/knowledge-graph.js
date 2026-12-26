@@ -116,9 +116,4 @@ export function antimeridianSplit(from, to) {
   return [[{ lat: from.lat, lon: a }, { lat: midLat, lon: -180 }], [{ lat: midLat, lon: 180 }, { lat: to.lat, lon: b }]];
 }
 
-export function polarSafe(lat) {
-  if (!Number.isFinite(lat)) return null;
-  return Math.max(-85, Math.min(85, lat));
-}
-
 export { NODE_TYPES, EDGE_TYPES };

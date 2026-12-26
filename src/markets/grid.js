@@ -6,7 +6,7 @@ import { STATE_LABELS, clockUtc, esc, link } from "./widget-kit.js";
 export const ROW_PX = 60;
 export const GAP_PX = 10;
 
-export function createGrid({ host, titleOf, onMove, onResize, onRemove, onKey, onSwap, onRefresh, mountWidget, now = Date.now }) {
+export function createGrid({ host, titleOf, onMove, onResize, onRemove, onKey, onSwap, onRefresh, mountWidget }) {
   const el = document.createElement("div");
   el.className = "mw-grid";
   el.setAttribute("role", "list");
@@ -114,11 +114,8 @@ export function createGrid({ host, titleOf, onMove, onResize, onRemove, onKey, o
   });
 
   return {
-    el, sync, status: (id, info) => { const e = shells.get(id); if (e) status(e.shell, info); },
-    focus: (id, act) => shells.get(id)?.shell.querySelector('[data-act="' + act + '"]')?.focus(),
-    refreshAll: () => { for (const e of shells.values()) e.refresh?.(); },
+    sync,
     refresh: (id) => shells.get(id)?.refresh?.(),
     destroy() { for (const e of shells.values()) e.destroy?.(); shells.clear(); el.remove(); },
-    now,
   };
 }

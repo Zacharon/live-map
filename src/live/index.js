@@ -9,10 +9,6 @@ import { createCameraPanel } from './camera-panel.js';
 import { createIncidentPanel } from './incident-panel.js';
 import { createWirePanel } from './wire-panel.js';
 import { buildNewsList } from './news-list.js';
-import { boundsFromArray } from './geo.js';
-
-export { normaliseIncidents } from './incident-adapters.js';
-export { normaliseCameras } from './camera-adapters.js';
 
 export const TABS = Object.freeze([['video', 'News video'], ['cameras', 'Cameras'], ['incidents', 'Incidents'], ['wire', 'Wire']]);
 
@@ -232,6 +228,5 @@ export function mountLiveDesk(context = {}) {
     // Subscribe to the normalised incident array. Returns an unsubscribe function.
     onIncidents(callback) { listeners.add(callback); return () => listeners.delete(callback); },
     setBounds: (box) => flyTo(box),
-    _store: store, _boundsFromArray: boundsFromArray,
   };
 }

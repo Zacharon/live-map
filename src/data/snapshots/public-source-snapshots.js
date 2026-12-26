@@ -3,17 +3,6 @@
  */
 import { normalizeCisaKevItem } from "../providers/cisa-kev.js";
 import { parseFeedItems } from "../providers/rss-feed.js";
-import { normalizeSwpcAlert } from "../providers/swpc.js";
-
-export const SNAPSHOT_MANIFEST = {
-  live: false,
-  providerEnabled: false,
-  files: {
-    hormuz: "./data/development-fixtures/portwatch-hormuz-2025-01-extract.json",
-    cisaKev: "./data/development-fixtures/cisa-kev-frozen.json",
-    nhcTwoat: "./data/development-fixtures/nhc-twoat-frozen.xml",
-  },
-};
 
 export function eventsFromCisaFrozen(doc, now = new Date()) {
   const events = [];
@@ -54,9 +43,4 @@ export function eventsFromNhcXml(xml, now = new Date()) {
     frozenSample: true,
   }));
   return { events, emptyOutlook: events.length === 0, live: false };
-}
-
-export function eventsFromSwpcFrozen(doc, now = new Date()) {
-  const list = Array.isArray(doc) ? doc : doc.alerts || [];
-  return { events: list.slice(0, 8).map((item, index) => normalizeSwpcAlert(item, index, now).event).filter(Boolean), live: false };
 }

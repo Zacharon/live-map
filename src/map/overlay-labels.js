@@ -16,7 +16,3 @@ export function activityUiLabel() {
 export function recordedWindUiLabel() {
   return WIND_DECODER_FIXTURE;
 }
-
-export function syntheticWindUiLabel() {
-  return SYNTHETIC_WIND;
-}

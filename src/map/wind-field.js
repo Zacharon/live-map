@@ -106,21 +106,5 @@ export function createWindFieldRenderer(map, field, { synthetic = false } = {}) 
       document.removeEventListener("visibilitychange", draw);
       canvas.remove();
     },
-    metadata: {
-      model: field.model,
-      runTime: field.runTime,
-      validTime: field.validTime,
-      forecastLeadHours: field.forecastLeadHours,
-      level: field.level,
-      units: field.units,
-      gridResolution: field.gridResolution,
-      retrievedAt: field.retrievedAt,
-      synthetic: field.synthetic === true,
-      cache: field.cache,
-    },
   };
-}
-
-export function recordedGfsSample() {
-  return null;
 }

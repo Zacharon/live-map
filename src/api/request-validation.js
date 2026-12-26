@@ -11,30 +11,6 @@ const CONTROL_CHARS = /(?=\p{ASCII})\p{Cc}/gu;
 const TOKEN_PATTERN = /^[a-z0-9][a-z0-9_.:-]{0,79}$/i;
 const COUNTRY_PATTERN = /^[a-z]{2,3}$/i;
 
-export class ApiInputError extends Error {
-  constructor(status, code, message) {
-    super(message);
-    this.name = "ApiInputError";
-    this.status = status;
-    this.code = code;
-    this.publicMessage = message;
-  }
-}
-
-export function apiErrorResponse(error, headers = {}) {
-  const status = error instanceof ApiInputError ? error.status : 500;
-  const code = error instanceof ApiInputError ? error.code : "internal-error";
-  const message = error instanceof ApiInputError ? error.publicMessage : "The request could not be completed.";
-  return new Response(JSON.stringify({ error: code, message }), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store",
-      ...headers,
-    },
-  });
-}
-
 export function sanitizeText(value, { maxLength = 120 } = {}) {
   return String(value ?? "").replace(CONTROL_CHARS, " ").trim().slice(0, maxLength);
 }
@@ -82,19 +58,6 @@ export function parseHoursParam(searchParams, warnings = []) {
   }
   const clamped = clampedInteger(raw, { min: MIN_HOURS, max: MAX_HOURS, fallback: DEFAULT_HOURS });
   if (clamped !== Math.trunc(parsed)) warnings.push(`Hours parameter clamped to ${clamped}.`);
-  return clamped;
-}
-
-export function parseLimitedIntegerParam(searchParams, name, { min, max, fallback }, warnings = []) {
-  const raw = searchParams.get(name);
-  if (raw == null || raw === "") return fallback;
-  const parsed = Number(raw);
-  if (!Number.isFinite(parsed)) {
-    warnings.push(`Invalid ${name} parameter ignored.`);
-    return fallback;
-  }
-  const clamped = clampedInteger(raw, { min, max, fallback });
-  if (clamped !== Math.trunc(parsed)) warnings.push(`${name} parameter clamped to ${clamped}.`);
   return clamped;
 }
 

@@ -28,8 +28,6 @@ export const CREDIBILITY_LABELS = {
 export const UNKNOWN_RELIABILITY = "F";
 export const UNKNOWN_CREDIBILITY = "6";
 
-const OFFICIAL_CATEGORIES = new Set(["official", "government", "authority", "wire", "press-release", "anonymous"]);
-
 export function normalizeReliability(code) {
   const value = String(code || UNKNOWN_RELIABILITY).toUpperCase();
   return RELIABILITY_CODES.includes(value) ? value : UNKNOWN_RELIABILITY;
@@ -92,9 +90,3 @@ export function formatEvaluation(reliability, credibility, { advanced = false } 
     note: "Codes are methodology labels, not probabilities, and they do not authorize publication or action.",
   };
 }
-
-export function rejectsAutomaticOfficialGrade(category) {
-  return OFFICIAL_CATEGORIES.has(String(category || "").toLowerCase());
-}
-
-export { OFFICIAL_CATEGORIES };

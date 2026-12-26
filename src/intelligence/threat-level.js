@@ -8,14 +8,6 @@ import { confidenceValue } from "../events/event-values.js";
 
 export const THREAT_LEVEL_LABEL = "OSINT Forge threat level v0 — heuristic";
 
-export const THREAT_LEVELS = Object.freeze([
-  "low",
-  "guarded",
-  "elevated",
-  "high",
-  "critical",
-]);
-
 export const BASE_THREAT_CAVEATS = Object.freeze([
   "Threat level is a local heuristic based on normalized public event metadata. It is not an official assessment.",
   "Not for emergency dispatch, legal advice, or operational command decisions.",

@@ -3,7 +3,6 @@
 // the Cameras tab is showing and the page is visible, and refreshes no faster than the operator's polite interval.
 import { h, externalLink, clock } from './dom.js';
 import { CAMERA_SOURCES, cameraSourceById } from './feeds.js';
-import { boundsFromArray } from './geo.js';
 import { ageMinutes } from './time.js';
 
 export const GRID_LIMIT = 12;
@@ -154,6 +153,5 @@ export function createCameraPanel({ store, getView, flyTo, announce = () => {}, 
     resume() { if (shown) { for (const entry of tileMap.values()) load(entry); } },
     visibleCameras: () => [...tileMap.values()].map((entry) => entry.camera),
     destroy() { shown = false; stopSweep(); observer?.disconnect(); observer = null; for (const entry of tileMap.values()) entry.img.removeAttribute('src'); tileMap.clear(); grid.replaceChildren(); },
-    boundsOfSource: (id) => { const source = cameraSourceById(id); return source ? boundsFromArray(source.bbox) : null; },
   };
 }
