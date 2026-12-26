@@ -66,6 +66,7 @@ const WRONG = {
     query: { recentchanges: TEXT }, response: { data: TEXT }, filings: { recent: { form: TEXT } },
   },
   "null": null,
+  "nothing at all": "",
   "an empty object": {},
   "an empty list on its own": [],
   "a web page": "<!doctype html><html><head><title>Down for maintenance</title></head><body><p>Back soon.</p></body></html>",
