@@ -22,7 +22,7 @@ export function nearbyReports(events, origin, { km = 100, sort = 'distance', now
       title: cleanText(event.title || 'Untitled report', 160),
       distanceKm,
       at,
-      ageMs: at !== null && at <= now ? now - at : null,
+      ageMs: at === null ? null : now - at,
       source: cleanText(event.sourceName || event.source || event.publisher || 'Unknown source', 80),
       sourceUrl: safeSourceUrl(event.sourceUrl) || safeSourceUrl(event.providerUrl),
       severity: event.severity || 'unknown',
@@ -37,14 +37,14 @@ export function nearbyReports(events, origin, { km = 100, sort = 'distance', now
   return rows.slice(0, limit);
 }
 
+// A negative age is a report that starts later, such as a storm watch for tomorrow.
 export function formatAge(ageMs) {
   if (ageMs === null || ageMs === undefined) return 'time not reported';
-  const minutes = Math.floor(ageMs / 60000);
+  const minutes = Math.floor(Math.abs(ageMs) / 60000);
   if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return `${Math.floor(hours / 24)} days ago`;
+  const length = minutes < 60 ? `${minutes} min` : hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} days`;
+  return ageMs < 0 ? `starts in ${length}` : `${length} ago`;
 }
 
 export function formatDistance(km) {

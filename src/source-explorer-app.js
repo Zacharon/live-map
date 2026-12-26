@@ -26,6 +26,8 @@ const els = {
 };
 
 const state = {
+  // The whole registry comes with the page, and the filters work on it. The service answers with a filtered
+  // list, so keeping that one would hide every other source from the next search.
   sources: MASTER_SOURCE_REGISTRY,
   stats: sourceRegistryStats(MASTER_SOURCE_REGISTRY),
   requestId: "",
@@ -164,7 +166,7 @@ function renderSummary(filtered) {
     <article><span>Registered</span><strong>${stats.total}</strong></article>
     <article><span>Showing</span><strong>${filtered.length}</strong></article>
     <article><span>Open or public</span><strong>${stats.openOrPublic}</strong></article>
-    <article><span>Live now</span><strong>${stats.live}</strong></article>
+    <article><span>Connected</span><strong>${stats.live}</strong></article>
     <article><span>Need review</span><strong>${stats.legalReviewRequired}</strong></article>
   `;
 }
@@ -257,7 +259,6 @@ async function loadSources() {
     if (!contentType.includes("json")) throw new Error("Source API returned non-JSON content");
     const body = await response.json();
     const data = body.data || body;
-    state.sources = data.sources || body.sources || MASTER_SOURCE_REGISTRY;
     state.stats = data.statistics || body.stats || sourceRegistryStats(state.sources);
     state.requestId = body.requestId || "";
     state.registryVersion = data.registryVersion || "1";
@@ -267,7 +268,6 @@ async function loadSources() {
     state.apiFailed = false;
   } catch (error) {
     console.warn("Source API unavailable; using local source registry fallback.", error);
-    state.sources = MASTER_SOURCE_REGISTRY;
     state.stats = sourceRegistryStats(MASTER_SOURCE_REGISTRY);
     state.requestId = "local-fallback";
     state.registryVersion = "local-fallback";

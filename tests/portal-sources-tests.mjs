@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-import { MASTER_SOURCE_REGISTRY, sourceById } from "../src/sources/master-source-registry.js";
+import { MASTER_SOURCE_REGISTRY, filterSources, sourceById } from "../src/sources/master-source-registry.js";
 import {
   BUILD_STATES,
   KEY_NEEDS,
@@ -208,6 +208,14 @@ test("browser: quick picks filter the list, survive reload by URL and fit a phon
     await page.click('[data-quick-pick="any"]');
     await page.waitFor(`!location.search.includes("key=") && !location.search.includes("price=") && ${loaded}`);
     assert.equal((/** @type {string[]} */ (await ids())).length, MASTER_SOURCE_REGISTRY.length);
+
+    // A second search starts from the whole list, not from what the first one left.
+    await open("/sources?q=usgs");
+    const first = /** @type {string[]} */ (await ids());
+    assert.ok(first.length && first.length < MASTER_SOURCE_REGISTRY.length);
+    await page.evaluate(`(() => { const box = document.getElementById("sourceSearch"); box.value = "noaa"; box.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    assert.deepEqual(await ids(), filterSources(MASTER_SOURCE_REGISTRY, { q: "noaa" }).map((record) => record.id));
+    assert.ok((/** @type {string[]} */ (await ids())).some((id) => !first.includes(id)), "the search finds sources the first one hid");
     assert.deepEqual(page.errors, []);
   } finally {
     // An open server would hang the run, so it closes even when closing the page throws.

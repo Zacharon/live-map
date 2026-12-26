@@ -110,7 +110,7 @@ export function mountPalette({ map, getState = () => ({}), host, commands, annou
       const point = eventCoordinates(event);
       const when = eventTime(event);
       items.push({ id: `report:${event.id}`, kind: 'report', title: cleanText(event.title || 'Untitled report', 120),
-        subtitle: [cleanText(event.place || '', 50), cleanText(event.sourceName || event.source || '', 40), formatAge(when !== null && when <= now ? now - when : null)].filter(Boolean).join(' · '),
+        subtitle: [cleanText(event.place || '', 50), cleanText(event.sourceName || event.source || '', 40), formatAge(when === null ? null : now - when)].filter(Boolean).join(' · '),
         lat: point?.lat ?? null, lon: point?.lon ?? null, eventId: String(event.id) });
     }
     for (const contact of Array.isArray(state.movingObjects) ? state.movingObjects : []) {

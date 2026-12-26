@@ -1,3 +1,12 @@
+## 2026-12-26 - The page no longer contradicts its own data (branch fix/honest-labels-20261226)
+
+- Space weather is ranked by NOAA's own scale. Before, any message with the word "warning" counted as high: 40 of the 67 messages of that day, most of them for weak activity. Cancelled messages now count as over.
+- When a source is down, an empty list says so. Before, it blamed the visitor's filters.
+- A warning that was sent now and starts later is no longer "time not reported", or left out by the map assistant. It says "starts in 20 h".
+- A second search in the Source Explorer starts from all sources again. Before, it searched only what the first one had left.
+- SEC filings stay in the list after the first request, and GDELT storylines keep their time. Both sources are off unless they are set up.
+- The Weather guide points to the radar and forecast tools, and six layers that are served are no longer called "Planned".
+
 ## 2026-12-26 - Outages are no longer counted as quiet (branch fix/honest-source-health-20261226)
 
 - A source that answers with an error message or a web page now counts as down. Before, 25 of 26 sources then said "Live, 0 reports", and the first screen said nothing was reported nearby. The last good reports are kept and marked old.

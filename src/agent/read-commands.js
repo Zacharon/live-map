@@ -28,7 +28,8 @@ const number = value => (typeof value === 'number' && Number.isFinite(value) ? v
 export function compactReport(event, now = Date.now()) {
   const occurred = timeOf(event.occurredAt ?? event.time ?? event.startedAt);
   const updated = timeOf(event.updatedAt ?? event.updated);
-  const newest = Math.max(occurred ?? -Infinity, updated ?? -Infinity);
+  // A warning can be sent now for tomorrow. Its age is that of the newest time that has passed.
+  const newest = Math.max(...[occurred, updated].filter(at => at !== null && at <= now));
   const lat = number(event.lat ?? event.latitude);
   const lon = number(event.lon ?? event.longitude);
   return {
@@ -36,7 +37,8 @@ export function compactReport(event, now = Date.now()) {
     title: cleanText(event.title || event.name || event.summary || 'Untitled report', 200),
     occurredAt: iso(occurred),
     updatedAt: iso(updated),
-    ageHours: Number.isFinite(newest) && newest <= now ? Math.round((now - newest) / 360_000) / 10 : null,
+    ageHours: Number.isFinite(newest) ? Math.round((now - newest) / 360_000) / 10 : null,
+    startsInHours: occurred !== null && occurred > now ? Math.round((occurred - now) / 360_000) / 10 : null,
     place: cleanText(event.place || event.locationName || '', 120) || null,
     country: cleanText(event.country || event.countryName || '', 80) || null,
     domain: cleanText(event.domainLabel || event.domain || '', 60) || null,
