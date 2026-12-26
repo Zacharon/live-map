@@ -9,7 +9,7 @@ function providerBuckets(providers, sourceStatus = {}) {
     planned: providers.filter((provider) => !provider.implemented && !provider.credentialRequired),
     credentials: providers.filter((provider) => !provider.implemented && provider.credentialRequired),
     // A source that is switched off or not set up is no outage.
-    degraded: providers.filter((provider) => provider.implemented && sourceStatus[provider.id] && !sourceStatus[provider.id].ok && !["configuration-required", "disabled"].includes(sourceStatus[provider.id].status)),
+    degraded: providers.filter((provider) => provider.implemented && sourceStatus[provider.id] && !sourceStatus[provider.id].ok && !["configuration-required", "disabled", "license-required"].includes(sourceStatus[provider.id].status)),
   };
 }
 

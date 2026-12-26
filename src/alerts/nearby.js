@@ -2,6 +2,7 @@
 // A short list, or an empty one, means nothing was loaded close by. It does not mean it is safe.
 import { eventCoordinates, haversineKm } from './place-watch.js';
 import { cleanText, eventTime } from './rules.js';
+import { CLOCK_DRIFT_MS } from '../events/value-semantics.js';
 import { safeSourceUrl } from '../sources/source-url.js';
 
 export const NEARBY_RADII_KM = Object.freeze([10, 25, 50, 100, 250, 500]);
@@ -41,7 +42,7 @@ export function nearbyReports(events, origin, { km = 100, sort = 'distance', now
 export function formatAge(ageMs) {
   if (ageMs === null || ageMs === undefined) return 'time not reported';
   const minutes = Math.floor(Math.abs(ageMs) / 60000);
-  if (minutes < 1) return 'just now';
+  if (minutes < 1 || (ageMs < 0 && ageMs > -CLOCK_DRIFT_MS)) return 'just now';
   const hours = Math.floor(minutes / 60);
   const length = minutes < 60 ? `${minutes} min` : hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} days`;
   return ageMs < 0 ? `starts in ${length}` : `${length} ago`;

@@ -1,6 +1,7 @@
 // Read commands over what the page has already loaded. They never fetch and never change state,
 // so people, the dock and outside agents can call them freely.
 import { cleanText } from './untrusted.js';
+import { CLOCK_DRIFT_MS } from '../events/value-semantics.js';
 
 const SEVERITY_ORDER = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 const SEVERITIES = Object.keys(SEVERITY_ORDER);
@@ -38,7 +39,7 @@ export function compactReport(event, now = Date.now()) {
     occurredAt: iso(occurred),
     updatedAt: iso(updated),
     ageHours: Number.isFinite(newest) ? Math.round((now - newest) / 360_000) / 10 : null,
-    startsInHours: occurred !== null && occurred > now ? Math.round((occurred - now) / 360_000) / 10 : null,
+    startsInHours: occurred !== null && occurred - now >= CLOCK_DRIFT_MS ? Math.round((occurred - now) / 360_000) / 10 : null,
     place: cleanText(event.place || event.locationName || '', 120) || null,
     country: cleanText(event.country || event.countryName || '', 80) || null,
     domain: cleanText(event.domainLabel || event.domain || '', 60) || null,

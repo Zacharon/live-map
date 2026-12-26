@@ -63,7 +63,7 @@ test("An empty list blames the source that is down, never the visitor's filters"
   assert.equal(emptyDomainMessage("weather", [], false, down), "Provider temporarily unavailable.");
   // Near misses: every source answered, or one is only switched off.
   assert.equal(emptyDomainMessage("weather", [], true, { "nws-alerts": { ok: true, status: "healthy" } }), "Filtered out by current settings.");
-  for (const status of ["configuration-required", "disabled"]) for (const filters of [true, false]) assert.doesNotMatch(emptyDomainMessage("weather", [], filters, { "nws-alerts": { ok: false, status } }), /temporarily unavailable/, status);
+  for (const status of ["configuration-required", "disabled", "license-required"]) for (const filters of [true, false]) assert.doesNotMatch(emptyDomainMessage("weather", [], filters, { "nws-alerts": { ok: false, status } }), /temporarily unavailable/, status);
 });
 
 const watch = { id: "nws:watch", title: "Winter Storm Watch", severity: "high", occurredAt: NOW + 20 * HOUR, updatedAt: NOW - HOUR, lat: 40, lon: -100, sourceName: "NWS" };
@@ -76,12 +76,12 @@ test("The map assistant finds a warning that was sent now and starts later", () 
   // Near misses: an old report stays out, and one with only a future time has no known update.
   assert.equal(selectReports({ events: [{ ...watch, updatedAt: NOW - 48 * HOUR }] }, null, { sinceHours: 24 }, NOW).reports.length, 0);
   assert.equal(compactReport({ ...watch, updatedAt: null }, NOW).ageHours, null);
-  assert.doesNotMatch(reportLine(compactReport({ ...watch, occurredAt: NOW - 2 * HOUR }, NOW)), /starts in/);
+  for (const occurredAt of [NOW - 2 * HOUR, NOW + 4 * 60_000]) assert.doesNotMatch(reportLine(compactReport({ ...watch, occurredAt }, NOW)), /starts in/);
 });
 
 test("A report that starts later says when, not that its time is missing or that it is new", () => {
   assert.equal(formatAge(-20 * HOUR), "starts in 20 h");
-  assert.equal(formatAge(-30_000), "just now", "clocks differ by a few seconds");
+  assert.deepEqual([-30_000, -4 * 60_000, -6 * 60_000].map(formatAge), ["just now", "just now", "starts in 6 min"], "a clock may run a few minutes slow");
   assert.equal(formatAge(20 * HOUR), "20 h ago");
   const [row] = nearbyReports([watch], { lat: 40, lon: -100 }, { now: NOW });
   assert.equal(formatAge(row.ageMs), "starts in 20 h");
