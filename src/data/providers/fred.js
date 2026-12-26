@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 import { FRED_SERIES_ALLOWLIST } from "./finance-commodity-config.js";
 import { createSeriesObservation, numericChange, observationNumber } from "./finance-records.js";
 
@@ -121,7 +122,7 @@ export async function fetchFredEvents(context = {}) {
     const metadata = (await context.fetchJson(`${FRED_BASE_URL}/series?${params}`, "FRED series")).seriess?.[0] || {};
     const observationsParams = new URLSearchParams({ api_key: apiKey, file_type: "json", series_id: seriesConfig.id, sort_order: "desc", limit: "2" });
     const payload = await context.fetchJson(`${FRED_BASE_URL}/series/observations?${observationsParams}`, "FRED observations");
-    const [latest, previous] = payload.observations || [];
+    const [latest, previous] = requireList(payload?.observations, "FRED");
     if (!latest) {
       rejected.push({ id: seriesConfig.id, errors: ["missing observation"] });
       continue;

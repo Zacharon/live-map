@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 import { EIA_DATASETS } from "./finance-commodity-config.js";
 import { createSeriesObservation, numericChange, observationNumber } from "./finance-records.js";
 
@@ -141,7 +142,7 @@ export async function fetchEiaEvents(context = {}) {
     });
     for (const [key, value] of Object.entries(seriesFacets(dataset))) params.set(`facets[${key}][]`, value);
     const payload = await context.fetchJson(`${EIA_BASE_URL}/${dataset.route}?${params}`, "EIA API");
-    const [latest, previous] = payload.response?.data || [];
+    const [latest, previous] = requireList(payload?.response?.data, "EIA");
     if (!matchesDataset(dataset, latest) || !Number.isFinite(Date.parse(latest.period || latest.date))) {
       rejected.push({ id: dataset.id, errors: ["Missing or mismatched EIA observation"] });
       continue;

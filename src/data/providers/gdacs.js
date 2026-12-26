@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 
 export const GDACS_EVENT_LIST_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
 
@@ -225,13 +226,11 @@ export function normalizeGdacsFeature(feature, now = new Date()) {
 
 export async function fetchGdacsEvents(context) {
   const urls = gdacsUrls(context.hours, context.now);
-  const [listed, serious] = await Promise.allSettled([
-    context.fetchJson(urls.listed, "GDACS"),
-    context.fetchJson(urls.serious, "GDACS serious alerts"),
-  ]);
+  const read = async (url, name) => requireList((await context.fetchJson(url, name))?.features, name);
+  const [listed, serious] = await Promise.allSettled([read(urls.listed, "GDACS"), read(urls.serious, "GDACS serious alerts")]);
   // Without the first list "0 floods" would be untrue, so the whole source counts as unanswered.
   if (listed.status === "rejected") throw listed.reason;
-  const features = [...(listed.value.features || []), ...(serious.status === "fulfilled" ? serious.value.features || [] : [])];
+  const features = [...listed.value, ...(serious.status === "fulfilled" ? serious.value : [])];
   const now = new Date(context.now);
   const normalized = new Map();
   const rejected = [];

@@ -22,3 +22,4 @@ Every provider must:
 - Include attribution and source URLs.
 - Avoid raw copyrighted bodies unless explicitly allowed.
 - Fail visibly when configuration or upstream service is unavailable.
+- Read its records with `requireList` (`src/events/value-semantics.js`), so an answer without the list is an outage and never "0 reports". Add the source's real quiet answer to `tests/source-answer-tests.mjs`; the test fails until it is there.

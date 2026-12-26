@@ -8,6 +8,8 @@ import { abortError, createLinkedSignal } from "./fetch-timeout.js";
 
 const METADATA_ONLY_NOTE = "Official RSS, Atom, and JSON Feed records are metadata-only observations unless promoted by corroboration rules.";
 
+const NOT_A_FEED = "The answer is not a feed";
+
 const PROVIDER_ENABLE_FLAGS = {
   "security-rss": "SECURITY_RSS_ENABLED",
   "weather-rss": "WEATHER_RSS_ENABLED",
@@ -53,14 +55,13 @@ export function parseFeedItems(xml = "") {
 export function parseFeedDocument(body = "") {
   const text = String(body).trim();
   if (text.startsWith("{") || text.startsWith("[")) {
-    try {
-      const json = JSON.parse(text);
-      const items = Array.isArray(json.items) ? json.items : [];
-      return items.map((item) => ({ title: item.title || item.content_text || item.summary || "", link: item.url || item.external_url || "", guid: item.id || item.url || "", publishedAt: item.date_published || item.date_modified || "", updatedAt: item.date_modified || item.date_published || "", summary: item.summary || item.content_text || "" }));
-    } catch {
-      return [];
-    }
+    let items = null;
+    try { items = JSON.parse(text).items; } catch { /* Not JSON either: reported on the next line. */ }
+    if (!Array.isArray(items)) throw new Error(NOT_A_FEED);
+    return items.map((item) => ({ title: item.title || item.content_text || item.summary || "", link: item.url || item.external_url || "", guid: item.id || item.url || "", publishedAt: item.date_published || item.date_modified || "", updatedAt: item.date_modified || item.date_published || "", summary: item.summary || item.content_text || "" }));
   }
+  // A quiet feed is still a feed. An error page is not one.
+  if (!/<(?:\w+:)?(?:rss|feed|rdf)[\s>]/i.test(text)) throw new Error(NOT_A_FEED);
   return parseFeedItems(text);
 }
 
@@ -236,12 +237,13 @@ export async function fetchOfficialFeedEvents(context = {}) {
   return { events, observations, rejected, receivedCount, status: failed.length ? "degraded" : undefined, warnings };
 }
 
-// Public, sanitized reason only: the HTTP status, a timeout, a refused redirect, or "unreachable".
+// Public, sanitized reason only: the HTTP status, a timeout, an answer that is not a feed, a refused redirect, or "unreachable".
 function feedFailureReason(error) {
   if (error?.name === "AbortError") return "timed out";
   const message = String(error?.message || "");
   const status = message.match(/^Feed returned (\d{3})$/)?.[1];
   if (status) return `HTTP ${status}`;
+  if (message === NOT_A_FEED) return "not a feed";
   if (/redirect/i.test(message)) return "redirect refused";
   if (/byte limit/i.test(message)) return "too large";
   return "unreachable";

@@ -1,4 +1,5 @@
 import { createNormalizedEvent, stableStringHash } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 import { STATUSPAGE_REGISTRY } from "./statuspage-registry.js";
 import { abortError } from "./fetch-timeout.js";
 
@@ -68,8 +69,7 @@ export function normalizeStatuspageIncident(incident = {}, page = {}, now = new 
 }
 
 function normalizeSlackCurrent(payload = {}, page = {}, now = new Date()) {
-  const active = Array.isArray(payload.active_incidents) ? payload.active_incidents : [];
-  return active.map((incident) =>
+  return requireList(payload?.active_incidents, page.name).map((incident) =>
     normalizeStatuspageIncident({
       id: incident.id || stableStringHash(incident.title || incident.date_created),
       name: incident.title || "Slack service incident",
@@ -93,7 +93,7 @@ export async function fetchStatuspageEvents(context = {}) {
     const payload = await context.fetchJson(page.apiUrl, page.name);
     return page.adapter === "slack-current"
       ? normalizeSlackCurrent(payload, page, now)
-      : (payload.incidents || []).map((incident) => normalizeStatuspageIncident(incident, page, now));
+      : requireList(payload?.incidents, page.name).map((incident) => normalizeStatuspageIncident(incident, page, now));
   }));
   let failures = 0;
   let timedOut = Boolean(context.signal?.aborted);

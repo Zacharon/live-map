@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 
 export const NVD_CVES_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0";
 
@@ -84,7 +85,7 @@ export async function fetchNvdEvents(context) {
   for (const cveId of targets) {
     const params = new URLSearchParams({ cveId });
     const data = await context.fetchJson(`${NVD_CVES_URL}?${params}`, "NVD CVE API");
-    for (const vulnerability of data.vulnerabilities || []) {
+    for (const vulnerability of requireList(data?.vulnerabilities, "NVD CVE API")) {
       const result = normalizeNvdCve(vulnerability, now);
       if (result.event) normalized.push(result.event);
       else rejected.push({ id: cveId, errors: result.errors });

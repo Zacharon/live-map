@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 
 export const CISA_KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 
@@ -71,14 +72,14 @@ export function normalizeCisaKevItem(item, now = new Date()) {
 }
 
 export async function fetchCisaKevEvents(context) {
-  const data = await context.fetchJson(CISA_KEV_URL, "CISA KEV");
+  const listed = requireList((await context.fetchJson(CISA_KEV_URL, "CISA KEV"))?.vulnerabilities, "CISA KEV");
   const now = new Date(context.now);
   const normalized = [];
   const rejected = [];
-  for (const item of (data.vulnerabilities || []).slice(0, 250)) {
+  for (const item of listed.slice(0, 250)) {
     const result = normalizeCisaKevItem(item, now);
     if (result.event) normalized.push(result.event);
     else rejected.push({ id: item?.cveID || null, errors: result.errors });
   }
-  return { events: normalized, rejected, receivedCount: data.vulnerabilities?.length || 0, warnings: [] };
+  return { events: normalized, rejected, receivedCount: listed.length, warnings: [] };
 }
