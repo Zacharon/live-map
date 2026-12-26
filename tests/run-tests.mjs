@@ -1545,12 +1545,14 @@ test("GDACS cross-provider earthquake reports can cluster without deleting sourc
   assert.deepEqual(incidents[0].eventIds.sort(), ["gdacs:eq", "usgs:eq"]);
 });
 
-test("Provider cache returns what was stored, with its version", async () => {
+test("Provider cache returns what was stored and adds only its version and times", async () => {
   const cache = createMemoryProviderCache();
   await cache.set("nws-alerts", [{ id: "safe-event" }], { lastSuccessfulFetchAt: "2026-06-08T00:00:00Z" });
   const record = await cache.get("nws-alerts");
-  assert.equal(record.payload[0].id, "safe-event");
+  assert.deepEqual(record.payload, [{ id: "safe-event" }]);
   assert.equal(record.cacheVersion, 1);
+  assert.deepEqual(Object.keys(record).sort(), ["cacheVersion", "metadata", "payload"]);
+  assert.deepEqual(Object.keys(record.metadata).sort(), ["expiresAt", "lastSuccessfulFetchAt", "providerResponseAt", "sourceFreshness", "storedAt"]);
 });
 
 test("Source registry covers every top-level domain with non-live planned states", () => {

@@ -1,7 +1,7 @@
 ## 2026-12-26 - Checks that fail only when something is wrong (branch chore/steady-local-tests-20261226)
 
 - A browser test no longer fails because Windows still holds the closed browser's temporary folder. That took up to half a minute on a busy PC, even after a forced stop. The folder is left, and later runs delete the old ones.
-- The deadline test uses longer times in the same proportions, so a busy PC cannot fail it. One of its limits could never catch the fault it named, and is gone.
+- The deadline test compares each deadline with a plain timer that runs beside it, so a busy PC no longer fails it. With six copies at once the old test failed three times, the new one never. One old limit could never catch the fault it named, and is gone.
 - The timer that sends alerts and the notification itself now have tests. Before, both could be removed with every test green.
 - A test file that nothing runs now fails the tests.
 - Both secret scans know this project's own key names, such as `FRED_API_KEY`. Before, they passed them.

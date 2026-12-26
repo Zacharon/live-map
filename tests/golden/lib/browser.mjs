@@ -79,8 +79,10 @@ export async function removeOldProfiles(root = os.tmpdir(), now = Date.now()) {
   const folders = (await readdir(root)).filter((name) => name.startsWith(PROFILE_PREFIX)).map((name) => path.join(root, name));
   // Another run may delete one at any moment, so a folder that is gone or held is simply passed over.
   const ages = await Promise.all(folders.map((folder) => stat(folder).then((info) => now - info.mtimeMs, () => 0)));
-  const old = folders.filter((_, index) => ages[index] > 3_600_000).slice(0, 5);
-  await Promise.all(old.map((folder) => rm(folder, { recursive: true, force: true }).catch(() => {})));
+  let left = 5;
+  for (const folder of folders.filter((_, index) => ages[index] > 3_600_000)) {
+    if (left && await rm(folder, { recursive: true, force: true }).then(() => true, () => false)) left -= 1;
+  }
 }
 
 /** @returns {Promise<Page>} */
