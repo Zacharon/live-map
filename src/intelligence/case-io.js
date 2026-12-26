@@ -11,8 +11,6 @@ const MAX_DEPTH = 16;
 const MAX_STRING = 4000;
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-export const CASE_IO_LIMITS = { MAX_BYTES, MAX_RECORDS, MAX_DEPTH, MAX_STRING };
-
 function depthOf(value, depth = 0) {
   if (depth > MAX_DEPTH) return depth;
   if (value && typeof value === "object") {

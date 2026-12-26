@@ -1,17 +1,4 @@
-import { EXCHANGES, marketFixtures } from "../data/exchanges.js";
-
-export const financeAdapter = {
-  id: "development-fixture-finance",
-  name: "Development finance fixture",
-  enabled: true,
-  credentialRequired: false,
-  fetchData: async () => marketFixtures(),
-  normalize: (market) => market,
-  healthCheck: () => ({ status: "delayed", message: "No live finance provider configured." }),
-  getAttribution: () => "Development fixtures and exchange registry.",
-  getRefreshInterval: () => "manual",
-  getLegalNotes: () => "Do not display live prices until a lawful provider is configured server-side.",
-};
+import { EXCHANGES } from "../data/exchanges.js";
 
 export function exchangeMarkers() {
   return EXCHANGES.map((exchange) => ({

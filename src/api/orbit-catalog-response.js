@@ -64,11 +64,6 @@ export function orbitCatalogUpstreamUrl(group) {
 
 const sharedState = {cache: new Map(), failures: new Map()};
 
-export function resetOrbitCatalogCache() {
-  sharedState.cache.clear();
-  sharedState.failures.clear();
-}
-
 class UpstreamError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }

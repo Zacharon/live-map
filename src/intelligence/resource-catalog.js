@@ -5,10 +5,6 @@
 
 import { MASTER_SOURCE_REGISTRY, sourceById } from "../sources/master-source-registry.js";
 
-export const RESOURCE_KINDS = ["directory", "tool", "data-provider", "verification-method"];
-export const COLLECTION_MODES = ["manual-open", "api-adapter", "local-tool", "link-only"];
-export const TD_RM_FLAGS = ["T", "D", "R", "M"];
-
 const OSINT_FRAMEWORK_REVISION = "lockfale/osint-framework@documented-2026-09-16";
 
 function overlay(id, extra) {
@@ -136,8 +132,6 @@ const REGISTRY_OVERLAYS = [
   overlay("celestrak-omm", { watchRelevance: ["orbital"], notes: "Proof module only; not on-globe satellites." }),
 ];
 
-export const RESOURCE_CATALOG_VERSION = "workbench-v1-2026-09-16";
-
 export function resourceCatalog() {
   const byId = new Map();
   for (const entry of [...REGISTRY_OVERLAYS, ...DIRECTORY_ENTRIES]) {
@@ -171,14 +165,6 @@ export function importUpstreamFlags(raw = {}) {
     implementationStatus: "link-only",
     automationEnabled: false,
     note: "Upstream live/api flags stay on upstreamStatus. They do not enable a local provider.",
-  };
-}
-
-export function catalogIsNotEvidence(resource) {
-  return {
-    listed: Boolean(resource?.id),
-    evidenceOfIncident: false,
-    reason: "A catalog listing is a discovery lead. It becomes evidence only through a collection record (collected_with).",
   };
 }
 
