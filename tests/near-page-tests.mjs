@@ -187,14 +187,15 @@ test("The full map says how many reports it left out and which source is missing
 });
 
 // Runs boot.js against a stand-in page and returns which page it chose before first paint.
-function bootPage(search, { hash = "", globe = false } = {}) {
+function bootPage(search, { hash = "", globe = false, asked = [] } = {}) {
   const root = { dataset: {} };
   const link = {};
   const template = { content: {} };
   vm.runInNewContext(readFileSync(new URL("../boot.js", import.meta.url), "utf8"), {
     URLSearchParams, Promise, Array, Object, Boolean, location: { search, hash },
     document: {
-      documentElement: root, head: { append() {} }, addEventListener() {}, getElementById: () => template,
+      documentElement: root, head: { append: (node) => { if (node?.rel === "preload") asked.push(node.href); } }, addEventListener() {},
+      createElement: () => ({ setAttribute(name, value) { this[name] = value; } }), getElementById: () => template,
       importNode: () => ({ querySelectorAll: () => [link] }), querySelector: () => (globe ? {} : null),
     },
   });
@@ -207,4 +208,11 @@ test("The bare address opens the place screen, and any saved view opens the full
   assert.equal(bootPage("", { hash: "#sources" }), "tools");
   assert.equal(bootPage("", { hash: "#" }), "near");
   assert.equal(bootPage("", { globe: true }), "tools");
+});
+
+test("Only the place screen of this week asks for its reports before its scripts have loaded", () => {
+  const askedBy = (search) => { const asked = []; bootPage(search, { asked }); return asked; };
+  assert.deepEqual(askedBy(""), ["/api/events?hours=168&fields=brief"]);
+  assert.deepEqual(askedBy("?week=2026-11-12"), []);
+  assert.deepEqual(askedBy("?view=explore"), []);
 });

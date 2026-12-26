@@ -23,6 +23,13 @@
   }
 
   if (!tools) {
+    document.head.append(document.importNode(document.getElementById("nearModules").content, true));
+    // This week's reports are asked for now, not after the scripts have loaded. src/feeds/load.js uses the same address.
+    if (!new URLSearchParams(location.search).has("week")) {
+      const feed = document.createElement("link");
+      Object.entries({ rel: "preload", as: "fetch", crossorigin: "anonymous", href: "/api/events?hours=168&fields=brief" }).forEach(function (pair) { feed.setAttribute(pair[0], pair[1]); });
+      document.head.append(feed);
+    }
     document.addEventListener("DOMContentLoaded", function () { addScript({ type: "module", src: "src/ui/near-page.js" }); });
     return;
   }
