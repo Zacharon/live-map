@@ -9,9 +9,9 @@ import { cleanText } from './untrusted.js';
 const LAYERS = [
   ['cables', /\b(?:submarine |undersea )?cables?\b/, ['cable']],
   ['nuclear', /\bnuclear(?: power)?(?: plants?| reactors?| sites?)?\b/, ['nuclear']],
-  ['power plants', /\bpower (?:plants?|stations?)\b|\bpower grid\b/, ['power', 'energy']],
+  ['power plants', /(?<!nuclear )\bpower (?:plants?|stations?)\b|\bpower grid\b/, ['power', 'energy']],
   ['pipelines', /\bpipelines?\b/, ['pipeline']],
-  ['ports', /\b(?:sea)?ports?\b/, ['port']],
+  ['ports', /\b(?:sea)?ports?\b/, [/\b(?:sea)?ports?\b/]],
   ['airports', /\bairports?\b|\bairfields?\b/, ['airport', 'airfield']],
   ['data centres', /\bdata ?cent(?:er|re)s?\b/, ['data cent', 'datacent']],
   ['military bases', /\bmilitary(?: bases?| sites?)?\b|\bbases\b/, ['military']],
@@ -128,8 +128,9 @@ function batchesFor(parsed, tools, role) {
         return layers.layers.map(layer => {
           const own = layer.own?.[layers.hide ? 'hide' : 'show'];
           if (own && byName(tools, own[0])) return { name: own[0], input: own[1], label: layer.label };
-          const match = options.find(option => layer.keys.some(key => option.text.includes(key)));
-          return match ? { name: toggleTool.name, input: fit(toggleTool, { id: match.id, layer: match.id, on: !layers.hide, visible: !layers.hide, enabled: !layers.hide }), label: layer.label } : null;
+          const match = options.find(option => layer.keys.some(key => (typeof key === 'string' ? option.text.includes(key) : key.test(option.text))));
+          // The answer names the layer that was switched, not the words that asked for it.
+          return match ? { name: toggleTool.name, input: fit(toggleTool, { id: match.id, layer: match.id, on: !layers.hide, visible: !layers.hide, enabled: !layers.hide }), label: match.name || layer.label } : null;
         }).filter(Boolean);
       });
     }
@@ -152,7 +153,7 @@ function batchesFor(parsed, tools, role) {
 
 function layerOptions(listed, toggleTool) {
   const items = Array.isArray(listed) ? listed : Array.isArray(listed?.overlays) ? listed.overlays : Array.isArray(listed?.layers) ? listed.layers : [];
-  const options = items.filter(item => item && item.id).map(item => ({ id: String(item.id), text: [item.id, item.name, item.group, item.kind].join(' ').toLowerCase() }));
+  const options = items.filter(item => item && item.id).map(item => ({ id: String(item.id), name: cleanText(item.name, 60), text: [item.id, item.name, item.group, item.kind].join(' ').toLowerCase() }));
   if (options.length) return options;
   const ids = toggleTool?.input?.properties?.id?.enum || toggleTool?.input?.properties?.layer?.enum || [];
   return ids.map(id => ({ id: String(id), text: String(id).toLowerCase() }));

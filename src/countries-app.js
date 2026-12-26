@@ -7,7 +7,6 @@ import { createDetailSheet, foldFiltersOnPhones } from "./ui/detail-sheet.js";
 const SORTS = [
   ["score-desc", "Score high to low"],
   ["confidence-desc", "Confidence"],
-  ["trend-desc", "7-day rise"],
   ["region", "Region"],
   ["name", "Country name"],
 ];
@@ -87,7 +86,6 @@ function filteredScores() {
   });
   output = [...output].sort((a, b) => {
     if (els.sort.value === "confidence-desc") return b.confidence - a.confidence || b.score - a.score;
-    if (els.sort.value === "trend-desc") return b.sevenDayChange - a.sevenDayChange || b.score - a.score;
     if (els.sort.value === "region") return String(a.region).localeCompare(String(b.region)) || b.score - a.score;
     if (els.sort.value === "name") return a.countryName.localeCompare(b.countryName);
     return b.score - a.score;
@@ -121,8 +119,6 @@ function countryRow(score) {
     <span class="c-level">${rowLabel("Level")}${escapeHtml(score.levelLabel)}</span>
     <span class="c-conf">${rowLabel("Confidence")}<span>${escapeHtml(score.confidence)}%</span>${meter(score.confidence, { low: 50 })}</span>
     <span class="c-comp">${rowLabel("Completeness")}<span>${escapeHtml(score.completeness)}%</span>${meter(score.completeness, { low: 50 })}</span>
-    <span class="c-7d">${rowLabel("7-day change")}${score.sevenDayChange >= 0 ? "+" : ""}${escapeHtml(score.sevenDayChange)}</span>
-    <span class="c-30d">${rowLabel("30-day change")}${score.thirtyDayChange >= 0 ? "+" : ""}${escapeHtml(score.thirtyDayChange)}</span>
     <span class="c-factor">${rowLabel("Top factor")}${escapeHtml(factorLabel(score.topFactor))}</span>
   </button>`;
 }
@@ -143,8 +139,6 @@ function detailHtml(score) {
       <div><span>Level</span><strong>${escapeHtml(score.levelLabel)}</strong></div>
       <div><span>Confidence</span><strong>${escapeHtml(score.confidence)}%</strong>${meter(score.confidence, { low: 50 })}</div>
       <div><span>Completeness</span><strong>${escapeHtml(score.completeness)}%</strong>${meter(score.completeness, { low: 50 })}</div>
-      <div><span>7-day change</span><strong>${score.sevenDayChange >= 0 ? "+" : ""}${escapeHtml(score.sevenDayChange)}</strong></div>
-      <div><span>30-day change</span><strong>${score.thirtyDayChange >= 0 ? "+" : ""}${escapeHtml(score.thirtyDayChange)}</strong></div>
     </div>
     <h3>Top contributing factors</h3>
     <ul class="factor-list">${factors}</ul>
@@ -155,7 +149,7 @@ function detailHtml(score) {
 function render() {
   const list = filteredScores();
   els.distribution.innerHTML = distributionHtml();
-  els.table.innerHTML = `<div class="country-score-header"><span class="c-name">Country</span><span>Score</span><span>Level</span><span class="c-conf">Confidence</span><span class="c-comp">Complete</span><span class="c-7d">7-day</span><span class="c-30d">30-day</span><span class="c-factor">Top factor</span></div>${list.map(countryRow).join("") || '<div class="chart-message"><strong>No countries match these filters</strong><p>Try a broader search or set the filters back to Any.</p></div>'}`;
+  els.table.innerHTML = `<div class="country-score-header"><span class="c-name">Country</span><span>Score</span><span>Level</span><span class="c-conf">Confidence</span><span class="c-comp">Complete</span><span class="c-factor">Top factor</span></div>${list.map(countryRow).join("") || '<div class="chart-message"><strong>No countries match these filters</strong><p>Try a broader search or set the filters back to Any.</p></div>'}`;
   const selected = scores.find((score) => score.iso3 === selectedCode() || score.iso2 === selectedCode()) || list[0] || null;
   els.detail.innerHTML = detailHtml(selected);
 }

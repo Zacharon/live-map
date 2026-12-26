@@ -23,7 +23,8 @@ export function shouldCluster(a, b) {
   const leftTime = timestampMs(a.occurredAt);
   const rightTime = timestampMs(b.occurredAt);
   if (leftTime === null || rightTime === null || Math.abs(leftTime - rightTime) > 24 * 3600000) return false;
-  if (distanceKm(a, b) > 120) return false;
+  // Without two positions there is no distance, and no reason to call them one incident.
+  if (![a.lat, a.lon, b.lat, b.lon].every(Number.isFinite) || distanceKm(a, b) > 120) return false;
   return overlap(a, b) >= 0.25 || a.providerId === b.providerId;
 }
 

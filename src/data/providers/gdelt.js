@@ -34,7 +34,8 @@ export function normalizeGdeltArticle(article = {}, pack = {}, now = new Date())
   const url = article.url || null;
   if (!url || !article.title) return { event: null, errors: ["missing title or url"] };
   const publisher = article.domain || article.sourceCountry || publisherFromUrl(url);
-  const publishedAt = article.seendate || article.date || null;
+  // GDELT writes 20261225T093000Z, which Date.parse does not read.
+  const publishedAt = String(article.seendate || article.date || "").replace(/^(\d{4})(\d\d)(\d\d)T?(\d\d)(\d\d)(\d\d)Z?$/, "$1-$2-$3T$4:$5:$6Z") || null;
   const description = applyPublicationPolicy(article.socialimage ? article.title : article.title, DISCOVERY_PUBLICATION_POLICY);
   const result = createNormalizedEvent({
     id: `gdelt:${stableStringHash(canonicalizeUrl(url))}`,

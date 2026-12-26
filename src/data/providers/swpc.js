@@ -32,7 +32,9 @@ export function normalizeSwpcAlert(item, index = 0, now = new Date()) {
   const issueTime = item?.issue_datetime || item?.issue_time || item?.time || now;
   if (!message && !productId) return { event: null, errors: ["empty SWPC alert"] };
 
-  const titleSource = message.split(/[.\n]/)[0] || String(productId);
+  // Each message opens with a code, a serial number and a time. Its headline comes after them, as "ALERT: ...".
+  const headline = String(item?.message || "").split(/\r?\n/).map((line) => line.trim()).find((line) => /^(?:[A-Z]+ )*(?:ALERT|WARNING|WATCH|SUMMARY):/.test(line));
+  const titleSource = headline || message.split(/[.\n]/)[0] || String(productId);
   const title = limitedText(titleSource, 140) || `Space weather alert: ${productId}`;
 
   const result = createNormalizedEvent({

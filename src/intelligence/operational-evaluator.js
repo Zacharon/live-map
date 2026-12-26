@@ -22,6 +22,9 @@ import { assessMaritimeSignals, maritimeEvidenceFreshness, maritimeNumberOrNull 
 
 const DAY_MS = 86400000;
 const CLOSURE_RE = /\b(closed|closure|shut)\b/i;
+// "not closed", "isn't closed", "never been shut", and closures of something other than the passage.
+const NOT_A_CLOSURE_RE = /(?:\b(?:not|never|no|without)|n['’]t)\s+(?:(?:a|any|been|be|being|currently|yet|fully|formally|officially|longer)\s+)*(?:closed|closure|shut)\b|(?<!\band\s)\b(?:road|school|airport|airspace|office)s?\s+(?:closures?|closed)\b/gi;
+const statesClosure = (text) => CLOSURE_RE.test(String(text).replace(NOT_A_CLOSURE_RE, " "));
 const DISRUPT_RE = /\b(disrupt(?:ed|ion)?|suspend(?:ed)?|blocked|halt(?:ed|ing)?|restricted|restriction|rerout(?:ed|ing)?|closed|closure)\b/i;
 const DIPLOMACY_RE = /\b(ceasefire|agreement|accord|talks|diplomatic|negotiat)/i;
 const LEGACY_STATUSES = [...CHOKEPOINT_STATUSES, "restricted", "recovering"];
@@ -293,7 +296,7 @@ function evaluateDimensions(records, { now, dailyPairs, policy }) {
   if (activeRestrictions.length) {
     dimensions.physicalAccess = {
       id: "physicalAccess",
-      state: activeRestrictions.some((item) => CLOSURE_RE.test(textOf(item))) ? "disrupted" : "restricted",
+      state: activeRestrictions.some((item) => statesClosure(textOf(item))) ? "disrupted" : "restricted",
       evidenceIds: activeRestrictions.map((item) => item.id),
       reasons: ["active restriction or physical-security evidence"],
       lastKnown: "restricted",
@@ -492,7 +495,7 @@ function evidenceRankFor(records, registry) {
 
 function operationalFromDimensions(dimensions, restrictions, rank, { sourceStatus }) {
   const caveats = providerCaveats(sourceStatus);
-  const closedNotice = restrictions.find((item) => CLOSURE_RE.test(`${item.activity || ""}`) || item.extraClosed);
+  const closedNotice = restrictions.find((item) => statesClosure(item.activity || "") || item.extraClosed);
   if (closedNotice) {
     return { value: "closed", reasons: ["authority notice confirms a specified closure within its scope; it does not prove zero actual traffic"] };
   }
@@ -537,7 +540,7 @@ export function evaluateChokepointOperations({
   const active = combined.filter((record) => !sourceRetired(record));
   const maritimeSignals = assessMaritimeSignals({ records: combined, chokepointId: chokepoint.id, now: evaluationTime, asOf, sourceStatus });
   const dailyPairs = buildDailyPairs(active, chokepoint.id, { now: evaluationTime, sourceStatus });
-  const restrictions = restrictionRecords(active, evaluationTime).map((record) => ({ ...evaluateRestriction(record), extraClosed: CLOSURE_RE.test(textOf(record)), activity: textOf(record) }));
+  const restrictions = restrictionRecords(active, evaluationTime).map((record) => ({ ...evaluateRestriction(record), extraClosed: statesClosure(textOf(record)), activity: textOf(record) }));
   const dimensions = evaluateDimensions(active, { now: evaluationTime, registry: sourceRegistry, dailyPairs, policy });
   const supply = evaluateSupply(active);
   const relationships = active.filter((record) => record.recordKind === "relationship");

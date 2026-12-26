@@ -1950,7 +1950,7 @@ export function bootLiveMap() {
       render();
       return;
     }
-    const severityButton = event.target.closest("[data-severity]");
+    const severityButton = event.target.closest(".severity-btn[data-severity]");
     if (severityButton) {
       const filters = dashboardFilters();
       const key = severityButton.dataset.severity;

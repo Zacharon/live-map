@@ -8,7 +8,7 @@ export function createDataClient({ fetchJson, now = Date.now, ttlMs = 60_000, en
   async function load(dataset, params = {}, { force = false } = {}) {
     const key = keyOf(dataset, params);
     const hit = cache.get(key);
-    if (hit && !force && now() - hit.at < ttlMs) return { state: "ok", data: hit.data, fetchedAt: hit.at };
+    if (hit && !force && now() - hit.at < ttlMs) return { state: hit.data.stale ? "stale" : "ok", data: hit.data, fetchedAt: hit.at };
     if (inflight.has(key)) return inflight.get(key);
     const url = endpoint + "?" + new URLSearchParams({ dataset, ...Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== "")) }).toString();
     const job = (async () => {

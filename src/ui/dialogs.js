@@ -1,6 +1,6 @@
 import { confidenceText, timestampMs } from "../events/event-values.js";
 import { sourceLink } from "../sources/source-url.js";
-import { CATEGORIES, SEVERITIES, CII_WEIGHTS } from "../config.js";
+import { CATEGORIES, SEVERITIES } from "../config.js";
 import { escapeHtml, exactTime } from "../events/event-normalizer.js";
 
 export function openEventDialog(event, dialog, content, map) {
@@ -25,7 +25,10 @@ export function openEventDialog(event, dialog, content, map) {
   if (hasCoordinates) map.flyTo([event.lat, event.lon], Math.max(map.getZoom(), 5));
 }
 
+// The blocks src/risk/country-risk.js adds up, as docs/CII_V2_METHODOLOGY.md describes them.
+const CII_BLOCKS = [["Structural baseline", 35], ["Recent pressure", 45], ["Economic and infrastructure pressure", 15], ["Cross-domain escalation", 5]];
+
 export function openMethodologyDialog(dialog, content) {
-  content.innerHTML = `<div class="dialog-kicker">Country Instability Index</div><h2 class="dialog-title">Experimental CII methodology</h2><p class="dialog-summary">CII is a transparent prototype analytic indicator, not an official government, credit, insurance, travel, or financial rating. Scores are reproducible from visible event data and decrease in confidence when data is missing or stale.</p><table class="details-table"><tbody>${Object.entries(CII_WEIGHTS).map(([key, value]) => `<tr><td>${key}</td><td>${Math.round(value * 100)}%</td></tr>`).join("")}</tbody></table><p class="dialog-summary">Levels: 0-19 Stable, 20-39 Guarded, 40-59 Elevated, 60-79 High, 80-100 Critical.</p>`;
+  content.innerHTML = `<div class="dialog-kicker">Country Instability Index</div><h2 class="dialog-title">Experimental CII methodology</h2><p class="dialog-summary">CII is a transparent prototype analytic indicator, not an official government, credit, insurance, travel, or financial rating. Scores are reproducible from visible event data and decrease in confidence when data is missing or stale.</p><table class="details-table"><tbody>${CII_BLOCKS.map(([name, points]) => `<tr><td>${name}</td><td>up to ${points} points</td></tr>`).join("")}</tbody></table><p class="dialog-summary">Levels: 0-19 Stable, 20-39 Guarded, 40-59 Elevated, 60-79 High, 80-100 Critical.</p>`;
   dialog.showModal();
 }
