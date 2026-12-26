@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { promisify } from "node:util";
+import { CREDENTIAL_ASSIGNMENT } from "./lib/live-map-checks.mjs";
 
 const execFileAsync = promisify(execFile);
 const root = process.cwd();
@@ -25,7 +26,7 @@ const patterns = [
   { name: "private key", pattern: /-----BEGIN (?:RSA |DSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/ },
   { name: "GitHub token", pattern: /gh[pousr]_[A-Za-z0-9_]{30,}/ },
   { name: "Cloudflare token assignment", pattern: /\b(?:CLOUDFLARE_API_TOKEN|CF_API_TOKEN)\b\s*[:=]\s*["']?[A-Za-z0-9._-]{30,}/i },
-  { name: "provider token assignment", pattern: /\b(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|CLIENT_SECRET|API_TOKEN|SECRET)\b\s*[:=]\s*["'][A-Za-z0-9._~+/=-]{24,}["']/i },
+  { name: "provider token assignment", pattern: CREDENTIAL_ASSIGNMENT },
   { name: "URL credential parameter", pattern: /[?&](?:api[_-]?key|access_token|token|secret)=([A-Za-z0-9._~+/=-]{20,})/i },
 ];
 
