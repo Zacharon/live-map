@@ -15,7 +15,7 @@ The recommendation is an architectural inference from the current repository and
 Concrete migration sequence:
 
 1. Complete and locally test `/api/countries`, `/api/country-risk`, `/api/moving-objects`, `/countries`, `/diagnostics`, and required remaining Netlify API contracts. Keep `/api/events`, `/api/sources`, `/api/provider-health`, and structured JSON 404 behavior. Preserve the Netlify direct events endpoint in the supported Netlify deployment.
-2. Add asset security-header parity and publish only public assets. The current root asset directory needs a deliberate exclude/allowlist review, especially before packaging local outputs or development scripts.
+2. Add asset security-header parity and publish only public assets. The asset directory is the repository root, so `.assetsignore` names what is never served: every dotfile, `node_modules/`, tests, scripts, server settings and local output. `tests/asset-ignore-tests.mjs` checks it.
 3. Measure dynamic Worker CPU and upstream subrequest use under partial provider failure. Implement durable account-wide quota enforcement before enabling licensed tracking. A per-instance cache/budget alone does not constrain all server instances.
 4. Package an isolated preview artifact and verify all routes with fixtures. Choose direct Cloudflare tooling or the accessible Sites connector without migrating frameworks or creating a replacement repository.
 5. Present the tested artifact, costs/limits, deployment destination, DNS plan and rollback to the owner. Publish/change DNS only on explicit deployment authorization. Keep the previous deployment available for rollback.
@@ -68,7 +68,7 @@ The current workers.dev target is a Cloudflare Workers Static Assets deployment.
 Workers routing:
 
 - `wrangler.toml` points `main` to `src/worker.js`.
-- `[assets]` publishes the repository root (`.`) through the `ASSETS` binding.
+- `[assets]` publishes the repository root (`.`) through the `ASSETS` binding, except what `.assetsignore` names. A hidden path answers with the home page and status 200, because `not_found_handling` is `single-page-application`.
 - `run_worker_first = ["/api/*", "/sources"]` makes API routes and the Source Explorer alias enter the Worker before static asset lookup.
 - `src/worker.js` handles `/api/events` by calling the shared `src/api/events-response.js` response builder with Cloudflare `env` bindings.
 - `src/worker.js` handles `/api/sources` by calling the shared `src/api/sources-response.js` response builder.
