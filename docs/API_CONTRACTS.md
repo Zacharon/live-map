@@ -47,7 +47,7 @@ Query params:
 
 - `hours`: clamped to 24-720; default `168`.
 - `recordKind`, `verification`, `domain`, `country`: optional filters.
-- `fields=brief`: optional. Returns the small body described under "Brief response". Any other value is ignored. Error responses are the same with or without it.
+- `fields=brief` or `fields=workspace`: optional. Returns the smaller body described under "Brief response" or "Workspace response". Any other value is ignored. Error responses are the same with or without it.
 
 Response fields:
 
@@ -62,6 +62,10 @@ Response fields:
 - `systemStatus`, `mode`, `errors`.
   - `systemStatus` is `operational` (events, every provider healthy or not attempted), `partial-data` (events, but some provider is `unavailable` or `degraded`), `no-current-provider-data` (no events, but some provider answered) or `major-provider-outage` (no events, and every provider that sent an upstream request failed). Providers that made no request (activation gate, no configured targets) neither cause nor prevent an outage.
 - `changeCursor`: optional opaque cursor from the same stored-USGS snapshot as the event read model; null outside stored mode. Use it for subsequent `/api/changes` polling.
+
+### Workspace response
+
+`fields=workspace` is what the map workspace reads. It is the full answer without `canonicalEvents` and without the `events` list inside each row of `providerResults`: both repeat reports that are already in `events`. Each row has `acceptedCount` instead, the length of the list left out. Everything else is the same, and `fields` is `workspace`. A week is about 5.5 MB of text instead of 14.4 MB.
 
 ### Brief response
 

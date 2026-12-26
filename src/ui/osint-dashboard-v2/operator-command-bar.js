@@ -31,6 +31,7 @@ function freshnessCopy(lastLoaded, systemStatus) {
   }
   const age = Date.now() - Number(lastLoaded);
   const rel = relativeTime(lastLoaded);
+  if (systemStatus === "browser-cache") return `Saved reports from ${rel} · live feed unavailable`;
   if (systemStatus === "partial" || systemStatus === "degraded") {
     return `Last updated ${rel} · data may be partial/stale`;
   }

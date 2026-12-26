@@ -11,10 +11,10 @@ import { createInbox } from './inbox.js';
 import { formatAge, formatDistance, NEARBY_NOTE, NEARBY_RADII_KM, nearbyReports } from './nearby.js';
 import { loadPlaceWatches } from './place-watch.js';
 import { describeRule, normalizeRules, RULE_LIMIT, ruleNeeds, ruleTypeLabel, validateRule } from './rules.js';
-import { createBatcher, isQuietHours, normalizeQuiet, notificationFor, parseClock, SNOOZE_CHOICES, validTimeZone } from './schedule.js';
+import { SETTINGS_KEY, createBatcher, isQuietHours, normalizeQuiet, notificationFor, parseClock, SNOOZE_CHOICES, validTimeZone } from './schedule.js';
 
 export const RULES_KEY = 'liveMapAlertRulesV2';
-export const SETTINGS_KEY = 'liveMapAlertSettings';
+export { SETTINGS_KEY };
 export const NOT_EMERGENCY = 'Alerts work only while this page is open, in this browser. They can be late or missed, and they are not an emergency service. Do not rely on them for your safety.';
 const CHECK_MS = 15000;
 const PENDING_LIMIT = 50;

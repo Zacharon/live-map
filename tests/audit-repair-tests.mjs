@@ -39,6 +39,7 @@ import { createSeriesObservation } from "../src/data/providers/finance-records.j
 import { normalizeStatuspageIncident } from "../src/data/providers/statuspage.js";
 import { assertValidUrl, checkUrls } from "../scripts/lib/live-map-checks.mjs";
 import * as refreshLifecycle from "../src/feed/refresh-lifecycle.js";
+import { keptFeed, keptFeedLabel } from "../src/feed/last-feed.js";
 
 const now = new Date("2026-10-12T12:00:00Z");
 const input = { id: "synthetic", provider: "test", title: "Synthetic record", category: "other", geographic: false, sourceUrl: "https://example.com/event", ingestedAt: now };
@@ -254,7 +255,7 @@ test("CI enforces focused regressions and CodeQL failure without activating smok
 // reading browser storage, or making provider requests. Only its I/O is faked.
 function refreshHarness({ cacheAvailable = true } = {}) {
   const source = fs.readFileSync("src/app-controller.js", "utf8");
-  const start = source.indexOf("  async function loadEvents(manual = false) {");
+  const start = source.indexOf("  async function loadEvents(manual = false,");
   const end = source.indexOf("  let movingAbort =", start);
   assert.ok(start >= 0 && end > start, "Controller request lifecycle must be available");
   const errorStart = source.indexOf("function renderFeedError(element) {");
@@ -262,8 +263,10 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   assert.ok(errorStart >= 0 && errorEnd > errorStart, "Controller recovery feedback must be available");
   const timers = new Map();
   const requests = [];
+  const urls = [];
   const scheduledLoads = [];
   const signals = [];
+  const saved = [];
   let nextTimer = 0;
   const element = () => ({ textContent: "", innerHTML: "", disabled: false, classList: { add() {}, toggle() {} } });
   const els = Object.fromEntries(["refreshNow", "systemStatus", "sourceHealth", "publicDataStatus", "eventList", "feedError"].map(key => [key, element()]));
@@ -278,6 +281,7 @@ function refreshHarness({ cacheAvailable = true } = {}) {
     setTimeout(callback, delay) { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; },
     clearTimeout(id) { timers.delete(id); },
     fetch(url, { signal }) {
+      urls.push(url);
       return new Promise((resolve, reject) => {
         signal.addEventListener("abort", () => reject(Object.assign(new Error("Synthetic timeout"), { name: "AbortError" })), { once: true });
         requests.push({ resolve, reject });
@@ -285,9 +289,9 @@ function refreshHarness({ cacheAvailable = true } = {}) {
     },
     render() { els.refreshNow.textContent = state.demo ? "Reload demo" : state.apiStatus === "loading" ? "Refreshing reports…" : "Refresh reports"; renderError(els.feedError); },
     applyResult(result) { state.events = result.events; state.lastLoaded = result.generatedAt; state.errors = result.errors || []; },
-    writeEventCache() {}, scheduleChangePoll() {}, renderSourceHealth() {},
+    shownHours: null, keptFeed, keptFeedLabel, saveLastFeed(copy) { saved.push(copy); }, scheduleChangePoll() {}, renderSourceHealth() {},
     scheduleNextLoad(delay) { scheduledLoads.push(delay); },
-    readEventCache() { return cacheAvailable ? structuredClone(cached) : null; },
+    async readLastFeed() { return cacheAvailable ? structuredClone(cached) : null; },
     async hydrateSnapshotRecords() {}, async loadPublicSnapshots() {},
     // Place watches are set up after the map starts, so the harness has none.
     placeWatch: null,
@@ -298,13 +302,42 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   const load = lifecycle.loadEvents;
   const renderError = lifecycle.renderFeedError;
   const respond = (requestIndex, payload = {}, { ok = true, status = 200, contentType = "application/json" } = {}) => {
-    requests[requestIndex].resolve({ ok, status, headers: { get: () => contentType }, async json() { return payload; } });
+    requests[requestIndex].resolve({ ok, status, headers: { get: () => contentType }, clone() { return "copy"; }, async json() { return payload; } });
   };
   const fire = delay => {
     for (const [id, timer] of Array.from(timers)) if (timer.delay === delay) { timers.delete(id); timer.callback(); }
   };
-  return { load, state, els, requests, scheduledLoads, signals, respond, fire };
+  return { load, state, els, requests, urls, saved, scheduledLoads, signals, respond, fire };
 }
+
+test("Automatic loads may use the host's shared copy; a manual refresh asks past it", async () => {
+  const h = refreshHarness();
+  for (const [index, manual] of [false, true].entries()) {
+    const pending = h.load(manual);
+    h.respond(index, { events: [], generatedAt: 1 });
+    await pending;
+  }
+  assert.equal(h.urls[0], "/synthetic/events?hours=168&fields=workspace");
+  assert.match(h.urls[1], /^\/synthetic\/events\?hours=168&fields=workspace&t=\d+$/);
+  assert.deepEqual(h.saved, ["copy", "copy"], "each good answer is kept for an outage");
+});
+
+test("An automatic load never puts older reports back on the page", async () => {
+  const h = refreshHarness();
+  const manual = h.load(true);
+  h.respond(0, { events: [{ id: "new" }], generatedAt: 9000, hours: 168 });
+  await manual;
+  const automatic = h.load(false);
+  h.respond(1, { events: [], generatedAt: 5000, hours: 168 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.state.events, [{ id: "new" }], "the older shared copy is not shown");
+  assert.match(h.urls[2], /&t=\d+$/, "it asks past the shared copy instead");
+  h.respond(2, { events: [{ id: "newer" }], generatedAt: 9500, hours: 168 });
+  await automatic;
+  assert.deepEqual(h.state.events, [{ id: "newer" }]);
+  assert.equal(h.saved.length, 2);
+  assert.equal(h.els.refreshNow.disabled, false);
+});
 
 for (const failure of ["503", "timeout", "network", "non-json", "invalid-json"]) {
   test(`Manual refresh ${failure} retains clocks and permits a successful retry`, async () => {
@@ -314,7 +347,7 @@ for (const failure of ["503", "timeout", "network", "non-json", "invalid-json"])
     assert.equal(h.els.refreshNow.disabled, true);
     if (failure === "timeout") h.fire(100);
     else if (failure === "network") h.requests[0].reject(new TypeError("Synthetic network failure"));
-    else if (failure === "invalid-json") h.requests[0].resolve({ ok: true, headers: { get: () => "application/json" }, async json() { throw new SyntaxError("Synthetic malformed JSON"); } });
+    else if (failure === "invalid-json") h.requests[0].resolve({ ok: true, headers: { get: () => "application/json" }, clone() {}, async json() { throw new SyntaxError("Synthetic malformed JSON"); } });
     else h.respond(0, {}, failure === "503" ? { ok: false, status: 503 } : { contentType: "text/html" });
     await pending;
     assert.equal(h.els.refreshNow.textContent, "Refresh failed");
@@ -357,6 +390,52 @@ test("Failed first refresh restores cached reports without inventing new clocks"
   assert.equal(h.state.lastLoaded, 3000);
   assert.equal(h.els.refreshNow.textContent, "Refresh failed");
   assert.match(h.els.sourceHealth.textContent, /cached data/);
+});
+
+const ALL_SOURCES_FAILED = { events: [], generatedAt: 9000, hours: 168, systemStatus: "major-provider-outage" };
+
+test("When every source fails, the kept reports are shown as saved and stay saved", async () => {
+  const h = refreshHarness();
+  h.state.events = [];
+  const pending = h.load(false);
+  h.respond(0, ALL_SOURCES_FAILED);
+  await pending;
+  assert.deepEqual(h.saved, [], "the empty answer never replaces the kept one");
+  assert.equal(h.state.events[0].id, "synthetic-cached");
+  assert.equal(h.state.lastLoaded, 3000);
+  assert.match(h.els.sourceHealth.textContent, /cached data/);
+  assert.match(h.els.systemStatus.innerHTML, /Feed unavailable/);
+  assert.match(h.els.feedError.innerHTML, /None of the report sources answered/);
+});
+
+test("When every source fails, reports already on the page stay", async () => {
+  const h = refreshHarness();
+  h.state.events = [{ id: "on-the-page" }];
+  const pending = h.load(false);
+  h.respond(0, ALL_SOURCES_FAILED);
+  await pending;
+  assert.deepEqual(h.state.events, [{ id: "on-the-page" }]);
+  assert.deepEqual(h.saved, []);
+});
+
+test("When every source fails and nothing is kept, the answer is shown but not saved", async () => {
+  const h = refreshHarness({ cacheAvailable: false });
+  const pending = h.load(false);
+  h.respond(0, ALL_SOURCES_FAILED);
+  await pending;
+  assert.equal(h.state.lastLoaded, 9000);
+  assert.equal(h.state.apiFailure, null);
+  assert.deepEqual(h.saved, []);
+});
+
+test("A real empty answer is not an outage: it replaces the reports and is saved", async () => {
+  const h = refreshHarness();
+  const pending = h.load(false);
+  h.respond(0, { ...ALL_SOURCES_FAILED, systemStatus: "no-current-provider-data" });
+  await pending;
+  assert.deepEqual(h.state.events, []);
+  assert.deepEqual(h.saved, ["copy"]);
+  assert.match(h.els.systemStatus.innerHTML, /No provider data/);
 });
 
 test("Failure without cached reports keeps an empty recoverable state", async () => {

@@ -1,7 +1,7 @@
 {
   "events-api": {
     "src/data/providers/orchestrator.js": "16b1ac5aba8f5052c756e43b66b3f760ace8fca5e333d543c4c5fa5a6215c7d7",
-    "src/api/events-response.js": "91b169d3047b799cf3e4887b0bcc151b8c22479e4dbff4f68ae554d44d1cf488"
+    "src/api/events-response.js": "769dca52f58823ca2da108d576e7a9c91be5efffe6da0dbf1993de94e85d204d"
   },
   "change-feed": {
     "src/ingestion/usgs-pipeline.js": "6d310a18dda5f1d58a3132a0f40c486e4fe5682716ab2ae71514e22fed213512",

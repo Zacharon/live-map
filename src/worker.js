@@ -1,5 +1,4 @@
 import { withSecurityHeaders } from "./security-headers.js";
-import { withBriefOption } from "./api/events-brief.js";
 import { guardApiRequest } from "./api/rate-limit.js";
 
 function installCloudflareEnv(env) {
@@ -27,10 +26,10 @@ function jsonResponse(payload, status = 200) {
 async function eventsResponse(request, env) {
   installCloudflareEnv(env);
   const { createEventsResponse } = await import("./api/events-response.js");
-  return withBriefOption(request, await createEventsResponse(request, {
+  return createEventsResponse(request, {
     env,
     runtimeMode: "cloudflare-workers",
-  }));
+  });
 }
 
 async function sourcesResponse(request) {
