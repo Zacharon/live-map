@@ -1,3 +1,7 @@
+# Task queue up to 2026-12-21 (archive)
+
+Kept as written, for the reasons behind old decisions. This is not a list of open work: most branches named here are merged or closed. What was still open on 2026-12-26 is in [NEXT_TASK_QUEUE.md](NEXT_TASK_QUEUE.md).
+
 ## 2026-12-21 - Follow-ups to the "near a place" screen
 
 - Weather warnings cover US towns only. Adding another country needs a free official source with real warning areas.

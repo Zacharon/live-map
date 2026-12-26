@@ -26,7 +26,7 @@ These rules capture the current security baseline, including PR #36.
 - `/api/push` sends requests to an address a visitor gives. Only the push services in `readSubscription` (`src/push/web-push.js`) are accepted, by exact host, over HTTPS, without port or credentials, and redirects are not followed.
 - A subscription is stored only after its push service accepted a test message, so invented addresses do not fill the table. The total is capped in the same statement that stores one, and one internet address can take ten new places a day.
 - Only `cf-connecting-ip` says who asks, because Cloudflare sets it. It is stored only as a hash with a random value, and both are deleted when the day is over.
-- Only the production host serves `/api/push` (`src/push/site.js`). Preview builds share its database and must never reach it.
+- Only `live-map.zacharyfavaron.workers.dev` serves `/api/push` (`src/push/site.js`). Preview builds share its database and must never reach it.
 - Push addresses, their keys and the sender's private key stay in the database. They are never returned, logged or put in an error.
 - Places are rounded to 0.1 degree and lose their name before they are stored.
 - Text from feeds in an `/api/mcp` answer has no control or invisible characters and is marked as data.

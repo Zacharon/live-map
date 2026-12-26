@@ -3,7 +3,7 @@
 Live Map uses a split automation model:
 
 - GitHub handles issues, labels, pull requests, checks, branch rules, and optional auto-merge.
-- Cloudflare handles production hosting and Worker API deployment from `main`.
+- Netlify is the production host. Cloudflare runs a second copy and the alerts. Both build from `main` ([hosts](GITHUB_WORKFLOW.md#hosts)).
 - Codex works on controlled feature branches and opens pull requests.
 - Replit is for prototypes and UI experiments unless production use is explicitly approved.
 - Codespaces is a manual browser IDE for occasional editing, not an always-on deployment environment.
@@ -18,11 +18,11 @@ Agents must not push directly to `main`, merge pull requests, run production dep
 4. Make the smallest reviewable change.
 5. Update docs and checks when behavior changes.
 6. Run available checks.
-7. Push the branch.
-8. Open a draft PR into `main`.
+7. Push the branch once. A pushed branch takes no second push ([rules](GITHUB_WORKFLOW.md#main-branch-rules)).
+8. Open a PR into `main`.
 9. Stop for review unless the user explicitly asks for more.
 
-After merge, Cloudflare connected builds deploy from `main`. Agents should verify the live Cloudflare app only after the build finishes and only with non-destructive requests.
+After a merge, both hosts build from `main`. Check the live site only after the builds finish, and only with requests that change nothing.
 
 ## Recommended Task Size
 
@@ -93,10 +93,10 @@ Codespaces:
 - Keep stopped when not in use.
 - Do not use as a deployment runner.
 
-Cloudflare:
+Netlify and Cloudflare:
 
-- Production app host.
-- Provider secrets belong in Cloudflare environment variables or bindings, not in the repository.
+- Netlify is production, Cloudflare the second copy.
+- Provider secrets belong in the settings of the host that uses them, not in the repository.
 
 GitHub:
 

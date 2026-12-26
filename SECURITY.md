@@ -53,9 +53,9 @@ There is no paid bug bounty unless one is explicitly announced in this repositor
 
 Do not run destructive tests against production. Do not run automated high-volume scans against:
 
+- `https://liveworldmap.netlify.app/`
 - `https://live-map.zacharyfavaron.workers.dev/`
-- Cloudflare Worker routes.
-- Netlify compatibility routes.
+- The API routes of either host.
 - Upstream data providers.
 
 Use minimal, non-destructive requests when confirming public behavior.
