@@ -1,3 +1,4 @@
+import { requireList } from "../../events/value-semantics.js";
 import { createSourceObservation } from "../../intelligence/source-observations.js";
 
 const ENABLE_FLAGS = {
@@ -65,12 +66,12 @@ export function flattenBlueskyFeedItem(item = {}) {
 
 async function fetchBlueskyOfficialPosts(context, provider) {
   const results = await Promise.allSettled(
-    BLUESKY_OFFICIAL_ACCOUNTS.map((handle) => context.fetchJson(blueskyAuthorFeedUrl(handle), provider.name)),
+    BLUESKY_OFFICIAL_ACCOUNTS.map(async (handle) => requireList((await context.fetchJson(blueskyAuthorFeedUrl(handle), provider.name))?.feed, provider.name)),
   );
   const fulfilled = results.filter((result) => result.status === "fulfilled");
   if (!fulfilled.length) throw results[0]?.reason || new Error(`${provider.name} returned no data`);
   const posts = fulfilled
-    .flatMap((result) => (Array.isArray(result.value?.feed) ? result.value.feed : []))
+    .flatMap((result) => result.value)
     .map(flattenBlueskyFeedItem)
     .filter(Boolean)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -78,13 +79,10 @@ async function fetchBlueskyOfficialPosts(context, provider) {
   return { posts, warnings: failed ? [`${failed} of ${results.length} official Bluesky accounts could not be read.`] : [] };
 }
 
-function recordsForPayload(providerId, payload) {
-  if (providerId === "hacker-news") return Array.isArray(payload) ? payload : payload.hits || [];
-  if (providerId === "bluesky") return payload.posts || [];
-  if (providerId === "mastodon") return Array.isArray(payload) ? payload : payload.statuses || [];
-  if (providerId === "youtube") return payload.items || [];
-  if (providerId === "wikimedia") return payload.query?.recentchanges || payload.items || [];
-  return payload.items || [];
+function recordsForPayload(provider, payload) {
+  if (provider.id === "hacker-news") return requireList(Array.isArray(payload) ? payload : payload?.hits, provider.name);
+  if (provider.id === "mastodon") return requireList(Array.isArray(payload) ? payload : payload?.statuses, provider.name);
+  return requireList(payload?.query?.recentchanges ?? payload?.items, provider.name);
 }
 
 function endpointFor(provider, context) {
@@ -122,6 +120,6 @@ export async function fetchOpenNewsSocialSignals(context = {}) {
   const endpoint = endpointFor(provider, context);
   if (!endpoint) return { events: [], observations: [], rejected: [], status: "configuration-required", requestAttempted: false, safeError: "No approved endpoint is configured." };
   const payload = await context.fetchJson(endpoint, provider.name);
-  const observations = recordsForPayload(provider.id, payload).slice(0, 25).map((item) => normalizeOpenSignal(item, provider, new Date(context.now)));
+  const observations = recordsForPayload(provider, payload).slice(0, 25).map((item) => normalizeOpenSignal(item, provider, new Date(context.now)));
   return { events: [], observations, rejected: [], receivedCount: observations.length, warnings: ["Open news and social records remain metadata-only observations; trend volume does not establish verification."] };
 }

@@ -227,6 +227,8 @@ export async function fetchFirmsEvents(context) {
     }
   }
 
+  // A quiet day still has the heading line. A page without it is not the list of detections.
+  if (!/^[^\n]*\blatitude\b/i.test(text)) throw new Error("NASA FIRMS answered without its list of detections");
   const rows = parseCsv(text);
   const clustered = clusterFirmsRows(rows, FIRMS_MAX_EVENTS);
   const now = new Date(context.now);

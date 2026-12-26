@@ -21,6 +21,12 @@ export function nullableScore(value) {
   return score === null ? null : Math.max(0, Math.min(100, score));
 }
 
+// A quiet source sends an empty list. An answer without its list is a fault, never "0 reports".
+export function requireList(value, source) {
+  if (!Array.isArray(value)) throw new Error(`${source} answered without its list of reports`);
+  return value;
+}
+
 export function validCoordinates(latitude, longitude) {
   const lat = finiteNumber(latitude), lon = finiteNumber(longitude);
   return lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;

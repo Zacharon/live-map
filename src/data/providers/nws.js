@@ -1,6 +1,7 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 import { safeSourceUrl } from "../../sources/source-url.js";
 import { timestampMs } from "../../events/event-values.js";
+import { requireList } from "../../events/value-semantics.js";
 
 export const NWS_ACTIVE_ALERTS_URL = "https://api.weather.gov/alerts/active";
 
@@ -222,7 +223,7 @@ export async function fetchNwsAlerts(context) {
   const now = new Date(context.now);
   const normalized = [];
   const rejected = [];
-  for (const feature of data.features || []) {
+  for (const feature of requireList(data?.features, "NOAA/NWS")) {
     // CAP marks drills and keep-alive messages as Test, Exercise, System or Draft. They are not warnings.
     if (!isActualAlert(feature)) continue;
     const result = normalizeNwsAlert(feature, now);

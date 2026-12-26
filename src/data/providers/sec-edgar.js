@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 import { createCompanyIdentity } from "./company-identity.js";
 import { SEC_8K_ITEM_RULES, SEC_FORM_ALLOWLIST } from "./finance-commodity-config.js";
 
@@ -134,8 +135,8 @@ export function normalizeSecFiling(filing = {}, company = {}, now = new Date()) 
 }
 
 function recentFilingsFromSubmissions(data = {}) {
-  const recent = data.filings?.recent || {};
-  const forms = recent.form || [];
+  const recent = data?.filings?.recent;
+  const forms = requireList(recent?.form, "SEC EDGAR");
   return forms.map((form, index) => ({
     form,
     accessionNumber: recent.accessionNumber?.[index],
@@ -167,10 +168,15 @@ export async function fetchSecEdgarEvents(context = {}) {
   const now = new Date(context.now);
   const events = [];
   const rejected = [];
+  // Every company is read before any filing is marked. A marked filing is not sent again, so a run that fails must mark none.
+  const answers = [];
   for (const cik of cikTargets) {
     const data = await context.fetchJson(`${SEC_SUBMISSIONS_BASE_URL}CIK${cik}.json`, "SEC EDGAR submissions");
+    answers.push({ cik, data, filings: recentFilingsFromSubmissions(data) });
+  }
+  for (const { cik, data, filings } of answers) {
     const company = { cik, companyName: data.name, tickerSymbols: data.tickers || [], exchange: data.exchanges?.[0], country: "United States" };
-    for (const filing of recentFilingsFromSubmissions(data).slice(0, 40)) {
+    for (const filing of filings.slice(0, 40)) {
       if (await context.providerStateStore?.hasProcessed?.("sec-edgar", cik, filing.accessionNumber)) continue;
       const result = normalizeSecFiling(filing, company, now);
       if (result.event) {

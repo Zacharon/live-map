@@ -98,6 +98,7 @@ export async function fetchRipestatEvents(context = {}) {
   const rejected = [];
   for (const resource of resources(runtimeEnv)) {
     const payload = await context.fetchJson(ripestatUrl("visibility", resource, runtimeEnv), "RIPEstat");
+    if (!payload?.data || typeof payload.data !== "object") throw new Error("RIPEstat answered without its measurement");
     const result = normalizeRipestatObservation(resource, payload, now);
     observations.push(result.observation);
     if (result.event) events.push(result.event);

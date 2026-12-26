@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { requireList } from "../../events/value-semantics.js";
 
 export function eonetUrl(days) {
   return `https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=${days}&limit=250`;
@@ -123,22 +124,22 @@ export function normalizeEonetEvent(rawEvent, now = new Date()) {
 export async function fetchEonetEvents(context) {
   const days = Math.ceil(context.hours / 24);
   const urls = [eonetUrl(days), "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=250"];
-  let data;
+  let listed;
   let lastError;
   for (const url of urls) {
     try {
-      data = await context.fetchJson(url, "NASA EONET");
+      listed = requireList((await context.fetchJson(url, "NASA EONET"))?.events, "NASA EONET");
       break;
     } catch (error) {
       lastError = error;
       if (context.signal?.aborted || error?.name === "AbortError") break;
     }
   }
-  if (!data) throw lastError;
+  if (!listed) throw lastError;
   const now = new Date(context.now);
   const normalized = [];
   const rejected = [];
-  for (const event of data.events || []) {
+  for (const event of listed) {
     const result = normalizeEonetEvent(event, now);
     if (result.event) normalized.push(result.event);
     else rejected.push({ id: event?.id || null, errors: result.errors });

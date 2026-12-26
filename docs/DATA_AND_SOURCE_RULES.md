@@ -10,6 +10,7 @@ Moved verbatim from `AGENTS.md` on 2026-12-07. These rules bind every change.
 - Never label fixtures, placeholder data, unavailable providers, or planned integrations as live.
 - Never mark a master source registry entry `live` unless an adapter exists, terms are reviewed, attribution is implemented, and cache/retention policies are documented.
 - Do not fabricate missing event data.
+- Report 0 only when the source sent an empty list. An answer without its list, such as an error page sent with status 200, is an outage.
 - Do not fabricate geography for non-geographic cyber, finance, or reference records.
 - Do not present simplified country bounds as legal or precise boundaries.
 - Keep detailed provider diagnostics on `/diagnostics`; the public dashboard should show only compact data-status summaries.

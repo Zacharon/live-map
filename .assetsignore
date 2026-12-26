@@ -1,0 +1,32 @@
+# Files the Cloudflare copy of the site never serves. Same format as .gitignore.
+# Its asset folder is the whole repository (wrangler.toml), so without this file .git and
+# node_modules are public. Netlify does not read this file.
+# tests/asset-ignore-tests.mjs checks what stays private and that every page file stays served.
+
+# Everything whose name starts with a dot: .git, .env files, agent and tool settings.
+.*
+node_modules/
+
+# Local secrets, as in .gitignore.
+*.local.env
+*.secrets
+*.secrets.*
+secrets/
+
+# Tools, tests, server settings and local output. No page loads them. The Worker is built from
+# src/ on disk, so it does not need them here either.
+/artifacts/
+/db/
+/functions/
+/golden/
+/netlify/
+/outputs/
+/qa-artifacts/
+/scripts/
+/tests/
+/AGENTS.md
+/CLAUDE.md
+/netlify.toml
+/package-lock.json
+/package.json
+/wrangler.toml

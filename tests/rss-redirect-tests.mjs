@@ -153,6 +153,18 @@ export async function runRssBodyRegressionTests() {
     assert.equal(multi.state.cancelled, true);
   });
 
+  // A feed without items is a quiet day. No body at all is not a feed, so it is not "0 reports".
+  const quiet = streamed([encoder.encode("<rss><channel><title>Quiet</title></channel></rss>")]);
+  await withFetch([quiet.response], async () => {
+    const result = await load();
+    assert.equal(result.events.length, 0);
+    assert.equal(result.status, undefined);
+  });
   const empty = streamed([]);
-  await withFetch([empty.response], async () => assert.equal((await load()).events.length, 0));
+  await withFetch([empty.response], async () => {
+    await assert.rejects(load, FEEDS_UNAVAILABLE);
+    assert.equal(empty.state.pulls, 1, "Read to its end, not refused before");
+    assert.equal(empty.state.cancelled, false);
+    assert.equal(empty.response.body.locked, false);
+  });
 }
