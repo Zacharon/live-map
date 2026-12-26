@@ -18,25 +18,31 @@ function limitedText(value, max = 480) {
     .slice(0, max);
 }
 
-function swpcSeverity(message = "") {
-  const text = String(message).toLowerCase();
-  if (/extreme|severe|g5|s5|r5|watch.*warning|warning/.test(text)) return 72;
-  if (/strong|g4|s4|r4|major/.test(text)) return 60;
-  if (/moderate|g3|s3|r3/.test(text)) return 48;
-  if (/minor|g1|g2|s1|s2|r1|r2/.test(text)) return 36;
-  return 32;
+// By NOAA scale: 0 is a message without one, then 1 minor, 2 moderate, 3 strong, 4 severe, 5 extreme.
+const SCALE_SEVERITY = [32, 36, 48, 60, 72, 72];
+
+// Only the scale counts. The words around it mislead: every message lists "minor" effects somewhere, and
+// a "warning" is a forecast of any strength.
+function swpcSeverity(message) {
+  const levels = [...String(message || "").matchAll(/\b[GSR]([1-5])\b/g)].map(([, level]) => Number(level));
+  return SCALE_SEVERITY[Math.max(0, ...levels)];
 }
+
+// NOAA writes "2026-12-26 05:01:35.787" and means UTC. Without a zone, Date.parse reads local time.
+const utc = (time) => (/^\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d(\.\d+)?)?$/.test(time) ? `${time.replace(" ", "T")}Z` : time);
 
 export function normalizeSwpcAlert(item, index = 0, now = new Date()) {
   const message = limitedText(item?.message || item?.issue_message || item?.product_id || "");
   const productId = item?.product_id || item?.issue || `alert-${index}`;
-  const issueTime = item?.issue_datetime || item?.issue_time || item?.time || now;
+  const issueTime = item?.issue_datetime || item?.issue_time || item?.time || null;
   if (!message && !productId) return { event: null, errors: ["empty SWPC alert"] };
 
   // Each message opens with a code, a serial number and a time. Its headline comes after them, as "ALERT: ...".
   const headline = String(item?.message || "").split(/\r?\n/).map((line) => line.trim()).find((line) => /^(?:[A-Z]+ )*(?:ALERT|WARNING|WATCH|SUMMARY):/.test(line));
   const titleSource = headline || message.split(/[.\n]/)[0] || String(productId);
   const title = limitedText(titleSource, 140) || `Space weather alert: ${productId}`;
+  const cancelled = /^CANCEL\b/.test(headline || "");
+  const issuedAt = issueTime && utc(String(issueTime));
 
   const result = createNormalizedEvent({
     id: `swpc:${productId}:${String(issueTime)}`,
@@ -54,25 +60,25 @@ export function normalizeSwpcAlert(item, index = 0, now = new Date()) {
     geographic: false,
     mapDisplayStatus: "not-mapped",
     nonGeographicReason: "Space weather products are planetary / multi-region and lack a single verified ground location.",
-    startedAt: issueTime,
-    updatedAt: issueTime,
+    startedAt: issuedAt,
+    updatedAt: issuedAt,
     ingestedAt: now,
-    severity: swpcSeverity(message),
+    severity: cancelled ? SCALE_SEVERITY[0] : swpcSeverity(item?.message),
     confidence: 90,
-    status: "active",
+    status: cancelled ? "resolved" : "active",
     sourceName: "NOAA Space Weather Prediction Center",
     sourceUrl: "https://www.swpc.noaa.gov/",
     sourceType: "Official",
-    sourcePublishedAt: issueTime,
+    sourcePublishedAt: issuedAt,
     tags: ["NOAA", "SWPC", "space-weather", String(productId)].filter(Boolean),
     metadata: {
       verificationStatus: "primary-confirmed",
       coordinateMethod: "not applicable",
-      severityReason: "Derived from SWPC product severity language (G/S/R scales when present).",
+      severityReason: "From the NOAA scale (G, S or R, 1 to 5) in the message. A message without a scale, or a cancelled one, counts as low.",
       productId,
       details: {
         Product: String(productId),
-        Issued: String(issueTime),
+        Issued: String(issueTime || "Not given"),
         Source: "NOAA SWPC alerts.json",
       },
     },

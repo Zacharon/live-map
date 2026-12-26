@@ -44,15 +44,6 @@ export function createMemoryProviderStateStore() {
       locks.delete(key);
       return true;
     },
-    async hasProcessed(providerId, entityId, recordId) {
-      const state = await this.get(providerId, entityId);
-      return Array.isArray(state?.processedRecordIds) && state.processedRecordIds.includes(recordId);
-    },
-    async markProcessed(providerId, entityId, recordId, patch = {}) {
-      const state = await this.get(providerId, entityId);
-      const processedRecordIds = [...new Set([...(state?.processedRecordIds || []), recordId])].slice(-500);
-      return this.update(providerId, entityId, { ...patch, processedRecordIds });
-    },
   };
 }
 

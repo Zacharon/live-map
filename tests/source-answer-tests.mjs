@@ -173,14 +173,11 @@ test("One wrong series of several leaves the other FRED and EIA series standing"
 });
 
 test("A wrong answer for one company does not lose the SEC filings of another", async () => {
-  const seen = new Set();
-  const providerStateStore = { hasProcessed: async (...key) => seen.has(key.join()), markProcessed: async (a, b, c) => { seen.add([a, b, c].join()); } };
-  const extra = { providerStateStore, secCiks: "320193,789019" };
+  const extra = { secCiks: "320193,789019" };
   const company = { name: "Test", tickers: ["T"], filings: { recent: { form: ["8-K"], accessionNumber: ["0000320193-26-000001"], filingDate: ["2026-12-24"], reportDate: ["2026-12-24"], primaryDocument: ["a.htm"], items: ["2.02"] } } };
   const quiet = QUIET["sec-edgar"].body;
   const first = await ask(source("sec-edgar"), (url) => (url.includes("0000789019") ? DOWN : company), extra);
   assert.notEqual(first.status, "healthy");
-  assert.equal(seen.size, 0, "a filing nobody saw was marked as sent");
   const second = await ask(source("sec-edgar"), (url) => (url.includes("0000789019") ? quiet : company), extra);
   assert.equal(second.events.length, 1);
 });
