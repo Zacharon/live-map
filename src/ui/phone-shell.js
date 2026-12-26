@@ -4,7 +4,7 @@
 // and map buttons, moved (not copied) from their desktop places and moved back when the window widens.
 // The pattern follows God's Eye View's phone shell (MIT, see vendor/gods-eye-view); no upstream code is copied.
 export const PHONE_QUERY = '(max-width:700px), (max-width:900px) and (max-height:600px)';
-const MOVED = ['#dashboardNav', '.workspace-scope', '.map-context', '.map-legend-disclosure', '.map-toolbar', '.floating-controls'];
+const MOVED = ['#dashboardNav', '.scope-controls', '.map-context', '.map-legend-disclosure', '.map-toolbar', '.floating-controls'];
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), summary';
 
 export function initPhoneShell(doc = document, view = window) {

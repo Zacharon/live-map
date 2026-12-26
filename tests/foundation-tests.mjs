@@ -27,6 +27,12 @@ assert.ok(selectMapEvents(filteredEvents(events,filters,720,'highest-severity'),
 assert.ok(selectMapEvents(events,{bbox,selectedId:'demo-9000'}).displayed.some(e=>e.id==='demo-9000'));
 assert.ok(inViewport(0,0,bbox));assert.ok(!inViewport(null,0,bbox));assert.ok(!inViewport(0,181,bbox));
 assert.ok(inViewport(0,-179,{south:-2,west:170,north:2,east:-170}));assert.ok(inViewport(0,179,{south:-2,west:170,north:2,east:190}));assert.ok(!inViewport(0,0,{south:-2,west:170,north:2,east:-170}));
+const nyc = new URLSearchParams('lat=40.75&lon=-73.98&zoom=13');
+assert.equal(readMapView(nyc).basemap, 'satellite');
+for (const base of ['street', 'dark', 'local-earth', 'satellite']) {
+  nyc.set('basemap', base);
+  assert.equal(readMapView(nyc).basemap, base);
+}
 const view=validateMapView({lat:0,lon:179,zoom:8,aircraft:true,vessels:true,ports:true,viewportOnly:true,verification:'supported'}),params=new URLSearchParams();writeMapView(params,view);assert.deepEqual(readMapView(params),view);assert.equal(readMapView(new URLSearchParams('zoom=oops&lat=999')).lat,85);
 assert.equal(normalizeMovingObject({objectType:'vessel',latitude:null,longitude:0}).object,null);assert.equal(normalizeMovingObject({objectType:'vessel',latitude:0,longitude:0}).object.latitude,0);assert.equal(normalizeEvent({latitude:null,longitude:null}).geographic,false);
 for(const u of ['javascript:alert(1)','data:text/plain,test','/relative','https://user:pass@example.com'])assert.equal(safeSourceUrl(u),null);assert.equal(safeSourceUrl('https://example.com/source'),'https://example.com/source');

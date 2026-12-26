@@ -190,7 +190,7 @@ function renderMapHealth(element, health) {
   const show = ["degraded", "unavailable"].includes(health.tileStatus) || health.containerWidth <= 0 || health.containerHeight <= 0;
   element.hidden = !show;
   if (!show) return;
-  element.innerHTML = `<strong>Map ${escapeHtml(health.tileStatus)}</strong><p>${escapeHtml(health.safeMessage)}</p><div><button type="button" data-basemap-switch="dark">Use offline dark</button><button type="button" data-basemap-switch="dark-online">Retry online dark tiles</button><button type="button" data-basemap-switch="street">Switch to Street Map</button></div>`;
+  element.innerHTML = `<strong>Map ${escapeHtml(health.tileStatus)}</strong><p>${escapeHtml(health.safeMessage)}</p><div><button type="button" data-basemap-switch="dark">Use offline dark</button><button type="button" data-basemap-switch="satellite">Load satellite</button><button type="button" data-basemap-switch="street">Switch to Street Map</button></div>`;
 }
 
 function renderFeedError(element) {
@@ -499,7 +499,7 @@ export function bootLiveMap() {
     mode: startupQuery.get('case') === AVIATION_CASE_ID ? 'aviation' : startupQuery.get("case") === "synthetic-hormuz-2026-06" ? "synthetic" : "genuine",
     selectionNotice: null,
   };
-  const mapController = createMapController({ view: { ...state.mapView, basemap: state.mapView.basemap || "street" }, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
+  const mapController = createMapController({ view: state.mapView, offlineDemo: state.demo, onHealthChange: (health) => { state.mapHealth = health; renderMapHealth(els.mapHealth, health); } });
   // A first visit has no camera in the address: show the whole world once the panels are laid out.
   if (!new URLSearchParams(window.location.search).has("lat") && state.mapMode === "2d") window.setTimeout(() => mapController.fitWorld(), 250);
   // Assigned once the panel is wired; render() may run before that.
@@ -1800,8 +1800,7 @@ export function bootLiveMap() {
     if (event.target.closest("[data-provider-retry]")) loadEvents(true);
     const basemapSwitch = event.target.closest("[data-basemap-switch]");
     if (basemapSwitch) {
-      els.baseMap.value = basemapSwitch.dataset.basemapSwitch;
-      mapController.switchBase(basemapSwitch.dataset.basemapSwitch);
+      selectBasemap(basemapSwitch.dataset.basemapSwitch);
     }
   });
 
@@ -1959,7 +1958,17 @@ export function bootLiveMap() {
     else mapController.fitWorld();
   });
   els.fitEvents.addEventListener("click", () => mapController.fitEvents(currentEvents()));
-  els.baseMap.addEventListener("change", (event) => { state.mapView.basemap=event.target.value; mapController.switchBase(event.target.value); syncUrlState(); });
+  function selectBasemap(name) {
+    if (state.demo) name = "local-earth";
+    els.baseMap.value = name;
+    state.mapView.basemap = name;
+    mapController.switchBase(name);
+    syncUrlState();
+  }
+  els.baseMap.addEventListener("change", () => selectBasemap(els.baseMap.value));
+  document.querySelector('[data-sensor-mode="normal"]').addEventListener("click", () => {
+    if (!state.demo && state.mapView.basemap !== "satellite") selectBasemap("satellite");
+  });
   els.dataMode?.addEventListener("change", (event) => {
     const next = event.target.value;
     const url = new URL(window.location.href);

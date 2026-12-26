@@ -49,7 +49,7 @@ export function createMapController(options = {}) {
     }, 120);
   };
 
-  const view = options.view || { lat:22,lon:10,zoom:2,basemap:'dark' };
+  const view = options.view || { lat:22,lon:10,zoom:2,basemap:'satellite' };
   const map = L.map("map", { zoomControl: false, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, worldCopyJump: true, preferCanvas: true }).setView([view.lat, view.lon], view.zoom);
   L.control.zoom({ position: "bottomright" }).addTo(map);
   // Below the zoom where the world fills the map's height, empty bands show above and below the tiles. The zoom
@@ -124,25 +124,27 @@ export function createMapController(options = {}) {
     notifyHealth();
   }
 
+  // Place labels can load even when the imagery underneath them fails.
   Object.entries(basemaps).forEach(([name, layer]) => {
+    if (name === "labels") return;
     layer.on("loading", () => {
-      if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
+      if (name !== activeBase) return;
       health.tileStatus = "loading";
       notifyHealth();
     });
     layer.on("tileloadstart", () => {
-      if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
+      if (name !== activeBase) return;
       health.requestedTiles += 1;
       updateTileStatus();
     });
     layer.on("tileload", () => {
-      if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
+      if (name !== activeBase) return;
       health.loadedTiles += 1;
       health.lastSuccessfulTileAt = new Date().toISOString();
       updateTileStatus();
     });
     layer.on("tileerror", () => {
-      if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
+      if (name !== activeBase) return;
       health.failedTiles += 1;
       health.lastTileErrorAt = new Date().toISOString();
       updateTileStatus();
@@ -185,6 +187,9 @@ export function createMapController(options = {}) {
   function clearOffline() {
     if (offlineLayer) {
       map.removeLayer(offlineLayer);
+      map.attributionControl?.removeAttribution(OFFLINE_BASEMAP_CREDIT);
+      const note = document.getElementById("mapHealth");
+      if (note) delete note.dataset.offlineDark;
       offlineLayer = null;
     }
   }

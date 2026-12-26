@@ -49,7 +49,7 @@ Partial-data handling when a provider is temporarily unavailable
 Source-health reporting
 Marker clustering
 Event search and filters
-Satellite, dark, and street basemaps
+The 2D map opens with satellite imagery and place labels. Choosing Normal in Tools restores that view at the current location and zoom. Explicit basemap links stay in effect on load. The offline demo uses simplified geography.
 Event-detail dialogs with original source links
 Phase 1 features
 Five dashboard modes:
