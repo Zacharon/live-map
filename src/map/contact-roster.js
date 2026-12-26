@@ -54,14 +54,48 @@ export function updateContactRoster(root, objects, selectedId, returnAvailable) 
   root.dataset.renderedMarkup = markup;
 }
 
+// Change `root` into `next` and keep every element that is still there. An element counts as
+// the same when its tag and class match, in order.
+function patchChildren(root, next) {
+  const kind = node => node.nodeName + ' ' + node.getAttribute?.('class');
+  let old = root.firstChild;
+  // Inserting a node takes it out of `next`, so walk a copy of both live lists.
+  for (const fresh of Array.from(next.childNodes)) {
+    const isElement = fresh.nodeType === 1;
+    let match = old;
+    while (match && kind(match) !== kind(fresh)) match = isElement ? match.nextSibling : null;
+    if (!match) { root.insertBefore(fresh, old); continue; }
+    while (old !== match) { const gone = old; old = old.nextSibling; gone.remove(); }
+    old = match.nextSibling;
+    if (match.isEqualNode(fresh)) continue;
+    if (!isElement) { match.nodeValue = fresh.nodeValue; continue; }
+    for (const {name} of Array.from(match.attributes)) if (!fresh.hasAttribute(name)) match.removeAttribute(name);
+    for (const {name, value} of fresh.attributes) if (match.getAttribute(name) !== value) match.setAttribute(name, value);
+    patchChildren(match, fresh);
+  }
+  while (old) { const gone = old; old = old.nextSibling; gone.remove(); }
+}
+
+// A playing replay redraws this panel every second or faster. A button that is replaced between
+// press and release loses the click, so the buttons stay.
+export function updateContactDetail(root, markup) {
+  if (root.dataset.markup === markup) return;
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  patchChildren(root, template.content);
+  root.dataset.markup = markup;
+}
+
 export function renderContactDetail(object, history = object, cursor = null, playing = false) {
   if (!object) return '';
   const sourceUrl = safeSourceUrl(object.sourceUrl);
   const scale = speedScale(object);
-  const key = object.observedTrack?.length > 1 && scale.min !== null ?
+  const knots = value => value === null ? 'Unknown' : value.toFixed(1);
+  // Shown for the whole replay, also before the first reported speed: the buttons below must not move.
+  const key = history.observedTrack?.length > 1 && speedScale(history).min !== null ?
     '<div class="track-scale">2D track · reported speed (kn)<div style="background:'+
-      (scale.min === scale.max ? scale.colors[0] : 'linear-gradient(to right,'+scale.colors.join(',')+')')+
-      '"></div><span>'+scale.min.toFixed(1)+'</span><span>'+scale.max.toFixed(1)+'</span><small>Gray · unknown</small></div>' : '';
+      (scale.min === null ? '#adb9c5' : scale.min === scale.max ? scale.colors[0] : 'linear-gradient(to right,'+scale.colors.join(',')+')')+
+      '"></div><span>'+knots(scale.min)+'</span><span>'+knots(scale.max)+'</span><small>Gray · unknown</small></div>' : '';
   const timestamp = new Date(object.observedAt);
   // Server public view flattens this metadata; local/demo normalizers can nest it.
   const provenance=object.providerMetadata?.public || object.providerMetadata || {};

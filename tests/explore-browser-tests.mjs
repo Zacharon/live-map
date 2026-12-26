@@ -27,7 +27,8 @@ test('a visitor can explore Space, replay a contact, compare prices, switch citi
   await page.click('[data-contact-id]');
   await page.click('[data-track-play]');
   await page.waitFor("document.querySelector('#contactDetail').innerText.includes('Replay')");
-  await page.click('[data-track-end]');
+  // A playing replay redraws the panel every 1.1 s. A click that spans a redraw must still count.
+  await page.click('[data-track-end]',1300);
   await page.waitFor("!document.querySelector('#contactDetail').innerText.includes('Replay')");
   await page.click('[data-markets]');
   await page.evaluate(`(()=>{

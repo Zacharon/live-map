@@ -2,6 +2,7 @@
 
 - A browser test no longer fails because Windows still holds the closed browser's temporary folder. That took up to half a minute on a busy PC, even after a forced stop. The folder is left, and later runs delete the old ones.
 - The deadline test compares each deadline with a plain timer that runs beside it, so a busy PC no longer fails it. With six copies at once the old test failed three times, the new one never. One old limit could never catch the fault it named, and is gone.
+- While the track of an aircraft or vessel is replayed, a click on "Pause", "Latest" or a sample always counts. The panel was rebuilt every 1.1 s, which dropped a click that spanned it, and the buttons jumped by 73 pixels after the first step. A test that seemed unsteady had found this.
 - The timer that sends alerts and the notification itself now have tests. Before, both could be removed with every test green.
 - A test file that nothing runs now fails the tests.
 - Both secret scans know this project's own key names, such as `FRED_API_KEY`. Before, they passed them.

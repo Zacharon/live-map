@@ -170,7 +170,8 @@ export async function launch() {
         await send("Page.navigate", { url });
         await waitFor("document.readyState === 'complete' && document.body?.dataset.liveMapReady === '1'", 30_000);
       },
-      click: async (selector) => {
+      /** @param {string} selector @param {number} [hold] how long the button stays down, for a slow click */
+      click: async (selector, hold = 0) => {
         const box = /** @type {{ x: number, y: number }} */ (await evaluate(`(() => {
           const element = document.querySelector(${JSON.stringify(selector)});
           if (!element) throw Error("Missing: ${selector.replaceAll('"', "'")}");
@@ -187,6 +188,7 @@ export async function launch() {
           return point;
         })()`));
         await send("Input.dispatchMouseEvent", { type: "mousePressed", ...box, button: "left", clickCount: 1 });
+        if (hold) await pause(hold);
         await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...box, button: "left", clickCount: 1 });
         await pause(200);
       },
