@@ -1,3 +1,10 @@
+## 2026-12-26 - Outages are no longer counted as quiet (branch fix/honest-source-health-20261226)
+
+- A source that answers with an error message or a web page now counts as down. Before, 25 of 26 sources then said "Live, 0 reports", and the first screen said nothing was reported nearby. The last good reports are kept and marked old.
+- The Cloudflare copy no longer serves `.git`, `node_modules`, tests, scripts and settings (`.assetsignore`).
+- Netlify also skips the build when only development packages, `golden/`, `.agents/` or the lint rules change. That would have saved 9 of 28 builds in December, 135 of 420 credits.
+- GitHub now refuses a merge to `main` until `validate` and `golden` pass.
+
 ## 2026-12-25 - Alerts hold up under load (branch claude/closed-page-alerts-20261225)
 
 - One internet address can take ten new places a day, and requests that arrive together cannot pass the total of 500.

@@ -38,7 +38,7 @@ Only then inspect targeted code:
 
 ## Deploy Cost
 
-Each successful production deploy on Netlify uses 15 of the Free plan's 300 monthly credits; previews are free. `netlify.toml` runs `scripts/netlify-ignore.mjs`, which cancels the build when a commit changes only docs, tests, CI or tooling, and builds in every other case. The exact lists are in README "Deploy cost". Batch site changes into as few merges to main as possible.
+Each successful production deploy on Netlify uses 15 of the Free plan's 300 monthly credits; previews are free. `netlify.toml` runs `scripts/netlify-ignore.mjs`, which cancels the build when a commit changes only docs, tests, CI, tooling or development packages, and builds in every other case. The exact lists are in README "Deploy cost". Batch site changes into as few merges to main as possible.
 
 ## Current Safety Bias
 
