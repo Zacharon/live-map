@@ -44,7 +44,6 @@ export function arePotentialDuplicates(a, b) {
   // quakes however close together they are. Aftershocks must not disappear.
   if (a.category === "earthquake" && a.provider === b.provider && a.providerEventId && b.providerEventId) return false;
   if (!validCoordinates(a.latitude ?? a.lat, a.longitude ?? a.lon) || !validCoordinates(b.latitude ?? b.lat, b.longitude ?? b.lon)) return false;
-  if (timestampMs(a.startedAt) === null || timestampMs(b.startedAt) === null) return false;
   if (a.category !== b.category) return false;
   // One provider naming two different products (an NWS Gale Warning and a
   // Storm Warning from one office) describes two records, not one.
@@ -64,10 +63,50 @@ function highestScore(...values) {
   return scores.length ? Math.max(...scores) : null;
 }
 
+// No rule in arePotentialDuplicates joins two records whose clocks are further apart than this,
+// unless they share a provider and an id.
+const WIDEST_WINDOW_MS = 24 * 3600000;
+
+/**
+ * Finds the first kept record a new one duplicates: the same answer as testing every kept record with
+ * arePotentialDuplicates, without the pairs that rule can never join. A week holds over a thousand
+ * records and most have no position, so testing every pair took a quarter of the feed's CPU time.
+ */
+function createDuplicateIndex() {
+  const byId = new Map();
+  const placed = new Map();
+  let kept = 0;
+  const hasPlace = (event) => validCoordinates(event.latitude ?? event.lat, event.longitude ?? event.lon);
+  return {
+    find(event) {
+      const sameId = event.providerEventId ? byId.get(event.provider)?.get(event.providerEventId) : undefined;
+      const clock = timestampMs(event.startedAt);
+      if (clock === null || !hasPlace(event)) return sameId;
+      const near = (placed.get(event.category) || []).find((entry) => entry.clock !== null
+        && Math.abs(entry.clock - clock) <= WIDEST_WINDOW_MS && arePotentialDuplicates(entry.record, event));
+      return near && !(sameId?.order < near.order) ? near : sameId;
+    },
+    add(record) {
+      const entry = { record, order: kept++, clock: timestampMs(record.startedAt) };
+      if (record.providerEventId) {
+        if (!byId.has(record.provider)) byId.set(record.provider, new Map());
+        byId.get(record.provider).set(record.providerEventId, entry);
+      }
+      if (!hasPlace(record)) return;
+      if (!placed.has(record.category)) placed.set(record.category, []);
+      placed.get(record.category).push(entry);
+    },
+    /** A merge can move the kept record's start, or give it one. */
+    update(entry) { entry.clock = timestampMs(entry.record.startedAt); },
+  };
+}
+
 export function mergeDuplicateEvents(events) {
   const merged = [];
+  const index = createDuplicateIndex();
   for (const event of events) {
-    const existing = merged.find((candidate) => arePotentialDuplicates(candidate, event));
+    const match = index.find(event);
+    const existing = match?.record;
     if (!existing) {
       merged.push({
         ...event,
@@ -76,6 +115,7 @@ export function mergeDuplicateEvents(events) {
           mergedSources: [{ provider: event.provider, providerEventId: event.providerEventId, sourceUrl: event.sourceUrl }],
         },
       });
+      index.add(merged.at(-1));
       continue;
     }
     const earliest = [timestampMs(existing.startedAt), timestampMs(event.startedAt)].filter((value) => value !== null);
@@ -88,6 +128,7 @@ export function mergeDuplicateEvents(events) {
       ...(existing.metadata.mergedSources || []),
       { provider: event.provider, providerEventId: event.providerEventId, sourceUrl: event.sourceUrl },
     ];
+    index.update(match);
   }
   return merged;
 }
