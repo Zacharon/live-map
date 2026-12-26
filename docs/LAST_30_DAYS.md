@@ -1,3 +1,23 @@
+## 2026-12-25 - Alerts hold up under load (branch claude/closed-page-alerts-20261225)
+
+- One internet address can take ten new places a day, and requests that arrive together cannot pass the total of 500.
+- Push addresses that fail step aside and are dropped after six failures in a row. They no longer hold up the others.
+- A run counts its work, stops before Cloudflare's limit and goes on a minute later. The timer now runs every minute.
+- Preview builds neither take nor send alerts. Pages on Netlify call the Cloudflare copy directly.
+- The server no longer stores the name of a place, and the page says what is stored, for how long and how late an alert can be.
+
+## 2026-12-24 - Follow links step by step, and a connection for AI agents (branch t3/live-map-links-mcp)
+
+- Every profile page has a Links view. Press a country, organisation, leader or report to add what it is linked to; each link says why. The same links are in a list.
+- `/api/mcp` lets an AI agent search reports and read profiles over the Model Context Protocol. It is read-only, needs no key and says what could not be checked. Tested with the official clients for the protocol of 2026 and the one before.
+
+## 2026-12-24 - Saved searches and alerts while the page is closed (branch t3/live-map-alerts)
+
+- The report list has a filter by words and by seriousness, and "Save this search" keeps it with its kinds and place. Saved searches say how much is new since the last look.
+- "Alert me" sends notifications while the page is closed. A timer on the Cloudflare copy reads the feeds; no account, no paid service, no library.
+- The site can be added to a phone's Home Screen, which iPhones need before they allow notifications.
+- A free D1 database on Cloudflare, `live-map-push-db`, holds the subscriptions. The first preview build created it.
+
 ## 2026-12-24 - News by town and past weeks (branch t3/live-map-news)
 
 - The first screen and the country pages show attacks, explosions and protests from the world's headlines, at town level where a headline names a town. A row links to the outlets and says a program found it.

@@ -5,6 +5,7 @@ import {
   jsonPayloadTooLargeResponse,
   jsonRateLimitResponse,
 } from "../../../src/api/rate-limit.js";
+import { BodyTooLargeError, readBoundedText } from "../../../src/api/request-body.js";
 
 class PublicApiRequestError extends Error {
   constructor(response) {
@@ -53,30 +54,6 @@ function jsonBadRequestResponse(message) {
   );
 }
 
-async function readBoundedText(request, limitBytes) {
-  if (!request.body) return "";
-  const reader = request.body.getReader?.();
-  if (!reader) {
-    if (apiContentLength(request) == null) throw new PublicApiRequestError(jsonPayloadTooLargeResponse());
-    return request.text();
-  }
-
-  const decoder = new TextDecoder();
-  const chunks = [];
-  let totalBytes = 0;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    totalBytes += value.byteLength;
-    if (totalBytes > limitBytes) throw new PublicApiRequestError(jsonPayloadTooLargeResponse());
-    chunks.push(decoder.decode(value, { stream: true }));
-  }
-
-  chunks.push(decoder.decode());
-  return chunks.join("");
-}
-
 export function guardPublicApiRequest(request, options = {}) {
   const env = options.env || runtimeEnv();
   const declaredLength = apiContentLength(request);
@@ -107,7 +84,12 @@ export async function parseJson(request) {
     throw new PublicApiRequestError(jsonPayloadTooLargeResponse());
   }
 
-  const text = await readBoundedText(request, limitBytes);
+  let text;
+  try {
+    text = await readBoundedText(request, limitBytes);
+  } catch (error) {
+    throw error instanceof BodyTooLargeError ? new PublicApiRequestError(jsonPayloadTooLargeResponse()) : error;
+  }
   if (!text.trim()) return {};
 
   try {

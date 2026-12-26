@@ -55,11 +55,11 @@ In the order worth doing:
 | # | Gap | Who has it | What it takes here | Cost |
 | --- | --- | --- | --- | --- |
 | 1 | News placed on the map, at town level | Liveuamap, World Monitor | **Closed 2026-12-24.** [NEWS_AND_HISTORY.md](NEWS_AND_HISTORY.md). English headlines only, attacks and protests only, and no person checks them as Liveuamap's editors do | Free |
-| 2 | Alerts with the tab closed | Palantir, Liveuamap, World Monitor | Web Push and a scheduled Worker, planned in [OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md) item 2 | Free limits, to confirm |
+| 2 | Alerts with the tab closed | Palantir, Liveuamap, World Monitor | **Closed 2026-12-24.** [ALERTS_WHEN_CLOSED.md](ALERTS_WHEN_CLOSED.md). Up to 500 browsers on the free plan, usually within half an hour for earthquakes and disasters and three hours for news | Free |
 | 3 | History beyond a week | Liveuamap (paid), Palantir | **Closed 2026-12-24** back to January 2026, with less in it than the live week. News starts on the day CAIRN first ran | Free |
-| 4 | Expand a graph from any object, step by step | Palantir | Start the Investigate graph from a profile page. The links are already in the pack | Free |
-| 5 | Saved searches that show what is new | Palantir | A saved query over reports and profiles, checked with the alert rules that exist | Free |
-| 6 | A read-only connection for AI agents (MCP) | God's Eye View, World Monitor | Roadmap item 10. Profiles and reports are stable things to serve | Free |
+| 4 | Expand a graph from any object, step by step | Palantir | **Closed 2026-12-24.** Every profile page has a Links view, up to 60 things. Links are borders, memberships, offices and position; Palantir's customers link their own data | Free |
+| 5 | Saved searches that show what is new | Palantir | **Closed 2026-12-24** for reports. Kept in the browser, up to 20. Profiles are not searched | Free |
+| 6 | A read-only connection for AI agents (MCP) | God's Eye View, World Monitor | **Closed 2026-12-24.** [MCP.md](MCP.md). Three read-only tools | Free |
 | 7 | More kinds of page: ships, aircraft, ports, power stations, companies | Palantir | The profile page takes more kinds. Owners of private aircraft stay out | Free |
 | 8 | Summaries written by AI | World Monitor, Fincept | Exists here for the owner only. Public use costs money per question | Paid, needs the owner |
 | 9 | Shared cases and accounts | Palantir | Case files can be exported and imported today. Live sharing needs accounts and a database | Likely paid later |

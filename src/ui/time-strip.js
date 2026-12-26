@@ -123,7 +123,7 @@ export function createTimeStrip(box, { onMove, onWeek, first: firstDay }) {
       days.replaceChildren();
       for (let next = first; next.getTime() < to; next = new Date(next.getFullYear(), next.getMonth(), next.getDate() + 1)) {
         const part = (next.getTime() - from()) / (HOURS * HOUR);
-        const label = make('span', '', part < 0.96 ? next.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }) : '');
+        const label = make('span', '', (1 - part) * chart.clientWidth > 52 ? next.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }) : '');
         label.style.left = `${part * 100}%`;
         days.append(label);
       }

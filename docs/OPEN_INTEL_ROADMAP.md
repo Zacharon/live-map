@@ -13,7 +13,7 @@ Status key: **Done in this PR**, **Next**, **Later**.
 | # | Item | Why this order | Status |
 | --- | --- | --- | --- |
 | 1 | Story feed on the map | Uses data already collected; no new terms | First pass done in this PR |
-| 2 | Watch a place | Same; turns the alert preview into a feature | Browser alerts done in this PR; push is Next |
+| 2 | Watch a place | Same; turns the alert preview into a feature | Done: browser alerts, and push for saved searches ([ALERTS_WHEN_CLOSED](ALERTS_WHEN_CLOSED.md)) |
 | 3 | Local incident feeds | Gives place alerts something local to match | Next |
 | 4 | Entity pages and link graph | Needs stories (1) as input | Pages done for countries, organisations, leaders and reports ([COUNTRY_PACK](COUNTRY_PACK.md)); ships, aircraft and the graph are Next |
 | 5 | Globe-first layout with one card | One card for stories, incidents, entities | Next |
@@ -21,7 +21,7 @@ Status key: **Done in this PR**, **Next**, **Later**.
 | 7 | Live planes and ships | Adapters exist; needs hosted keys and budgets | Later |
 | 8 | 3D by default | After globe load times are measured on hosting | Later |
 | 9 | Share links for everything | Small once 4 to 6 have stable ids | Later |
-| 10 | MCP server | Read-only API over stories, entities, watches | Later |
+| 10 | MCP server | Read-only tools over reports and profiles | Done 2026-12-24, see [MCP.md](MCP.md) |
 | 11 | Satellites, weather overlays, sensor looks, data credits | Polish | Later |
 
 ---
@@ -58,7 +58,9 @@ Status key: **Done in this PR**, **Next**, **Later**.
 - Alerts show in the panel and, if the person allows it, as browser notifications (3 per refresh, then one summary). Clicking one opens the report.
 - Only records with real coordinates can match. Discovery leads and non-geographic records never do.
 
-**Next steps (real push, works with the tab closed)**
+**Real push, works with the tab closed: done 2026-12-24** for saved searches, see [ALERTS_WHEN_CLOSED](ALERTS_WHEN_CLOSED.md). It differs from the plan below in one way: the key pair is made by the server and kept in its database, not set as a Cloudflare secret, so the owner has nothing to set up.
+
+The plan as written:
 
 1. Add a Web Push service worker (`sw.js`) and a subscribe button. Generate VAPID keys and keep the private key in Cloudflare secrets only.
 2. Store subscriptions and watches server-side: Cloudflare D1 table `place_watches (id, subscription_hash, lat, lon, radius_km, created_at, last_seen_cursor)`. No account, no email; a subscription is the identity, and deleting it deletes the watch.
@@ -159,13 +161,7 @@ Status key: **Done in this PR**, **Next**, **Later**.
 
 ## 10. MCP server
 
-**Goal:** let AI agents ask Live Map questions ("stories naming Sudan in the last day").
-
-**Steps**
-
-1. Read-only tools: `list_stories`, `get_story`, `list_events_near`, `get_entity`, `list_sources`. They call the existing public APIs, so they inherit rate limits and the public projection.
-2. Start as a local stdio server (`scripts/mcp-server.mjs`); add a remote endpoint on the Worker later.
-3. No write tools and no watches until push watches (item 2) have their privacy rules in place.
+Done on 2026-12-24 as a remote endpoint, `/api/mcp`, on both hosts. [MCP.md](MCP.md) describes it. There are no write tools, and no tools for watches or saved searches: those belong to one browser.
 
 ## 11. Later polish
 

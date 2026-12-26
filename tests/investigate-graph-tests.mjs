@@ -1,7 +1,8 @@
 // Link graph: automatic links only from facts, each with a reason; user links kept apart; layout.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGraph, distanceKm, forceLayout, LIMITS, neighbours } from '../src/investigate/graph.js';
+import { buildGraph, distanceKm, LIMITS, neighbours } from '../src/investigate/graph.js';
+import { forceLayout } from '../src/investigate/layout.js';
 import { conflictItem, featureItem, reportItem } from '../src/investigate/items.js';
 
 const T0 = Date.parse('2026-12-10T00:00:00Z');

@@ -7,7 +7,8 @@ const TIMEOUT_MS = 6000;
 
 export const releaseUrl = (path) => `${RELEASES}/${path}`;
 
-async function readCapped(response, maxBytes) {
+/** A response as text, counted while it arrives: its length header can be missing or wrong. Stops early once `enough` says so. */
+export async function readCapped(response, maxBytes, enough = () => false) {
   if (Number(response.headers.get('content-length')) > maxBytes) throw new Error('too large');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -18,10 +19,12 @@ async function readCapped(response, maxBytes) {
     total += value.byteLength;
     if (total > maxBytes) { await reader.cancel().catch(() => {}); throw new Error('too large'); }
     text += decoder.decode(value, { stream: true });
+    if (enough(text)) { await reader.cancel().catch(() => {}); return text; }
   }
 }
 
-async function readRelease(address, maxBytes, fetchImpl) {
+/** The text of one published file, or null when GitHub says there is none. */
+export async function releaseText(address, maxBytes, fetchImpl, enough) {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let url = new URL(address);
   for (let hop = 0; hop < 4; hop += 1) {
@@ -31,9 +34,9 @@ async function readRelease(address, maxBytes, fetchImpl) {
       if (url.protocol !== 'https:' || !HOSTS.has(url.hostname)) throw new Error('redirected to an unknown host');
       continue;
     }
-    if (response.status === 404) return { published: false, value: null };
+    if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return { published: true, value: JSON.parse(await readCapped(response, maxBytes)) };
+    return readCapped(response, maxBytes, enough);
   }
   throw new Error('too many redirects');
 }
@@ -49,8 +52,9 @@ export function publishedFile({ path, maxBytes, read, freshMs, retryMs = 15 * 60
     async get({ fetchImpl = fetch, now = Date.now() } = {}) {
       if (now >= nextTry) {
         // Visitors who arrive together share one read.
-        reading ||= readRelease(releaseUrl(path), maxBytes, fetchImpl)
-          .then((answer) => ({ published: answer.published, value: answer.value && read(answer.value) }), () => ({ published: true, value: null }))
+        reading ||= releaseText(releaseUrl(path), maxBytes, fetchImpl)
+          .then((text) => ({ published: text !== null, value: text === null ? null : read(JSON.parse(text)) }))
+          .catch(() => ({ published: true, value: null }))
           .then((answer) => {
             value = answer.value || value;
             published = answer.published || Boolean(value);

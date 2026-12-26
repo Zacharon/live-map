@@ -9,6 +9,8 @@
   <link rel="canonical" href="/globe.html" />
   <meta name="live-map-page" content="globe" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <meta property="og:title" content="Live Map — public event map" />
   <meta property="og:description" content="Source-transparent public-information map. Not emergency dispatch." />
   <meta property="og:image" content="/favicon.svg" />
@@ -84,6 +86,11 @@
             </div>
           </div>
         </section>
+        <section id="nearSaved" class="near-saved" aria-labelledby="nearSavedTitle" tabindex="-1" hidden>
+          <h2 id="nearSavedTitle">Saved searches</h2>
+          <ul id="nearSavedList"></ul>
+          <p id="nearSavedNote" class="near-small" role="status"></p>
+        </section>
         <section class="near-kinds" aria-labelledby="nearKindsTitle">
           <h2 id="nearKindsTitle">Shown on the map</h2>
           <ul id="nearKinds"></ul>
@@ -96,7 +103,7 @@
             <ul id="nearSources"></ul>
           </details>
           <p class="near-small">Public reports only. Not an emergency service: in danger, call your local emergency number.</p>
-          <p class="near-small">Your place stays in this browser. For a US town we send its position to the National Weather Service. Map pictures come from Esri and NASA.</p>
+          <p class="near-small">Your place and your saved searches stay in this browser. If you switch on alerts, we store that search, with its place rounded to about 10 km, and the address your browser gives us for sending to it. Alerts travel through the push service of your browser’s maker, such as Google, Mozilla, Apple or Microsoft, which cannot read them. We delete this when you switch alerts off, or after 90 days without a visit. For the rest of that day we also keep a scrambled form of your internet address, so that nobody takes every place. For a US town we send its position to the National Weather Service. Map pictures come from Esri and NASA.</p>
         </section>
       </div>
       <section class="near-stage" aria-label="Map">
@@ -110,6 +117,11 @@
         <header>
           <h2 id="nearFeedTitle">Reports this week</h2>
           <div class="near-order" role="group" aria-label="Order of the list"><button type="button" data-order="serious" title="Serious reports first, then what most outlets report">Top</button><button type="button" data-order="newest">Newest</button></div>
+          <div class="near-filter">
+            <input id="nearWords" type="search" maxlength="80" autocomplete="off" aria-label="Words in the report" placeholder="Filter, for example explosion" />
+            <select id="nearMin" aria-label="How serious"></select>
+            <button id="nearSave" type="button">Save this search</button>
+          </div>
         </header>
         <div id="nearList" class="near-list"></div>
       </section>
