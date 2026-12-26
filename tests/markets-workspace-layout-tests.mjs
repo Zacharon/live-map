@@ -95,14 +95,12 @@ test("move, resize and compaction keep items apart and inside the grid", () => {
   assert.equal(items.find((i) => i.id === id).x, 0);
   items = moveItem(items, id, 5, 0, CATALOG);
   assert.ok(noOverlaps(items));
-  const before = items.find((i) => i.id === id);
   items = resizeItem(items, id, 1, 1, CATALOG);
   const small = items.find((i) => i.id === id);
   assert.ok(small.w >= CATALOG[small.type].minW && small.h >= CATALOG[small.type].minH, "minimum size is enforced");
   items = resizeItem(items, id, 50, 3, CATALOG);
-  assert.equal(items.find((i) => i.id === id).w, COLUMNS - items.find((i) => i.id === id).x + items.find((i) => i.id === id).x - 0, "cannot exceed the grid");
+  assert.equal(items.find((i) => i.id === id).w, COLUMNS, "cannot exceed the grid");
   assert.ok(noOverlaps(items) && inBounds(items));
-  assert.equal(before.id, id);
   assert.deepEqual(moveItem(items, "ghost", 1, 1, CATALOG), items, "an unknown id changes nothing");
 });
 

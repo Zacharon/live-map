@@ -45,7 +45,6 @@ import { windVector } from "../src/map/wind-proof.js";
   assert.equal(validateWindField(field).valid, true);
   assert.equal(field.live, false);
   assert.equal(field.cache, "recorded-gfs-development");
-  assert.notEqual(field.cache, "synthetic");
   const sample = sampleWind(field, 26, 56);
   assert.equal(sample.nodata, false);
   assert.equal(sample.level, "10 m AGL");

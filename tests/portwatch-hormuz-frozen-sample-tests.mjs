@@ -156,7 +156,6 @@ assert.equal(genuine.relationships[0].extra.toId, FROZEN_SOURCE_ID);
   const parsed = parseCaseFile(json);
   assert.equal(parsed.ok, true, parsed.errors.join("; "));
   assert.equal(parsed.caseObject.assessments.at(-1).extra.reviewState === "reviewed", false);
-  assert.ok(parsed.caseObject.relationships || genuine.relationships);
 }
 
 {
@@ -192,11 +191,14 @@ assert.equal(genuine.relationships[0].extra.toId, FROZEN_SOURCE_ID);
   const exported = serializeCase(refresh.caseObject);
   const reloaded = parseCaseFile(exported);
   assert.equal(reloaded.ok, true, reloaded.errors.join("; "));
-  const importedReviewed = reloaded.caseObject.assessments.find((item) => item.extra.importedApproval);
-  if (importedReviewed) {
-    const reuse = reviewAssessment(importedReviewed, { reviewer: TEST_ONLY_REVIEWER });
-    assert.equal(reuse.ok, false);
-  }
+  // An approval that arrives inside a file is not an approval here.
+  const forged = JSON.parse(exported);
+  const forgedCase = forged.caseObject || forged.case || forged;
+  forgedCase.assessments.at(-1).extra.reviewState = "reviewed";
+  const imported = parseCaseFile(JSON.stringify(forged));
+  assert.equal(imported.ok, true, imported.errors.join("; "));
+  assert.ok(imported.caseObject.assessments.every((item) => item.extra.reviewState !== "reviewed"));
+  assert.ok(imported.caseObject.assessments.some((item) => item.extra.importedApproval), "the file did claim an approval");
 
   const genuineAgain = serializeCase(genuine);
   assert.equal(genuineAgain.includes(TEST_ONLY_REVIEWER), false);
@@ -216,8 +218,6 @@ assert.equal(genuine.relationships[0].extra.toId, FROZEN_SOURCE_ID);
     synthetic: true,
     valueOrigin: "synthetic",
   };
-  const mixed = applyEvidenceMutation;
-  void mixed;
   const { attachEvidence } = await import("../src/intelligence/investigation-cycle.js");
   const attached = attachEvidence(testCase, diplomacy, { now: new Date(FROZEN_RETRIEVED_AT) });
   assert.equal(attached.attached || attached.parked, true);

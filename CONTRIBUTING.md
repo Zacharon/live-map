@@ -1,6 +1,6 @@
 # Contributing To Live Map
 
-New here? [Pick a starter task](docs/STARTER_ISSUES.md) or [try a five-minute usability test](docs/EXPLORER.md#a-five-minute-usability-test). For the explorer, run `node --test tests/explore-browser.mjs` with Chromium or Edge. Regenerate the globe after changes to index.html using `node scripts/build-globe-page.mjs`.
+New here? [Pick a starter task](docs/STARTER_ISSUES.md) or [try a five-minute usability test](docs/EXPLORER.md#a-five-minute-usability-test). For the explorer, run `node --test tests/explore-browser-tests.mjs` with Chromium or Edge. Regenerate the globe after changes to index.html using `node scripts/build-globe-page.mjs`.
 
 Thanks for helping make Live Map useful, honest, and maintainable. The core project is a public-data-only map that should run without paid APIs or private credentials.
 

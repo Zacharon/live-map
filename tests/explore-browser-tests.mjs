@@ -1,4 +1,4 @@
-// Run with node --test tests/explore-browser.mjs on a machine with Chromium or Edge.
+// Run with node --test tests/explore-browser-tests.mjs on a machine with Chromium or Edge.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {launch} from './golden/lib/browser.mjs';

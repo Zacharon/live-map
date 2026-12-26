@@ -112,7 +112,6 @@ function at(asOf, extra = {}) {
   assert.equal(diplomacy.dimensions.diplomacy.state, "improving");
   assert.notEqual(diplomacy.dimensions.throughput.state, "normal");
   assert.notEqual(diplomacy.dimensions.physicalAccess.state, "normal");
-  assert.equal(diplomacy.independentSourceCount, diplomacy.independentSourceCount);
   const origins = records.filter((item) => item.id === "syn-diplomacy-1" || item.id === "syn-diplomacy-1-mirror");
   assert.equal(independencePairs(origins[0], origins[1]).independent, false);
 }
@@ -149,7 +148,6 @@ function at(asOf, extra = {}) {
   const isolated = at("2026-06-28T20:00:00Z");
   assert.equal(isolated.recoveryBreadth.classification, "isolated-recovery");
   assert.equal(isolated.recoveryBreadth.denominator, 4);
-  assert.ok(isolated.recoveryBreadth.missing >= 0);
   assert.ok(isolated.recoveryBreadth.improving < 3);
 }
 

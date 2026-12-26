@@ -165,36 +165,38 @@ try {
   console.log(`PASS hung stored read stays inside the deadline (${hungDbElapsed}ms)`);
 
   // Bug 5: provider timeouts are capped at the time left, not the full deadline.
-  // The request started 250 ms before orchestration, so every upstream fetch
+  // The request started 500 ms before orchestration, so every upstream fetch
   // must abort by the request deadline even though each provider allows 12-20 s.
+  // A timeout that ignores the time already used ends 240 ms late or more. A busy machine is late too, but by less.
+  const SLACK_MS = 200;
   const abortedAt = [];
   globalThis.fetch = (url, init) => hangUntilAbort(url, init).catch((error) => {
     abortedAt.push(Date.now());
     throw error;
   });
-  const deadlineAt = Date.now() + 400;
-  await sleep(250);
+  const deadlineAt = Date.now() + 800;
+  await sleep(500);
   const lateStart = Date.now();
-  await within(orchestrateProviders({ now: Date.now(), hours: 168, deadlineMs: 400, deadlineAt, env: {}, providerCache: { async get() { return null; }, async set() {} } }), 1500, "late-started orchestration");
+  await within(orchestrateProviders({ now: Date.now(), hours: 168, deadlineMs: 800, deadlineAt, env: {}, providerCache: { async get() { return null; }, async set() {} } }), 1500, "late-started orchestration");
   const lateElapsed = Date.now() - lateStart;
   assert.ok(abortedAt.length > 0, "some provider fetched upstream");
-  assert.ok(Math.max(...abortedAt) <= deadlineAt + 50, `a fetch ran ${Math.max(...abortedAt) - deadlineAt}ms past the request deadline`);
-  assert.ok(lateElapsed < 150 + 100, `orchestration used ${lateElapsed}ms of a ~150ms remainder`);
+  assert.ok(Math.max(...abortedAt) <= deadlineAt + SLACK_MS, `a fetch ran ${Math.max(...abortedAt) - deadlineAt}ms past the request deadline`);
+  assert.ok(lateElapsed < 300 + SLACK_MS, `orchestration used ${lateElapsed}ms of a ~300ms remainder`);
   console.log(`PASS provider timeouts capped at the time left (${lateElapsed}ms)`);
 
   // Bug 5 through the route: a slow stored read leaves less time for providers.
   abortedAt.length = 0;
-  const slowDb = { async query() { await sleep(200); throw new Error("stored read failed"); } };
+  const slowDb = { async query() { await sleep(400); throw new Error("stored read failed"); } };
   const slowStarted = Date.now();
   const slowResponse = await within(createEventsResponse(new Request("https://local.test/api/events"), {
     env: {},
     usgsDb: slowDb,
-    deadlineMs: 400,
+    deadlineMs: 800,
   }), 1500, "events response with a slow stored read");
   const slowElapsed = Date.now() - slowStarted;
   assert.equal(slowResponse.status, 200);
-  assert.ok(slowElapsed < 400 + 150, `slow stored read plus providers took ${slowElapsed}ms`);
-  assert.ok(Math.max(...abortedAt) <= slowStarted + 400 + 50, "a provider fetch outlived the request deadline");
+  assert.ok(slowElapsed < 800 + SLACK_MS, `slow stored read plus providers took ${slowElapsed}ms`);
+  assert.ok(Math.max(...abortedAt) <= slowStarted + 800 + SLACK_MS, "a provider fetch outlived the request deadline");
   console.log(`PASS stored read and providers share one deadline (${slowElapsed}ms)`);
 } finally {
   globalThis.fetch = originalFetch;

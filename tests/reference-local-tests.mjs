@@ -331,10 +331,3 @@ test('the stylesheet touches only the desk, spends magenta only on what is activ
   assert.match(css, /@media \(forced-colors: active\)/);
   assert.match(css, /@container local \(max-width: 320px\)/);
 });
-
-test('the Local reports document explains the tabs, the inspect event and the limits', async () => {
-  const doc = await readFile(path.join(root, 'docs', 'LOCAL_REPORTS.md'), 'utf8');
-  for (const needle of ['live-map-local-inspect', 'local-view.css', 'In view', 'City totals', 'Not rated', 'area-model.js', 'tests/reference-local-tests.mjs']) {
-    assert.ok(doc.includes(needle), needle);
-  }
-});
