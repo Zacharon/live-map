@@ -168,9 +168,13 @@ export async function fetchSecEdgarEvents(context = {}) {
   const now = new Date(context.now);
   const events = [];
   const rejected = [];
+  // Every company is read before any filing is marked. A marked filing is not sent again, so a run that fails must mark none.
+  const answers = [];
   for (const cik of cikTargets) {
     const data = await context.fetchJson(`${SEC_SUBMISSIONS_BASE_URL}CIK${cik}.json`, "SEC EDGAR submissions");
-    const filings = recentFilingsFromSubmissions(data);
+    answers.push({ cik, data, filings: recentFilingsFromSubmissions(data) });
+  }
+  for (const { cik, data, filings } of answers) {
     const company = { cik, companyName: data.name, tickerSymbols: data.tickers || [], exchange: data.exchanges?.[0], country: "United States" };
     for (const filing of filings.slice(0, 40)) {
       if (await context.providerStateStore?.hasProcessed?.("sec-edgar", cik, filing.accessionNumber)) continue;

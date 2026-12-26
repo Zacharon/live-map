@@ -131,7 +131,7 @@ export async function fetchGdeltDiscoveryLeads(context = {}) {
   for (const pack of (context.gdeltQueryPacks || GDELT_QUERY_PACKS).slice(0, 3)) {
     const payload = await context.fetchJson(gdeltDocUrl(pack, 6), "GDELT DOC API");
     // GDELT answers {} when nothing matches.
-    const nothingFound = payload !== null && typeof payload === "object" && Object.keys(payload).length === 0;
+    const nothingFound = payload !== null && typeof payload === "object" && !Array.isArray(payload) && Object.keys(payload).length === 0;
     const articles = nothingFound ? [] : requireList(payload?.articles, "GDELT DOC API");
     receivedCount += articles.length;
     for (const article of articles) {

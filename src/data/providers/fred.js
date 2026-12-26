@@ -117,12 +117,15 @@ export async function fetchFredEvents(context = {}) {
   const events = [];
   const rejected = [];
   const observations = [];
+  let wrongAnswer = null;
   for (const seriesConfig of targets) {
     const params = new URLSearchParams({ api_key: apiKey, file_type: "json", series_id: seriesConfig.id });
     const metadata = (await context.fetchJson(`${FRED_BASE_URL}/series?${params}`, "FRED series")).seriess?.[0] || {};
     const observationsParams = new URLSearchParams({ api_key: apiKey, file_type: "json", series_id: seriesConfig.id, sort_order: "desc", limit: "2" });
     const payload = await context.fetchJson(`${FRED_BASE_URL}/series/observations?${observationsParams}`, "FRED observations");
-    const [latest, previous] = requireList(payload?.observations, "FRED");
+    let listed = [];
+    try { listed = requireList(payload?.observations, "FRED"); } catch (error) { wrongAnswer = error; }
+    const [latest, previous] = listed;
     if (!latest) {
       rejected.push({ id: seriesConfig.id, errors: ["missing observation"] });
       continue;
@@ -138,5 +141,7 @@ export async function fetchFredEvents(context = {}) {
       lastRevisionTimestamp: latest.realtime_end || latest.realtime_start || null,
     });
   }
+  // One bad series leaves the others standing. When none could be read, the source is down.
+  if (wrongAnswer && !observations.length) throw wrongAnswer;
   return { events, rejected, observations, receivedCount: observations.length };
 }

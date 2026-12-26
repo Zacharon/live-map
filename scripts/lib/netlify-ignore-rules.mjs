@@ -34,8 +34,8 @@ export const NON_SITE_FOLDERS = Object.freeze([
 export const NON_SITE_FILES = Object.freeze([".assetsignore", ".env.example", ".gitignore", ".oxlintrc.json"]);
 
 const PACKAGE_FILES = Object.freeze(["package.json", "package-lock.json"]);
-// npm runs these by itself during an install, so a change to one can change the site.
-const INSTALL_SCRIPTS = Object.freeze(["preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare", "build"]);
+// npm runs these by itself during an install or a build, so a change to one can change the site.
+const INSTALL_SCRIPTS = Object.freeze(["preinstall", "install", "postinstall", "dependencies", "prepublish", "preprepare", "prepare", "postprepare", "prebuild", "build", "postbuild"]);
 
 // Inside the folders above, these still build.
 const ALWAYS_BUILD = new Set([...PUBLIC_DOCS, "scripts/netlify-ignore.mjs", "scripts/lib/netlify-ignore-rules.mjs"]);

@@ -51,6 +51,9 @@ test("Every tracked file is on the side it was put on", () => {
   const undecided = folders.filter((folder) => !PRIVATE_FOLDERS.includes(folder) && !SERVED_FOLDERS.includes(folder));
   assert.deepEqual(undecided, [], "a new folder: add it to SERVED_FOLDERS if a page loads it, otherwise to PRIVATE_FOLDERS and .assetsignore");
 
+  const page = /\.(?:html|css|js|svg|png|webmanifest|txt|xml|md)$|^LICENSE$/;
+  assert.deepEqual(tracked.filter((file) => !file.includes("/") && !PRIVATE_FILES.includes(file) && !page.test(file)), [], "a new root file that is no page file: add it to PRIVATE_FILES and .assetsignore");
+
   const expected = tracked.filter((file) => (file.includes("/") ? PRIVATE_FOLDERS.includes(top(file)) : PRIVATE_FILES.includes(file)));
   const got = new Set(hidden(tracked));
   assert.deepEqual(expected.filter((file) => !got.has(file)), [], "private, but served");
