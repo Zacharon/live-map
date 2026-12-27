@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { SourceTooLargeError } from "./source-body.js";
 import { requireList } from "../../events/value-semantics.js";
 
 export function eonetUrl(days) {
@@ -132,7 +133,7 @@ export async function fetchEonetEvents(context) {
       break;
     } catch (error) {
       lastError = error;
-      if (context.signal?.aborted || error?.name === "AbortError") break;
+      if (context.signal?.aborted || error?.name === "AbortError" || error instanceof SourceTooLargeError) break;
     }
   }
   if (!listed) throw lastError;

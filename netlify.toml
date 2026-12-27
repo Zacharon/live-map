@@ -182,6 +182,13 @@
   status = 200
   force = true
 
+# Any other /api/ address answers JSON 404, as on Cloudflare, not a web page. The first rule that matches
+# wins, so this one stays last. A file, because a function call costs credits.
+[[redirects]]
+  from = "/api/*"
+  to = "/data/api-not-found.json"
+  status = 404
+
 [[headers]]
   for = "/*"
   [headers.values]

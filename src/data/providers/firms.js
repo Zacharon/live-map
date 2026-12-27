@@ -1,5 +1,6 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
+import { readSourceText } from "./source-body.js";
 
 /**
  * NASA FIRMS — fire / thermal anomaly detections.
@@ -14,6 +15,8 @@ export const FIRMS_SOURCE = "VIIRS_SNPP_NRT";
 export const FIRMS_DAY_RANGE = 1;
 export const FIRMS_MAX_EVENTS = 80;
 export const FIRMS_GRID_DEG = 0.25;
+// Every detection in the world for a day, one line each. An estimate with room to spare: measuring needs a key.
+const FIRMS_LIMIT_BYTES = 32 * 1024 * 1024;
 
 export function firmsAreaUrl(mapKey, source = FIRMS_SOURCE, dayRange = FIRMS_DAY_RANGE) {
   const key = encodeURIComponent(String(mapKey || "").trim());
@@ -205,7 +208,7 @@ export async function fetchFirmsEvents(context) {
       };
     }
     if (!response.ok) throw new Error(`NASA FIRMS returned ${response.status}`);
-    text = await response.text();
+    text = await readSourceText(response, "NASA FIRMS", FIRMS_LIMIT_BYTES);
   } catch (error) {
     if (error?.name === "AbortError" || context.signal?.aborted) throw abortError("NASA FIRMS timed out.");
     throw error;

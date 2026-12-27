@@ -4,7 +4,7 @@ import {createMarkets} from './dashboards/finance-dashboard.js';
 import {createToolDesk} from './ui/tool-desk.js';
 import {SELECT_CONTACT_EVENT,TRAFFIC_FILTER_EVENT,trafficMapPredicate} from './traffic/map-filter.js';
 import {createOrbitDesk} from './map/orbit-desk.js';
-import {contactState, atSample, GAP_MS, trackingSummary} from './moving-objects/contact-history.js';
+import {contactState, atSample, GAP_MS, NO_TRACKING_HERE, TRACKING_FAILED, trackingSummary} from './moving-objects/contact-history.js';
 import { alertText, placeWatchEventKey } from "./alerts/place-watch.js";
 import { classifyFetchError, createGenerationGate, failureMessage, isWarning, outcomeLabel, retryDelayMs, statusLabel, successOutcome } from './feed/refresh-lifecycle.js';
 import {renderWatchOperator,filterWatchEvents} from './ui/watch-operator.js';
@@ -322,7 +322,7 @@ function renderPresetList() {
 
 function renderTrackingStatus() {
   if(state.demo) return 'Synthetic aircraft and vessel observations. Local scale only; dim positions are stale. No provider requests.';
-  if (state.tracking.aircraft || state.tracking.vessels) return trackingSummary(state.movingObjectStatus,state.movingObjects,state.tracking);
+  if (state.tracking.aircraft || state.tracking.vessels) return trackingSummary(state.movingObjectStatus,state.movingObjects,state.tracking,state.movingObjectProblem);
   return "Zoom in to view aircraft or vessel activity.";
 }
 
@@ -1529,6 +1529,8 @@ export function bootLiveMap() {
   }
 
   let movingAbort = null, movingRequest = 0;
+  // Nothing is being asked for now, so an earlier failure says nothing any more.
+  function forgetTrackingFailure() { if (state.movingObjectProblem === TRACKING_FAILED) state.movingObjectProblem = ''; }
   async function loadMovingObjects() {
     if (contact && !(contact.objectType==='aircraft'?state.tracking.aircraft:state.tracking.vessels)) closeContact();
     if (cursor!=null) return;
@@ -1537,6 +1539,7 @@ export function bootLiveMap() {
     if (!state.tracking.aircraft && !state.tracking.vessels) {
       state.movingObjects = [];
       state.movingObjectStatus = {};
+      forgetTrackingFailure();
       closeContact();
       render();
       return;
@@ -1544,12 +1547,13 @@ export function bootLiveMap() {
     const {bbox,zoom} = activeViewport();
     if (!bbox || document.hidden || zoom<7) {
       state.movingObjects=[];
+      forgetTrackingFailure();
       updateContact('Outside local view');
       render();
       return;
     }
     const bounded = { ...bbox, west:wrapLongitude(bbox.west),east:wrapLongitude(bbox.east) };
-    if (!validateBbox([bounded.south,bounded.west,bounded.north,bounded.east].join(',')).valid) { state.movingObjects=[]; updateContact('Outside supported view'); render(); return; }
+    if (!validateBbox([bounded.south,bounded.west,bounded.north,bounded.east].join(',')).valid) { state.movingObjects=[]; forgetTrackingFailure(); updateContact('Outside supported view'); render(); return; }
     if (state.demo) {
       const { foundationObjects } = await import('./data/foundation-demo.js');
       if(requestId!==movingRequest) return;
@@ -1557,23 +1561,26 @@ export function bootLiveMap() {
       state.movingInputCount=demoObjects.length; state.movingObjects = selectMovingObjects(demoObjects,{bbox,...state.tracking});
       state.movingObjectStatus = { demo: { status:'synthetic-demo' } }; updateContact();render(); return;
     }
+    if (state.movingObjectProblem === NO_TRACKING_HERE) { state.movingObjects=[]; render(); return; }
     movingAbort = new AbortController();
     const type = state.tracking.aircraft && state.tracking.vessels ? "all" : state.tracking.aircraft ? "aircraft" : "vessel";
     try {
       const response = await fetch(`/api/moving-objects?type=${type}&bbox=${encodeURIComponent([bounded.south,bounded.west,bounded.north,bounded.east].join(','))}&limit=500`, { signal:movingAbort.signal });
-      if (!response.ok && response.status!==502) throw new Error('Tracking unavailable');
+      if (!response.ok && response.status!==502) throw new Error(response.status===404 ? NO_TRACKING_HERE : TRACKING_FAILED);
       const body = await response.json();
       if(requestId!==movingRequest) return;
+      state.movingObjectProblem = '';
       const incoming=Array.isArray(body.data?.data) ? body.data.data : Array.isArray(body.data) ? body.data : [];
       const incomingIds = new Set(incoming.map(o=>o.id));
       state.movingObjects = selectMovingObjects([...state.movingObjects.filter(o=>incomingIds.has(o.id)),...incoming],{bbox,...state.tracking});
       state.movingObjectStatus = body.data?.providerStatus || body.sourceStatus || {};
       const source = state.movingObjectStatus[contact?.providerId];
       updateContact(!response.ok || source?.ok===false?'Source unavailable':body.data?.truncated?'Result limit reached':'No newer report');
-    } catch {
+    } catch (error) {
       if(requestId!==movingRequest) return;
       state.movingObjects = [];
       state.movingObjectStatus = {};
+      state.movingObjectProblem = error.message === NO_TRACKING_HERE ? NO_TRACKING_HERE : TRACKING_FAILED;
       updateContact('Source unavailable');
     }
     render();
@@ -1582,7 +1589,7 @@ export function bootLiveMap() {
   let movingRefreshTimer = null;
   function scheduleMovingRefresh(delay = 30000) {
     if (movingRefreshTimer) window.clearTimeout(movingRefreshTimer);
-    if(cursor!=null || document.hidden || (!state.tracking.aircraft && !state.tracking.vessels) || activeViewport().zoom<7) return;
+    if(cursor!=null || document.hidden || (!state.tracking.aircraft && !state.tracking.vessels) || activeViewport().zoom<7 || state.movingObjectProblem===NO_TRACKING_HERE) return;
     movingRefreshTimer = window.setTimeout(async () => {
       await loadMovingObjects();
       scheduleMovingRefresh(document.hidden ? delay * 4 : delay);

@@ -16,7 +16,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replaceAll
 const PAGE_COPES = {
   "src/agent/providers.js /api/agent": "the assistant says the server route is not reachable on this host",
   "src/countries-app.js /api/country-risk": "the Countries page says that the scores are unavailable",
-  "src/app-controller.js /api/moving-objects": "the tracking line stays at \"coverage unknown, awaiting source\", as if it were loading (docs/NEXT_TASK_QUEUE.md)",
+  "src/app-controller.js /api/moving-objects": "the tracking line says that positions are not available on this copy of the site",
   "src/push/site.js /api/push": "pages on Netlify call the Worker's own address",
 };
 
@@ -38,7 +38,7 @@ function netlifyRoutes(toml) {
   const routes = new Map();
   for (const block of toml.split("[[redirects]]").slice(1)) {
     const from = block.match(/^\s*from\s*=\s*"(\/api\/[^"]+)"/m)?.[1];
-    if (from) routes.set(from, block.match(/^\s*to\s*=\s*"\/\.netlify\/functions\/([\w-]+)"/m)?.[1]);
+    if (from && from !== "/api/*") routes.set(from, block.match(/^\s*to\s*=\s*"\/\.netlify\/functions\/([\w-]+)"/m)?.[1]);
   }
   return routes;
 }
@@ -91,6 +91,28 @@ test("both hosts serve the addresses that the contract names", async (t) => {
   assert.ok(pages.length > 200 && calls.size > 10 && contract.size > 20 && cloudflare.size > 10, "the check must find files, calls and routes");
 
   assert.deepEqual(problems({ contract, netlify: new Set(redirects.keys()), cloudflare, calls, copes: PAGE_COPES }), []);
+});
+
+/** What Netlify does with an /api/ address that no rule names: the last /api rule, which must be the only one with a star. */
+function fallback(toml) {
+  const rules = toml.split("[[redirects]]").slice(1).map((block) => Object.fromEntries([...block.matchAll(/^\s*(from|to|status)\s*=\s*"?([^"\n]+)"?/gm)].map((match) => [match[1], match[2]])));
+  const api = rules.filter((rule) => rule.from.startsWith("/api/"));
+  assert.equal(api.findIndex((rule) => rule.from.includes("*")), api.length - 1, "the first rule that matches wins, so /api/* stays last");
+  return api.at(-1);
+}
+
+test("an unknown address under /api/ is a JSON 404 on both hosts", async () => {
+  const rule = fallback(read("netlify.toml"));
+  assert.deepEqual(rule, { from: "/api/*", to: "/data/api-not-found.json", status: "404" });
+  const worked = await worker.fetch(new Request("https://worker.test/api/no-such-address"), { ASSETS: { fetch: async () => new Response("asset") } });
+  assert.equal(worked.status, 404);
+  assert.equal(JSON.parse(read(rule.to.slice(1))).error, (await worked.json()).error);
+
+  const one = '[[redirects]]\n  from = "/api/x"\n  to = "/x"\n  status = 200\n';
+  const star = '[[redirects]]\n  from = "/api/*"\n  to = "/y.json"\n  status = 404\n';
+  assert.equal(fallback(`${one}${star}[[redirects]]\n  from = "/*"\n  to = "/z"\n  status = 200\n`).to, "/y.json");
+  assert.throws(() => fallback(star + one), /stays last/);
+  assert.throws(() => fallback(one), /stays last/);
 });
 
 test("the check sees a forgotten host, and accepts what is written down", () => {

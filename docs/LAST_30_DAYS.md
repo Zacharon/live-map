@@ -1,3 +1,12 @@
+## 2026-12-27 - Limits on what a source may send, and clearer answers when something is missing (branch fix/small-honest-fixes-20261227)
+
+- The server stops reading a source's answer at 16 MB (32 MB for the NASA fire list). Before, five of its requests had no limit. The largest answer that day was 2.7 MB. A source that sends more counts as failed, and its last good reports stay.
+- CISA's cybersecurity advisories arrive again. Their feed is 3 MB, and the limit for feeds was 1 MB, so it was refused every time.
+- OpenSky's time limit also covers an answer that starts and then stops.
+- Where a host has no aircraft and vessel service, as on the Cloudflare copy, the page says so and stops asking. Before, it said "Awaiting source" for ever. A failed service is named too.
+- An unknown address under `/api/` is a JSON `404` on Netlify as well, not a web page.
+- Measured and left alone: a smaller feed for the map page. Leaving out everything it holds twice would save 18 of 202 KB sent and 3 ms of reading. The full answer (12.6 MB) is read by no page of this site, only by others.
+
 ## 2026-12-26 - Checks that fail only when something is wrong (branch chore/steady-local-tests-20261226)
 
 - A browser test no longer fails because Windows still holds the closed browser's temporary folder. That took up to half a minute on a busy PC, even after a forced stop. The folder is left, and later runs delete the old ones.

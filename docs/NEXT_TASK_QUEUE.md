@@ -17,10 +17,7 @@ Open work only. Take one item, keep it small, and delete it here in the pull req
 - Give `/` and `/profile` a browser proof in `golden/paths.json`. Both can break today while the checks stay green. Needs the owner's label.
 - Make `scripts/guard.mjs` see a second `.oxlintrc.json` and the ways to skip a test that it misses. Needs the owner's label.
 - Let `.github/workflows/cloudflare-validation.yml` fail when the bundle fails. A failure whose text contains "login" passes today. Needs the owner's label.
-- Limit how much of an answer `opensky.js`, `reliefweb.js` and the shared fetch in `orchestrator.js` read. They call `response.json()` without a limit.
 - `src/ingestion/worker-handlers.js` retries a job when no database is set. Accept the message and log the reason instead.
-- Say that aircraft and ships are not available where the host has no `/api/moving-objects`. The Cloudflare copy shows "Awaiting source" for ever.
-- Answer unknown `/api/*` addresses on Netlify with JSON `404`. A visitor gets Netlify's own web page now.
 - Use one guard for public requests: `guardPublicApiRequest` in `netlify/functions/lib/response.mjs` repeats `guardApiRequest` in `src/api/rate-limit.js`.
 - Load `synthetic-chokepoint-scenario.js` only for the demo. `src/app-controller.js` loads it for every visitor.
 - Weather warnings cover US places only. Another country needs a free official source with real warning areas.
@@ -28,7 +25,7 @@ Open work only. Take one item, keep it small, and delete it here in the pull req
 
 ## Next, needs a plan first
 
-- Make the answer of `/api/events` smaller. A day is about 11 MB (0.6 MB compressed), and the largest part is `providerResults`.
+- Do not let one source that hangs hold up every visitor. On 2026-12-27 NASA EONET did not answer for a while, and each request for `/api/events` took 8 seconds instead of half a second, because a failed source is asked again by every request.
 - Remove the invented "previous score" in `src/risk/country-risk.js`. Scores rise by up to 2 points.
 - Do not alert about old reports when a visitor widens the time window (`src/alerts/place-watch.js`).
 - Keep US warnings that are still in force when they began before the time window.

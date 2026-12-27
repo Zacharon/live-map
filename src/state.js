@@ -55,6 +55,7 @@ export const state = {
   },
   movingObjects: [],
   movingObjectStatus: {},
+  movingObjectProblem: '',
   selectedMovingObjectId: ['aircraft','vessel'].map(key=>{
     const id=tokenParam(params,key,'',{maxLength:80});
     return id ? key+':'+id : null;

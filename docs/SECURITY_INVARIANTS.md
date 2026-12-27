@@ -10,7 +10,7 @@ These rules capture the current security baseline, including PR #36.
 - `/api/changes` follows the same Worker, Pages, and Netlify public API guards and bounded query contract.
 - Rate-limit failures return JSON `429` with `Retry-After`.
 - Oversized request bodies return JSON `413`.
-- Unknown Cloudflare `/api/*` routes return JSON `404`, not frontend HTML.
+- Unknown `/api/*` addresses return JSON `404`, not frontend HTML: the Worker by itself, Netlify by the last `/api/` rule in `netlify.toml`.
 
 ## JSON Body Handling
 
@@ -65,12 +65,15 @@ These rules capture the current security baseline, including PR #36.
   feed's DNS and deployed egress restrictions remain trust assumptions, not
   verified public-address guarantees. Cross-origin provider moves fail closed and
   require review of the registry URL; do not auto-enroll redirect destinations.
-- RSS bodies enforce the existing 1 MiB default on streamed response bytes before
-  decoding or retaining each chunk. Oversized declared lengths refuse before a
+- Every answer that `src/data/providers` gets is read through `readSourceText` (`src/data/providers/source-body.js`)
+  or `fetchBoundedPublicJson`, up to a limit: 16 MiB as a rule, 32 MiB for NASA FIRMS,
+  1 MiB for RSS (8 MiB for CISA advisories), 2 MiB for public tracking, 1 MiB for NHC. A source that
+  sends more counts as failed and is not asked a second time in that request. The routes in
+  `src/api` that pass on another service's answer have their own limits.
+- The limit applies to streamed response bytes before decoding or retaining each chunk. Oversized declared lengths refuse before a
   read; absent/incorrect lengths still hit the streaming counter. Overflow cancels
   the reader, and the lock is released on success or failure. Streaming UTF-8
-  decoding preserves split multibyte characters. Other provider body caps remain
-  separate work.
+  decoding preserves split multibyte characters.
 
 ## Required Regression Tests For Security Changes
 
