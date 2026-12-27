@@ -210,7 +210,6 @@ export const ALLOWED_PROXY_HOSTS = new Set([
 export const usesXml = (entry) => (entry?.format || '').endsWith('xml');
 export function feedById(id) { return INCIDENT_FEEDS.find((feed) => feed.id === id) || null; }
 export function cameraSourceById(id) { return CAMERA_SOURCES.find((source) => source.id === id) || null; }
-export function newsChannelById(id) { return NEWS_CHANNELS.find((channel) => channel.id === id) || null; }
 
 export function embedUrl(channel) {
   return `https://www.youtube-nocookie.com/embed/live_stream?channel=${encodeURIComponent(channel.channelId)}&autoplay=1&playsinline=1&rel=0&modestbranding=1`;

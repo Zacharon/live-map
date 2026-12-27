@@ -22,7 +22,8 @@ export function reportLine(report) {
   const confidence = report.confidence === null || report.confidence === undefined ? 'confidence not given' : `confidence ${report.confidence}`;
   const where = [report.place, report.country].filter(Boolean).join(', ') || 'place not given';
   const verification = report.verification ? `, ${report.verification}` : '';
-  return `- "${cleanText(report.title, 160)}" (${where}). Severity ${report.severity}; ${confidence}; updated ${age(report.ageHours)}${verification}. Source: ${report.source || 'not named'} ${citation(report)}`;
+  const starts = report.startsInHours ? `; starts in ${report.startsInHours < 1 ? 'under 1' : Math.round(report.startsInHours)} h` : '';
+  return `- "${cleanText(report.title, 160)}" (${where}). Severity ${report.severity}; ${confidence}; updated ${age(report.ageHours)}${starts}${verification}. Source: ${report.source || 'not named'} ${citation(report)}`;
 }
 
 export function severityCounts(bySeverity = {}) {

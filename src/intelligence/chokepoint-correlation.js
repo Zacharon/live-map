@@ -1,7 +1,5 @@
 import { STRATEGIC_CHOKEPOINTS } from "../data/strategic-chokepoints.js";
 
-export const CHOKEPOINT_RELATIONSHIPS = ["inside", "nearby", "directly-references", "affects-adjacent-port", "affects-route", "infrastructure-impact", "security-impact", "weather-impact", "disaster-impact", "economic-impact", "humanitarian-impact", "possible-indirect-impact"];
-
 const EARTH_RADIUS_KM = 6371;
 const RELATIONSHIP_ORDER = ["directly-references", "inside", "affects-adjacent-port", "affects-route", "infrastructure-impact", "security-impact", "weather-impact", "disaster-impact", "economic-impact", "humanitarian-impact", "nearby", "possible-indirect-impact"];
 const DOMAIN_RELATIONSHIP = {

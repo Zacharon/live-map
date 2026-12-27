@@ -31,12 +31,14 @@ function publisherFromUrl(value = "") {
   }
 }
 
+// GDELT writes 20261225T093000Z, which Date.parse does not read.
+const seenAt = (article) => String(article.seendate || article.date || "").replace(/^(\d{4})(\d\d)(\d\d)T?(\d\d)(\d\d)(\d\d)Z?$/, "$1-$2-$3T$4:$5:$6Z") || null;
+
 export function normalizeGdeltArticle(article = {}, pack = {}, now = new Date()) {
   const url = article.url || null;
   if (!url || !article.title) return { event: null, errors: ["missing title or url"] };
   const publisher = article.domain || article.sourceCountry || publisherFromUrl(url);
-  // GDELT writes 20261225T093000Z, which Date.parse does not read.
-  const publishedAt = String(article.seendate || article.date || "").replace(/^(\d{4})(\d\d)(\d\d)T?(\d\d)(\d\d)(\d\d)Z?$/, "$1-$2-$3T$4:$5:$6Z") || null;
+  const publishedAt = seenAt(article);
   const description = applyPublicationPolicy(article.socialimage ? article.title : article.title, DISCOVERY_PUBLICATION_POLICY);
   const result = createNormalizedEvent({
     id: `gdelt:${stableStringHash(canonicalizeUrl(url))}`,
@@ -100,7 +102,7 @@ export function observationFromGdeltArticle(article = {}, pack = {}, now = new D
     url: article.url,
     title: article.title,
     excerpt: article.title,
-    publishedAt: article.seendate || article.date,
+    publishedAt: seenAt(article),
     sourceOrganizationId: article.domain || publisherFromUrl(article.url),
     sourceOrganizationName: article.domain || publisherFromUrl(article.url),
     publisher: article.domain || publisherFromUrl(article.url),

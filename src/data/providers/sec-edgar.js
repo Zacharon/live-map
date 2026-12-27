@@ -4,7 +4,6 @@ import { createCompanyIdentity } from "./company-identity.js";
 import { SEC_8K_ITEM_RULES, SEC_FORM_ALLOWLIST } from "./finance-commodity-config.js";
 
 export const SEC_SUBMISSIONS_BASE_URL = "https://data.sec.gov/submissions/";
-export const SEC_COMPANY_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json";
 
 function cik10(value) {
   return String(value || "").replace(/\D/g, "").padStart(10, "0");
@@ -168,23 +167,14 @@ export async function fetchSecEdgarEvents(context = {}) {
   const now = new Date(context.now);
   const events = [];
   const rejected = [];
-  // Every company is read before any filing is marked. A marked filing is not sent again, so a run that fails must mark none.
-  const answers = [];
   for (const cik of cikTargets) {
     const data = await context.fetchJson(`${SEC_SUBMISSIONS_BASE_URL}CIK${cik}.json`, "SEC EDGAR submissions");
-    answers.push({ cik, data, filings: recentFilingsFromSubmissions(data) });
-  }
-  for (const { cik, data, filings } of answers) {
     const company = { cik, companyName: data.name, tickerSymbols: data.tickers || [], exchange: data.exchanges?.[0], country: "United States" };
-    for (const filing of filings.slice(0, 40)) {
-      if (await context.providerStateStore?.hasProcessed?.("sec-edgar", cik, filing.accessionNumber)) continue;
+    // Each request builds the whole list again, so a filing that was sent before is sent again.
+    for (const filing of recentFilingsFromSubmissions(data).slice(0, 40)) {
       const result = normalizeSecFiling(filing, company, now);
       if (result.event) {
         events.push(result.event);
-        await context.providerStateStore?.markProcessed?.("sec-edgar", cik, filing.accessionNumber, {
-          lastAccessionNumber: filing.accessionNumber,
-          lastSuccessfullyProcessedFiling: filing.filingDate,
-        });
       } else {
         rejected.push({ id: filing.accessionNumber || null, errors: result.errors });
       }

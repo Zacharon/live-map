@@ -21,6 +21,9 @@ export function nullableScore(value) {
   return score === null ? null : Math.max(0, Math.min(100, score));
 }
 
+// Clocks differ between devices. A time this little ahead is now, not later.
+export const CLOCK_DRIFT_MS = 300_000;
+
 // A quiet source sends an empty list. An answer without its list is a fault, never "0 reports".
 export function requireList(value, source) {
   if (!Array.isArray(value)) throw new Error(`${source} answered without its list of reports`);

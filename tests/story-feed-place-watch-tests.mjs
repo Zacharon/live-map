@@ -63,7 +63,7 @@ assert.match(markup, /More reports do not make a story verified/);
 const filtered = renderLatestIntelligence(storylines, observations, { now, placeIso3: "SDN" });
 assert.match(filtered, /data-story-place-clear/);
 assert.doesNotMatch(filtered, /Central bank holds/);
-assert.match(renderLatestIntelligence([], []), /No open-news or social observations are enabled/);
+assert.match(renderLatestIntelligence([], []), /No stories to show/);
 
 // Place watches.
 assert.ok(Math.abs(haversineKm({ lat: 27.9506, lon: -82.4572 }, { lat: 28.5384, lon: -81.3789 }) - 125) < 5, "Tampa to Orlando is about 125 km");

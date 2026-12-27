@@ -63,7 +63,7 @@ Current adapters:
 - Official Statuspage incidents through `src/data/providers/statuspage.js`; active unresolved incidents only, non-geographic by default.
 - RIPEstat observations through `src/data/providers/ripestat.js`; configuration-required until `RIPESTAT_SOURCEAPP` and `RIPESTAT_RESOURCES` are configured, with anomaly rules in `src/data/providers/internet-anomaly-rules.js`.
 - Cloudflare Radar boundary is documented in the source registry only; no adapter runs until a future authenticated implementation is reviewed.
-- Development finance fixture in `src/finance/finance-adapter.js`
+- Exchange markers from the fixture registry in `src/finance/finance-adapter.js`
 - Disabled AI brief endpoint in `netlify/functions/briefs.mjs`
 - Source registry endpoint in `netlify/functions/sources.mjs`
 - Sanitized provider diagnostics endpoint in `netlify/functions/provider-health.mjs`
@@ -73,7 +73,7 @@ Shared provider infrastructure:
 - `src/data/providers/orchestrator.js` preserves Phase 1B provider orchestration, diagnostics, caching, deduplication, and provider health.
 - `src/data/providers/scheduling.js` defines conservative refresh guidance, cache TTLs, stale windows, request budgets, and retry policies.
 - `src/data/providers/request-budget.js` tracks in-memory request budgets so providers can fail visibly instead of silently over-polling.
-- `src/data/providers/provider-state.js` tracks incremental provider state for filings, observations, revisions, and duplicate prevention.
+- `src/data/providers/provider-state.js` remembers the last observation and revision per series.
 - `src/data/providers/opensky.js` normalizes aircraft state vectors and requires viewport-limited server-side OAuth credentials.
 - `src/data/providers/global-fishing-watch.js` normalizes vessel-style records but remains configuration-required until endpoint terms are reviewed.
 - `src/data/providers/aishub.js` documents the AIS participation/access boundary.

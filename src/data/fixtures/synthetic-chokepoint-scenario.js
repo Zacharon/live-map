@@ -5,7 +5,6 @@
 
 import { createEvidenceRecord, createRelationship } from "../../intelligence/evidence-records.js";
 
-export const SYNTHETIC_SCENARIO_ID = "synthetic-hormuz-2026-06";
 export const SYNTHETIC_CHOKEPOINT_ID = "strait-of-hormuz";
 export const SYNTHETIC_NOW = Date.UTC(2026, 5, 26, 12, 0, 0);
 

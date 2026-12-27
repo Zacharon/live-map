@@ -16,7 +16,6 @@ const TENORS = {
   BC_1MONTH: "1M", BC_1_5MONTH: "1.5M", BC_2MONTH: "2M", BC_3MONTH: "3M", BC_4MONTH: "4M", BC_6MONTH: "6M",
   BC_1YEAR: "1Y", BC_2YEAR: "2Y", BC_3YEAR: "3Y", BC_5YEAR: "5Y", BC_7YEAR: "7Y", BC_10YEAR: "10Y", BC_20YEAR: "20Y", BC_30YEAR: "30Y",
 };
-export const TREASURY_TENORS = Object.values(TENORS);
 
 /** U.S. Treasury daily par yield curve (Atom/OData XML). Newest last. A tenor with no value is null. */
 export function parseTreasuryYieldXml(xml) {

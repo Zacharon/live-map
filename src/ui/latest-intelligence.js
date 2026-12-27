@@ -63,7 +63,7 @@ function renderStory(story, { now, expanded }) {
 }
 
 export function renderLatestIntelligence(storylines = [], observations = [], options = {}) {
-  if (!storylines.length) return `<section class="latest-intelligence"><h2>Stories</h2><p class="empty">No open-news or social observations are enabled. Provider controls remain server-side and configuration-gated.</p></section>`;
+  if (!storylines.length) return `<section class="latest-intelligence"><h2>Stories</h2><p class="empty">No stories to show. They appear here once news and social reports have loaded. This site may have those sources switched off.</p></section>`;
   const now = options.now ?? Date.now();
   const stories = buildStoryFeed(storylines, observations);
   const placeFilter = options.placeIso3 || null;

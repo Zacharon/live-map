@@ -1241,13 +1241,12 @@ test("EIA records create commodity signals only for configured thresholds", asyn
   if (previousKey !== undefined) globalThis.process.env.EIA_API_KEY = previousKey;
 });
 
-test("Provider state prevents duplicate finance records after restart-like reuse", async () => {
+test("Provider state remembers the last values, cache entries and locks", async () => {
   const store = createMemoryProviderStateStore();
-  assert.equal(await store.hasProcessed("sec-edgar", "320193", "0000320193-26-000001"), false);
-  await store.markProcessed("sec-edgar", "320193", "0000320193-26-000001", { lastAccessionNumber: "0000320193-26-000001" });
-  assert.equal(await store.hasProcessed("sec-edgar", "320193", "0000320193-26-000001"), true);
-  const state = await store.get("sec-edgar", "320193");
-  assert.equal(state.lastAccessionNumber, "0000320193-26-000001");
+  await store.update("fred", "DGS10", { lastObservationValue: 4.2 });
+  await store.update("fred", "DGS10", { lastObservationDate: "2026-12-24" });
+  const state = await store.get("fred", "DGS10");
+  assert.deepEqual([state.lastObservationValue, state.lastObservationDate], [4.2, "2026-12-24"]);
   await store.setCacheEntry("gdelt", "query-pack", [{ id: "lead" }], { fresh: true });
   assert.equal((await store.getCacheEntry("gdelt", "query-pack")).payload[0].id, "lead");
   const lock = await store.acquireLock("official-rss", "refresh", 5000);

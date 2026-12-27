@@ -58,8 +58,6 @@ export const STATEMENTS = {
   },
 };
 
-export const ALL_TAGS = [...new Set(Object.values(STATEMENTS).flatMap((s) => s.lines.flatMap((l) => l.tags)))];
-
 // Ratios: every one names its formula, and is null when any input is unknown or a divisor is 0.
 export const RATIOS = [
   { id: "grossMargin", label: "Gross margin", formula: "Gross profit / Revenue", percent: true, of: ["grossProfit", "revenue"] },

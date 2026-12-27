@@ -8,7 +8,8 @@ function providerBuckets(providers, sourceStatus = {}) {
     live: providers.filter((provider) => provider.implemented && sourceStatus[provider.id]?.ok),
     planned: providers.filter((provider) => !provider.implemented && !provider.credentialRequired),
     credentials: providers.filter((provider) => !provider.implemented && provider.credentialRequired),
-    degraded: providers.filter((provider) => provider.implemented && sourceStatus[provider.id] && !sourceStatus[provider.id].ok),
+    // A source that is switched off or not set up is no outage.
+    degraded: providers.filter((provider) => provider.implemented && sourceStatus[provider.id] && !sourceStatus[provider.id].ok && !["configuration-required", "disabled", "license-required"].includes(sourceStatus[provider.id].status)),
   };
 }
 
@@ -37,8 +38,8 @@ export function emptyDomainMessage(domainId, events, filtersActive, sourceStatus
   // Nothing at all loaded for a domain without a live source: the filters are
   // not the reason, the missing source is.
   if (filtersActive && status.status !== "live") return status.message;
-  if (filtersActive) return "Filtered out by current settings.";
   if (buckets.degraded.length) return "Provider temporarily unavailable.";
+  if (filtersActive) return "Filtered out by current settings.";
   if (!implemented.length && credentialed.length) return "Provider requires credentials.";
   if (!implemented.length && planned.length) return "Provider is planned.";
   if (!implemented.length) return "No provider implemented.";

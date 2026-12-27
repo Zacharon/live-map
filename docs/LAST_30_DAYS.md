@@ -14,6 +14,15 @@
 - Netlify also skips the build when only development packages, `golden/`, `.agents/` or the lint rules change. That would have saved 9 of 28 builds in December, 135 of 420 credits.
 - GitHub now refuses a merge to `main` until `validate` and `golden` pass.
 
+## 2026-12-26 - The page no longer contradicts its own data (branch fix/honest-labels-20261226)
+
+- Space weather is ranked by NOAA's own scale. Before, any message with the word "warning" counted as high: 40 of the 67 messages of that day, most of them for weak activity. Cancelled messages now count as over.
+- When a source is down, an empty list says so. Before, it blamed the visitor's filters.
+- A warning that was sent now and starts later is no longer "time not reported", or left out by the map assistant. It says "starts in 20 h".
+- A second search in the Source Explorer starts from all sources again. Before, it searched only what the first one had left.
+- SEC filings stay in the list after the first request, and GDELT storylines keep their time. Both sources are off unless they are set up.
+- The Weather guide points to the radar and forecast tools, and six layers that are served are no longer called "Planned".
+
 ## 2026-12-25 - Alerts hold up under load (branch claude/closed-page-alerts-20261225)
 
 - One internet address can take ten new places a day, and requests that arrive together cannot pass the total of 500.
