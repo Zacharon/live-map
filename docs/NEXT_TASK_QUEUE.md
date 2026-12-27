@@ -25,7 +25,6 @@ Open work only. Take one item, keep it small, and delete it here in the pull req
 
 ## Next, needs a plan first
 
-- Do not let one source that hangs hold up every visitor. On 2026-12-27 NASA EONET did not answer for a while, and each request for `/api/events` took 8 seconds instead of half a second, because a failed source is asked again by every request.
 - Remove the invented "previous score" in `src/risk/country-risk.js`. Scores rise by up to 2 points.
 - Do not alert about old reports when a visitor widens the time window (`src/alerts/place-watch.js`).
 - Keep US warnings that are still in force when they began before the time window.
