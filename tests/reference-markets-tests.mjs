@@ -263,7 +263,7 @@ test('a visitor reads the terminal on desktop and phone', async (context) => {
   const site = await startSite();
   context.after(() => site.close());
   const page = await launch();
-  context.after(() => page.close().catch(() => {}));
+  context.after(() => page.close());
   await page.addInitScript("localStorage.setItem('live-map-onboarded-v1','1')");
   await page.size(1440, 900, false);
   await page.go(site.origin + '/?demo=foundation');
