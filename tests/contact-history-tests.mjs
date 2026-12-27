@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { contactState, atSample, segments, speedLabel, trackingSummary } from '../src/moving-objects/contact-history.js';
+import { contactState, atSample, NO_TRACKING_HERE, segments, speedLabel, TRACKING_FAILED, trackingSummary } from '../src/moving-objects/contact-history.js';
 import { renderContactDetail } from '../src/map/contact-roster.js';
 import { selectMovingObjects } from '../src/map/attention-policy.js';
 const now = Date.UTC(2026, 11, 12, 14, 0);
@@ -24,6 +24,10 @@ assert.equal(back.gap,undefined);
 assert.deepEqual(segments(back.observedTrack).map(s=>s.length),[2,1]);
 assert.equal(segments([fix,{...stopped,longitude:-170}]).length,2);
 assert.match(trackingSummary({'digitraffic-ais':{ok:true}},selection,{vessels:true}),/1 vessel/);
+// "Awaiting source" only while an answer can still come.
+assert.match(trackingSummary({},[],{aircraft:true,vessels:true}),/aircraft coverage unknown · Awaiting source\. vessels coverage unknown · Awaiting source/);
+assert.equal(trackingSummary({},[],{aircraft:true},TRACKING_FAILED),'aircraft coverage unknown · Tracking service unavailable');
+assert.equal(trackingSummary({},[],{aircraft:true,vessels:true},NO_TRACKING_HERE),NO_TRACKING_HERE);
 // The legend sits above the replay buttons, so it must be there at every sample or they move under the pointer.
 const slowStart = {...active,observedTrack:[{...fix,speed:null},fix,stopped]};
 for (const [index,range] of [[0,['Unknown','Unknown']],[1,['12.0','12.0']],[2,['0.0','12.0']]]) {

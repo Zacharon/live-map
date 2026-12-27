@@ -6,6 +6,8 @@ export const OFFICIAL_FEED_REGISTRY = [
     providerId: "official-rss",
     name: "CISA Cybersecurity Advisories",
     url: "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+    // Whole advisories, not headlines: 3 MB on 2026-12-27. The usual limit is 1 MB.
+    maxBytes: 8 * 1024 * 1024,
     homepageUrl: "https://www.cisa.gov/cybersecurity-advisories",
     domain: "technology-cyber",
     category: "cyber",

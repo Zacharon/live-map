@@ -1,18 +1,22 @@
 import { normalizeMovingObject } from "../../moving-objects/schema.js";
 import { createLinkedSignal } from "./fetch-timeout.js";
+import { SOURCE_LIMIT_BYTES, readSourceText } from "./source-body.js";
 
 const TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
 const STATES_URL = "https://opensky-network.org/api/states/all";
 
 // Same per-request bound as the public tracking fetch (public-tracking-fetch.js).
 export const OPENSKY_FETCH_TIMEOUT_MS = 12000;
+const TOKEN_LIMIT_BYTES = 64 * 1024;
 
 let tokenCache = null;
 
-async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
+/** The status, and the data when it is a good one. The time limit covers the body too, not only the headers. */
+async function requestJson(fetchImpl, url, init, timeoutMs, limitBytes) {
   const linked = createLinkedSignal(undefined, timeoutMs);
   try {
-    return await fetchImpl(url, { ...init, signal: linked.signal });
+    const response = await fetchImpl(url, { ...init, signal: linked.signal });
+    return { status: response.status, data: response.ok ? JSON.parse(await readSourceText(response, "OpenSky", limitBytes)) : null };
   } finally {
     linked.clear();
   }
@@ -46,13 +50,12 @@ export async function openskyAccessToken(fetchImpl = fetch, now = Date.now(), { 
     client_id: env("OPENSKY_CLIENT_ID"),
     client_secret: env("OPENSKY_CLIENT_SECRET"),
   });
-  const response = await fetchWithTimeout(fetchImpl, TOKEN_URL, {
+  const { status, data } = await requestJson(fetchImpl, TOKEN_URL, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body,
-  }, timeoutMs);
-  if (!response.ok) throw new Error(`OpenSky token request returned ${response.status}`);
-  const data = await response.json();
+  }, timeoutMs, TOKEN_LIMIT_BYTES);
+  if (!data) throw new Error(`OpenSky token request returned ${status}`);
   tokenCache = {
     accessToken: data.access_token,
     expiresAt: now + Math.max(30, Number(data.expires_in || 300)) * 1000,
@@ -99,12 +102,11 @@ export async function fetchOpenSkyAircraft({ bbox, limit = 500, now = Date.now()
     url.searchParams.set("lomin", bbox.west);
     url.searchParams.set("lamax", bbox.north);
     url.searchParams.set("lomax", bbox.east);
-    const response = await fetchWithTimeout(fetchImpl, url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, timeoutMs);
-    if (response.status === 401 || response.status === 429) {
-      return { objects: [], status: { ...openskyStatus(`OpenSky returned ${response.status}; refresh is paused.`), status: response.status === 429 ? "rate-limited" : "authentication-required" }, warnings: ["Aircraft data is temporarily delayed."], truncated: false };
+    const { status, data } = await requestJson(fetchImpl, url, { headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, timeoutMs, SOURCE_LIMIT_BYTES);
+    if (status === 401 || status === 429) {
+      return { objects: [], status: { ...openskyStatus(`OpenSky returned ${status}; refresh is paused.`), status: status === 429 ? "rate-limited" : "authentication-required" }, warnings: ["Aircraft data is temporarily delayed."], truncated: false };
     }
-    if (!response.ok) throw new Error(`OpenSky states request returned ${response.status}`);
-    const data = await response.json();
+    if (!data) throw new Error(`OpenSky states request returned ${status}`);
     const objects = (data.states || []).map((row) => normalizeOpenSkyState(row, now).object).filter(Boolean).slice(0, limit);
     return {
       objects,

@@ -8,6 +8,7 @@ Preserve route names and response shapes. Add fields compatibly; do not remove e
 - CORS for shared API builders is `access-control-allow-origin: *`.
 - Public API routes are rate-limited and body-limited.
 - Errors must be structured JSON and must not include stack traces or secrets.
+- An address under `/api/` that is not in the table answers JSON `404` with `error: "not-found"` on both hosts.
 
 ## Route Table
 

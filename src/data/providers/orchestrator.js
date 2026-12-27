@@ -29,6 +29,7 @@ import { createMemoryProviderStateStore, createProviderStateStore } from "./prov
 import { fetchNhcEvents } from './nhc.js';
 import { providerActivation } from './provider-activation.js';
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
+import { SourceTooLargeError, readSourceText } from "./source-body.js";
 
 // Stay under Netlify's synchronous function limit (~10s) and the browser events timeout (15s).
 // The deadline covers the whole /api/events request: stored read, store setup,
@@ -154,10 +155,10 @@ export async function fetchJsonWithTimeout(url, sourceName, options = {}) {
         },
       });
       if (!response.ok) throw new Error(`${sourceName} returned ${response.status}`);
-      return await response.json();
+      return JSON.parse(await readSourceText(response, sourceName));
     } catch (error) {
       lastError = error?.name === "AbortError" ? abortError(`${sourceName} timed out.`) : error;
-      if (lastError.name === "AbortError" || options.signal?.aborted || attempt >= attempts) break;
+      if (lastError.name === "AbortError" || lastError instanceof SourceTooLargeError || options.signal?.aborted || attempt >= attempts) break;
       await sleep(300 * attempt + Math.round(Math.random() * 150));
     } finally {
       linked.clear();

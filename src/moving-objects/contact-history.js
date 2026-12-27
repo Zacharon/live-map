@@ -69,13 +69,18 @@ export function speedLabel(record) {
   return (knots > 0 && knots < 0.05 ? '<0.1' : String(Number(knots.toFixed(1)))) + ' kn';
 }
 
-export function trackingSummary(status,objects,tracking) {
+// Why there are no positions, when it is not a matter of waiting for a source.
+export const NO_TRACKING_HERE = 'Aircraft and vessel positions are not available on this copy of the site.';
+export const TRACKING_FAILED = 'Tracking service unavailable';
+
+export function trackingSummary(status,objects,tracking,problem = '') {
+  if (problem === NO_TRACKING_HERE) return problem;
   const groups = [['aircraft','aircraft',['adsb-lol','opensky']],['vessels','vessel',['digitraffic-ais','aishub','global-fishing-watch']]];
   return groups.filter(([flag])=>tracking[flag]).map(([,type,ids])=>{
     const rows = ids.filter(id=>status[id]);
     const count = objects.filter(o=>o.objectType===type).length;
     const coverage = rows.map(key=>key+' '+String(status[key].status || (status[key].ok?'reporting':'unknown')).replaceAll('-',' ')).join(' · ');
     const label = type === 'aircraft' ? 'aircraft' : 'vessel'+(count===1?'':'s');
-    return (rows.some(key=>status[key].ok) ? count+' '+label+' in view' : label+' coverage unknown')+' · '+(coverage||'Awaiting source');
+    return (rows.some(key=>status[key].ok) ? count+' '+label+' in view' : label+' coverage unknown')+' · '+(coverage||problem||'Awaiting source');
   }).join('. ');
 }

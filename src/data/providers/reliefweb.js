@@ -1,6 +1,7 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
 import { requireList } from "../../events/value-semantics.js";
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
+import { readSourceText } from "./source-body.js";
 
 export const RELIEFWEB_BASE_URL = "https://api.reliefweb.int/v2";
 const COUNTRY_CENTROIDS = {
@@ -150,7 +151,7 @@ export async function fetchReliefWebEvents(context) {
     });
     if (response.status === 429) throw new Error("ReliefWeb returned 429");
     if (!response.ok) throw new Error(`ReliefWeb returned ${response.status}`);
-    data = await response.json();
+    data = JSON.parse(await readSourceText(response, "ReliefWeb"));
   } catch (error) {
     if (error?.name === "AbortError" || context.signal?.aborted) throw abortError("ReliefWeb timed out.");
     throw error;
