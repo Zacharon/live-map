@@ -79,7 +79,7 @@ async function loadDiagnostics() {
     const providers = body.data?.providers || [];
     const count = (id) => providers.filter((provider) => providerState(provider) === id).length;
     const available = count("ok");
-    els.status.innerHTML = `<strong>Checked ${escapeHtml(relativeTime(body.generatedAt))}</strong><span>System status: ${escapeHtml(String(body.data?.systemStatus || "unknown").replace(/-/g, " "))}</span>`;
+    els.status.innerHTML = `<strong>Status from ${escapeHtml(relativeTime(body.generatedAt))}</strong><span>System status: ${escapeHtml(String(body.data?.systemStatus || "unknown").replace(/-/g, " "))}</span>`;
     els.summary.innerHTML = `<div class="health-summary"><strong>${available} of ${providers.length} sources reporting</strong><span>${count("down")} failing, ${count("warn")} delayed or partial, ${count("setup")} waiting for setup, ${count("off")} switched off</span></div>`;
     els.list.innerHTML = GROUPS.map((group) => {
       const rows = providers.filter((provider) => providerState(provider) === group.id);

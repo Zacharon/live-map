@@ -143,5 +143,5 @@ export async function fetchFredEvents(context = {}) {
   }
   // One bad series leaves the others standing. When none could be read, the source is down.
   if (wrongAnswer && !observations.length) throw wrongAnswer;
-  return { events, rejected, observations, receivedCount: observations.length };
+  return { events, rejected, observations, receivedCount: observations.length, status: rejected.length ? "degraded" : undefined };
 }

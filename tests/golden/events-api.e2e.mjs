@@ -14,6 +14,7 @@ import { installUpstream, usgsQuake } from "./lib/upstream.mjs";
 import netlifyEvents from "../../netlify/functions/events.mjs";
 import worker from "../../src/worker.js";
 import { onRequest as pagesEvents } from "../../functions/api/events.js";
+import { resetSourceAnswersForTests } from "../../src/data/providers/orchestrator.js";
 import { EVENT_PROVIDERS } from "../../src/data/providers/registry.js";
 import { countryForEvent } from "../../src/data/countries.js";
 
@@ -80,8 +81,12 @@ before(async () => {
   ]);
   const request = new Request(EVENTS_URL, { headers: { "x-forwarded-for": "198.51.100.71", "cf-connecting-ip": "198.51.100.71" } });
   for (const runtime of RUNTIMES) {
+    // Each host is its own server: it has to reach the sources itself, not use what the last one kept.
+    resetSourceAnswersForTests();
+    const asked = upstream.calls.length;
     const response = await runtime.call(request);
     const text = await response.text();
+    assert.ok(upstream.calls.slice(asked).some((call) => call.host === "earthquake.usgs.gov"), `${runtime.kind} did not ask USGS`);
     captured.set(runtime.kind, { kind: runtime.kind, response, text, body: JSON.parse(text) });
   }
 });

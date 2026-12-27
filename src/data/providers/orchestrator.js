@@ -99,7 +99,26 @@ const ADAPTERS = {
   kick: fetchOpenNewsSocialSignals,
 };
 
+/**
+ * The last good answer of each source, in this server instance's memory. It is used again until the source
+ * is due for its next refresh (keptAnswer), and after that only when the source fails (lastGoodRecords).
+ */
 const lastSuccess = new Map();
+
+/**
+ * The remembered answer while it is still inside its refresh period, or null when the source has to be asked.
+ * Age is measured between request clocks; two requests that overlap can arrive here in either order.
+ */
+function keptAnswer(provider, context) {
+  const kept = lastSuccess.get(provider.id);
+  if (!kept || !(Math.abs(context.now - kept.now) < kept.keepMs)) return null;
+  return kept.hours === null || kept.hours === context.hours ? kept.answer : null;
+}
+
+/** Tests only: starts again as a server instance that has asked no source yet. */
+export function resetSourceAnswersForTests() {
+  lastSuccess.clear();
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -229,9 +248,12 @@ export async function runProvider(provider, context) {
       errorMessage: "Provider is disabled or not implemented.",
     };
   }
+  const kept = keptAnswer(provider, context);
+  if (kept) return { ...kept, cached: true };
   const schedule = scheduleForProvider(provider.id);
   const budgetStore = context.requestBudgetStore || null;
   let requestBudget = null;
+  let askedForWindow = false;
   // Charged once the adapter has tried upstream; adapters that make no request
   // (requestAttempted: false) are not charged.
   const chargeBudget = async () => {
@@ -243,6 +265,8 @@ export async function runProvider(provider, context) {
     requestBudget = budgetStore ? await budgetStore.get(provider.id, schedule.dailyRequestBudget) : null;
     const result = await adapter({
       ...context,
+      // A source that reads the time window gives an answer for that window only.
+      get hours() { askedForWindow = true; return context.hours; },
       provider,
       schedule,
       requestBudget,
@@ -259,7 +283,6 @@ export async function runProvider(provider, context) {
     const adapterStatus = result.status || (result.rejected?.length ? "degraded" : "healthy");
     const normalizedStatus = adapterStatus === "ok" ? "healthy" : adapterStatus;
     const successfulResult = events.length || normalizedStatus === "healthy" || normalizedStatus === "degraded";
-    if (successfulResult) lastSuccess.set(provider.id, { events, fetchedAt, providerResult: result });
     if (context.providerCache && successfulResult) {
       try {
         const expiresAt = new Date(Date.now() + Math.max(provider.freshnessMs || 900000, provider.refreshIntervalMs || 120000)).toISOString();
@@ -275,7 +298,9 @@ export async function runProvider(provider, context) {
         // Cache writes are best-effort; source health should reflect provider state, not storage availability.
       }
     }
-    return {
+    // "degraded" from the source itself means a part did not arrive, so it is asked again sooner.
+    const keepMs = result.status === "degraded" ? Math.min(schedule.retryIntervalMs, schedule.refreshIntervalMs) : schedule.refreshIntervalMs;
+    const answer = {
       providerId: provider.id,
       status: normalizedStatus,
       events,
@@ -297,15 +322,20 @@ export async function runProvider(provider, context) {
         acc[kind] = (acc[kind] || 0) + 1;
         return acc;
       }, {}),
-      nextScheduledRefreshAt: schedule.refreshIntervalMs ? new Date(Date.now() + schedule.refreshIntervalMs).toISOString() : null,
+      nextScheduledRefreshAt: new Date(started + keepMs).toISOString(),
       stateStorageMode: context.providerStateStore?.mode || "memory",
       requestAttempted: result.requestAttempted !== false,
       cached: false,
       stale: false,
     };
+    if (successfulResult) lastSuccess.set(provider.id, { events, fetchedAt, answer, now: context.now, hours: askedForWindow ? context.hours : null, keepMs });
+    return answer;
   } catch (error) {
     await chargeBudget().catch(() => {});
     const cached = await lastGoodRecords(provider, context);
+    // The source is down now, also for a window whose earlier answer is still inside its period.
+    const remembered = lastSuccess.get(provider.id);
+    if (remembered) remembered.keepMs = 0;
     return {
       providerId: provider.id,
       status: cached ? "degraded" : "unavailable",

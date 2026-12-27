@@ -17,7 +17,7 @@ import { LEVELS, matches as fitsSearch } from '../searches/search.js';
 import { createSavedSearches } from './saved-searches.js';
 import { profileUrl } from '../profiles/profile-model.js';
 import {
-  DEFAULT_KM, RADII_KM, areaMissed, checkedSources, countryLabel, distanceText, drawable, findPlaces, headline, inUnitedStates,
+  DEFAULT_KM, RADII_KM, areaMissed, checkedAt, checkedSources, countryLabel, distanceText, drawable, findPlaces, headline, inUnitedStates,
   kindAnswered, missingText, nearSummary, nearestPlace, pointAlerts, readPlaces, savedPlace, sortReports,
   weekWords, worldMissing, worldReports,
 } from './near-model.js';
@@ -336,9 +336,9 @@ function renderNotes() {
 function renderChecked() {
   const checked = el('nearCheckedAt');
   el('nearAgain').hidden = !state.brief && !state.failed;
-  if (state.failed) checked.textContent = state.brief ? `Could not refresh. Showing reports from ${formatAge(Date.now() - state.loadedAt)}.` : 'The reports did not load.';
+  if (state.failed) checked.textContent = state.brief ? `Could not refresh. Showing reports from ${formatAge(Date.now() - checkedAt(state.brief))}.` : 'The reports did not load.';
   else if (state.brief && state.past) checked.textContent = `Archive, built ${formatAge(Date.now() - state.loadedAt)}`;
-  else if (state.brief) checked.textContent = `Checked ${formatAge(Date.now() - state.loadedAt)}`;
+  else if (state.brief) checked.textContent = `Checked ${formatAge(Date.now() - checkedAt(state.brief))}`;
 }
 
 /** Works out which reports are in scope, then draws everything. */

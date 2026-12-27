@@ -33,7 +33,8 @@
       ],
       "e2e": "tests/golden/events-api.e2e.mjs",
       "tests": [
-        "tests/events-deadline-tests.mjs"
+        "tests/events-deadline-tests.mjs",
+        "tests/kept-answers-tests.mjs"
       ],
       "model": {
         "kind": "property",

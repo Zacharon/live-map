@@ -7,7 +7,7 @@ import { fetchEonetEvents } from "../src/data/providers/eonet.js";
 import { fetchNwsAlerts } from "../src/data/providers/nws.js";
 import { shownCount, workspaceCoverage } from "../src/ui/watch-workspace.js";
 import {
-  areaMissed, checkedSources, distanceText, findPlaces, headline, kindAnswered, missingText, nearSummary, plainTitle, pointAlerts, readPlaces, savedPlace, sortReports, timeBins, worldMissing, worldReports,
+  areaMissed, checkedAt, checkedSources, distanceText, findPlaces, headline, kindAnswered, missingText, nearSummary, plainTitle, pointAlerts, readPlaces, savedPlace, sortReports, timeBins, worldMissing, worldReports,
 } from "../src/ui/near-model.js";
 
 const HOUR = 3600000;
@@ -34,6 +34,20 @@ test("Town search ignores accents, puts whole names first and tells twins apart"
   assert.deepEqual(findPlaces(places, "portland").map((place) => place.near), ["Paris", "Boston"]);
   assert.deepEqual(findPlaces(places, "p"), []);
   assert.deepEqual(findPlaces(places, "zzzz"), []);
+});
+
+test("\"Checked\" gives the age of the oldest answer on the screen, not of the page", () => {
+  const read = (minutesAgo, status = OK) => ({ ...status, lastSuccessfulAt: new Date(NOW - minutesAgo * 60000).toISOString() });
+  const at = (sourceStatus, generatedAt = NOW) => (NOW - checkedAt({ generatedAt, sourceStatus }, NOW)) / 60000;
+  assert.equal(at({ usgs: read(1), eonet: read(2), gdacs: read(9), "nws-alerts": read(0) }), 9);
+  assert.equal(at({ usgs: read(1) }, NOW - 5 * 60000), 5, "a shared copy made earlier is as old as the copy");
+  assert.equal(at({ usgs: read(1), gdacs: read(600, { ...OK, stale: true }), eonet: read(700, DOWN) }), 1, "old copies and outages have their own words");
+  assert.equal(at({ usgs: read(1), news: read(300) }), 1, "news is built on its own schedule");
+  assert.equal(at({ usgs: read(-3) }, NOW + 60000), 0, "a clock that runs ahead never gives a time to come");
+  assert.equal(at({ usgs: OK }, undefined), 0);
+  assert.equal(at({ usgs: read(1), "nasa-firms": read(29) }), 29, "a source that can draw a report counts too");
+  const archived = { past: {}, generatedAt: NOW - 2 * HOUR, sourceStatus: { usgs: read(900) } };
+  assert.equal((NOW - checkedAt(archived, NOW)) / HOUR, 2, "an archived week is as old as its build");
 });
 
 test("Paris, Texas never opens Paris, France without asking", () => {

@@ -328,6 +328,17 @@ export function worldMissing(brief) {
 const KIND_SOURCE = { earthquake: 'usgs', flood: 'gdacs', warning: 'nws-alerts', attack: 'news', protest: 'news' };
 export const kindAnswered = (brief, kind) => answered(brief?.sourceStatus?.[KIND_SOURCE[kind] || (brief?.past ? 'gdacs' : 'eonet')]);
 
+/**
+ * When the reports were last read from their sources. The server uses a source's answer again until its
+ * next refresh, so the oldest answer counts here, not the moment the feed was put together. An archived
+ * week was read once, when it was built.
+ */
+export function checkedAt(brief, now = Date.now()) {
+  const read = (brief?.past ? [] : ['usgs', 'eonet', 'gdacs', 'nasa-firms', 'reliefweb', 'nws-alerts']).map((id) => brief?.sourceStatus?.[id]).filter(answered)
+    .map((status) => Date.parse(status.lastSuccessfulAt)).filter(Number.isFinite);
+  return Math.min(now, Number(brief?.generatedAt) || now, ...read);
+}
+
 /** Each source behind this screen, with a plain state. */
 export function checkedSources(brief, alerts, alertCount = 0, scope = 'for this place') {
   const status = brief?.sourceStatus || {};
