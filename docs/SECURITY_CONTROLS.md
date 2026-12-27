@@ -31,7 +31,7 @@ Manual paths are documented in `docs/GITHUB_WORKFLOW.md`.
 
 ## Host Controls
 
-Netlify is the production host, and a Cloudflare Worker runs a second copy ([hosts](GITHUB_WORKFLOW.md#hosts)). These rules hold for both.
+Netlify is the production host, and a Cloudflare Worker runs a second copy ([hosts](GITHUB_WORKFLOW.md#hosts)). These rules hold for both; a rule that one host does not meet yet says so.
 
 - Store provider credentials only in the settings of the host that uses them: Netlify environment variables, or Cloudflare variables and bindings.
 - Do not put secrets in frontend files, docs, screenshots, fixtures, or `.env.example`.
@@ -40,7 +40,7 @@ Netlify is the production host, and a Cloudflare Worker runs a second copy ([hos
 - Reject oversized `/api/*` requests with JSON `413` before expensive route handling.
 - There are no first-party auth or login routes today. If one is added, enforce a stricter max 5 attempts per 15 minutes per IP/client key.
 - Sanitize provider errors before returning them to browser clients.
-- Return JSON 404 for unknown API routes instead of frontend HTML.
+- Return JSON 404 for unknown API routes instead of frontend HTML. Cloudflare does. Netlify still answers with its own 404 web page, which is on the [task list](NEXT_TASK_QUEUE.md).
 - Deploy production only from `main` through the approved connected-build flow.
 - Do not run `wrangler deploy` from agent sessions unless explicitly approved.
 
@@ -55,7 +55,7 @@ Agents must:
 - Avoid committing secrets or secret-looking placeholders.
 - Avoid touching untracked `artifacts/`.
 - Avoid including `docs/CHAT_HANDOFF_SUMMARY.md` unless explicitly approved.
-- Preserve Netlify compatibility during the Cloudflare migration.
+- Keep both hosts working: do not break the Netlify layout or a route that `docs/API_CONTRACTS.md` lists.
 - Keep public claims cautious and source-attributed.
 
 ## Incident Response Checklist

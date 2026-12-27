@@ -29,7 +29,7 @@ Browser
 -> normalized JSON response
 ```
 
-Cloudflare Worker currently handles `/api/events`, `/api/sources`, `/api/provider-health`, and JSON `404` for unknown `/api/*`. Netlify compatibility functions cover the wider route set listed in `docs/API_CONTRACTS.md`.
+Netlify is production and the Cloudflare Worker is a second copy. The runtime column in [API_CONTRACTS.md](API_CONTRACTS.md) says which host serves each route, and `tests/host-parity-tests.mjs` checks it. The Worker answers unknown `/api/*` with JSON `404`.
 
 ## Provider Flow
 

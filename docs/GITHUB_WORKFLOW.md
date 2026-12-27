@@ -142,4 +142,4 @@ After a merge, when the builds have finished:
 3. Open `/api/events?hours=168` on both and confirm it returns JSON.
 4. Confirm the frontend does not show fake success for missing providers.
 5. Confirm provider/source degradation remains visible when upstream providers are unavailable or credential-gated.
-6. Confirm unknown `/api/*` routes return JSON 404 instead of static HTML.
+6. Confirm that unknown `/api/*` routes return JSON 404 on the Cloudflare copy. Netlify answers with its own 404 web page.
