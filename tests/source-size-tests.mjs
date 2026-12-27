@@ -84,6 +84,17 @@ test("a source that never stops sending fails once, and its last good reports st
   });
 });
 
+test("EONET's second address is not tried after an answer that is too large", async (t) => {
+  t.after(resetSourceAnswersForTests);
+  resetSourceAnswersForTests();
+  const flood = endless();
+  await withFetch((url) => (url.hostname === "eonet.gsfc.nasa.gov" ? flood.response() : new Response("off", { status: 503 })), async (calls) => {
+    const result = (await orchestrateProviders({ now: NOW, hours: 168, env: {} })).providerResults.find((row) => row.providerId === "eonet");
+    assert.match(result.errorMessage, /NASA EONET sent more than its byte limit/);
+    assert.equal(calls.filter((url) => url.includes("eonet.gsfc.nasa.gov")).length, 1);
+  });
+});
+
 test("the sources with their own request stop as well", async () => {
   let flood = endless();
   await withFetch(() => flood.response(), async () => {

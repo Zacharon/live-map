@@ -31,6 +31,18 @@ test('the tracking line tells a missing service from a failed one, and asks a mi
   await switchAircraft(true);
   await shows('0 aircraft in view');
 
+  // Switched off after a failure and on again: until the answer arrives it is waiting, not failed.
+  answer=()=>Response.json({error:'rate-limited'},{status:429});
+  await switchAircraft(false);
+  await switchAircraft(true);
+  await shows('aircraft coverage unknown · Tracking service unavailable');
+  answer=()=>new Promise(()=>{});
+  await switchAircraft(false);
+  await page.evaluate("(()=>{const box=document.querySelector('#vesselToggle');box.checked=false;box.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await switchAircraft(true);
+  await page.evaluate("window.dispatchEvent(new CustomEvent('live-map-render-request'))"); // any redraw
+  await shows('aircraft coverage unknown · Awaiting source');
+
   answer=()=>Response.json({error:'not-found'},{status:404});
   await page.go(local);
   await shows(NO_TRACKING_HERE);

@@ -1529,6 +1529,8 @@ export function bootLiveMap() {
   }
 
   let movingAbort = null, movingRequest = 0;
+  // Nothing is being asked for now, so an earlier failure says nothing any more.
+  function forgetTrackingFailure() { if (state.movingObjectProblem === TRACKING_FAILED) state.movingObjectProblem = ''; }
   async function loadMovingObjects() {
     if (contact && !(contact.objectType==='aircraft'?state.tracking.aircraft:state.tracking.vessels)) closeContact();
     if (cursor!=null) return;
@@ -1537,6 +1539,7 @@ export function bootLiveMap() {
     if (!state.tracking.aircraft && !state.tracking.vessels) {
       state.movingObjects = [];
       state.movingObjectStatus = {};
+      forgetTrackingFailure();
       closeContact();
       render();
       return;
@@ -1544,12 +1547,13 @@ export function bootLiveMap() {
     const {bbox,zoom} = activeViewport();
     if (!bbox || document.hidden || zoom<7) {
       state.movingObjects=[];
+      forgetTrackingFailure();
       updateContact('Outside local view');
       render();
       return;
     }
     const bounded = { ...bbox, west:wrapLongitude(bbox.west),east:wrapLongitude(bbox.east) };
-    if (!validateBbox([bounded.south,bounded.west,bounded.north,bounded.east].join(',')).valid) { state.movingObjects=[]; updateContact('Outside supported view'); render(); return; }
+    if (!validateBbox([bounded.south,bounded.west,bounded.north,bounded.east].join(',')).valid) { state.movingObjects=[]; forgetTrackingFailure(); updateContact('Outside supported view'); render(); return; }
     if (state.demo) {
       const { foundationObjects } = await import('./data/foundation-demo.js');
       if(requestId!==movingRequest) return;
