@@ -22,14 +22,17 @@ const IGNORED_DIRS = new Set([".git", "node_modules", ".netlify"]);
 // .claude holds agent worktrees, which are whole extra checkouts of this repository.
 const ROOT_IGNORED_DIRS = new Set(["artifacts", "qa-artifacts", ".wrangler", ".gstack", ".claude", ".playwright-mcp"]);
 const CESIUM_PUBLIC_DEFAULT_TOKEN_SHA256 = "cd471a429327b7c79a70b0c7da0af876c4790908a3c3d58fa3c925c501a5c356";
+/**
+ * A credential written beside its name: FRED_API_KEY = "...", openaiApiKey: "...", "client_secret": "...".
+ * Both secret scans use it. Values that start with "golden-fake-" are made up for the golden tests.
+ * Not seen: a value without quotes, one built in code, one shorter than 20 characters.
+ */
+export const CREDENTIAL_ASSIGNMENT = /(?:(?:api|map|anon|role)[_-]?key|(?:api|access|auth)[_-]?token|_token|secret)["'`]?\s*[:=]\s*["'`](?!golden-fake-)[A-Za-z0-9._~+/=-]{20,}["'`]/gi;
 const SECRET_PATTERNS = [
   { name: "AWS access key", pattern: /AKIA[0-9A-Z]{16}/g },
   { name: "GitHub token", pattern: /gh[pousr]_[A-Za-z0-9_]{30,}/g },
   { name: "JWT", pattern: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
-  {
-    name: "browser credential assignment",
-    pattern: /\b(?:api[_-]?key|access[_-]?token|secret|client[_-]?secret|auth[_-]?token)\b\s*[:=]\s*["'`][A-Za-z0-9._~+/=-]{20,}["'`]/gi,
-  },
+  { name: "browser credential assignment", pattern: CREDENTIAL_ASSIGNMENT },
   { name: "URL credential parameter", pattern: /[?&](?:api[_-]?key|token|access_token|secret)=([A-Za-z0-9._~+/=-]{16,})/gi },
 ];
 
