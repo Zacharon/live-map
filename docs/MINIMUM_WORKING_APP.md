@@ -14,15 +14,15 @@ This is the baseline for a stable $0-cost public Live Map. New feature work shou
 - The frontend does not claim unavailable data is live.
 - No paid API is required for the core app.
 
-## Cloudflare Verification
+## Verification
 
-Use these URLs after a Cloudflare deployment has completed:
+After a deployment, open these paths on https://liveworldmap.netlify.app (production) and on https://live-map.zacharyfavaron.workers.dev (second copy):
 
-- `https://live-map.zacharyfavaron.workers.dev/`
-- `https://live-map.zacharyfavaron.workers.dev/api/events?hours=168`
-- `https://live-map.zacharyfavaron.workers.dev/api/sources`
-- `https://live-map.zacharyfavaron.workers.dev/api/provider-health`
-- `https://live-map.zacharyfavaron.workers.dev/sources`
+- `/`
+- `/api/events?hours=168`
+- `/api/sources`
+- `/api/provider-health`
+- `/sources`
 
 The API response should be JSON with the existing event response envelope. It may contain zero events if every provider is unavailable, but that state must be explicit and non-misleading.
 

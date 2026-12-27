@@ -31,6 +31,12 @@
 - Preview builds neither take nor send alerts. Pages on Netlify call the Cloudflare copy directly.
 - The server no longer stores the name of a place, and the page says what is stored, for how long and how late an alert can be.
 
+## 2026-12-26 - One answer to which host does what (branch chore/one-host-story-20261226)
+
+- Netlify is production, and Cloudflare runs a second copy and the alerts. Six documents said otherwise or named only one host.
+- A test holds the contract table against both hosts. It fails when a route exists on one host only and the table does not say so, or when a page calls an address that a host lacks and nobody wrote down what a visitor sees there.
+- The task queue holds open work only, 454 words instead of 3,759. The old one is kept word for word in `NEXT_TASK_QUEUE_ARCHIVE.md`.
+
 ## 2026-12-24 - Follow links step by step, and a connection for AI agents (branch t3/live-map-links-mcp)
 
 - Every profile page has a Links view. Press a country, organisation, leader or report to add what it is linked to; each link says why. The same links are in a list.

@@ -1,5 +1,7 @@
 # Cloudflare Pages Migration Notes
 
+> Not the current plan. On 2026-12-26 the owner decided that Netlify is production and Cloudflare a second copy ([hosts](GITHUB_WORKFLOW.md#hosts)). These notes are kept for the comparison and the steps, in case the site moves to another host.
+
 ## 2026-09-09 hosting recommendation (no cutover performed)
 
 Prefer **Cloudflare Workers + Static Assets** for the public application after compatibility work. Despite this document's historical Pages title, the checked-in `wrangler.toml` already uses a Worker with an ASSETS binding. Retain Netlify as the current compatibility target until a tested cutover is explicitly authorized.

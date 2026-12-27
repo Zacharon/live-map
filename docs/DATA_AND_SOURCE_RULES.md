@@ -5,7 +5,7 @@ Moved verbatim from `AGENTS.md` on 2026-12-07. These rules bind every change.
 ## Secrets and Data Safety
 
 - Never expose secrets, access tokens, API keys, emails used for provider auth, or private credentials in browser code.
-- Keep provider credentials in Netlify environment variables only.
+- Keep provider credentials only in the settings of the host that uses them (Netlify environment variables, Cloudflare variables or bindings).
 - Do not place real API keys in `.env.example`, docs, tests, fixtures, screenshots, or source files.
 - Never label fixtures, placeholder data, unavailable providers, or planned integrations as live.
 - Never mark a master source registry entry `live` unless an adapter exists, terms are reviewed, attribution is implemented, and cache/retention policies are documented.

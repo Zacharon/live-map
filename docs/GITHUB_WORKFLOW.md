@@ -1,81 +1,48 @@
 # GitHub Workflow
 
-Live Map is a public GitHub repository. GitHub is the review and automation control plane, while Cloudflare Workers remains the production app host.
+Live Map is a public GitHub repository. Changes are reviewed and checked there. Both hosts build from `main`.
 
-Production app:
+## Hosts
 
-- https://live-map.zacharyfavaron.workers.dev/
+| | Netlify | Cloudflare Worker |
+| --- | --- | --- |
+| Role | Production | Second copy, and the only home of alerts |
+| Address | https://liveworldmap.netlify.app/ | https://live-map.zacharyfavaron.workers.dev/ |
+| Settings | `netlify.toml`, `netlify/functions/` | `wrangler.toml`, `src/worker.js` |
+| Routes | every route except `/api/push` | see the runtime column in [API_CONTRACTS.md](API_CONTRACTS.md) |
+| Limit to know | A production deploy costs 15 of 300 free credits a month. When they are used up, Netlify skips the deploy and keeps serving the old version. | 10 ms of processor time for one answer |
+| Previews | one for each pull request, free | one for each pushed branch, public |
 
-Production API check:
+`tests/host-parity-tests.mjs` fails when a route exists on one host only and the contract table does not say so. A move to another host starts from that table, from the two settings files, and from `src/push/site.js`, which names both addresses.
 
-- https://live-map.zacharyfavaron.workers.dev/api/events?hours=168
-
-GitHub Pages is optional for documentation or static backup only. Do not make GitHub Pages the primary Live Map host because the app depends on Cloudflare Worker API routes.
+GitHub Pages cannot run the API, so it is no host for the app.
 
 ## Target Flow
 
 1. Codex or another agent creates a feature branch.
 2. The agent opens a pull request into `main`.
 3. GitHub Actions run validation and security checks.
-4. Auto-merge may merge the PR after required checks pass, when repository settings allow it.
-5. Cloudflare connected builds deploy from `main`.
-6. Humans verify the Cloudflare app and API after Cloudflare finishes.
+4. The owner merges, or approves the merge.
+5. Netlify and Cloudflare build from `main`.
+6. Someone checks the live site (see Post-Merge Verification).
 
 Agents must not push directly to `main`, merge PRs, run production deploy commands, or run `wrangler deploy` unless explicitly approved.
 
 ## Repository Settings
 
-Current known state from repository metadata:
+State on 2026-12-26:
 
-- Visibility: public.
-- Default branch: `main`.
-- Pull requests: enabled.
-- Squash merge: enabled.
-- Merge commits: enabled.
-- Rebase merge: enabled.
-- Auto-merge: disabled at the repository level as of this setup note.
-- Delete branches after merge: not configurable through the available Codex GitHub connector in this environment.
-
-Recommended settings:
-
-- Enable squash merging.
-- Enable auto-merge.
-- Enable automatically delete head branches after merge.
-- Optionally disable merge commits and rebase merging after confirming no current workflow depends on them.
-- Keep the default branch as `main`.
-
-Manual path:
-
-1. Open GitHub repository Settings.
-2. Open General.
-3. Under Pull Requests, enable "Allow squash merging", "Allow auto-merge", and "Automatically delete head branches".
-4. Leave merge commits and rebase merging enabled unless the project decides to enforce squash-only history.
+- Public. Default branch `main`. Squash merge only. Auto-merge is allowed.
+- "Automatically delete head branches" is on, but the ruleset below keeps every branch.
 
 ## Main Branch Rules
 
-Protect `main` with a branch ruleset or branch protection rule.
+Two rulesets are active:
 
-Recommended rule:
+- `main: validate and golden must pass`: a merge to `main` needs both checks green.
+- `main`: no direct push, no force push and no deletion. It covers **every** branch, so a pushed branch takes no second push. Finish and test a branch before its first push; a correction after that needs a new branch.
 
-- Target branch pattern: `main`.
-- Require a pull request before merging.
-- Require status checks to pass before merging.
-- Require branches to be up to date before merging when practical.
-- Required checks:
-  - `Validate / validate`
-  - `Security / browser-secret-scan`
-- Do not require the CodeQL job while it is configured as best-effort.
-- Block force pushes.
-- Block deletions.
-- Restrict direct pushes to `main` where practical.
-- Allow administrator bypass only for recovery.
-
-Manual path:
-
-1. Open GitHub repository Settings.
-2. Open Rules, then Rulesets, or Branches, then Branch protection rules.
-3. Create or update a rule targeting `main`.
-4. Add the protections listed above.
+A pull request that changes a guard file also needs the owner's `guard-approved` label ([ADR 0004](adr/0004-unbypassable-checks.md)).
 
 ## GitHub Actions
 
@@ -86,8 +53,8 @@ Current workflows:
 - `.github/workflows/validate.yml`
   - Runs on pull requests, pushes to `main`, and manual dispatch.
   - Uses `ubuntu-latest`.
-  - Runs `npm run check`.
-  - Runs `npm run validate`.
+  - Job `validate`: guard, lint, syntax, tests and validation.
+  - Job `golden`: the golden paths that the change can affect.
 - `.github/workflows/security.yml`
   - Runs on pull requests, pushes to `main`, and manual dispatch.
   - Uses `ubuntu-latest`.
@@ -98,11 +65,11 @@ Current workflows:
   - Uses `ubuntu-latest`.
   - Runs `npm run smoke:production`.
 
-Do not add deployment steps to these workflows without an explicit deployment decision. Cloudflare connected builds are responsible for deploying `main`.
+Do not add deployment steps to these workflows without an explicit deployment decision. Netlify and Cloudflare build `main` themselves.
 
 ## Environments
 
-Create these GitHub environments:
+These GitHub environments exist:
 
 - `preview`
 - `production`
@@ -113,7 +80,7 @@ Recommended `production` settings:
 - Require reviewer approval if GitHub Actions ever deploys production.
 - Store production deployment secrets here only if GitHub Actions becomes the deployer.
 
-Cloudflare currently deploys through connected builds, so GitHub environment secrets may not be needed. Do not add fake secrets. Do not commit real secrets.
+Both hosts build by themselves, so GitHub needs no deployment secrets. Do not add fake secrets. Do not commit real secrets.
 
 Manual path:
 
@@ -131,7 +98,7 @@ Codespaces is optional for manual development only.
 - Do not enable prebuilds unless there is a measured need.
 - Stop Codespaces when done.
 - Keep spending limits low.
-- Keep secrets in GitHub or Cloudflare secret stores, never in the repo.
+- Keep secrets in the settings of GitHub, Netlify or Cloudflare, never in the repo.
 
 ## Secret Handling
 
@@ -162,17 +129,17 @@ Codex and other agents must not:
 - Merge PRs unless explicitly approved.
 - Run `wrangler deploy` unless explicitly approved.
 - Run Netlify, Vercel, Cloudflare, build-hook, or deployment API commands unless explicitly approved.
-- Delete Netlify compatibility during the Cloudflare migration.
+- Break the Netlify layout or a route that `docs/API_CONTRACTS.md` lists.
 - Touch untracked `artifacts/`.
 - Include `docs/CHAT_HANDOFF_SUMMARY.md` unless explicitly approved.
 
 ## Post-Merge Verification
 
-After a PR merges and Cloudflare connected builds finish:
+After a merge, when the builds have finished:
 
-1. Confirm the Cloudflare build completed successfully.
-2. Open https://live-map.zacharyfavaron.workers.dev/ and confirm the frontend loads.
-3. Open https://live-map.zacharyfavaron.workers.dev/api/events?hours=168 and confirm it returns JSON.
+1. Check in Netlify that the deploy is published and not skipped. A skipped deploy leaves the old version online.
+2. Open https://liveworldmap.netlify.app/ and https://live-map.zacharyfavaron.workers.dev/ and confirm that the page loads.
+3. Open `/api/events?hours=168` on both and confirm it returns JSON.
 4. Confirm the frontend does not show fake success for missing providers.
 5. Confirm provider/source degradation remains visible when upstream providers are unavailable or credential-gated.
-6. Confirm unknown `/api/*` routes return JSON 404 instead of static HTML.
+6. Confirm that unknown `/api/*` routes return JSON 404 on the Cloudflare copy. Netlify answers with its own 404 web page.
