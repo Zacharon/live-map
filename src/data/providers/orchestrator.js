@@ -116,9 +116,20 @@ function keptAnswer(provider, context) {
   return kept.hours === null || kept.hours === context.hours ? kept.answer : null;
 }
 
+/**
+ * A source that made a visitor wait this long and then failed is left alone for a minute. The good ones answer
+ * in under a second. One that fails faster is asked again by the next request: that costs hardly any waiting.
+ */
+const SLOW_FAILURE_MS = 2000;
+export const SLOW_SOURCE_PAUSE_MS = 60_000;
+
+/** The last slow failure of each source, in this server instance's memory. */
+const slowFailure = new Map();
+
 /** Tests only: starts again as a server instance that has asked no source yet. */
 export function resetSourceAnswersForTests() {
   lastSuccess.clear();
+  slowFailure.clear();
 }
 
 function sleep(ms) {
@@ -204,6 +215,27 @@ async function lastGoodRecords(provider, context) {
   return durableCached ? { events: durableCached.payload, fetchedAt: durableCached.metadata?.lastSuccessfulFetchAt } : null;
 }
 
+/** What is shown for a source that failed: its last good reports marked old, or none, and what went wrong. */
+async function failureAnswer(provider, context, { error, fetchedAt, durationMs, requestBudget }) {
+  const cached = await lastGoodRecords(provider, context);
+  return {
+    providerId: provider.id,
+    status: cached ? "degraded" : "unavailable",
+    events: cached?.events || [],
+    fetchedAt,
+    lastSuccessfulAt: cached?.fetchedAt || null,
+    durationMs,
+    recordCount: cached?.events?.length || 0,
+    rejectedCount: 0,
+    cached: Boolean(cached),
+    stale: Boolean(cached),
+    requestBudget,
+    requestAttempted: true,
+    errorCode: error.name === "AbortError" ? "timeout" : String(error.message || "").includes("429") ? "rate_limited" : "provider_error",
+    errorMessage: error.message || "Provider unavailable",
+  };
+}
+
 /**
  * The result when the whole-request deadline passes before a provider settles.
  * Synchronous on purpose: it must not wait on the cache I/O that ran out of time.
@@ -251,6 +283,12 @@ export async function runProvider(provider, context) {
   }
   const kept = keptAnswer(provider, context);
   if (kept) return { ...kept, cached: true };
+  const failure = slowFailure.get(provider.id);
+  if (failure) {
+    if (Math.abs(context.now - failure.now) < SLOW_SOURCE_PAUSE_MS) return failureAnswer(provider, context, failure);
+    // This request asks again. Those that arrive before it knows more do not wait as well.
+    failure.now = context.now;
+  }
   const schedule = scheduleForProvider(provider.id);
   const budgetStore = context.requestBudgetStore || null;
   let requestBudget = null;
@@ -279,6 +317,7 @@ export async function runProvider(provider, context) {
           signal: context.signal,
         }),
     });
+    slowFailure.delete(provider.id);
     if (result.requestAttempted !== false) await chargeBudget();
     const events = result.events || [];
     const adapterStatus = result.status || (result.rejected?.length ? "degraded" : "healthy");
@@ -332,27 +371,17 @@ export async function runProvider(provider, context) {
     if (successfulResult) lastSuccess.set(provider.id, { events, fetchedAt, answer, now: context.now, hours: askedForWindow ? context.hours : null, keepMs });
     return answer;
   } catch (error) {
-    await chargeBudget().catch(() => {});
-    const cached = await lastGoodRecords(provider, context);
+    const durationMs = Date.now() - started;
     // The source is down now, also for a window whose earlier answer is still inside its period.
     const remembered = lastSuccess.get(provider.id);
     if (remembered) remembered.keepMs = 0;
-    return {
-      providerId: provider.id,
-      status: cached ? "degraded" : "unavailable",
-      events: cached?.events || [],
-      fetchedAt,
-      lastSuccessfulAt: cached?.fetchedAt || null,
-      durationMs: Date.now() - started,
-      recordCount: cached?.events?.length || 0,
-      rejectedCount: 0,
-      cached: Boolean(cached),
-      stale: Boolean(cached),
-      requestBudget,
-      requestAttempted: true,
-      errorCode: error.name === "AbortError" ? "timeout" : String(error.message || "").includes("429") ? "rate_limited" : "provider_error",
-      errorMessage: error.message || "Provider unavailable",
-    };
+    const failed = { error, fetchedAt, durationMs, requestBudget, now: context.now };
+    const answeredSince = remembered && remembered.now > context.now;
+    if (durationMs >= SLOW_FAILURE_MS && !answeredSince) slowFailure.set(provider.id, failed);
+    else slowFailure.delete(provider.id);
+    await chargeBudget().catch(() => {});
+    failed.requestBudget = requestBudget;
+    return failureAnswer(provider, context, failed);
   }
 }
 
