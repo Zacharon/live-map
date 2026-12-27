@@ -2,7 +2,8 @@
 // Launches its own browser with a throwaway profile, and stops only that child.
 // Requires Node 22+ (global WebSocket).
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { readdir, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -52,11 +53,44 @@ async function connect(url) {
   return socket;
 }
 
+const PROFILE_PREFIX = "live-map-golden-";
+const STILL_HELD = ["EPERM", "EBUSY", "ENOTEMPTY"];
+
+/**
+ * Deletes a throwaway browser profile. A busy Windows machine holds a stopped browser's files for up to
+ * half a minute, even after a forced stop. That says nothing about the page under test, so the folder
+ * stays and removeOldProfiles takes it later. Any other error still fails the run.
+ * @param {string} folder @param {typeof rm} [remove]
+ */
+export async function removeProfile(folder, remove = rm) {
+  try {
+    await remove(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (error) {
+    if (!STILL_HELD.includes(/** @type {NodeJS.ErrnoException} */ (error).code ?? "")) throw error;
+  }
+}
+
+/**
+ * Deletes profiles that earlier runs had to leave, a few per start so that no test waits long for it.
+ * After an hour no run still uses one.
+ * @param {string} [root] @param {number} [now]
+ */
+export async function removeOldProfiles(root = os.tmpdir(), now = Date.now()) {
+  const folders = (await readdir(root)).filter((name) => name.startsWith(PROFILE_PREFIX)).map((name) => path.join(root, name));
+  // Another run may delete one at any moment, so a folder that is gone or held is simply passed over.
+  const ages = await Promise.all(folders.map((folder) => stat(folder).then((info) => now - info.mtimeMs, () => 0)));
+  let left = 5;
+  for (const folder of folders.filter((_, index) => ages[index] > 3_600_000)) {
+    if (left && await rm(folder, { recursive: true, force: true }).then(() => true, () => false)) left -= 1;
+  }
+}
+
 /** @returns {Promise<Page>} */
 export async function launch() {
   const executable = CANDIDATES.find((candidate) => candidate && existsSync(candidate));
   if (!executable) throw Error("No Chromium/Edge found. Set GOLDEN_BROWSER to its path.");
-  const profile = mkdtempSync(path.join(os.tmpdir(), "live-map-golden-"));
+  await removeOldProfiles();
+  const profile = mkdtempSync(path.join(os.tmpdir(), PROFILE_PREFIX));
   const child = spawn(executable, [
     "--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0",
     "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost",
@@ -65,7 +99,6 @@ export async function launch() {
   ], { stdio: "ignore" });
   let launchError;
   child.once("error", (error) => { launchError = error; });
-  const removeProfile = () => rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   try {
     const portFile = path.join(profile, "DevToolsActivePort");
     await until(() => {
@@ -137,7 +170,8 @@ export async function launch() {
         await send("Page.navigate", { url });
         await waitFor("document.readyState === 'complete' && document.body?.dataset.liveMapReady === '1'", 30_000);
       },
-      click: async (selector) => {
+      /** @param {string} selector @param {number} [hold] how long the button stays down, for a slow click */
+      click: async (selector, hold = 0) => {
         const box = /** @type {{ x: number, y: number }} */ (await evaluate(`(() => {
           const element = document.querySelector(${JSON.stringify(selector)});
           if (!element) throw Error("Missing: ${selector.replaceAll('"', "'")}");
@@ -154,6 +188,7 @@ export async function launch() {
           return point;
         })()`));
         await send("Input.dispatchMouseEvent", { type: "mousePressed", ...box, button: "left", clickCount: 1 });
+        if (hold) await pause(hold);
         await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...box, button: "left", clickCount: 1 });
         await pause(200);
       },
@@ -184,13 +219,13 @@ export async function launch() {
         } finally {
           ws.close();
           if (child.exitCode === null) child.kill();
-          removeProfile();
+          await removeProfile(profile);
         }
       },
     };
   } catch (error) {
     child.kill();
-    try { removeProfile(); } catch { /* The browser may still be releasing the profile. */ }
+    await removeProfile(profile).catch(() => {}); // The start error is the one to report.
     throw error;
   }
 }
