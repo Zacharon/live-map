@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { contactState, atSample, segments, speedLabel, trackingSummary } from '../src/moving-objects/contact-history.js';
+import { renderContactDetail } from '../src/map/contact-roster.js';
 import { selectMovingObjects } from '../src/map/attention-policy.js';
 const now = Date.UTC(2026, 11, 12, 14, 0);
 const fix = {id:'vessel:1', providerId:'digitraffic-ais', objectType:'vessel', latitude:60, longitude:25, observedAt:now, speed:12, providerMetadata:{sogUnit:'knots'}};
@@ -23,4 +24,11 @@ assert.equal(back.gap,undefined);
 assert.deepEqual(segments(back.observedTrack).map(s=>s.length),[2,1]);
 assert.equal(segments([fix,{...stopped,longitude:-170}]).length,2);
 assert.match(trackingSummary({'digitraffic-ais':{ok:true}},selection,{vessels:true}),/1 vessel/);
+// The legend sits above the replay buttons, so it must be there at every sample or they move under the pointer.
+const slowStart = {...active,observedTrack:[{...fix,speed:null},fix,stopped]};
+for (const [index,range] of [[0,['Unknown','Unknown']],[1,['12.0','12.0']],[2,['0.0','12.0']]]) {
+  const legend = renderContactDetail(atSample(slowStart,index),slowStart,index,true).match(/class="track-scale">.*?<span>(.*?)<\/span><span>(.*?)<\/span>/);
+  assert.deepEqual(legend?.slice(1),range,`legend at sample ${index}`);
+}
+assert.doesNotMatch(renderContactDetail(fix),/track-scale/,'one sample has no track and no legend');
 console.log('Contact history, gaps, replay, units and provider visibility passed.');

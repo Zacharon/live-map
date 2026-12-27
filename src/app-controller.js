@@ -13,7 +13,7 @@ import { initPhoneShell } from './ui/phone-shell.js';
 import { renderWatchEventCard, renderWorkspaceSummary, workspaceWindowEnd, renderLensGuide, shownCount } from './ui/watch-workspace.js';
 import { normalizeVerificationStatus } from './events/event-quality.js';
 import { workspaceStorage } from './ui/workspace-storage.js';
-import { nearbyContacts, updateContactRoster, renderContactDetail } from './map/contact-roster.js';
+import { nearbyContacts, updateContactRoster, updateContactDetail, renderContactDetail } from './map/contact-roster.js';
 import { CONFIG, CATEGORIES, SEVERITIES } from "./config.js";
 import {cityCenters,localScope,mappedInArea} from './ui/local-scope.js';
 import { selectMapEvents, selectMovingObjects, wrapLongitude } from './map/attention-policy.js';
@@ -923,13 +923,7 @@ export function bootLiveMap() {
     document.getElementById('contactStatus').textContent = activeViewport().zoom < 7 ? 'Zoom in for nearby contacts. Coverage varies.' : renderTrackingStatus();
     const contactDetail = document.getElementById('contactDetail');
     contactDetail.hidden = !selectedContact;
-    const detailMarkup = renderContactDetail(selectedContact,contact,cursor,Boolean(playTimer));
-    if (contactDetail.dataset.markup !== detailMarkup) {
-      const focused = [...contactDetail.querySelectorAll('button')].indexOf(document.activeElement);
-      contactDetail.innerHTML = detailMarkup;
-      contactDetail.dataset.markup = detailMarkup;
-      if(focused>=0) contactDetail.querySelectorAll('button')[focused]?.focus({preventScroll:true});
-    }
+    updateContactDetail(contactDetail, renderContactDetail(selectedContact,contact,cursor,Boolean(playTimer)));
     mapController.renderReferencePoints({ airports: state.tracking.airports ? AIRPORTS : [], ports: state.tracking.ports ? PORTS : [] });
     const sharedView = { ...state.mapView };
     const graphRecords = (intelligence.records || []).filter((record) => record.recordKind !== "relationship");

@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { MAX_SUBSCRIPTIONS, createPushResponse } from "../src/api/push-response.js";
 import { runAlerts } from "../src/push/run.js";
+import worker from "../src/worker.js";
 import { pushStore } from "../src/push/store.js";
 import { matches, readSearch } from "../src/searches/search.js";
 import { d1, stores } from "./helpers/push-stores.mjs";
@@ -236,10 +237,44 @@ test("A feed that never ends is left alone after three megabytes", async () => {
   assert.ok(megabytes < 8, `read ${megabytes} MB`);
 });
 
-test("A notification with a broken address opens the first page", () => {
-  const heard = {}, opened = [];
-  const self = { location: { origin: HOST }, addEventListener: (name, run) => { heard[name] = run; }, clients: { openWindow: (url) => { opened.push(url); } } };
+/** The service worker's listeners, with what it shows and opens. */
+function serviceWorker() {
+  const heard = {}, opened = [], shown = [];
+  const self = { location: { origin: HOST }, addEventListener: (name, run) => { heard[name] = run; }, clients: { openWindow: (url) => { opened.push(url); } }, registration: { showNotification: async (title, options) => { shown.push({ title, body: options.body, url: options.data.url }); } } };
   vm.runInNewContext(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), { self, URL, String });
+  return { heard, opened, shown };
+}
+
+test("An alert that arrives while the page is closed is shown, also when its text cannot be read", async () => {
+  const { heard, shown } = serviceWorker();
+  const waits = [];
+  const arrive = (data) => heard.push({ data, waitUntil: (work) => waits.push(work) });
+  arrive({ json: () => ({ title: "M 5.0 near Tokyo", body: "US Geological Survey", url: "/profile?id=event:usgs:a" }) });
+  arrive({ json: () => { throw new SyntaxError("not JSON"); } });
+  arrive(null);
+  await Promise.all(waits);
+  assert.equal(waits.length, 3, "the browser waits until each one is shown");
+  assert.deepEqual(shown.map(({ title, url }) => [title, url]), [["M 5.0 near Tokyo", "/profile?id=event:usgs:a"], ["New reports", "/"], ["New reports", "/"]]);
+  assert.ok(shown.every(({ body }) => body));
+});
+
+test("The site's timer sends the alerts", async (context) => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const database = d1(DatabaseSync), outside = world();
+  await join(outside, pushStore(database), "timer");
+  // The worker uses the real fetch and clock, so both are replaced for this test only. 12:01 is not a minute for collecting.
+  context.mock.method(globalThis, "fetch", outside.fetchImpl);
+  context.mock.timers.enable({ apis: ["Date"], now: NOW + MINUTE });
+  const tick = async (n) => { context.mock.timers.setTime(NOW + n * MINUTE); await worker.scheduled({ scheduledTime: NOW + n * MINUTE }, { PUSH_DB: database }); };
+  for (const n of [1, 2, 3, 4]) await tick(n);
+  assert.deepEqual(outside.sent, ["timer"], "only the test message so far");
+  outside.quakes = [quake("new", NOW + 9 * MINUTE)];
+  for (const n of [11, 12, 13, 14]) await tick(n);
+  assert.deepEqual(outside.sent, ["timer", "timer"], "the test message, then the new earthquake");
+});
+
+test("A notification with a broken address opens the first page", () => {
+  const { heard, opened } = serviceWorker();
   for (const url of ["http://[bad", "https://evil.example/", "//evil.example/x", "/profile?id=a"]) heard.notificationclick({ notification: { close() {}, data: { url } }, waitUntil() {} });
   assert.deepEqual(opened, ["/", "/", "/", `${HOST}/profile?id=a`]);
 });
