@@ -118,13 +118,23 @@ function keptAnswer(provider, context) {
 
 /**
  * A source that made a visitor wait this long and then failed is left alone for a minute. The good ones answer
- * in under a second. One that fails faster is asked again by the next request: that costs hardly any waiting.
+ * in under a second. One that fails faster is asked again by the next request. The stored read may use 4 s of
+ * the request first, which leaves a source 3.5 s: that is our delay, not its failure, so it does not count.
  */
-const SLOW_FAILURE_MS = 2000;
+const SLOW_FAILURE_MS = 4000;
 export const SLOW_SOURCE_PAUSE_MS = 60_000;
 
-/** The last slow failure of each source, in this server instance's memory. */
+/**
+ * The last slow failure of each source, in this server instance's memory. A source that reads the time window
+ * has one for each window: it can hang on a month and answer for a day.
+ */
 const slowFailure = new Map();
+const windowKey = (provider, context) => `${provider.id} ${context.hours}`;
+
+function endPause(provider, context) {
+  slowFailure.delete(provider.id);
+  slowFailure.delete(windowKey(provider, context));
+}
 
 /** Tests only: starts again as a server instance that has asked no source yet. */
 export function resetSourceAnswersForTests() {
@@ -283,7 +293,7 @@ export async function runProvider(provider, context) {
   }
   const kept = keptAnswer(provider, context);
   if (kept) return { ...kept, cached: true };
-  const failure = slowFailure.get(provider.id);
+  const failure = slowFailure.get(provider.id) || slowFailure.get(windowKey(provider, context));
   if (failure) {
     if (Math.abs(context.now - failure.now) < SLOW_SOURCE_PAUSE_MS) return failureAnswer(provider, context, failure);
     // This request asks again. Those that arrive before it knows more do not wait as well.
@@ -317,7 +327,7 @@ export async function runProvider(provider, context) {
           signal: context.signal,
         }),
     });
-    slowFailure.delete(provider.id);
+    endPause(provider, context);
     if (result.requestAttempted !== false) await chargeBudget();
     const events = result.events || [];
     const adapterStatus = result.status || (result.rejected?.length ? "degraded" : "healthy");
@@ -377,8 +387,8 @@ export async function runProvider(provider, context) {
     if (remembered) remembered.keepMs = 0;
     const failed = { error, fetchedAt, durationMs, requestBudget, now: context.now };
     const answeredSince = remembered && remembered.now > context.now;
-    if (durationMs >= SLOW_FAILURE_MS && !answeredSince) slowFailure.set(provider.id, failed);
-    else slowFailure.delete(provider.id);
+    endPause(provider, context);
+    if (durationMs >= SLOW_FAILURE_MS && !answeredSince) slowFailure.set(askedForWindow ? windowKey(provider, context) : provider.id, failed);
     await chargeBudget().catch(() => {});
     failed.requestBudget = requestBudget;
     return failureAnswer(provider, context, failed);

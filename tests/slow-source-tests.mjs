@@ -10,8 +10,9 @@ import { SLOW_SOURCE_PAUSE_MS, orchestrateProviders, resetSourceAnswersForTests 
 
 const START = Date.UTC(2026, 11, 27, 18);
 const realFetch = globalThis.fetch;
-/** What NASA EONET does: "hangs", "breaks" (an error at once) or "answers". */
+/** What NASA EONET does: "hangs", "breaks" (an error at once), "answers", or "hangs on a month". */
 let eonet;
+let usgsHangs;
 let asked;
 
 const isEonet = (url) => new URL(String(url)).hostname === "eonet.gsfc.nasa.gov";
@@ -22,14 +23,16 @@ beforeEach(() => {
   resetSourceAnswersForTests();
   mock.timers.enable({ apis: ["Date", "setTimeout"], now: START });
   eonet = "hangs";
+  usgsHangs = false;
   asked = 0;
   globalThis.fetch = (url, { signal } = {}) => {
-    if (new URL(String(url)).hostname === "earthquake.usgs.gov") return Promise.resolve(Response.json({ type: "FeatureCollection", features: [quake] }));
+    const never = () => new Promise((resolve, reject) => { signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true }); });
+    if (new URL(String(url)).hostname === "earthquake.usgs.gov") return usgsHangs ? never() : Promise.resolve(Response.json({ type: "FeatureCollection", features: [quake] }));
     if (!isEonet(url)) return Promise.reject(Error(`unexpected request to ${url}`));
     asked += 1;
-    if (eonet === "answers") return Promise.resolve(Response.json({ events: [fire] }));
+    if (eonet === "answers" || (eonet === "hangs on a month" && !String(url).includes("days=30"))) return Promise.resolve(Response.json({ events: [fire] }));
     if (eonet === "breaks") return Promise.resolve(new Response("down", { status: 503 }));
-    return new Promise((resolve, reject) => { signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true }); });
+    return never();
   };
 });
 afterEach(() => {
@@ -89,7 +92,7 @@ test("after the minute one visitor asks again, and those who arrive meanwhile do
   await settle();
   assert.equal(asked, 2, "asked once more");
   let quick = null;
-  const meanwhile = feedFor({ hours: 24 }).then((feed) => { quick = feed; });
+  const meanwhile = feedFor().then((feed) => { quick = feed; });
   await settle();
   assert.equal(quick?.sourceStatus.eonet.status, "unavailable", "the second visitor has its answer while the first still waits");
   assert.equal(asked, 2);
@@ -106,10 +109,13 @@ test("a source that comes back is shown at once when it is asked again", async (
   const back = await visit();
   assert.equal(back.eonet.status, "healthy");
   assert.equal(back.eonet.count, 1);
-  // The old failure is over, also when the source has to be asked again for another reason.
-  const other = await visit({ hours: 24 });
-  assert.equal(other.eonet.status, "healthy");
-  assert.equal(asked, 3);
+  // The old failure is over, also when the source has to be asked again soon: it breaks for another window.
+  eonet = "breaks";
+  await visit({ hours: 24 });
+  eonet = "answers";
+  const before = asked;
+  assert.equal((await visit()).eonet.status, "healthy");
+  assert.equal(asked, before + 1);
 });
 
 test("the last good reports stay, marked old, without waiting", async () => {
@@ -146,9 +152,34 @@ test("a fast failure after a slow one ends the pause", async () => {
 });
 
 test("a visit that had little time left says nothing about the source", async () => {
-  assert.equal((await visit({ deadlineMs: 1000 })).eonet.status, "unavailable");
+  // 4 s: what is left when the stored read has used all the time it may use.
+  for (const deadlineMs of [1000, 4000]) {
+    eonet = "hangs";
+    assert.equal((await visit({ deadlineMs })).eonet.status, "unavailable");
+    const before = asked;
+    await visit({ deadlineMs });
+    assert.equal(asked, before + 1, "the source never had a fair chance");
+  }
+});
+
+test("a source that hangs on a month still answers for a day", async () => {
+  eonet = "hangs on a month";
+  assert.ok((await visit({ hours: 720 })).waited >= 7000);
+  assert.equal((await visit({ hours: 24 })).eonet.status, "healthy");
+  const before = asked;
+  const month = await visit({ hours: 720 });
+  assert.equal(month.waited, 0, "the month is still paused after the day was answered");
+  assert.equal(month.eonet.stale, true);
+  assert.equal(asked, before);
+});
+
+test("a source that ignores the window is paused once for all windows", async () => {
   eonet = "answers";
-  assert.equal((await visit()).eonet.status, "healthy", "the source never had a fair chance");
+  usgsHangs = true;
+  assert.ok((await visit({ hours: 720 })).waited >= 7000);
+  const day = await visit({ hours: 24 });
+  assert.equal(day.waited, 0);
+  assert.equal(day.feed.sourceStatus.usgs.status, "unavailable");
 });
 
 test("a slow failure does not overrule a newer good answer", async () => {

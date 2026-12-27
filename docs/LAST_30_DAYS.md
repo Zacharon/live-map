@@ -1,8 +1,8 @@
 ## 2026-12-27 - One silent source no longer slows down every visitor (branch perf/slow-source-20261227)
 
 - NASA EONET stopped answering several times that day. Each request for the feed then took 8 seconds instead of half a second, because every one of them asked it again and waited.
-- Now one request waits. For the next minute the others show that the source is down, with its last good reports marked old, and do not wait. Then one request asks again.
-- A source that fails within 2 seconds is still asked again by the next request. The price: a source that was silent can come back up to a minute late.
+- Now one request waits. For the rest of a minute the others show that the source is down, with its last good reports marked old, and do not wait. Then one request asks again.
+- A source that fails within 4 seconds is still asked again by the next request. The price: a source that was silent can come back up to a minute late.
 
 ## 2026-12-27 - Limits on what a source may send, and clearer answers when something is missing (branch fix/small-honest-fixes-20261227)
 
