@@ -57,6 +57,12 @@
 - The list's first order is now called Top: serious reports, then what most outlets report, then the rest. US weather warnings no longer fill it.
 - The first real country pack from CAIRN is published, and the Cloudflare copy of the site reads it.
 
+## 2026-12-26 - The feed no longer asks every source for every visitor (branch perf/keep-source-answers-20261226)
+
+- A source's answer is used again until that source is due for its next refresh: 2 minutes for earthquakes, storms, wildfires and US weather warnings, 10 for GDACS. A server that is already running then answers in about 0.1 seconds instead of 1 to 2 (measured on a PC against the real sources).
+- A source that fails is asked again by the next request, and an incomplete answer after 5 minutes at most.
+- "Checked ... ago" on the first screen and the profile pages now gives the age of the oldest answer shown, not of the page.
+
 ## 2026-12-25 - Wrong facts corrected (branch claude/wrong-facts-fixes-20261225)
 
 Each has a test in `tests/wrong-facts-tests.mjs` that fails on the old behaviour:

@@ -7,6 +7,7 @@ import { after, test } from "node:test";
 import { installUpstream, usgsQuake } from "./lib/upstream.mjs";
 import { startSite } from "./lib/site.mjs";
 import { launch } from "./lib/browser.mjs";
+import { resetSourceAnswersForTests } from "../../src/data/providers/orchestrator.js";
 
 /** @typedef {"A" | "ABC"} Fixture */
 /** @typedef {{ title: string, body: string, tag: string }} Note */
@@ -100,6 +101,8 @@ test("turning on notifications and saving a watch lists it without alerting", as
 
 test("a refresh with a new nearby report B and a far report C alerts once, for B", async () => {
   fixture = "ABC";
+  // Two minutes later: the server's kept answers are over, so this refresh asks the sources again.
+  resetSourceAnswersForTests();
   await page.click("#refreshNow");
   await page.waitFor(`document.querySelector('#eventList [data-event-detail="usgs:golden-far"]')`);
   await page.waitFor(`${settled} && /refreshed/i.test(document.querySelector('#refreshNow').textContent)`);

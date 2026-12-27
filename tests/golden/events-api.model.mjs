@@ -4,12 +4,16 @@
 // directly with the real provider registry and real adapters. Only
 // globalThis.fetch is stubbed (tests/golden/lib/upstream.mjs routes). Three
 // controlled providers (usgs, eonet, nws-alerts) get a generated upstream
-// outcome per run, and each may start the run with its daily request budget
-// exhausted; every other host gets the shared lib's fast 503. A no-op
+// outcome per run; every other host gets the shared lib's fast 503. A no-op
 // providerCache is passed so the durable cache does not add state; the
 // orchestrator's module-level last-success memory does persist across runs, so
-// the model tracks it (a failure after an earlier success is `degraded` with
-// the earlier records, otherwise `unavailable` with none).
+// the model tracks it. Before each run the request clock moves on by a generated
+// step and the time window is chosen again:
+//   - inside a provider's refresh period its last good answer is used again and
+//     the provider is not contacted, whatever its upstream would do now. EONET
+//     takes the window in its request, so there only for the same window;
+//   - after it, a failure is `degraded` with the earlier records, or
+//     `unavailable` with none when there never was a good answer.
 //
 // Invariants checked for every generated outcome vector:
 //   1. every enabled provider has exactly one sourceStatus entry and one providerResult;
@@ -19,6 +23,8 @@
 //   4. systemStatus depends only on (status multiset, event count): the same
 //      key always maps to the same value, and it matches the reachable branches;
 //   5. every sourceStatus status is in the literal set the code can produce;
+//   6. a provider is contacted exactly when the model says its answer is due, and
+//      `cached` and `stale` say which of the two kinds of old answer was used.
 // Separate tests pin the major-provider-outage branch and NWS date validation.
 //
 // Run: node tests/golden/events-api.model.mjs
@@ -55,12 +61,16 @@ const PROVIDER_STATUSES = new Set(["healthy", "degraded", "unavailable", "config
  */
 
 /** @typedef {"usgs" | "eonet" | "nws-alerts"} ControlledId */
-/** @typedef {{ status: "healthy" | "degraded" | "unavailable", ids: string[] }} ModelEntry */
+/** @typedef {{ status: "healthy" | "degraded" | "unavailable", ids: string[], asked: boolean, cached: boolean, stale: boolean }} ModelEntry */
 
 /** @type {Record<ControlledId, string>} */
 const HOSTS = { usgs: "earthquake.usgs.gov", eonet: "eonet.gsfc.nasa.gov", "nws-alerts": "api.weather.gov" };
 /** @type {ControlledId[]} */
 const CONTROLLED = ["usgs", "eonet", "nws-alerts"];
+/** All three refresh every two minutes (src/data/providers/scheduling.js). Written out, so a changed period shows here. */
+const PERIOD_MS = 120_000;
+/** The providers whose request names the time window. */
+const WINDOWED = new Set(["eonet"]);
 
 /**
  * Valid records sit 3 degrees of latitude apart so deduplication never merges them;
@@ -124,6 +134,24 @@ const outcomeArb = fc.oneof(
 /** @type {fc.Arbitrary<Record<ControlledId, Outcome>>} */
 const runArb = fc.record({ usgs: outcomeArb, eonet: outcomeArb, "nws-alerts": outcomeArb });
 
+/** How far the clock moves before a run: both sides of the end of a period, and well past it. */
+const stepArb = fc.oneof(fc.constantFrom(0, 1, PERIOD_MS / 2, PERIOD_MS - 1), { arbitrary: fc.constantFrom(PERIOD_MS, PERIOD_MS + 1, 3 * PERIOD_MS), weight: 2 });
+/**
+ * These five run first and in this order, so chance never decides whether a state is reached.
+ * @param {Outcome} outcome
+ */
+const all = (outcome) => ({ usgs: outcome, eonet: outcome, "nws-alerts": outcome });
+/** @type {[Record<ControlledId, Outcome>, number, number][]} */
+const EVERY_STATE = [
+  [all({ kind: "ok", valid: 2, invalid: 0 }), PERIOD_MS, 168], // asked
+  [all({ kind: "network-error" }), PERIOD_MS - 1, 168], // kept to the last moment
+  [all({ kind: "network-error" }), 0, 24], // EONET asked for the other window, the others kept
+  [all({ kind: "network-error" }), 0, 168], // EONET is known to be down, so its first answer is over too
+  [all({ kind: "network-error" }), 1, 168], // due, asked and down: the old answer, marked old
+];
+/** Both windows hold every record the runs can make, so only the choice of answer depends on them. */
+const hoursArb = fc.constantFrom(24, 168);
+
 /**
  * Reference for systemStatus under this harness. Every uncontrolled provider
  * either makes no request (activation gate, nvd/eia/fred without targets) or
@@ -143,8 +171,10 @@ function expectedSystemStatus(expected, statuses, eventCount) {
 }
 
 /** Model of the orchestrator's module-level last-success memory, keyed by provider. */
-/** @type {Map<ControlledId, string[]>} */
+/** @type {Map<ControlledId, { ids: string[], status: "healthy" | "degraded", at: number, hours: number }>} */
 const lastSuccessModel = new Map();
+/** The request clock. Records are dated from it too. */
+let clock = Date.now();
 /** @type {Map<string, string>} */
 const systemStatusByKey = new Map();
 let runCounter = 0;
@@ -163,7 +193,7 @@ const upstream = installUpstream(CONTROLLED.map((id) => (url) => {
   if (outcome.kind === "network-error") throw new TypeError("fetch failed");
   if (outcome.kind === "http-error") return new Response("upstream error", { status: outcome.status });
   if (outcome.kind === "malformed") return new Response("{ not json", { status: 200, headers: { "content-type": "application/json" } });
-  const now = Date.now();
+  const now = clock;
   const records = [
     ...Array.from({ length: outcome.valid }, (_, index) => validRecord(id, `${currentRun[id]}-v${index}`, index, now)),
     ...Array.from({ length: outcome.invalid }, (_, index) => invalidRecord(id, `${currentRun[id]}-x${index}`)),
@@ -176,20 +206,27 @@ after(() => upstream.restore());
 /**
  * Advance the model for one run and return the expected entry per controlled provider.
  * @param {Record<ControlledId, Outcome>} outcomes
+ * @param {number} hours
  * @returns {Record<ControlledId, ModelEntry>}
  */
-function stepModel(outcomes) {
+function stepModel(outcomes, hours) {
   /** @type {Partial<Record<ControlledId, ModelEntry>>} */
   const expected = {};
   for (const id of CONTROLLED) {
     const outcome = outcomes[id];
-    if (outcome.kind === "ok") {
+    const last = lastSuccessModel.get(id);
+    if (last && clock - last.at < PERIOD_MS && (!WINDOWED.has(id) || last.hours === hours)) {
+      expected[id] = { status: last.status, ids: last.ids, asked: false, cached: true, stale: false };
+    } else if (outcome.kind === "ok") {
       const ids = Array.from({ length: outcome.valid }, (_, index) => eventId(id, `${currentRun[id]}-v${index}`));
-      lastSuccessModel.set(id, ids);
-      expected[id] = { status: outcome.invalid > 0 ? "degraded" : "healthy", ids };
+      const status = outcome.invalid > 0 ? "degraded" : "healthy";
+      lastSuccessModel.set(id, { ids, status, at: clock, hours });
+      expected[id] = { status, ids, asked: true, cached: false, stale: false };
     } else {
-      const cached = lastSuccessModel.get(id);
-      expected[id] = cached ? { status: "degraded", ids: cached } : { status: "unavailable", ids: [] };
+      // A failure also ends the kept answer of the other window: the provider is known to be down.
+      if (last) last.at = -Infinity;
+      expected[id] = last ? { status: "degraded", ids: last.ids, asked: true, cached: true, stale: true }
+        : { status: "unavailable", ids: [], asked: true, cached: false, stale: false };
     }
   }
   return /** @type {Record<ControlledId, ModelEntry>} */ (expected);
@@ -198,14 +235,18 @@ function stepModel(outcomes) {
 /**
  * One orchestration run against the model.
  * @param {Record<ControlledId, Outcome>} outcomes
+ * @param {number} [step] how far the clock moves first
+ * @param {number} [hours]
  */
-async function runOnce(outcomes) {
+async function runOnce(outcomes, step = PERIOD_MS, hours = 168) {
   runCounter += 1;
+  clock += step;
   current = outcomes;
   currentRun = { usgs: `u${runCounter}`, eonet: `e${runCounter}`, "nws-alerts": `n${runCounter}` };
-  const expected = stepModel(outcomes);
-  const result = await orchestrateProviders({ now: Date.now(), hours: 168, env: {}, providerCache: noopCache });
-  return { expected, result };
+  const expected = stepModel(outcomes, hours);
+  const before = upstream.calls.length;
+  const result = await orchestrateProviders({ now: clock, hours, env: {}, providerCache: noopCache });
+  return { expected, result, contacted: new Set(upstream.calls.slice(before).map((call) => call.host)) };
 }
 
 // Runs first, while the orchestrator's last-success memory is empty: every
@@ -226,8 +267,8 @@ test("every attempted provider failing is a major-provider-outage", async () => 
 
 test("per-provider status machine holds for arbitrary upstream outcomes", async () => {
   await fc.assert(
-    fc.asyncProperty(runArb, async (outcomes) => {
-      const { expected, result } = await runOnce(outcomes);
+    fc.asyncProperty(runArb, stepArb, hoursArb, async (outcomes, step, hours) => {
+      const { expected, result, contacted } = await runOnce(outcomes, step, hours);
 
       // 1. exactly one status entry and one result per enabled provider
       assert.deepEqual(Object.keys(result.sourceStatus).sort(), enabledIds);
@@ -239,6 +280,9 @@ test("per-provider status machine holds for arbitrary upstream outcomes", async 
         assert.equal(status.status, expected[id].status, `${id} status for ${JSON.stringify(outcomes[id])}`);
         assert.equal(status.ok, expected[id].status === "healthy" || expected[id].status === "degraded");
         assert.equal(status.count, expected[id].ids.length);
+        assert.equal(status.cached, expected[id].cached, `${id} cached`);
+        assert.equal(status.stale, expected[id].stale, `${id} stale`);
+        assert.equal(contacted.has(HOSTS[id]), expected[id].asked, `${id} contacted ${step} ms later with a window of ${hours} hours`);
       }
 
       // 3. events are exactly the union of the model's per-provider records
@@ -260,9 +304,8 @@ test("per-provider status machine holds for arbitrary upstream outcomes", async 
         assert.ok(PROVIDER_STATUSES.has(entry.status), `${id} has unknown status ${entry.status}`);
       }
     }),
-    { numRuns: 12 },
+    { examples: EVERY_STATE, numRuns: EVERY_STATE.length + 18 },
   );
-  assert.ok(upstream.calls.some((call) => call.host === HOSTS.usgs));
 });
 
 /** NWS clock fields: a valid ISO time, a junk string, a blank, or absent. */

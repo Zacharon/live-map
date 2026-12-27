@@ -11,7 +11,7 @@ import { readPack } from '../profiles/pack.js';
 import {
   AROUND_KM, COAST_KM, around, conflict, countByCountry, countryCode, dayText, figureText, figures, gaps, leadership, profileUrl, readId, reportCount, reportsIn, searchPack,
 } from '../profiles/profile-model.js';
-import { checkedSources, distanceText, drawable, kindAnswered, sortReports, weekWords, worldReports } from './near-model.js';
+import { checkedAt, checkedSources, distanceText, drawable, kindAnswered, sortReports, weekWords, worldReports } from './near-model.js';
 import { ageText, headlineList, make, outLink, reportFacts, reportRow } from './report-list.js';
 import { createLinkMap } from './link-map.js';
 import { createTimeStrip, momentText } from './time-strip.js';
@@ -390,7 +390,7 @@ function render() {
 
 function renderState() {
   const facts = state.pack ? `Facts from ${dayText(state.pack.builtAt.slice(0, 10))}.` : '';
-  const reports = state.brief && state.past ? ' Reports from our archive.' : state.brief ? ` Reports checked ${formatAge(Date.now() - Math.min(Date.now(), Number(state.brief.generatedAt) || Date.now()))}.` : state.offline ? ' Reports did not load.' : ' Loading reports.';
+  const reports = state.brief && state.past ? ' Reports from our archive.' : state.brief ? ` Reports checked ${formatAge(Date.now() - checkedAt(state.brief))}.` : state.offline ? ' Reports did not load.' : ' Loading reports.';
   el('profileState').textContent = `${facts}${reports}`;
 }
 

@@ -76,7 +76,7 @@ async function fetchBlueskyOfficialPosts(context, provider) {
     .filter(Boolean)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   const failed = results.length - fulfilled.length;
-  return { posts, warnings: failed ? [`${failed} of ${results.length} official Bluesky accounts could not be read.`] : [] };
+  return { posts, status: failed ? "degraded" : undefined, warnings: failed ? [`${failed} of ${results.length} official Bluesky accounts could not be read.`] : [] };
 }
 
 function recordsForPayload(provider, payload) {
@@ -107,13 +107,14 @@ export async function fetchOpenNewsSocialSignals(context = {}) {
     return { events: [], observations: [], rejected: [], status: "configuration-required", requestAttempted: false, safeError: `${provider.name} has an approved configuration boundary but no polling is enabled without a reviewed channel allowlist.` };
   }
   if (provider.id === "bluesky") {
-    const { posts, warnings } = await fetchBlueskyOfficialPosts(context, provider);
+    const { posts, status, warnings } = await fetchBlueskyOfficialPosts(context, provider);
     const observations = posts.slice(0, 25).map((item) => normalizeOpenSignal(item, provider, new Date(context.now)));
     return {
       events: [],
       observations,
       rejected: [],
       receivedCount: observations.length,
+      status,
       warnings: [...warnings, "Bluesky posts come from official agency accounts and remain metadata-only observations."],
     };
   }

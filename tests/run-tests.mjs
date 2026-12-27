@@ -16,7 +16,7 @@ import { createNormalizedEvent, severityLabelFromScore, validateNormalizedEvent 
 import { arePotentialDuplicates, mergeDuplicateEvents } from "../src/events/event-deduplication.js";
 import { normalizeUsgsFeature } from "../src/data/providers/usgs.js";
 import { normalizeEonetEvent } from "../src/data/providers/eonet.js";
-import { orchestrateProviders } from "../src/data/providers/orchestrator.js";
+import { orchestrateProviders, resetSourceAnswersForTests } from "../src/data/providers/orchestrator.js";
 import { IMPLEMENTATION_STATUSES, MASTER_SOURCE_REGISTRY, SOURCE_ACCESS_CLASSIFICATIONS, SOURCE_DOMAINS, SOURCE_QUALITY_TIERS, VERIFICATION_STATES, filterSources, sourceRegistryStats, validateSourceRegistry } from "../src/sources/master-source-registry.js";
 import { normalizeNwsAlert, nwsSeverityScore, representativeNwsPoint } from "../src/data/providers/nws.js";
 import { fetchGdacsEvents, gdacsSeverityScore, gdacsUrls, normalizeGdacsFeature, representativeGdacsPoint } from "../src/data/providers/gdacs.js";
@@ -129,6 +129,8 @@ function test(name, fn) {
 
 async function runPendingTests() {
   for (const { name, fn } of pendingTests) {
+  // Each test gives the sources its own answers, so none may see what an earlier test left behind.
+  resetSourceAnswersForTests();
   try {
     const result = fn();
     if (result && typeof result.then === "function") {
