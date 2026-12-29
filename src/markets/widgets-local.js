@@ -161,14 +161,13 @@ export const portfolioWidget = {
   mount(api) {
     let holdings = readSavedHoldings(api.env.storage);
     let saved = true;
-    const prices = () => { const map = new Map(); for (const [key, points] of api.session.get("closes") || []) { const symbol = key.split(" · ")[0]; const last = points.at(-1); if (!map.has(symbol)) map.set(symbol, { close: last.close, date: last.date }); } return map; };
     const persist = async () => { saved = (await api.commands.run("markets.portfolio.save", { holdings: holdings.map(({ cost, ...rest }) => (cost === null ? rest : { ...rest, cost })) }, { actor: "person" })).ok; };
     const draw = (error = "") => {
-      const { lines, totals } = valuePortfolio(holdings, prices());
+      const { lines, totals } = valuePortfolio(holdings, api.session.get("closes"));
       api.body.innerHTML = '<form class="mw-form" data-add><label>Symbol<input name="symbol" required maxlength="15" autocomplete="off"></label><label>Quantity<input name="quantity" required inputmode="decimal"></label><label>Cost per unit (optional)<input name="cost" inputmode="decimal"></label><label>Currency<input name="currency" value="USD" maxlength="3"></label><button type="submit">Add</button></form>' +
         (error ? '<p class="mw-warn" role="alert">' + esc(error) + "</p>" : "") +
         (lines.length ? '<div class="mw-scroll"><table class="mw-table"><thead><tr><th scope="col">Symbol</th><th scope="col">Qty</th><th scope="col">Price</th><th scope="col">Value</th><th scope="col">Gain</th><th scope="col"><span class="mw-sr">Remove</span></th></tr></thead><tbody>' +
-          lines.map((l, i) => "<tr><th scope=\"row\">" + esc(l.symbol) + " <small>" + l.currency + "</small></th><td>" + fmt(l.quantity, 4).replace(/\.?0+$/, "") + "</td><td>" + (l.price === null ? "No price in your file" : fmt(l.price, 2) + " <small>" + esc(l.priceDate) + "</small>") + "</td><td>" + fmt(l.value) + '</td><td data-dir="' + dirOf(l.gain) + '">' + fmtSigned(l.gain, 2) + '</td><td><button type="button" data-remove="' + i + '" aria-label="Remove ' + esc(l.symbol) + '">×</button></td></tr>').join("") +
+          lines.map((l, i) => "<tr><th scope=\"row\">" + esc(l.symbol) + " <small>" + l.currency + "</small></th><td>" + fmt(l.quantity, 4).replace(/\.?0+$/, "") + "</td><td>" + (l.price === null ? "No " + l.currency + " price in your file" : fmt(l.price, 2) + " <small>" + esc(l.priceDate) + "</small>") + "</td><td>" + fmt(l.value) + '</td><td data-dir="' + dirOf(l.gain) + '">' + fmtSigned(l.gain, 2) + '</td><td><button type="button" data-remove="' + i + '" aria-label="Remove ' + esc(l.symbol) + '">×</button></td></tr>').join("") +
           "</tbody></table></div>" + Object.entries(totals).map(([c, t]) => '<p class="mw-total">' + c + " total of " + t.known + " priced line" + (t.known === 1 ? "" : "s") + ": <strong>" + fmt(t.value) + "</strong>" + (t.unknown ? " <small>(" + t.unknown + " unknown, excluded)</small>" : "") + "</p>").join("") : messageHtml("empty", "No holdings. Add some above. Prices come only from the closes file in Watchlist."));
       api.status({ state: lines.length ? "local" : "empty", source: { name: "Your holdings and your file" }, note: saved ? "kept in this browser" : "could not save (storage blocked)" });
     };

@@ -3,7 +3,7 @@
 // its source and data time in the footer, and shows unknown values as Unknown.
 import { ecbSeries } from "../dashboards/ecb-reference-rates.js";
 import { loadHoldings } from "../markets/portfolio.js";
-import { valuePortfolio } from "../markets/portfolio.js";
+import { closesFor, valuePortfolio } from "../markets/portfolio.js";
 import { dirOf, esc, fmt, fmtSigned, link, loadInto, messageHtml } from "../markets/widget-kit.js";
 import { bindChart, chartMarkup, miniBars, valueText } from "./chart.js";
 import { TRANSACTION_CODES } from "./insiders.js";
@@ -383,31 +383,29 @@ export const scenarioWidget = {
     const draw = () => {
       const holdings = loadHoldings(api.env.storage?.getItem(PORTFOLIO_KEY));
       const closes = api.session.get("closes");
-      const bySymbol = new Map();
-      for (const [key, points] of closes || []) { const sym = key.split(" · ")[0]; if (!bySymbol.has(sym)) bySymbol.set(sym, points); }
-      if (!holdings.length || !bySymbol.size) {
+      if (!holdings.length || !closes?.size) {
         api.body.innerHTML = messageHtml("empty", !holdings.length ? "No holdings saved. Add them in Portfolio calculator." : "No closes loaded. Load a file in Watchlist; the scenario uses only your own closes.") + assumptions();
         api.status({ state: "empty", source: { name: "Your holdings and your file" } });
         return;
       }
-      const prices = new Map([...bySymbol].map(([sym, pts]) => [sym, { close: pts.at(-1).close, date: pts.at(-1).date }]));
-      const { lines } = valuePortfolio(holdings, prices);
+      const { lines } = valuePortfolio(holdings, closes);
       const groups = allocation(lines);
       const html = groups.map((g) => {
+        const pointsOf = (symbol) => closesFor(closes, { symbol, currency: g.currency });
         const priced = g.rows.filter((r) => isNum(r.weight));
-        const pv = portfolioVolatility(priced.map((r) => ({ symbol: r.symbol, weight: r.weight, points: bySymbol.get(r.symbol) })));
+        const pv = portfolioVolatility(priced.map((r) => ({ symbol: r.symbol, weight: r.weight, points: pointsOf(r.symbol) })));
         const syms = priced.map((r) => r.symbol).slice(0, 6);
         const corr = syms.length > 1 ? '<div class="mw-scroll"><table class="mw-table"><caption>Correlation of daily returns (shared dates)</caption><thead><tr><th scope="col"></th>' + syms.map((x) => '<th scope="col">' + esc(x) + "</th>").join("") + "</tr></thead><tbody>" +
-          syms.map((a) => '<tr><th scope="row">' + esc(a) + "</th>" + syms.map((b) => { if (a === b) return "<td>1.00</td>"; const c = correlation(bySymbol.get(a), bySymbol.get(b)); return '<td title="' + c.n + ' shared returns">' + (c.value === null ? "Too few" : fmt(c.value, 2)) + "</td>"; }).join("") + "</tr>").join("") + "</tbody></table></div>" : "";
+          syms.map((a) => '<tr><th scope="row">' + esc(a) + "</th>" + syms.map((b) => { if (a === b) return "<td>1.00</td>"; const c = correlation(pointsOf(a), pointsOf(b)); return '<td title="' + c.n + ' shared returns">' + (c.value === null ? "Too few" : fmt(c.value, 2)) + "</td>"; }).join("") + "</tr>").join("") + "</tbody></table></div>" : "";
         return '<h4 class="mw-group">' + esc(g.currency) + " holdings</h4>" +
           '<div class="mw-scroll"><table class="mw-table"><thead><tr><th scope="col">Symbol</th><th scope="col">Value</th><th scope="col">Weight</th><th scope="col">Volatility, annualised</th></tr></thead><tbody>' +
-          g.rows.map((r) => { const v = bySymbol.get(r.symbol) ? volatility(bySymbol.get(r.symbol)) : { value: null, n: 0 }; return '<tr><th scope="row">' + esc(r.symbol) + "</th><td>" + (isNum(r.value) ? fmt(r.value) : "No price in your file") + "</td><td>" + (isNum(r.weight) ? pct(r.weight * 100) : "Unknown") + '</td><td title="' + v.n + ' daily returns">' + (v.value === null ? "Too little history" : pct(v.value * 100)) + "</td></tr>"; }).join("") +
+          g.rows.map((r) => { const points = pointsOf(r.symbol), v = points ? volatility(points) : { value: null, n: 0 }; return '<tr><th scope="row">' + esc(r.symbol) + "</th><td>" + (isNum(r.value) ? fmt(r.value) : "No " + esc(g.currency) + " price in your file") + "</td><td>" + (isNum(r.weight) ? pct(r.weight * 100) : "Unknown") + '</td><td title="' + v.n + ' daily returns">' + (v.value === null ? "Too little history" : pct(v.value * 100)) + "</td></tr>"; }).join("") +
           "</tbody></table></div>" +
           '<p class="mw-total">Largest weight ' + (isNum(g.largestWeight) ? pct(g.largestWeight * 100) : "Unknown") + " · Concentration (HHI) " + (isNum(g.hhi) ? fmt(g.hhi, 3) : "Unknown") + (isNum(g.effectiveHoldings) ? " ≈ " + fmt(g.effectiveHoldings, 1) + " equal holdings" : "") +
           " · Portfolio volatility " + (pv.value === null ? "Unknown (needs 20 shared returns)" : pct(pv.value * 100) + " over " + pv.n + " shared returns") + (g.unknown ? " · " + g.unknown + " holding(s) without a price left out" : "") + "</p>" + corr;
       }).join("");
       api.body.innerHTML = html + assumptions();
-      api.status({ state: "local", source: { name: "Your holdings and your file" }, asOf: [...prices.values()].map((p) => p.date).sort().at(-1) });
+      api.status({ state: "local", source: { name: "Your holdings and your file" }, asOf: lines.map((l) => l.priceDate).filter(Boolean).sort().at(-1) });
     };
     const assumptions = () => '<details class="mw-assume"><summary>How this is worked out</summary><ul>' + SCENARIO_ASSUMPTIONS.map((a) => "<li>" + esc(a) + "</li>").join("") + "<li>HHI is the sum of squared weights: 1 means one holding, 1/n means n equal holdings.</li></ul></details>";
     api.onDestroy(api.session.on("closes", draw));
