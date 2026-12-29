@@ -18,7 +18,7 @@ const { PACKS } = await import('../src/overlays/packs/index.js');
 const { cameraQuery, MAX_CAMERA_SPAN_DEGREES, SECURITY_PACK } = await import('../src/overlays/packs/security.js');
 const { LIVE_PACK, LIVE_HOSTS } = await import('../src/overlays/packs/live.js');
 const { collectDefinitions, normalizeCollection } = await import('../src/overlays/definitions.js');
-const { expandSnapshot, SNAPSHOT_SCHEMA } = await import('../src/overlays/packs/_snapshot.js');
+const { expandSnapshot, snapshotLayer, SNAPSHOT_SCHEMA } = await import('../src/overlays/packs/_snapshot.js');
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 const files = walk(dataDir).filter((f) => f.endsWith('.json')).map((f) => ({ file: f, rel: path.relative(dataDir, f).split(path.sep).join('/'), body: JSON.parse(readFileSync(f, 'utf8')), bytes: statSync(f).size }));
@@ -173,6 +173,27 @@ test('definitions match their snapshot files (asOf, licence, sensitivity, kind, 
     assert.equal(d.static, true);
   }
   for (const rel of byRel.keys()) assert.ok(used.has(rel), `${rel} is not used by any definition`);
+});
+
+test('switching a layer off while its file loads does not break it for the next one who asks', async () => {
+  let answer;
+  let used = null;
+  globalThis.fetch = (url, options) => new Promise((resolve, reject) => {
+    used = options.signal ?? null;
+    options.signal?.addEventListener('abort', () => reject(options.signal.reason));
+    answer = () => resolve({ ok: true, status: 200, json: async () => ({ schema: SNAPSHOT_SCHEMA, asOf: '2026-01-01', fields: ['id'], rows: [[1, 2, 'a']] }) });
+  });
+  try {
+    const layer = snapshotLayer({ id: 'shared-file', file: 'shared-file-test.json', source: {} });
+    const first = new AbortController();
+    const left = layer.load({ signal: first.signal });
+    const stays = layer.load({ signal: new AbortController().signal });
+    first.abort();
+    await assert.rejects(left, { name: 'AbortError' });
+    answer();
+    assert.equal((await stays).features.length, 1);
+    assert.equal(used, null, 'the shared download belongs to no single caller');
+  } finally { globalThis.fetch = realFetch; }
 });
 
 test('each snapshot loads through its definition and passes the engine normaliser', async () => {

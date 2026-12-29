@@ -123,8 +123,13 @@ function startMap(L) {
   map = L.map('nearMap', { zoomSnap: 0.5, worldCopyJump: true, zoomControl: false });
   map.attributionControl.setPrefix(false);
   L.control.zoom({ position: 'topright' }).addTo(map);
-  // Without the tile server the bundled coastlines still say where things are.
-  ground = createCanvasTiles(L, { onFail: () => { addOfflineDarkLayer(map, L); } }).addTo(map);
+  // Without the tile server the bundled coastlines still say where things are. They cover the tiles, so they
+  // go again once tiles load.
+  let coastlines = null;
+  ground = createCanvasTiles(L, {
+    onFail: () => { coastlines ??= addOfflineDarkLayer(map, L); },
+    onLoad: () => { if (coastlines) { map.removeLayer(coastlines); coastlines = null; } },
+  }).addTo(map);
   marks = L.layerGroup().addTo(map);
 }
 

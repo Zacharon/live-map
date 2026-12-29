@@ -3,7 +3,9 @@
 // known point, and events it could only place at a district, province, region or country centre.
 // Importing this file loads nothing. See docs/CONFLICT_DATA.md; rebuild with
 // scripts/overlays/fetch-ucdp.mjs.
-import { LICENSES } from './_snapshot.js';
+import { LICENSES, abortable } from './_snapshot.js';
+
+export { abortable };
 
 const FILE_BASE = new URL('../../../data/overlays/', import.meta.url);
 const SCHEMA = 'live-map-overlay-snapshot/1';
@@ -44,17 +46,6 @@ export const DATE_PRECISION = Object.freeze({
 export const isApproximate = (wherePrec) => !(wherePrec === 1 || wherePrec === 2);
 
 const cache = new Map();
-/** Waits for a shared promise, or stops waiting when this caller's signal aborts. The promise itself carries on. */
-export function abortable(promise, signal) {
-  if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise((resolve, reject) => {
-    const stop = () => reject(signal.reason);
-    signal.addEventListener('abort', stop, { once: true });
-    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
-  });
-}
-
 // The fetch takes no signal: the promise is cached and shared, so no one caller may cancel it.
 function loadFile(file) {
   if (!cache.has(file)) {

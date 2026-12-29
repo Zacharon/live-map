@@ -9,11 +9,9 @@ export const SORT_OPTIONS = [
   ["highest-severity", "Highest severity"],
   ["highest-confidence", "Highest confidence"],
   ["most-corroborated", "Most corroborated"],
-  ["highest-impact", "Highest potential impact"],
   ["attention-priority", "Inspection priority · heuristic"],
   ["source-freshness", "Source freshness"],
   ["country", "Country name"],
-  ["distance", "Closest to selected location"],
 ];
 
 export const GROUP_OPTIONS = [
@@ -49,11 +47,9 @@ export function sortEvents(events, sortBy = "highest-severity") {
     else if (sortBy === "highest-severity") result = (severityScore(b) ?? -1) - (severityScore(a) ?? -1);
     else if (sortBy === "highest-confidence") result = (finiteNumber(b.confidence) ?? -1) - (finiteNumber(a.confidence) ?? -1);
     else if (sortBy === "most-corroborated") result = (finiteNumber(b.corroborationScore) ?? -1) - (finiteNumber(a.corroborationScore) ?? -1);
-    else if (sortBy === "highest-impact") result = (finiteNumber(b.impactScore) ?? -1) - (finiteNumber(a.impactScore) ?? -1);
     else if (sortBy === "attention-priority") result = (finiteNumber(b.attentionScore) ?? -1) - (finiteNumber(a.attentionScore) ?? -1);
     else if (sortBy === "source-freshness") result = (finiteNumber(b.freshnessScore) ?? -1) - (finiteNumber(a.freshnessScore) ?? -1);
     else if (sortBy === "country") result = String(a.country || "").localeCompare(String(b.country || ""));
-    else if (sortBy === "distance") result = (finiteNumber(a.distanceKm) ?? 999999) - (finiteNumber(b.distanceKm) ?? 999999);
     if (!Number.isFinite(result) && !Number.isNaN(result)) return result;
     if (Number.isNaN(result)) result = 0;
     if (result === 0) result = (timestamp(b, "occurredAt") === timestamp(a, "occurredAt")) ? 0 : timestamp(b, "occurredAt") - timestamp(a, "occurredAt");
