@@ -1,3 +1,7 @@
+## 2026-12-29 - Wait for the More menu to open in the phone browser test
+
+On a busy machine the test could try to click Space while the menu was still below the screen. It now waits for More to expand and finish sliding into view before clicking Space or Markets. Both clicks still have to reach the visible button. The site itself is unchanged.
+
 ## 2026-12-27 - One silent source no longer slows down every visitor (branch perf/slow-source-20261227)
 
 - NASA EONET stopped answering several times that day. Each request for the feed then took 8 seconds instead of half a second, because every one of them asked it again and waited.
