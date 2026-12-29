@@ -45,6 +45,12 @@ export function createDeskStore({ fetchJson, now = () => Date.now(), onChange = 
     await Promise.allSettled(ids.map((id) => loadFeed(id, signal)));
   }
 
+  async function loadOnce(feedIds) {
+    const controller = new AbortController();
+    inflight.add(controller);
+    try { await Promise.allSettled(feedIds.map((id) => loadFeed(id, controller.signal))); } finally { inflight.delete(controller); }
+  }
+
   const poller = createPoller({ run: pollActive, intervalMs, isActive, doc, timers });
 
   function describe(entry) {
@@ -62,18 +68,18 @@ export function createDeskStore({ fetchJson, now = () => Date.now(), onChange = 
       const added = [...wanted].filter((id) => !active.has(id));
       active.clear();
       wanted.forEach((id) => active.add(id));
-      if (added.length && poller.started) { poller.refresh(); }
+      if (added.length && poller.started) {
+        // A round under way has its own list of feeds and refuses a refresh, so the new ones are asked here.
+        if (poller.running) void loadOnce(added);
+        else poller.refresh();
+      }
       emit();
     },
     activeFeeds: () => [...active],
     startPolling() { poller.start(); },
     stopPolling() { poller.stop(); },
     polling: () => poller.started,
-    async loadOnce(feedIds) {
-      const controller = new AbortController();
-      inflight.add(controller);
-      try { await Promise.allSettled(feedIds.map((id) => loadFeed(id, controller.signal))); } finally { inflight.delete(controller); }
-    },
+    loadOnce,
     async loadCameras(sourceId, signal) {
       const entry = cameras.get(sourceId);
       if (!entry || destroyed) return entry;
@@ -100,7 +106,8 @@ export function createDeskStore({ fetchJson, now = () => Date.now(), onChange = 
       } catch { return {}; }
     },
     allIncidents() { return INCIDENT_FEEDS.flatMap((feed) => incidents.get(feed.id).items); },
-    incidentsInBounds(bounds) { return this.allIncidents().filter((item) => item.placed && inBounds(item, bounds)); },
+    // For the map: rows of the feeds that are switched on. A feed keeps its rows when it is switched off.
+    incidentsInBounds(bounds) { return this.allIncidents().filter((item) => active.has(item.feedId) && item.placed && inBounds(item, bounds)); },
     camerasNear(center, { radiusKm = 25, limit = 12 } = {}) {
       return [...cameras.values()].flatMap((entry) => entry.items)
         .map((item) => ({ item, km: haversineKm(center, item) })).filter((row) => row.km <= radiusKm)
