@@ -63,11 +63,22 @@ test('a visitor can explore Space, replay a contact, compare prices, switch citi
   await page.waitFor("!location.search.includes('scope=viewport')");
   assert.equal(await page.evaluate("document.querySelectorAll('.city-reference').length"),0);
   await page.size(390,844,true);
-  await page.click('[data-phone-sheet=more]');
+  async function openMore() {
+    await page.click('button[data-phone-sheet=more]');
+    // The tab expands before the sheet finishes sliding up. A click during the
+    // transition can miss even after the browser helper's usual click delay.
+    await page.waitFor(`(() => {
+      const sheet = document.querySelector('#moreSheet');
+      const style = getComputedStyle(sheet);
+      return document.querySelector('button[data-phone-sheet=more][aria-expanded=true]') &&
+        style.visibility === 'visible' && style.transform === 'none';
+    })()`);
+  }
+  await openMore();
   await page.click('#moreSheet [data-space-lens]');
   await page.waitFor("document.querySelector('#orbitDesk').getBoundingClientRect().height > 0");
-  await page.click('[data-phone-sheet=more]');
-  await page.click('[data-markets]');
+  await openMore();
+  await page.click('#moreSheet [data-markets]');
   await page.waitFor("document.querySelector('#marketsDialog').open");
   assert.equal(await page.evaluate("document.querySelector('#marketsDialog').scrollWidth <= document.querySelector('#marketsDialog').clientWidth"),true);
   await page.click('#marketsDialog a[href="/sources"]');
