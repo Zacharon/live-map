@@ -664,6 +664,39 @@ test("Bluesky reads official agency author feeds instead of the refused keyword 
   }), /403/);
 });
 
+test("Hacker News, Wikimedia and YouTube records keep their own link, id, time and author", async () => {
+  const read = async (id, env, payload) => (await fetchOpenNewsSocialSignals({
+    provider: { id, name: id, sourceTier: "tier-5-discovery-only" }, env, now: "2026-12-29T06:00:00Z", fetchJson: async () => payload,
+  })).observations;
+
+  const hits = [
+    { objectID: "101", title: "Dam under review", url: "https://example.org/dam", author: "ann", points: 12, created_at: "2026-12-29T01:00:00Z" },
+    { objectID: "102", title: "Ask HN: flood maps?", author: "bob", points: 3, created_at: "2026-12-29T02:00:00Z" },
+  ];
+  const [story, ask] = await read("hacker-news", { HACKER_NEWS_ENABLED: "true" }, { hits });
+  assert.equal(story.url, "https://example.org/dam");
+  assert.equal(ask.url, "https://news.ycombinator.com/item?id=102", "a post without a link opens on Hacker News");
+  assert.deepEqual([ask.externalId, ask.authorHandle, ask.observedAt, ask.engagement], ["102", "bob", "2026-12-29T02:00:00.000Z", 3]);
+  assert.equal(story.sourceOrganizationId, ask.sourceOrganizationId, "two posters are not two independent sources");
+
+  const recentchanges = [
+    { type: "edit", title: "Lake Nyos", rcid: 9001, revid: 555, timestamp: "2026-12-29T03:00:00Z", user: "Ann" },
+    { type: "log", title: "File:A b.png", rcid: 9002, revid: 0, timestamp: "2026-12-29T03:01:00Z", user: "Bob" },
+  ];
+  const [edit, log] = await read("wikimedia", { WIKIMEDIA_ENABLED: "true" }, { query: { recentchanges } });
+  assert.equal(edit.url, "https://en.wikipedia.org/w/index.php?diff=555");
+  assert.equal(log.url, "https://en.wikipedia.org/wiki/File%3AA_b.png");
+  assert.equal(edit.observedAt, "2026-12-29T03:00:00.000Z");
+  assert.notEqual(edit.id, log.id);
+
+  const items = [{ id: { kind: "youtube#video", videoId: "abc123" }, snippet: { publishedAt: "2026-12-29T04:00:00Z", channelId: "UC1", channelTitle: "River Watch", title: "Levee walk", description: "On site" } }];
+  const [video] = await read("youtube", { YOUTUBE_ENABLED: "true", YOUTUBE_API_KEY: "test" }, { items });
+  assert.equal(video.url, "https://www.youtube.com/watch?v=abc123");
+  assert.deepEqual([video.title, video.excerpt, video.publisher, video.channelId, video.observedAt], ["Levee walk", "On site", "River Watch", "UC1", "2026-12-29T04:00:00.000Z"]);
+
+  for (const record of [story, ask, edit, log, video]) assert.doesNotMatch(record.url, /\.invalid/);
+});
+
 test("Feed registry drops the feeds that were dead on 2026-12-07", () => {
   const ids = new Set(OFFICIAL_FEED_REGISTRY.map((entry) => entry.id));
   for (const dead of ["un-news-security-council", "state-department-releases", "nato-newsroom", "noaa-space-weather", "who-don", "pubmed-new-noteworthy", "unocha-news", "reliefweb-updates"]) {

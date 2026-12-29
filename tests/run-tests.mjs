@@ -1525,6 +1525,22 @@ test("GDACS never turns a failed list into a count of zero", async () => {
   await assert.rejects(answer(down, () => ({ features: [drought] })), /503/, "no flood list means no flood answer");
 });
 
+test("GDACS keeps one id for a disaster while its episodes go up", async () => {
+  const feature = (episodeid, alertlevel) => ({
+    geometry: { type: "Point", coordinates: [10, 10] },
+    properties: { eventtype: "FL", eventid: 1102983, episodeid, name: `Flood, update ${episodeid}`, alertlevel, fromdate: "2026-06-08T00:00:00" },
+  });
+  const read = async (...features) => (await fetchGdacsEvents({ hours: 168, now: Date.UTC(2026, 5, 9), fetchJson: async () => ({ features }) })).events;
+  const [first] = await read(feature(9, "Green"));
+  const [next] = await read(feature(10, "Orange"));
+  assert.equal(next.id, first.id, "an update is the same flood, so it is not a new alert");
+  assert.equal(next.id, "gdacs:FL:1102983");
+  assert.equal(next.metadata.episodeId, 10);
+  for (const both of [await read(feature(9, "Green"), feature(10, "Orange")), await read(feature(10, "Orange"), feature(9, "Green"))]) {
+    assert.deepEqual(both.map((event) => event.title), ["Flood, update 10"], "the newest episode is kept in either order");
+  }
+});
+
 test("GDACS cross-provider earthquake reports can cluster without deleting source records", () => {
   const usgs = {
     id: "usgs:eq",

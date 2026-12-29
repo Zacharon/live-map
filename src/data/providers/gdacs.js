@@ -152,7 +152,9 @@ export function normalizeGdacsFeature(feature, now = new Date()) {
   const typeInfo = eventTypeInfo(properties.eventtype);
   const point = representativeGdacsPoint(feature?.geometry, feature?.bbox);
   if (!point) return { event: null, errors: ["missing usable geometry"] };
-  const providerEventId = [properties.eventtype, properties.eventid, properties.episodeid].filter(Boolean).join(":");
+  // GDACS starts a new episode with each update of the same flood or storm, so the episode stays out of the id.
+  // With it, every update would be a new event and would send another alert.
+  const providerEventId = [properties.eventtype, properties.eventid].filter(Boolean).join(":");
   const startedAt = parseDate(properties.fromdate);
   const updatedAt = parseDate(properties.datemodified, parseDate(properties.todate, startedAt));
   const sourceName = properties.source ? `GDACS / ${properties.source}` : "Global Disaster Alert and Coordination System, GDACS";
@@ -199,6 +201,7 @@ export function normalizeGdacsFeature(feature, now = new Date()) {
       coordinateMethod: point.method,
       alertLevel: alertLevel(properties) || "Unknown",
       alertScore: properties.episodealertscore ?? properties.alertscore ?? null,
+      episodeId: Number(properties.episodeid) || null,
       severityReason: `GDACS alert level ${alertLevel(properties) || "Unknown"}${severityText ? `; ${severityText}` : ""}.`,
       geometryUrl: properties.url?.geometry || null,
       detailsUrl: properties.url?.details || null,
@@ -236,8 +239,10 @@ export async function fetchGdacsEvents(context) {
   const rejected = [];
   for (const feature of features) {
     const result = normalizeGdacsFeature(feature, now);
-    if (result.event) normalized.set(result.event.id, result.event);
-    else rejected.push({ id: feature?.properties?.eventid || feature?.id || null, errors: result.errors });
+    if (result.event) {
+      const listedEpisode = normalized.get(result.event.id)?.metadata.episodeId ?? 0;
+      if ((result.event.metadata.episodeId ?? 0) >= listedEpisode) normalized.set(result.event.id, result.event);
+    } else rejected.push({ id: feature?.properties?.eventid || feature?.id || null, errors: result.errors });
   }
   return {
     events: [...normalized.values()],

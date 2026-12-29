@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine, MAX_ALERT_AGE_MS } from '../src/alerts/engine.js';
 import { validateRule } from '../src/alerts/rules.js';
+import { normalizeGdacsFeature } from '../src/data/providers/gdacs.js';
+import { toLegacyEvent } from '../src/events/normalized-event.js';
 
 const now = Date.UTC(2026, 11, 17, 12, 0);
 const make = (raw) => validateRule({ id: 'r1', ...raw }, { now }).rule;
@@ -96,4 +98,25 @@ test('a snoozed rule keeps seeing reports without alerting, so only later ones a
   const later = now + 4000000;
   assert.deepEqual(engine.check([rule], [flood('a'), flood('b')], {}, { now: later }), [], 'b is not announced after the snooze');
   assert.deepEqual(engine.check([rule], [flood('a'), flood('b'), flood('c')], {}, { now: later }).map((item) => item.event.id), ['c']);
+});
+
+test('a report that rises to the severity a rule asks for alerts once', () => {
+  const engine = createEngine();
+  const rule = make({ type: 'reports', minSeverity: 'high' });
+  const look = (...events) => engine.check([rule], events, {}, { now }).map((item) => item.event.id);
+  look(flood('there', { severity: 'low' }), flood('serious'));
+  assert.deepEqual(look(flood('there', { severity: 'low' }), flood('serious'), flood('new', { severity: 'low' })), [], 'not serious enough yet');
+  assert.deepEqual(look(flood('there', { severity: 'medium' }), flood('serious', { severity: 'critical' }), flood('new', { severity: 'critical' })), ['new'], 'one was serious from the start, one still is not');
+  assert.deepEqual(look(flood('there'), flood('serious'), flood('new', { severity: 'low' })), ['there']);
+  assert.deepEqual(look(flood('there'), flood('serious'), flood('new')), [], 'down and up again is not news');
+});
+
+test('a GDACS cyclone that goes from green to red alerts, though it keeps its id', () => {
+  const cyclone = (episodeid, alertlevel) => toLegacyEvent(normalizeGdacsFeature({ geometry: { type: 'Point', coordinates: [120, 15] }, properties: { eventtype: 'TC', eventid: 77, episodeid, name: 'Cyclone', alertlevel, fromdate: new Date(now - 3600000).toISOString() } }, new Date(now)).event);
+  const engine = createEngine();
+  const rule = make({ type: 'reports', minSeverity: 'high' });
+  engine.check([rule], [flood('a')], {}, { now });
+  assert.equal(engine.check([rule], [flood('a'), cyclone(1, 'Green')], {}, { now }).length, 0);
+  assert.equal(engine.check([rule], [flood('a'), cyclone(2, 'Red')], {}, { now }).length, 1);
+  assert.equal(engine.check([rule], [flood('a'), cyclone(3, 'Red')], {}, { now }).length, 0, 'the next update of the same cyclone is not a new alert');
 });

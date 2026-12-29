@@ -1,14 +1,15 @@
 // Evaluates rules against the reports already loaded in the page. No requests.
 //
 // A rule is "primed" the first time it sees the loaded reports: every report present then is marked
-// seen and none alerts. After that only reports that were not seen before can alert. A rule that
+// seen and none alerts. After that a report can alert when it was not seen before, or when it was seen as
+// less serious than the rule asks for and has risen to that since. A rule that
 // cannot be evaluated yet (waiting for the device location, or its geofence is gone) is left
 // unprimed, so reports present when it becomes ready do not alert either. A rule that is off,
 // or paused forgets what it saw, so it primes again when it resumes: nothing that arrived meanwhile
 // is announced as new. A snoozed rule keeps looking without alerting, so what arrives during the
 // snooze is seen, and what arrives after it alerts.
 import { placeWatchEventKey } from './place-watch.js';
-import { alertForMatch, eventTime, isRuleActive, matchEvent, ruleNeeds } from './rules.js';
+import { SEVERITY_RANK, alertForMatch, eventTime, isRuleActive, matchEvent, ruleNeeds } from './rules.js';
 
 const SEEN_LIMIT = 3000;
 // A report dated older than this is not news when it first appears, for example after a wider time window.
@@ -29,18 +30,21 @@ export function createEngine() {
       const primed = seenByRule.has(rule.id);
       // An empty load is not a baseline: wait for real reports before priming.
       if (!primed && !list.length) continue;
-      const seen = primed ? seenByRule.get(rule.id) : new Set();
+      const seen = primed ? seenByRule.get(rule.id) : new Map(); // report -> the most serious it was seen as
+      const asked = SEVERITY_RANK[rule.minSeverity] ?? 0;
       for (const event of list) {
         const key = placeWatchEventKey(event);
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const rank = SEVERITY_RANK[event.severity] ?? 0;
+        const before = seen.get(key);
+        if (before === undefined || rank > before) seen.set(key, rank);
+        if (before !== undefined && !(before < asked && rank >= asked)) continue;
         const when = eventTime(event);
         if (primed && !snoozed && !(when !== null && now - when > MAX_ALERT_AGE_MS) && matchEvent(rule, event, context)) found.push({ rule, event, alert: alertForMatch(rule, event, key, now) });
       }
       if (seen.size > SEEN_LIMIT) {
         const keep = [...seen].slice(-SEEN_LIMIT);
         seen.clear();
-        for (const key of keep) seen.add(key);
+        for (const [key, rank] of keep) seen.set(key, rank);
       }
       seenByRule.set(rule.id, seen);
     }

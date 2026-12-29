@@ -16,7 +16,7 @@ function enabled(context, providerId) {
 }
 
 export function normalizeOpenSignal(record = {}, provider = {}, now = new Date()) {
-  const url = record.url || record.uri || record.link || `https://${provider.id}.invalid/${encodeURIComponent(record.id || "unknown")}`;
+  const url = record.url || record.uri || record.link;
   return createSourceObservation({
     provider: provider.id,
     observationType: provider.observationType || "social",
@@ -79,10 +79,28 @@ async function fetchBlueskyOfficialPosts(context, provider) {
   return { posts, status: failed ? "degraded" : undefined, warnings: failed ? [`${failed} of ${results.length} official Bluesky accounts could not be read.`] : [] };
 }
 
+// These three name their fields differently, so each record is put in the flat shape first. The site is the
+// source organization, not the person who posted: two people sharing one link are not two independent reports.
+export function flattenHackerNewsHit(hit = {}) {
+  const page = `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`;
+  return { id: hit.objectID, url: hit.url || page, title: hit.title, createdAt: hit.created_at, score: hit.points, author: { handle: hit.author }, publisher: "Hacker News" };
+}
+
+export function flattenWikimediaChange(change = {}) {
+  const page = `https://en.wikipedia.org/wiki/${encodeURIComponent(String(change.title || "").replace(/ /g, "_"))}`;
+  return { id: change.rcid, url: change.revid ? `https://en.wikipedia.org/w/index.php?diff=${change.revid}` : page, title: change.title, createdAt: change.timestamp, author: { handle: change.user }, publisher: "Wikipedia" };
+}
+
+export function flattenYoutubeResult(item = {}) {
+  const { videoId } = item.id || {};
+  return { ...item.snippet, id: videoId, url: videoId ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}` : null };
+}
+
 function recordsForPayload(provider, payload) {
-  if (provider.id === "hacker-news") return requireList(Array.isArray(payload) ? payload : payload?.hits, provider.name);
+  if (provider.id === "hacker-news") return requireList(Array.isArray(payload) ? payload : payload?.hits, provider.name).map(flattenHackerNewsHit);
   if (provider.id === "mastodon") return requireList(Array.isArray(payload) ? payload : payload?.statuses, provider.name);
-  return requireList(payload?.query?.recentchanges ?? payload?.items, provider.name);
+  if (provider.id === "wikimedia") return requireList(payload?.query?.recentchanges, provider.name).map(flattenWikimediaChange);
+  return requireList(payload?.items, provider.name).map(flattenYoutubeResult);
 }
 
 function endpointFor(provider, context) {
