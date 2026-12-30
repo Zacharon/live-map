@@ -7,7 +7,7 @@ import { createEarthTiles } from './earth-tiles.js';
 const CANVAS = 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_';
 export const CANVAS_CREDIT = 'Esri, HERE, Garmin, © OpenStreetMap contributors, GIS user community';
 
-/** The ground with place names on top. `onFail` runs once if the pictures do not load. */
+/** The ground with place names on top. `onFail` runs each time `failAfter` pictures in a row do not load, `onLoad` for each that does. */
 export function createCanvasTiles(L, { light = false, onLoad, onFail, failAfter = 3 } = {}) {
   // Esri draws this map down to zoom 16. Closer than that, the same picture is enlarged.
   const options = { maxZoom: 19, maxNativeZoom: 16 };

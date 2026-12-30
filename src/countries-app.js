@@ -186,13 +186,10 @@ async function loadScores() {
 
 initializeControls();
 foldFiltersOnPhones(document.getElementById("countryFilters"));
+// Only "input": it covers the selects too. Leaving the search box fires "change", and a redraw then would
+// replace the row under the pointer in the middle of a click.
 for (const control of [els.search, els.sort, els.region, els.level, els.confidence, els.completeness]) {
   control.addEventListener("input", () => {
-    const key = control.id.replace(/^country/, "").replace("Filter", "").toLowerCase();
-    setParam(key === "search" ? "q" : key, control.value);
-    render();
-  });
-  control.addEventListener("change", () => {
     const key = control.id.replace(/^country/, "").replace("Filter", "").toLowerCase();
     setParam(key === "search" ? "q" : key, control.value);
     render();

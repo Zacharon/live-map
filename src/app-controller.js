@@ -1083,9 +1083,12 @@ export function bootLiveMap() {
       : "");
     if(state.stressDemo) { const output=document.getElementById('demoPerf');output.hidden=false;output.textContent=`SYNTHETIC STRESS · ${state.events.length} events / ${state.movingInputCount || 0} input objects · last synchronous UI update ${(performance.now()-renderStarted).toFixed(1)} ms · target <250 ms`; }
     const watchChip = document.getElementById("watchModeChip");
+    // The historical extract is only loaded in the demo and the offline preview. Without it there is nothing to announce.
+    const hormuz = state.selectedChokepointId === 'strait-of-hormuz';
+    const extractLoaded = Boolean(state.genuineHormuzCase);
     if (watchChip) {
-      watchChip.hidden = state.selectedChokepointId !== 'strait-of-hormuz';
       const synthetic = Boolean(state.demo && state.mapView.scenarioStage);
+      watchChip.hidden = !(hormuz && (synthetic || extractLoaded));
       watchChip.dataset.watchMode = synthetic ? "synthetic-plus-historical" : "historical";
       watchChip.textContent = synthetic
         ? "Synthetic map scenario · historical chart stays separate"
@@ -1094,7 +1097,7 @@ export function bootLiveMap() {
     }
     const dockHost = document.getElementById("watchDockHost");
     if (dockHost) {
-      dockHost.hidden = state.selectedChokepointId !== 'strait-of-hormuz';
+      dockHost.hidden = !(hormuz && extractLoaded);
       const markup = renderWatchDock(state.genuineHormuzCase, { scenarioStage: state.demo ? (state.mapView.scenarioStage || "") : "" });
       const wasOpen = dockHost.querySelector("#watchDock")?.open;
       if (dockHost.dataset.markup !== markup) {

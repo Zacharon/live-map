@@ -12,10 +12,11 @@ Sort modes include:
 - highest-severity
 - highest-confidence
 - most-corroborated
-- highest-impact
+- attention-priority
 - source-freshness
 - country
-- distance
+
+An address or saved view with a sort that is no longer offered opens as highest-severity.
 
 The feed preserves separate timestamps for occurrence, first report, source update, ingestion and verification. A story updated today should not automatically sort as though the event occurred today.
 

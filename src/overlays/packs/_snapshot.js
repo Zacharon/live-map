@@ -23,9 +23,21 @@ export const LICENSES = Object.freeze({
 export const OSM_ATTRIBUTION = 'Contains information from OpenStreetMap, ODbL 1.0, copyright OpenStreetMap contributors.';
 export const WIKIDATA_ATTRIBUTION = 'Wikidata contributors, CC0 1.0. Volunteer-maintained and unverified.';
 
-function loadFile(file, signal) {
+/** Waits for a shared promise, or stops waiting when this caller's signal aborts. The promise itself carries on. */
+export function abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    signal.addEventListener('abort', stop, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+  });
+}
+
+// The fetch takes no signal: the promise is cached and shared, so no one caller may cancel it.
+function loadFile(file) {
   if (!cache.has(file)) {
-    const promise = fetch(new URL(file, FILE_BASE), { signal, headers: { Accept: 'application/json' } })
+    const promise = fetch(new URL(file, FILE_BASE), { headers: { Accept: 'application/json' } })
       .then((response) => {
         if (!response.ok) throw new Error(`Snapshot ${file} returned HTTP ${response.status}`);
         return response.json();
@@ -34,7 +46,7 @@ function loadFile(file, signal) {
         if (body?.schema !== SNAPSHOT_SCHEMA) throw new Error(`Snapshot ${file} has an unknown schema`);
         return body;
       });
-    // A failed or aborted load must not poison later attempts.
+    // A failed load must not poison later attempts.
     promise.catch(() => cache.delete(file));
     cache.set(file, promise);
   }
@@ -70,7 +82,7 @@ export function snapshotLayer({ id, file, describe, source, sensitivity = 'norma
     ...(sensitivity === 'sensitive' ? { sensitiveNote: SENSITIVE_NOTE } : {}),
     snapshot: file,
     source,
-    load: async ({ signal } = {}) => expandSnapshot(await loadFile(file, signal), describe),
+    load: async ({ signal } = {}) => expandSnapshot(await abortable(loadFile(file), signal), describe),
     ...rest,
   };
 }

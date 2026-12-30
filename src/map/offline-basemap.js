@@ -90,6 +90,8 @@ export function addOfflineDarkLayer(map, L) {
   // The bundled TMS atlas is geographic, Leaflet is Web Mercator.
   // Reproject each scan line instead of stretching latitude at the poles.
   const group = L.layerGroup([land, grid]);
+  // Leaflet leaves the renderer and the credit on the map when the shapes go, so take them along.
+  group.on('remove', () => { renderer.remove(); map.attributionControl?.removeAttribution(OFFLINE_BASEMAP_CREDIT); });
   loadAtlas().then((atlas)=>{
     if (!map.hasLayer(group)) return;
     const layer = L.gridLayer({pane:'offline-dark',className:'earth-relief',noWrap:false});

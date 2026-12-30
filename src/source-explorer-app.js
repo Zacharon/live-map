@@ -300,16 +300,12 @@ readUrl();
 foldFiltersOnPhones(document.getElementById("sourceFilters"));
 loadSources();
 
+// Only "input": it covers the selects too. Leaving the search box fires "change", and a redraw then would
+// replace the card under the pointer in the middle of a click.
 document.addEventListener("input", (event) => {
   if (!event.target.closest(".source-controls")) return;
   state.selectedId = "";
   render();
-});
-
-document.addEventListener("change", (event) => {
-  if (!event.target.closest(".source-controls")) return;
-  state.selectedId = "";
-  loadSources();
 });
 
 document.addEventListener("click", (event) => {

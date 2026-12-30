@@ -1,4 +1,5 @@
 import { workspaceStorage } from './workspace-storage.js';
+import { SORT_OPTIONS } from '../events/feed-organization.js';
 const STORAGE_KEY = "live-map-saved-views-v1";
 
 export const DEFAULT_VIEWS = [
@@ -8,14 +9,17 @@ export const DEFAULT_VIEWS = [
   { name: "Conflicts and unrest", dashboard: "primary", groupBy: "country", sort: "recently-updated", domains: ["conflict-security"] },
   { name: "Finance and markets", dashboard: "finance", groupBy: "provider", sort: "recently-updated", domains: ["finance-markets"] },
   { name: "Cyber and outages", dashboard: "technology", groupBy: "type", sort: "highest-confidence", domains: ["technology-cyber"] },
-  { name: "Infrastructure disruptions", dashboard: "primary", groupBy: "type", sort: "highest-impact", domains: ["infrastructure"] },
+  { name: "Infrastructure disruptions", dashboard: "primary", groupBy: "type", sort: "highest-severity", domains: ["infrastructure"] },
   { name: "Humanitarian and positive developments", dashboard: "happy", groupBy: "domain", sort: "recently-updated", domains: ["humanitarian", "positive-development"] },
 ];
+
+/** A view saved with a sort that is no longer offered opens in the default order. */
+const withKnownSort = (view) => (!view.sort || SORT_OPTIONS.some(([id]) => id === view.sort) ? view : { ...view, sort: "highest-severity" });
 
 export function loadSavedViews() {
   try {
     const parsed = JSON.parse(workspaceStorage.getItem(STORAGE_KEY) || "[]");
-    return [...DEFAULT_VIEWS, ...parsed.filter((view) => view && view.name)];
+    return [...DEFAULT_VIEWS, ...parsed.filter((view) => view && view.name).map(withKnownSort)];
   } catch {
     return DEFAULT_VIEWS;
   }

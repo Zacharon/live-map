@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupStats, sortEvents } from "../src/events/feed-organization.js";
+import { SORT_OPTIONS, groupStats, sortEvents } from "../src/events/feed-organization.js";
+import { loadSavedViews } from "../src/ui/saved-views.js";
 import { filteredEvents } from "../src/events/event-filters.js";
 import { arePotentialDuplicates, mergeDuplicateEvents } from "../src/events/event-deduplication.js";
 import { severityBand } from "../src/events/severity.js";
@@ -40,9 +41,27 @@ test("A report dated in the future is not counted as new", () => {
   assert.equal(groupStats([{ severity: "low", occurredAt: Date.now() + 30 * 24 * HOUR }]).newCount, 0);
 });
 
-test("A report at the chosen place sorts ahead of one farther away", () => {
-  const ordered = sortEvents([{ id: "far", distanceKm: 40 }, { id: "here", distanceKm: 0 }, { id: "unknown" }], "distance");
-  assert.deepEqual(ordered.map((event) => event.id), ["here", "far", "unknown"]);
+test("Every sort on offer orders reports by a field that reports have", () => {
+  const known = { id: "known", severity: "high", confidence: 90, corroborationScore: 5, attentionScore: 5, freshnessScore: 90, country: "A", firstReportedAt: NOW, occurredAt: NOW - HOUR, updatedAt: NOW };
+  const other = { id: "other", severity: "low", confidence: 10, corroborationScore: 1, attentionScore: 1, freshnessScore: 10, country: "B", firstReportedAt: NOW - HOUR, occurredAt: NOW, updatedAt: NOW - HOUR };
+  for (const [sort] of SORT_OPTIONS) {
+    // Without a field to go by, both orders fall back to the newest occurrence, "other".
+    if (sort === "newest-occurred") assert.equal(sortEvents([known, other], sort)[0].id, "other");
+    else assert.equal(sortEvents([other, known], sort)[0].id, "known", sort);
+  }
+});
+
+test("A saved view whose sort is no longer offered opens in the default order", () => {
+  const before = globalThis.localStorage;
+  globalThis.localStorage = { getItem: () => JSON.stringify([{ name: "Mine", sort: "distance" }, { name: "Kept", sort: "country" }]) };
+  try {
+    const views = loadSavedViews();
+    assert.equal(views.find((view) => view.name === "Mine").sort, "highest-severity");
+    assert.equal(views.find((view) => view.name === "Kept").sort, "country");
+    for (const view of views) assert.ok(SORT_OPTIONS.some(([id]) => id === view.sort), view.name);
+  } finally {
+    if (before === undefined) delete globalThis.localStorage; else globalThis.localStorage = before;
+  }
 });
 
 test("The report timeline ends now, not at a scheduled future date", () => {
