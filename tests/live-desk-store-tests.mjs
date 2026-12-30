@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { createPoller } from '../src/live/poller.js';
 import { createDeskStore, STALE_AFTER_MS } from '../src/live/desk-store.js';
 import { normaliseIncidents } from '../src/live/incident-adapters.js';
+import { createIncidentPanel } from '../src/live/incident-panel.js';
 import { toWatchEvents } from '../src/live/index.js';
+import { FakeNode } from './alerts-fake-dom.mjs';
 
 const json = (name) => JSON.parse(readFileSync(new URL(`./fixtures/live-desk/${name}`, import.meta.url), 'utf8'));
 const NOW = Date.parse('2026-12-16T20:05:00Z');
@@ -171,5 +173,52 @@ test('near queries use only placed rows and sort by time; watch events carry id,
   const events = toWatchEvents(store.allIncidents());
   assert.ok(events.length > 0 && events.every((event) => event.id && event.title && Number.isFinite(event.lat) && Number.isFinite(event.lon)));
   assert.ok(events.every((event) => !event.title.toLowerCase().includes('confirmed')));
+  store.destroy();
+});
+
+test('a city ticked while a round is still loading is fetched at once', async () => {
+  const requests = [];
+  const answers = [];
+  const store = createDeskStore({ timers: fakeTimers(), doc: null, now: () => NOW, fetchJson: (url) => { requests.push(url); return new Promise((resolve) => { answers.push(resolve); }); } });
+  store.setActiveFeeds(['seattle-fire']);
+  store.startPolling();
+  await flush();
+  store.setActiveFeeds(['seattle-fire', 'austin-traffic']);
+  await flush();
+  assert.equal(requests.length, 2, 'the slow first city does not hold up the second');
+  assert.match(requests[1], /feed=austin-traffic/);
+  answers[1]({ ok: true, ...normaliseIncidents('austin-traffic', json('austin-traffic.json'), { now: NOW }) });
+  await flush();
+  assert.equal(store.feeds().find((entry) => entry.feed.id === 'austin-traffic').state, 'ok');
+  store.destroy();
+});
+
+test('unticking a city takes its calls off the list and the map', async () => {
+  const { store } = makeStore();
+  store.setActiveFeeds(['seattle-fire', 'austin-traffic']);
+  await store.loadOnce(['seattle-fire', 'austin-traffic']);
+  const world = { south: -90, west: -180, north: 90, east: 180 };
+  const onMap = () => [...new Set(store.incidentsInBounds(world).map((row) => row.feedId))].sort();
+  assert.deepEqual(onMap(), ['austin-traffic', 'seattle-fire']);
+
+  const before = globalThis.document;
+  FakeNode.prototype.nodeType = 1;
+  globalThis.document = { createElement: (tag) => new FakeNode(tag, null), createTextNode: (text) => Object.assign(new FakeNode('span', null), { textContent: text }) };
+  try {
+    const panel = createIncidentPanel({ store, getView: () => world, flyTo() {}, now: () => NOW });
+    const cities = () => [...new Set(panel.root.querySelectorAll('.ld-incident-list')[0].children.map((row) => (/Austin/.test(row.textContent) ? 'Austin' : 'Seattle')))].sort();
+    const chip = (id) => panel.root.querySelectorAll('.ld-feed').find((row) => row.querySelector(`#ld-feed-${id}`)).querySelector('.ld-chip').textContent;
+    panel.show();
+    assert.deepEqual(cities(), ['Austin', 'Seattle']);
+    assert.match(chip('austin-traffic'), /rows$/);
+    store.setActiveFeeds(['seattle-fire']);
+    panel.update();
+    assert.deepEqual(cities(), ['Seattle']);
+    assert.equal(chip('austin-traffic'), 'Off');
+  } finally {
+    delete FakeNode.prototype.nodeType;
+    globalThis.document = before;
+  }
+  assert.deepEqual(onMap(), ['seattle-fire']);
   store.destroy();
 });

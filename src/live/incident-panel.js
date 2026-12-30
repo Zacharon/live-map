@@ -42,11 +42,12 @@ export function createIncidentPanel({ store, getView, flyTo, now = () => Date.no
         render();
       } });
       const lag = newestAt ? `newest row ${ageLabel(newestAt, now())}` : state === 'idle' ? 'not loaded' : '';
-      const stateText = { idle: 'Off', loading: 'Loading', ok: `${items.length} rows`, stale: `Older copy, ${items.length} rows`, failed: 'Failed' }[state] || state;
-      return h('li', { class: `ld-feed is-${state}` },
+      const shownState = on ? state : 'idle';
+      const stateText = { idle: 'Off', loading: 'Loading', ok: `${items.length} rows`, stale: `Older copy, ${items.length} rows`, failed: 'Failed' }[shownState] || shownState;
+      return h('li', { class: `ld-feed is-${shownState}` },
         h('label', { for: box.id }, box, ' ', h('strong', { text: feed.city }), ' ', h('span', { class: 'ld-fine', text: feed.title })),
         h('div', { class: 'ld-fine' },
-          h('span', { class: `ld-chip ld-state-${state}`, text: stateText }), ' ',
+          h('span', { class: `ld-chip ld-state-${shownState}`, text: stateText }), ' ',
           feed.delayed ? h('span', { class: 'ld-chip ld-delayed', text: 'Delayed' }) : null, ' ', lag ? `${lag}. ` : '',
           `Usual lag: ${feed.typicalLag}. `, lagMinutes !== null && lagMinutes > 180 ? 'This feed is hours behind, so it is history, not live. ' : '',
           dropped.sensitive ? `${dropped.sensitive} sensitive calls left out. ` : '', error ? h('span', { class: 'ld-error', text: error }) : null, ' ',
@@ -61,7 +62,7 @@ export function createIncidentPanel({ store, getView, flyTo, now = () => Date.no
     let unplaced = 0;
     const rows = [];
     for (const entry of feeds.values()) {
-      if (!entry.active && entry.state === 'idle') continue;
+      if (!entry.active) continue;
       for (const item of entry.items) {
         if (filters.status !== 'all' && item.status !== filters.status) continue;
         if (filters.category !== 'all' && item.category !== filters.category) continue;
@@ -80,7 +81,7 @@ export function createIncidentPanel({ store, getView, flyTo, now = () => Date.no
     renderFeeds();
     const { rows, unplaced } = visibleRows();
     const anyActive = store.activeFeeds().length > 0;
-    const loading = store.feeds().some((entry) => entry.state === 'loading');
+    const loading = store.feeds().some((entry) => entry.active && entry.state === 'loading');
     if (!anyActive) summary.textContent = 'No city is switched on. Tick a city above, or move the map to one of them.';
     else if (loading && !rows.length) summary.textContent = 'Loading dispatch rows.';
     else if (!rows.length) summary.textContent = `No rows match${filters.inView ? ' in this map view' : ''}. That is not an all-clear: a quiet feed, a delayed feed or a filter can all show nothing.${unplaced ? ` ${unplaced} rows have no map position.` : ''}`;
