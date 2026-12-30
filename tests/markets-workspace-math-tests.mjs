@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ASSUMPTIONS, STRATEGIES, runBacktest, signals, sma } from "../src/markets/backtest.js";
-import { cleanHolding, loadHoldings, MAX_HOLDINGS, valuePortfolio } from "../src/markets/portfolio.js";
+import { cleanHolding, closesFor, loadHoldings, MAX_HOLDINGS, valuePortfolio } from "../src/markets/portfolio.js";
 import { buildUniverse, heatStep, rankMovers } from "../src/markets/universe.js";
 import { marketNews, setupStatus } from "../src/markets/widgets-info.js";
 
@@ -74,8 +74,8 @@ test("assumptions are stated and every strategy has bounded parameters", () => {
 
 test("portfolio: unknown prices stay unknown and are excluded from totals", () => {
   const holdings = [cleanHolding({ symbol: "aaa", quantity: "10", cost: "5", currency: "usd" }), cleanHolding({ symbol: "BBB", quantity: 2 }), cleanHolding({ symbol: "CCC", quantity: 1, cost: 0, currency: "EUR" })];
-  const prices = new Map([["AAA", { close: 7, date: "2026-12-15" }], ["CCC", { close: 3, date: "2026-12-15" }]]);
-  const { lines, totals } = valuePortfolio(holdings, prices);
+  const closes = new Map([["AAA · XNYS · USD", [{ close: 7, date: "2026-12-15" }]], ["CCC · XETR · EUR", [{ close: 3, date: "2026-12-15" }]]]);
+  const { lines, totals } = valuePortfolio(holdings, closes);
   assert.equal(lines[0].value, 70);
   assert.equal(lines[0].gain, 20);
   assert.equal(lines[0].gainPercent, 40);
@@ -85,6 +85,20 @@ test("portfolio: unknown prices stay unknown and are excluded from totals", () =
   assert.equal(lines[2].gainPercent, null, "no percentage on a zero cost");
   assert.deepEqual(totals.USD, { value: 70, basis: 50, known: 1, unknown: 1 });
   assert.deepEqual(totals.EUR, { value: 3, basis: 0, known: 1, unknown: 0 });
+});
+
+test("portfolio: a holding is only valued with closes in its own currency", () => {
+  const closes = new Map([
+    ["RY · XTSE · CAD", [{ close: 200, date: "2026-12-15" }]],
+    ["RY · XNYS · USD", [{ close: 145, date: "2026-12-15" }]],
+    ["SHOP · XTSE · CAD", [{ close: 150, date: "2026-12-15" }]],
+  ]);
+  const { lines, totals } = valuePortfolio([cleanHolding({ symbol: "RY", quantity: 10 }), cleanHolding({ symbol: "SHOP", quantity: 1 }), cleanHolding({ symbol: "RY", quantity: 1, currency: "CAD" })], closes);
+  assert.equal(lines[0].value, 1450, "the USD close, though the CAD one comes first in the file");
+  assert.equal(lines[1].value, null, "a CAD close never prices a USD holding");
+  assert.equal(lines[2].value, 200);
+  assert.deepEqual(totals.USD, { value: 1450, basis: 0, known: 1, unknown: 1 });
+  assert.equal(closesFor(null, { symbol: "RY", currency: "USD" }), null, "no file loaded");
 });
 
 test("portfolio input is validated and loading junk gives an empty list", () => {

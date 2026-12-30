@@ -20,10 +20,22 @@ export function loadHoldings(text) {
   return parsed.map(cleanHolding).filter(Boolean).slice(0, MAX_HOLDINGS);
 }
 
-/** prices: Map symbol -> {close, date}. Lines without a price stay unknown. Totals only add known lines, per currency. */
-export function valuePortfolio(holdings, prices) {
+/**
+ * The imported series that prices a holding. The closes file keys a series "SYMBOL · VENUE · CURRENCY" and
+ * one symbol can trade in several currencies, so the currency has to match too. Null when none does.
+ */
+export function closesFor(closes, { symbol, currency }) {
+  for (const [key, points] of closes || []) {
+    const [seriesSymbol, , seriesCurrency] = key.split(" · ");
+    if (seriesSymbol === symbol && seriesCurrency === currency) return points;
+  }
+  return null;
+}
+
+/** closes: Map from readCloses. Lines without a price stay unknown. Totals only add known lines, per currency. */
+export function valuePortfolio(holdings, closes) {
   const lines = holdings.map((h) => {
-    const price = prices.get(h.symbol) ?? null;
+    const price = closesFor(closes, h)?.at(-1) ?? null;
     const value = price && Number.isFinite(price.close) ? h.quantity * price.close : null;
     const basis = h.cost === null ? null : h.quantity * h.cost;
     const gain = value !== null && basis !== null ? value - basis : null;

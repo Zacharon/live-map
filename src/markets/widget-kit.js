@@ -47,15 +47,21 @@ export function messageHtml(kind, text, { names = [], retry = false } = {}) {
     (retry ? '<p><button type="button" data-retry>Try again</button></p>' : "") + "</div>";
 }
 
+// The newest load per widget body. Research widgets pass a copy of their api, so the body is the stable key.
+const newestLoad = new WeakMap();
+
 /**
- * Standard data flow. spec: {dataset, params, render(data, result), fallback(), isEmpty(data), staleDays, emptyText}
+ * Standard data flow. An answer that a newer load has overtaken is dropped.
+ * spec: {dataset, params, render(data, result), fallback(), isEmpty(data), staleDays, emptyText}
  * api.client.load returns {state: 'ok'|'stale'|'failed'|'needs-setup', data, error, fetchedAt}.
  */
 export async function loadInto(api, spec) {
   api.status({ state: "loading" });
   api.body.innerHTML = '<p class="mw-loading" role="status">Loading</p>';
+  const load = {};
+  newestLoad.set(api.body, load);
   const result = await api.client.load(spec.dataset, spec.params || {}, { force: api.forceNext() });
-  if (api.signal.aborted) return;
+  if (api.signal.aborted || newestLoad.get(api.body) !== load) return;
   const source = result.data?.source;
   if (result.state === "needs-setup") {
     api.body.innerHTML = messageHtml("needs-setup", result.data?.message || "This source needs server setup.", { names: result.data?.needs || [] });

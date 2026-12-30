@@ -50,10 +50,9 @@ export const fxChartWidget = {
   type: "fx-chart", title: "FX chart", w: 5, h: 6, minW: 3, minH: 4,
   mount(api) {
     let range = api.options.range || "3M";
-    let points = [];
+    let points = [], pair = "";
     const paint = () => {
-      const pair = api.session.get("fxPair") || "USD";
-            if (points.length < 2) return;
+      if (points.length < 2) return;
       const warn = api.body.querySelector(".mw-warn")?.outerHTML || "";
       const used = effectiveRange(points, range);
       const shown = rangePoints(points, used);
@@ -75,17 +74,17 @@ export const fxChartWidget = {
       if (event.target.closest("[data-retry]")) api.refresh();
     });
     const run = () => {
-      const pair = api.session.get("fxPair") || "USD";
+      const wanted = api.session.get("fxPair") || "USD";
       return loadInto(api, {
-        dataset: "fx-series", params: { symbols: pair, days: 400 }, staleDays: 5,
-        isEmpty: (d) => !(d.series?.[pair]?.length > 1),
+        dataset: "fx-series", params: { symbols: wanted, days: 400 }, staleDays: 5,
+        isEmpty: (d) => !(d.series?.[wanted]?.length > 1),
         emptyText: "The source has no history for this currency.",
-        render: (d) => { points = d.series[pair]; return null; },
+        render: (d) => { points = d.series[wanted]; pair = wanted; return null; },
         after: () => paint(),
         fallback: () => {
-          const series = ecbSeries().get("EUR/" + pair + " · ECB · " + pair);
+          const series = ecbSeries().get("EUR/" + wanted + " · ECB · " + wanted);
           if (!series) return null;
-          points = series;
+          points = series; pair = wanted;
           return { html: "", asOf: series.at(-1).date, source: SRC.ecbCopy, note: "Showing the saved ECB copy (" + series.length + " business days)." };
         },
       });

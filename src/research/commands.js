@@ -97,9 +97,9 @@ export function registerResearchCommands({ register, research, client, session }
     input: { type: "object", required: ["symbol", "study"], properties: { source: { type: "string", enum: ["fx", "crypto", "file"] }, symbol: { type: "string", maxLength: 30 }, study: { type: "string", enum: Object.keys(STUDY_DEFS) }, period: { type: "integer", minimum: 1, maximum: 400 } } },
     async run({ source = "fx", symbol, study, period }) {
       const sym = symbol.trim().toUpperCase().replace(/^EUR\//, "");
-      let points = null, from = null;
+      let points = null, from = null, series;
       if (source === "file") {
-        for (const [key, pts] of session.get("closes") || []) if (key.split(" · ")[0] === sym) { points = pts; break; }
+        for (const [key, pts] of session.get("closes") || []) if (key.split(" · ")[0] === sym) { points = pts; series = key; break; }
         from = "your file, unverified";
         if (!points) return { available: false, reason: "not in the imported file" };
       } else if (source === "crypto") {
@@ -121,7 +121,7 @@ export function registerResearchCommands({ register, research, client, session }
         return { ok: false, error: error.message };
       }
       const tail = Math.min(5, points.length);
-      return fitResult({ symbol: sym, source: from, study: out.label, formula: out.formula, params: out.params, lastDate: points.at(-1).date, lastClose: points.at(-1).close,
+      return fitResult({ symbol: sym, ...(series ? { series } : {}), source: from, study: out.label, formula: out.formula, params: out.params, lastDate: points.at(-1).date, lastClose: points.at(-1).close,
         recent: points.slice(-tail).map((p, i) => ({ date: p.date, close: p.close, ...Object.fromEntries(out.lines.map((l) => [l.name, round(l.values[points.length - tail + i])])) })),
         notes: "Null means not enough history. A description of past prices, not a signal." });
     } });

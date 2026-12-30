@@ -52,7 +52,7 @@ Own implementation, not gridstack: the model is about 200 lines of pure function
 | Economic calendar | FOMC, ECB policy meetings, US CPI and jobs report dates | Official calendars, copied 2026-12-16 | Says when the saved copy ends |
 | Filings and official series | SEC, FRED, EIA records already loaded | `finance-reports.js` | Empty state, source status shown |
 | Market news | Finance, commodity and market-related major-news events already loaded | The map's loaded events, no extra fetch | Empty state |
-| Portfolio calculator | Typed holdings valued with your closes | Local; saved as `live-map.markets.portfolio.v1` | Lines with no price are "Unknown" and excluded from totals |
+| Portfolio calculator | Typed holdings valued with your closes in the same currency | Local; saved as `live-map.markets.portfolio.v1` | Lines with no price are "Unknown" and excluded from totals |
 | Backtest | Buy and hold, moving-average crossover, momentum on your closes | Local; assumptions shown beside results | Refuses with a reason, no sample data |
 | Notes | Text, 20,000 characters | Local; `live-map.markets.notes.v1` | |
 | Provider setup | Server variable names and status, copy buttons, including SEC research and quotes | Source registry and the server's own source status | Never accepts, stores or shows a key |
