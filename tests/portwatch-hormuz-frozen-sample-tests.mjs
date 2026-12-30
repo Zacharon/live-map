@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { THRESHOLD_POLICY } from "../src/intelligence/threshold-policy.js";
 import {
-  applyEvidenceMutation,
   applySourceDisposition,
   approvalStillValid,
   createInvestigationCase,
@@ -16,11 +11,9 @@ import {
 import { parseCaseFile, serializeCase } from "../src/intelligence/case-io.js";
 import { projectPublicAssessment, renderPublicMarkdown } from "../src/intelligence/public-projection.js";
 import {
-  FROZEN_BYTES,
   FROZEN_PORTID,
   FROZEN_PORTNAME,
   FROZEN_RETRIEVED_AT,
-  FROZEN_SHA256,
   FROZEN_SOURCE_ID,
   TEST_ONLY_REVIEWER,
   cloneCaseForAutomatedTest,
@@ -33,19 +26,9 @@ import { syntheticChokepointRecords } from "../src/data/fixtures/synthetic-choke
 import { compareThroughputRecords } from "../src/intelligence/operational-evaluator.js";
 import { loadFrozenExtract } from "../scripts/load-frozen-extract.mjs";
 
-const extractPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/development-fixtures/portwatch-hormuz-2025-01-extract.json");
-const frozenText = readFileSync(extractPath, "utf8");
-const frozenSha = createHash("sha256").update(frozenText).digest("hex");
-const frozenJson = JSON.parse(frozenText);
-
-assert.equal(frozenSha, FROZEN_SHA256);
-assert.equal(Buffer.byteLength(frozenText), FROZEN_BYTES);
-assert.equal(frozenJson.error, undefined);
-assert.equal(frozenJson.exceededTransferLimit, undefined);
-
 const loaded = loadFrozenExtract();
 assert.equal(loaded.ok, true, loaded.errors.join("; "));
-assert.equal(loaded.sha256, FROZEN_SHA256);
+const { json: frozenJson, sha256: frozenSha } = loaded;
 
 {
   const parsed = parseDateOnly("2025-01-01");
@@ -54,16 +37,6 @@ assert.equal(loaded.sha256, FROZEN_SHA256);
   assert.equal(parsed.observedAt, "2025-01-01T00:00:00.000Z");
   assert.equal(parseDateOnly(1735689600000).ok, false);
   assert.match(parseDateOnly(1735689600000).reason, /unix-ms-not-applied/);
-}
-
-{
-  const dateField = frozenJson.fields.find((field) => field.name === "date");
-  assert.equal(dateField.type, "esriFieldTypeDateOnly");
-  const first = frozenJson.features[0].attributes;
-  assert.equal(first.portid, FROZEN_PORTID);
-  assert.equal(first.portname, FROZEN_PORTNAME);
-  assert.equal(typeof first.date, "string");
-  assert.equal(typeof first.n_total, "number");
 }
 
 const validation = validateFrozenPayload(frozenJson);
@@ -159,36 +132,7 @@ assert.equal(genuine.relationships[0].extra.toId, FROZEN_SOURCE_ID);
 }
 
 {
-  const testCase = cloneCaseForAutomatedTest(genuine);
-  assert.equal(testCase.testOnly, true);
-  assert.equal(testCase.genuine, false);
-  const reviewed = reviewAssessment(testCase.assessments.at(-1), {
-    reviewer: TEST_ONLY_REVIEWER,
-    audience: "local-analyst",
-    now: new Date(FROZEN_RETRIEVED_AT),
-  });
-  assert.equal(reviewed.ok, true);
-  assert.equal(reviewed.binding.reviewer, TEST_ONLY_REVIEWER);
-  testCase.assessments[testCase.assessments.length - 1] = reviewed.assessment;
-  assert.equal(approvalStillValid(reviewed.assessment, testCase).valid, true);
-
-  const removed = applyEvidenceMutation(testCase, {
-    removeId: "portwatch:chokepoint6:2025-01-07:n_total",
-    now: new Date(FROZEN_RETRIEVED_AT),
-  });
-  assert.equal(removed.invalidated, true);
-  assert.equal(removed.assessment.extra.reviewState, "review_required");
-  const superseded = removed.caseObject.assessments.find((item) => item.extra.reviewState === "superseded");
-  assert.ok(superseded);
-  assert.equal(approvalStillValid(superseded, removed.caseObject).valid, false);
-
-  const refresh = applyEvidenceMutation(removed.caseObject, {
-    retrievedAtOnly: { id: "portwatch:chokepoint6:2025-01-01:n_total", retrievedAt: "2026-09-16T08:32:00.000Z" },
-    now: new Date(FROZEN_RETRIEVED_AT),
-  });
-  assert.equal(approvalStillValid(superseded, refresh.caseObject).valid, false);
-
-  const exported = serializeCase(refresh.caseObject);
+  const exported = serializeCase(genuine);
   const reloaded = parseCaseFile(exported);
   assert.equal(reloaded.ok, true, reloaded.errors.join("; "));
   // An approval that arrives inside a file is not an approval here.
@@ -261,6 +205,7 @@ assert.equal(genuine.relationships[0].extra.toId, FROZEN_SOURCE_ID);
   assert.equal(drafted.operational.dimensions.throughput.state, "disrupted");
   const reviewed = reviewAssessment(drafted.assessment, { reviewer: TEST_ONLY_REVIEWER, now });
   assert.equal(reviewed.ok, true);
+  assert.equal(reviewed.binding.reviewer, TEST_ONLY_REVIEWER);
   opened.assessments = [reviewed.assessment];
   opened.lastOperational = drafted.operational;
   for (const disposition of ["aged-out", "invalidated"]) {

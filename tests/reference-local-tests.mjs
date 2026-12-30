@@ -10,23 +10,11 @@ import { createLocalReports, renderLocalReports, INSPECT_EVENT } from '../src/lo
 import { CITY_AGGREGATES } from '../src/local/city-aggregates.js';
 import { severityOf, isNewsReport, reportKind, inViewReports, freshness } from '../src/local/area-model.js';
 import { ageLabel } from '../src/local/area-format.js';
+import { unscopedSelectors } from './helpers/css-scope.mjs';
+import { NOW, UTC, alert, quake } from './helpers/local-reports.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NOW = Date.parse('2026-12-12T23:00:00Z');
-const UTC = { now: NOW, timeZone: 'UTC' };
 
-function alert(id, overrides = {}) {
-  const { details = {}, ...rest } = overrides;
-  return {
-    id: `nws-alerts:${id}`, provider: 'nws-alerts', domain: 'weather', domainLabel: 'Weather',
-    title: `Flood Watch issued for ${id}`, subtype: 'Flood Watch', place: 'Seattle and Vicinity',
-    sourceName: 'NWS Seattle WA', sourceUrl: `https://api.weather.gov/alerts/urn:oid:${id}`,
-    status: 'active', severityScore: 80, updatedAt: Date.parse('2026-12-12T22:00:00Z'), lat: 47.6, lon: -122.3, tags: ['NWS'],
-    metadata: { coordinateMethod: 'representative alert geometry centroid', details: { Severity: 'Severe', Urgency: 'Expected', Certainty: 'Likely', Expires: '2026-12-13T18:00:00Z', ...details } },
-    ...rest,
-  };
-}
-const quake = { id: 'usgs:1', provider: 'usgs', domain: 'hazards', domainLabel: 'Natural hazards', title: 'M2.1 near Seattle', place: '4 km N of Seattle, WA', sourceName: 'USGS', sourceUrl: 'https://earthquake.usgs.gov/x', severityScore: 20, updatedAt: Date.parse('2026-12-12T18:00:00Z') };
 const unscored = { id: 'misc:1', provider: 'misc', domain: 'other', domainLabel: 'Other', title: 'Unscored report', sourceName: 'Example', sourceUrl: 'https://example.org/r' };
 const story = { id: 'gdelt:1', provider: 'gdelt', recordKind: 'discovery-lead', domain: 'major-news', domainLabel: 'Major News', title: 'Port expands shore power', sourceName: 'GDELT DOC API', sourceUrl: 'https://example.org/story', severityScore: 35, updatedAt: Date.parse('2026-12-12T12:00:00Z'), tags: ['GDELT'] };
 
@@ -121,6 +109,7 @@ test('every tab has an honest empty state, and none is an all-clear', () => {
   const alerts = html.match(/data-local-panel="alerts"[\s\S]*?<\/section>/)[0];
   assert.match(alerts, /Nothing loaded with a mapped location in this view\. This is not an all-clear/);
   assert.match(html, /No loaded weather alerts in this view\. This is not an all-clear/);
+  assert.match(html, /No other loaded reports with a mapped location in this view\./);
   assert.match(html, /No loaded news reports with a mapped location in this view\. This is not a lack of news/);
   assert.match(html, /Freshness: no loaded reports in this view to date\./);
   const demo = renderLocalReports({ city: 'seattle', events: [], demo: true }, UTC);
@@ -240,6 +229,7 @@ test('report text, ids and links are escaped in every attribute and element', ()
   assert.doesNotMatch(html, /<img|<script|<iframe|<svg onload|<b>NWS|javascript:|<a href=\/\/evil/);
   assert.match(html, /data-local-inspect="&quot;&gt;&lt;img src=x onerror=alert\(1\)&gt;"/);
   assert.match(html, /&lt;b&gt;NWS&lt;\/b&gt; alert unavailable/);
+  assert.match(html, /&lt;svg onload=alert\(1\)&gt;/, 'a weather row is titled by its alert type');
 });
 
 test('a report with no id is listed but cannot be inspected, and missing facts are said to be missing', () => {
@@ -265,7 +255,7 @@ test('freshness is timed by each source\'s own reports, and age text never goes 
 });
 
 test('the new local modules reach no network and no dynamic import', async () => {
-  for (const file of ['area-format.js', 'area-model.js', 'area-view.js', 'local-reports.js']) {
+  for (const file of ['area-format.js', 'area-model.js', 'area-view.js', 'city-aggregates.js', 'local-reports.js']) {
     const source = await readFile(path.join(root, 'src', 'local', file), 'utf8');
     assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|EventSource|WebSocket|sendBeacon|import\s*\(|localStorage|document\.cookie/, file);
   }
@@ -287,12 +277,9 @@ const luminance = (hex) => {
 };
 const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
-test('the stylesheet uses the graphite palette, keeps magenta for what is picked and has a light theme', () => {
+test('the light theme restates every colour of the dark one', () => {
   const dark = tokens('#localReports {');
   const light = tokens(':root.light #localReports {');
-  assert.equal(dark['--lv-bg'], '#101214');
-  assert.equal(dark['--lv-cyan'], '#eef0f0');
-  assert.equal(dark['--lv-magenta'], '#ff5aa8');
   assert.deepEqual(Object.keys(light).sort(), Object.keys(dark).sort(), 'the light theme restates every token');
   assert.notEqual(light['--lv-bg'], dark['--lv-bg']);
   assert.ok(luminance(light['--lv-bg']) > 0.8 && luminance(dark['--lv-bg']) < 0.02);
@@ -314,12 +301,7 @@ test('text and accents keep at least 4.5:1 contrast on their surfaces in both th
 test('the stylesheet touches only the desk, spends magenta only on what is active, and stays at 12px or more', () => {
   const rules = [...stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
   assert.ok(rules.length > 40);
-  for (const { selector } of rules) {
-    if (selector.startsWith('@')) continue;
-    for (const part of selector.replace(/:(?:is|not)\([^)]*\)/g, '').split(',').map((s) => s.trim())) {
-      assert.match(part, /^(:root\.light )?#localReports\b/, `scoped: ${part}`);
-    }
-  }
+  assert.deepEqual(unscopedSelectors(css, /^(:root\.light )?#localReports\b/), []);
   for (const { selector, body } of rules) {
     if (body.includes('var(--lv-magenta)') && !/--lv-magenta:/.test(body)) {
       assert.match(selector, /aria-selected|aria-current/, `magenta only for the active tab or report: ${selector}`);

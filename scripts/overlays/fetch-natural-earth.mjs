@@ -9,18 +9,12 @@ const attribution = "Made with Natural Earth. Free vector and raster map data at
 const BOUNDARY_NOTE = "Natural Earth draws boundaries as de facto lines and is not a legal or diplomatic authority. Disputed and claimed areas are shown as published and carry no endorsement. Do not use for legal or navigation decisions.";
 const clean = (value) => (value === null || value === undefined || value === "" ? null : value);
 
-async function lineLayer({ id, file, name, filter, tolerance, digits, typeOf, nameOf, idPrefix, notes, asOf, groupBy }) {
-  const collection = await fetchJson(`${BASE}/${file}.geojson`, { timeoutMs: 300000 });
-  const features = [];
-  collection.features.forEach((feature, index) => {
-    if (filter && !filter(feature.properties)) return;
-    const geometry = compactGeometry(feature.geometry, { tolerance, digits });
-    if (!geometry) return;
-    const properties = { id: `${idPrefix}-${index + 1}`, name: nameOf(feature.properties), type: typeOf(feature.properties) };
-    for (const key of Object.keys(properties)) if (properties[key] === null) delete properties[key];
-    features.push({ type: "Feature", properties, geometry, __continent: feature.properties.continent || feature.properties.sov_a3 || "unknown" });
+async function lineLayer({ idPrefix, typeOf, nameOf, groupBy, ...layer }) {
+  await areaLayer({
+    ...layer,
+    mapProps: (p, i) => ({ id: `${idPrefix}-${i + 1}`, name: nameOf(p), type: typeOf(p) }),
+    merge: groupBy ? (features) => mergeLines(features, groupBy, idPrefix) : undefined,
   });
-  writeSnapshot({ id, meta: { name, asOf, license, attribution, source: SOURCE(file), notes, sensitivity: "normal" }, features: groupBy ? mergeLines(features, groupBy, idPrefix) : features.map(({ __continent, ...rest }) => rest) });
 }
 
 /** Merges line features that share a group key into one MultiLineString, which keeps files small and ids stable. */
@@ -54,7 +48,7 @@ await lineLayer({
   notes: "Natural Earth 1:10m roads, major highways only, simplified to about 3 km. Not a routing network. Feature ids are positions in the Natural Earth file at the time of the snapshot.",
 });
 
-async function areaLayer({ id, file, name, filter, tolerance, digits, mapProps, notes, asOf, kind = "feature" }) {
+async function areaLayer({ id, file, name, filter, tolerance, digits, mapProps, notes, asOf, merge = (features) => features }) {
   const collection = await fetchJson(`${BASE}/${file}.geojson`, { timeoutMs: 300000 });
   const features = [];
   collection.features.forEach((feature, index) => {
@@ -63,10 +57,9 @@ async function areaLayer({ id, file, name, filter, tolerance, digits, mapProps, 
     if (!geometry) return;
     const properties = mapProps(feature.properties, index);
     for (const key of Object.keys(properties)) if (properties[key] === null || properties[key] === undefined) delete properties[key];
-    features.push({ type: "Feature", properties, geometry });
+    features.push({ type: "Feature", properties, geometry, __continent: feature.properties.continent || feature.properties.sov_a3 || "unknown" });
   });
-  writeSnapshot({ id, meta: { name, asOf, license, attribution, source: SOURCE(file), notes, sensitivity: "normal" }, features });
-  return kind;
+  writeSnapshot({ id, meta: { name, asOf, license, attribution, source: SOURCE(file), notes, sensitivity: "normal" }, features: merge(features).map(({ __continent, ...rest }) => rest) });
 }
 
 await areaLayer({

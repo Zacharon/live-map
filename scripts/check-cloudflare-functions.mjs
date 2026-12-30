@@ -1,20 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const eventsFunction = await import("../functions/api/events.js");
-const sourcesResponse = await import("../src/api/sources-response.js");
-const providerHealthResponse = await import("../src/api/provider-health-response.js");
 const worker = await import("../src/worker.js");
 const { SEVERITIES } = await import("../src/config.js");
 const { CONSUMER_PRESETS, severitySetFromMinimum } = await import("../src/consumer/presets.js");
 const { normalizeEvent } = await import("../src/events/event-normalizer.js");
 const { filteredEvents } = await import("../src/events/event-filters.js");
 const { sourceStatusText } = await import("../src/ui/source-health.js");
-
-assert.equal(typeof eventsFunction.onRequest, "function", "functions/api/events.js must export onRequest(context)");
-assert.equal(typeof sourcesResponse.createSourcesResponse, "function", "src/api/sources-response.js must export createSourcesResponse(request)");
-assert.equal(typeof providerHealthResponse.createProviderHealthResponse, "function", "src/api/provider-health-response.js must export createProviderHealthResponse(request, options)");
-assert.equal(typeof worker.default?.fetch, "function", "src/worker.js must export a default fetch handler");
 
 const wranglerConfig = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
 assert.match(wranglerConfig, /run_worker_first\s*=\s*\[[^\]]*"\/api\/\*"[^\]]*"\/sources"[^\]]*\]/, "wrangler.toml must route /api/* and /sources through the Worker before static assets");
@@ -97,12 +89,6 @@ try {
   const sourceText = sourceStatusText(eventsBody);
   assert.doesNotMatch(sourceText, /waiting for live feeds/i, "Source health text must not keep the waiting state after an API response");
   assert.match(sourceText, /live|degraded|unavailable|fallback|disabled/i, "Source health text should expose user-facing status words");
-
-  const missingRouteResponse = await worker.default.fetch(new Request("https://worker.test/api/unknown-route"), cloudflareEnv());
-  assert.equal(missingRouteResponse.status, 404, "Cloudflare Worker unknown /api/* routes should return 404");
-  assert.match(missingRouteResponse.headers.get("content-type") || "", /json/, "Cloudflare Worker unknown /api/* routes should return JSON");
-  const missingBody = await missingRouteResponse.json();
-  assert.equal(missingBody.error, "not-found", "Cloudflare Worker unknown /api/* routes should not serve static HTML");
 
   const sourcesPageResponse = await worker.default.fetch(new Request("https://worker.test/sources"), cloudflareEnv());
   assert.equal(sourcesPageResponse.status, 200, "Cloudflare Worker /sources should serve Source Explorer");

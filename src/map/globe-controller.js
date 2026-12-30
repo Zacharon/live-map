@@ -48,12 +48,6 @@ export function globePageHref(loc = typeof window !== "undefined" ? window.locat
   return `${GLOBE_PAGE_PATH}?${params.toString()}${loc?.hash || ""}`;
 }
 
-// Explicit 3D runs on the globe page. Homepage Auto stays in 2D under its
-// strict CSP; the globe page retains adaptive Auto rendering.
-export function needsGlobePage(mode, doc = typeof document !== "undefined" ? document : null) {
-  return mode === "3d" && !isGlobePage(doc);
-}
-
 function showFallback(globe, mapEl, message, events, { offerGlobePage = false } = {}) {
   mapEl.hidden = false;
   globe.hidden = false;

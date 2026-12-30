@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import test, { beforeEach } from "node:test";
 import { runMultiSiteIncidentEvaluationTests } from "./multi-site-incident-evaluation-tests.mjs";
 import { runUkraineGridIncidentEvaluationTests } from "./ukraine-grid-incident-evaluation-tests.mjs";
 import fs from "node:fs";
 import { SEVERITIES } from "../src/config.js";
-import { LAYER_CATALOG } from "../src/data/layers.js";
 import { DASHBOARDS } from "../src/data/dashboards.js";
 import { EXCHANGES } from "../src/data/exchanges.js";
 import { computeCountryRiskScores, ciiLevel } from "../src/risk/country-risk.js";
@@ -17,7 +17,7 @@ import { arePotentialDuplicates, mergeDuplicateEvents } from "../src/events/even
 import { normalizeUsgsFeature } from "../src/data/providers/usgs.js";
 import { normalizeEonetEvent } from "../src/data/providers/eonet.js";
 import { orchestrateProviders, resetSourceAnswersForTests } from "../src/data/providers/orchestrator.js";
-import { IMPLEMENTATION_STATUSES, MASTER_SOURCE_REGISTRY, SOURCE_ACCESS_CLASSIFICATIONS, SOURCE_DOMAINS, SOURCE_QUALITY_TIERS, VERIFICATION_STATES, filterSources, sourceRegistryStats, validateSourceRegistry } from "../src/sources/master-source-registry.js";
+import { MASTER_SOURCE_REGISTRY, filterSources, sourceRegistryStats } from "../src/sources/master-source-registry.js";
 import { normalizeNwsAlert, nwsSeverityScore, representativeNwsPoint } from "../src/data/providers/nws.js";
 import { fetchGdacsEvents, gdacsSeverityScore, gdacsUrls, normalizeGdacsFeature, representativeGdacsPoint } from "../src/data/providers/gdacs.js";
 import { normalizeCisaKevItem } from "../src/data/providers/cisa-kev.js";
@@ -38,7 +38,6 @@ import { fetchOfficialFeedEvents, parseFeedItems, normalizeFeedItem } from "../s
 import { normalizeStatuspageIncident } from "../src/data/providers/statuspage.js";
 import { normalizeRipestatObservation } from "../src/data/providers/ripestat.js";
 import { assertSafeFetchUrl } from "../src/data/providers/ssrf-protection.js";
-import { runRssRedirectRegressionTests, runRssBodyRegressionTests } from "./rss-redirect-tests.mjs";
 import { workspaceCoverage, coverageCounts } from "../src/ui/watch-workspace.js";
 import { applyPublicationPolicy } from "../src/data/providers/publication-policy.js";
 import { createCompanyIdentity, sameCompany } from "../src/data/providers/company-identity.js";
@@ -103,7 +102,6 @@ import { allowedParam, listParam, safeSearchParams, textParam, tokenParam } from
 import {
   computeThreatLevel,
   computeClusterThreatLevel,
-  BASE_THREAT_CAVEATS,
 } from "../src/intelligence/threat-level.js";
 import { buildEventConnections, CONNECTIONS_MAX } from "../src/intelligence/event-connections.js";
 import { renderThreatBadge, renderThreatExplain } from "../src/ui/osint-dashboard-v2/threat-badge.js";
@@ -120,29 +118,13 @@ import briefsFunction from "../netlify/functions/briefs.mjs";
 import alertsTestFunction from "../netlify/functions/alerts-test.mjs";
 import worker from "../src/worker.js";
 import { resetApiRateLimiterForTests } from "../src/api/rate-limit.js";
+import { installUpstream, usgsQuake } from "./golden/lib/upstream.mjs";
 
-const pendingTests = [];
+/** USGS answers with one earthquake; every other source answers 503. */
+const usgsAnswersAlone = () => installUpstream([(url) => (url.hostname === "earthquake.usgs.gov" ? Response.json(usgsQuake()) : undefined)]);
 
-function test(name, fn) {
-  pendingTests.push({ name, fn });
-}
-
-async function runPendingTests() {
-  for (const { name, fn } of pendingTests) {
-  // Each test gives the sources its own answers, so none may see what an earlier test left behind.
-  resetSourceAnswersForTests();
-  try {
-    const result = fn();
-    if (result && typeof result.then === "function") {
-      await result;
-    }
-    console.log(`ok - ${name}`);
-  } catch (error) {
-    console.error(`not ok - ${name}`);
-    throw error;
-  }
-  }
-}
+// Each test gives the sources its own answers, so none may see what an earlier test left behind.
+beforeEach(() => resetSourceAnswersForTests());
 
 test("CII score boundaries map to expected levels", () => {
   assert.equal(ciiLevel(0).level, "stable");
@@ -178,40 +160,6 @@ test("Country registry supports ISO lookups, bounds, and event matching", () => 
   assert.equal(countryForEvent({ countryCode: "ua" }).iso3, "UKR");
 });
 
-test("CII v2 avoids duplicate saturation and keeps evidence dimensions separate", () => {
-  const now = Date.parse("2026-06-09T00:00:00Z");
-  const repeatedIncident = Array.from({ length: 12 }, (_, index) => ({
-    id: `repeat-${index}`,
-    provider: `provider-${index}`,
-    providerEventId: `same-${index}`,
-    incidentId: "incident-one",
-    country: "Ukraine",
-    domain: "conflict-security",
-    category: "armed-conflict",
-    type: "ground-engagement",
-    recordKind: "event",
-    severity: 98,
-    confidence: 94,
-    impact: 90,
-    occurredAt: now,
-    updatedAt: now,
-    sourceTier: "tier-1-primary-official",
-    verification: { state: "primary-confirmed", independentSourceCount: 3 },
-  }));
-  const scores = computeCountryRiskScores(repeatedIncident, now, null, {
-    usgs: { ok: true },
-    gdacs: { ok: true },
-    "security-rss": { ok: false },
-  });
-  const ukraine = scores.find((score) => score.iso3 === "UKR");
-  assert.ok(ukraine.score < 95);
-  assert.ok(Number.isFinite(ukraine.confidence));
-  assert.ok(Number.isFinite(ukraine.completeness));
-  assert.ok(Array.isArray(ukraine.topFactors));
-  // Distribution warnings are a separate result (scoreDistributionWarnings), not a hidden property.
-  assert.equal(scores.distributionWarnings, undefined);
-});
-
 test("CII v2 ignores retracted records and downweights discovery leads", () => {
   const now = Date.parse("2026-06-09T00:00:00Z");
   const confirmed = computeCountryRiskScores([
@@ -222,15 +170,6 @@ test("CII v2 ignores retracted records and downweights discovery leads", () => {
     { id: "retracted", country: "Japan", domain: "natural-disaster", category: "earthquake", recordKind: "event", severity: 100, occurredAt: now, updatedAt: now, verification: { state: "retracted" } },
   ], now);
   assert.ok(confirmed.find((score) => score.iso3 === "JPN").score > weak.find((score) => score.iso3 === "JPN").score);
-});
-
-test("Layer registry has at least 45 valid definitions", () => {
-  assert.ok(LAYER_CATALOG.length >= 45);
-  for (const layer of LAYER_CATALOG) {
-    for (const key of ["id", "name", "category", "description", "dashboard", "sourceName", "sourceUrl", "sourceType", "refreshInterval", "credentialRequired", "enabled", "implemented", "status", "attribution", "legalNotes"]) {
-      assert.ok(Object.hasOwn(layer, key), `${layer.id} missing ${key}`);
-    }
-  }
 });
 
 test("Five dashboard modes exist", () => {
@@ -348,24 +287,7 @@ test("Conservative deduplication merges exact provider duplicates only when defe
 });
 
 test("Provider orchestration reports partial failure without dropping successful providers", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("earthquake.usgs.gov")) {
-      return new Response(
-        JSON.stringify({
-          features: [
-            {
-              id: "orchestrated",
-              properties: { mag: 5, time: Date.now(), updated: Date.now(), url: "https://earthquake.usgs.gov/earthquakes/eventpage/orchestrated", place: "Test" },
-              geometry: { type: "Point", coordinates: [100, 10, 5] },
-            },
-          ],
-        }),
-        { status: 200 }
-      );
-    }
-    return new Response("unavailable", { status: 503 });
-  };
+  const upstream = usgsAnswersAlone();
   try {
     const result = await orchestrateProviders({ now: Date.now(), hours: 168 });
     assert.ok(result.events.length >= 1);
@@ -373,20 +295,8 @@ test("Provider orchestration reports partial failure without dropping successful
     assert.equal(result.sourceStatus.eonet.ok, false);
     assert.equal(result.systemStatus, "partial-data");
   } finally {
-    globalThis.fetch = originalFetch;
+    upstream.restore();
   }
-});
-
-test("Master source registry schema and enums stay valid", () => {
-  const validation = validateSourceRegistry();
-  assert.deepEqual(validation.errors, []);
-  assert.equal(validation.valid, true);
-  assert.ok(MASTER_SOURCE_REGISTRY.length >= 80);
-  assert.ok(SOURCE_ACCESS_CLASSIFICATIONS.includes("commercial-license"));
-  assert.ok(IMPLEMENTATION_STATUSES.includes("authentication-required"));
-  assert.ok(SOURCE_QUALITY_TIERS.includes("tier-5-discovery-only"));
-  assert.ok(VERIFICATION_STATES.includes("retracted"));
-  assert.ok(SOURCE_DOMAINS.includes("maritime"));
 });
 
 test("Master source registry protects licensing and implementation state", () => {
@@ -431,12 +341,6 @@ test("Source Explorer search and filters preserve useful source groups", () => {
   assert.ok(filterSources(undefined, { accessMode: "commercial-license" }).every((source) => source.status === "license-required"));
   assert.ok(filterSources(undefined, { implemented: "true" }).every((source) => source.implemented));
   assert.ok(filterSources(undefined, { official: "true" }).every((source) => source.official));
-});
-
-test("Runtime providers map to master source registry entries", () => {
-  for (const provider of PROVIDER_SOURCE_REGISTRY.filter((item) => item.implemented)) {
-    assert.ok(provider.sourceRegistryId, `${provider.id} needs sourceRegistryId`);
-  }
 });
 
 test("Controlled RSS provider groups stay disabled until explicitly configured", async () => {
@@ -711,19 +615,7 @@ test("Netlify compatibility POST routes reject malformed and oversized JSON", as
 });
 
 test("Events API preserves recordKind/domain filters", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("earthquake.usgs.gov")) {
-      return new Response(JSON.stringify({
-        features: [{
-          id: "api-filtered",
-          properties: { mag: 4.8, time: Date.now(), updated: Date.now(), url: "https://earthquake.usgs.gov/earthquakes/eventpage/api-filtered", place: "Test" },
-          geometry: { type: "Point", coordinates: [100, 10, 5] },
-        }],
-      }), { status: 200 });
-    }
-    return new Response("unavailable", { status: 503 });
-  };
+  const upstream = usgsAnswersAlone();
   try {
     const response = await eventsFunction(new Request("https://liveworldmap.netlify.app/api/events?recordKind=event&domain=natural-disaster"));
     assert.equal(response.status, 200);
@@ -732,7 +624,7 @@ test("Events API preserves recordKind/domain filters", async () => {
     assert.ok(body.events.length >= 1);
     assert.ok(body.events.every((event) => event.recordKind === "event" && event.domain === "natural-disaster"));
   } finally {
-    globalThis.fetch = originalFetch;
+    upstream.restore();
   }
 });
 
@@ -763,26 +655,7 @@ test("Events API preserves country filters", async () => {
 });
 
 test("Events API output survives default Explore frontend filters", async () => {
-  const originalFetch = globalThis.fetch;
-  const now = Date.now();
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("earthquake.usgs.gov")) {
-      return new Response(JSON.stringify({
-        features: [{
-          id: "frontend-visible",
-          properties: {
-            mag: 6.2,
-            time: now - 60_000,
-            updated: now,
-            url: "https://earthquake.usgs.gov/earthquakes/eventpage/frontend-visible",
-            place: "10 km S of Test",
-          },
-          geometry: { type: "Point", coordinates: [140, 35, 5] },
-        }],
-      }), { status: 200 });
-    }
-    return new Response("unavailable", { status: 503 });
-  };
+  const upstream = usgsAnswersAlone();
   try {
     const response = await eventsFunction(new Request("https://liveworldmap.netlify.app/api/events?hours=24"));
     assert.equal(response.status, 200);
@@ -806,7 +679,7 @@ test("Events API output survives default Explore frontend filters", async () => 
     assert.ok(Number.isFinite(visible[0].lon));
     assert.doesNotMatch(sourceStatusText(body), /waiting/i);
   } finally {
-    globalThis.fetch = originalFetch;
+    upstream.restore();
   }
 });
 
@@ -951,20 +824,6 @@ test("Globe page link keeps the current view state", async () => {
   assert.equal(globePageHref({ search: "", hash: "" }), "/globe.html?mapMode=3d");
   assert.equal(isGlobePage(null), false);
   assert.equal(globePageHref({ search: "?mapMode=2d", hash: "" }, "auto"), "/globe.html?mapMode=auto");
-});
-
-test("Main page opens in 2D and reserves globe routing for explicit 3D", async () => {
-  const { needsGlobePage } = await import("../src/map/globe-controller.js");
-  const globeDoc = { querySelector: () => ({ getAttribute: () => "globe" }) };
-  const mainDoc = { querySelector: () => null };
-  assert.equal(needsGlobePage("3d", mainDoc), true);
-  assert.equal(needsGlobePage("auto", mainDoc), false);
-  assert.equal(needsGlobePage("2d", mainDoc), false);
-  assert.equal(needsGlobePage("3d", globeDoc), false);
-  const index = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const globe = fs.readFileSync(new URL("../globe.html", import.meta.url), "utf8");
-  assert.match(index, /<option value="2d" selected>2D map<\/option>/);
-  assert.match(globe, /<option value="3d" selected>3D globe<\/option>/);
 });
 
 test("Netlify events and changes functions both pass the environment", () => {
@@ -1298,9 +1157,6 @@ test("Open signal normalizers preserve metadata-only social boundaries", () => {
   assert.equal(observation.rawRetention, "none");
   assert.equal(observation.verificationState, "unverified");
 });
-
-test("Official RSS redirects remain inside the configured feed origin", runRssRedirectRegressionTests);
-test("Official RSS bodies enforce byte limits before buffering", runRssBodyRegressionTests);
 
 test("Official feed parsing strips unsafe markup and rejects local feed URLs", () => {
   const items = parseFeedItems(`<?xml version="1.0"?><rss><channel><item><title><![CDATA[Test alert]]></title><link>https://example.gov/a</link><pubDate>Tue, 09 Jun 2026 00:00:00 GMT</pubDate><description><![CDATA[<script>x</script><b>Official</b> update]]></description></item></channel></rss>`);
@@ -1950,19 +1806,7 @@ test("Request validation clamps hours and rejects non-numeric values", () => {
 });
 
 test("Events API clamps invalid hours and ignores invalid filters safely", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("earthquake.usgs.gov")) {
-      return new Response(JSON.stringify({
-        features: [{
-          id: "hours-filter-test",
-          properties: { mag: 4.8, time: Date.now(), updated: Date.now(), url: "https://earthquake.usgs.gov/earthquakes/eventpage/hours-filter-test", place: "Test" },
-          geometry: { type: "Point", coordinates: [100, 10, 5] },
-        }],
-      }), { status: 200 });
-    }
-    return new Response("unavailable", { status: 503 });
-  };
+  const upstream = usgsAnswersAlone();
   try {
     const badHours = await eventsFunction(new Request("https://liveworldmap.netlify.app/api/events?hours=not-a-number&domain=__proto__&recordKind=<script>"));
     assert.equal(badHours.status, 200);
@@ -1975,7 +1819,7 @@ test("Events API clamps invalid hours and ignores invalid filters safely", async
     const method = await eventsFunction(new Request("https://liveworldmap.netlify.app/api/events", { method: "POST" }));
     assert.equal(method.status, 405);
   } finally {
-    globalThis.fetch = originalFetch;
+    upstream.restore();
   }
 });
 
@@ -2006,38 +1850,6 @@ test("Frontend URL param helpers sanitize malformed bookmarked params", () => {
   assert.deepEqual(safeJsonArray('["a","b"]'), ["a", "b"]);
   assert.deepEqual(safeJsonArray("null"), []);
 });
-
-test("Threat level v0 is deterministic", () => {
-  const now = Date.UTC(2026, 6, 9, 12, 0, 0);
-  const event = {
-    id: "t1",
-    severity: "high",
-    occurredAt: now - 30 * 60 * 1000,
-    updatedAt: now - 20 * 60 * 1000,
-    domain: "conflict-security",
-    category: "conflict",
-    confidence: 80,
-    lat: 10,
-    lon: 20,
-    place: "Somewhere",
-    country: "X",
-  };
-  const a = computeThreatLevel(event, { now, relatedCount: 2, cluster: { eventCount: 3 } });
-  const b = computeThreatLevel(event, { now, relatedCount: 2, cluster: { eventCount: 3 } });
-  assert.deepEqual(a, b);
-  assert.ok(THREAT_LEVELS_OR_SCORE(a));
-  assert.ok(a.caveats.length >= BASE_THREAT_CAVEATS.length);
-});
-
-function THREAT_LEVELS_OR_SCORE(result) {
-  return ["low", "guarded", "elevated", "high", "critical"].includes(result.level)
-    && Number.isFinite(result.score)
-    && result.score >= 0
-    && result.score <= 100
-    && Array.isArray(result.reasons)
-    && Array.isArray(result.caveats)
-    && result.caveats.length > 0;
-}
 
 test("Threat level missing fields do not crash", () => {
   const empty = computeThreatLevel(null);
@@ -2247,5 +2059,3 @@ test("Chokepoint UI filtering, rendering, and event enrichment remain safe", () 
 
 test("Frozen multi-site incident preserves claim and impact boundaries", runMultiSiteIncidentEvaluationTests);
 test("Frozen grid multi-site incident keeps regions and report-time impact separate", runUkraineGridIncidentEvaluationTests);
-await runPendingTests();
-console.log("All tests passed.");

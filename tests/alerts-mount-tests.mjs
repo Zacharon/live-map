@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommands } from '../src/agent/commands.js';
 import { mountAlerts, pushAlert, RULES_KEY, SETTINGS_KEY } from '../src/alerts/index.js';
-import { withDom } from './alerts-fake-dom.mjs';
+import { memoryStorage as memory, withDom } from './alerts-fake-dom.mjs';
 
-const memory = () => { const data = new Map(); return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); return true; }, data }; };
 const flood = (id, extra = {}) => ({ id, title: `Flood ${id}`, category: 'flood', severity: 'high', lat: 48.9, lon: 2.4, occurredAt: Date.now() - 60000, sourceName: 'Agency', ...extra });
 
 function setup(dom, { events = [], storage = memory() } = {}) {

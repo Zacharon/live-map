@@ -10,6 +10,7 @@ import {normalizeEiaRecord} from '../src/data/providers/eia.js';
 import {EIA_DATASETS} from '../src/data/providers/finance-commodity-config.js';
 import {toLegacyEvent} from '../src/events/normalized-event.js';
 import {normalizeEvent} from '../src/events/event-normalizer.js';
+import {fakeDialog} from './helpers/fake-dialog.mjs';
 
 const HEADER='date,symbol,venue,currency,close\n';
 const CSV=HEADER+[
@@ -127,23 +128,6 @@ test('official series values keep gaps unknown and skip unsafe EIA comparisons',
   assert.doesNotMatch(renderFinanceDashboard({demo:true,observations:[fred]}),/Official series values/);
 });
 
-// Just enough DOM for createMarkets; the browser journey covers the real one.
-function fakeDialog() {
-  const nodes=new Map(), inserted=[];
-  const node=()=>({listeners:{},innerHTML:'',textContent:'',value:'',hidden:false,files:[],options:[],dataset:{},
-    addEventListener(type,listener){this.listeners[type]=listener;},
-    insertAdjacentHTML(_where,html){inserted.push(html);},
-    replaceChildren(...items){this.options=items;this.value=items[0]?.value??'';},
-    add(item){this.options.push(item);if(this.options.length===1)this.value=item.value;},
-    querySelector(){return null;},setAttribute(){},showModal(){},
-    closest(){return node();}});
-  const find=(selector)=>nodes.get(selector) ?? nodes.set(selector,node()).get(selector);
-  const dialog=node();
-  dialog.querySelector=find;
-  const list=node();
-  find('[data-financial-events]').querySelector=()=>list;
-  return {dialog,find,list,inserted};
-}
 const click=(box,dataset)=>box.listeners.click({target:{closest:()=>({dataset})}});
 
 test('import, chart, remove and clear keep the file apart from published rates',async(context)=>{

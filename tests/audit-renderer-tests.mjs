@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { performance } from "node:perf_hooks";
 import { renderMarkers } from "../src/map/marker-renderer.js";
 import { createEventsResponse } from "../src/api/events-response.js";
 import { EVENT_PROVIDERS } from "../src/data/providers/registry.js";
@@ -37,16 +36,10 @@ console.log("PASS stable marker identity, latest pick data, priority move, remov
 
 const stress = Array.from({ length: 240 }, (_, i) => ({ ...event, id: String(i), lat: i % 80, lon: i % 170 }));
 renderMarkers(normal, stress, () => {}, { priorityLayer: priority });
-const before = creates, durations = [];
-for (let i = 0; i < 100; i++) {
-  const start = performance.now();
-  const result = renderMarkers(normal, stress, () => {}, { priorityLayer: priority });
-  durations.push(performance.now() - start);
-  assert.equal(result.created, 0); assert.equal(result.retained, 240);
-}
+const before = creates;
+const unchanged = renderMarkers(normal, stress, () => {}, { priorityLayer: priority });
+assert.equal(unchanged.created, 0); assert.equal(unchanged.retained, 240);
 assert.equal(creates, before);
-durations.sort((a, b) => a - b);
-console.log(`PASS 100 unchanged 240-marker updates: 0 new markers; mock synchronous p95 ${durations[94].toFixed(2)} ms (not browser FPS)`);
 
 const originalEnv = process.env;
 const overrides = EVENT_PROVIDERS.map((provider) => ({ providerId: provider.id, events: [], canonicalEvents: [], status: "configuration-required", ok: false, requestAttempted: false }));

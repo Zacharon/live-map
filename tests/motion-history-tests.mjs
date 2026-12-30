@@ -2,13 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTrackStore, memoryBackend, readSettings, writeSettings, enforceLimits, samplesOf, HISTORY_LIMITS, HISTORY_SCHEMA} from '../src/motion/track-store.js';
 import {contactDetailRows, DETAIL_SOURCES} from '../src/motion/detail.js';
+import {memoryStorage as memStorage} from './alerts-fake-dom.mjs';
 
 const DAY = 86400000;
 const t0 = Date.UTC(2026, 11, 16, 12, 0);
-function memStorage() {
-  const map = new Map();
-  return {getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); return true; }};
-}
 const aircraft = (id, observedAt, extra = {}) => ({id, objectType: 'aircraft', providerId: 'opensky', displayName: 'TEST1', latitude: 50, longitude: 8, observedAt, altitude: 3000, speed: 100, heading: 90, providerMetadata: {speedUnit: 'm/s'}, ...extra});
 
 test('history is off until switched on, and settings are validated', () => {

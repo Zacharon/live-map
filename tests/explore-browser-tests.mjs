@@ -1,17 +1,10 @@
 // Run with node --test tests/explore-browser-tests.mjs on a machine with Chromium or Edge.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {launch} from './golden/lib/browser.mjs';
-import {startSite} from './golden/lib/site.mjs';
-import {installUpstream} from './golden/lib/upstream.mjs';
+import {openPage} from './helpers/open-page.mjs';
 
 test('a visitor can explore Space, replay a contact, compare prices, switch cities and filter sources',async context=>{
-  installUpstream();
-  const site=await startSite();
-  context.after(()=>site.close());
-  const page=await launch();
-  context.after(()=>page.close());
-  await page.addInitScript("localStorage.setItem('live-map-onboarded-v1','1')");
+  const {site,page}=await openPage(context);
   await page.size(1440,900,false);
   await page.go(site.origin+'/?demo=foundation');
   await page.waitFor("document.querySelector('.earth-relief canvas')");

@@ -1,16 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {launch} from './golden/lib/browser.mjs';
-import {startSite} from './golden/lib/site.mjs';
-import {installUpstream} from './golden/lib/upstream.mjs';
+import {openPage} from './helpers/open-page.mjs';
 
 test('map, local inspector, time, layers, contacts and ECB charts share one session', async context=>{
-  installUpstream();
-  const site = await startSite();
-  context.after(()=>site.close());
-  const page = await launch();
-  context.after(()=>page.close());
-  await page.addInitScript("localStorage.setItem('live-map-onboarded-v1','1')");
+  const {site,page}=await openPage(context);
   await page.size(1440,900,false);
   await page.go(site.origin+'/?demo=foundation');
   await page.waitFor("document.querySelector('.context-city') && document.querySelector('#timeDock:not([hidden])')");
