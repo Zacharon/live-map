@@ -7,7 +7,7 @@ import { LAYER_CATALOG } from "../src/data/layers.js";
 import { DASHBOARDS } from "../src/data/dashboards.js";
 import { EXCHANGES } from "../src/data/exchanges.js";
 import { computeCountryRiskScores, ciiLevel } from "../src/risk/country-risk.js";
-import { COUNTRIES, countryBoundsArray, countryByCode, countryForEvent } from "../src/data/countries.js";
+import { COUNTRIES, countryByCode, countryForEvent } from "../src/data/countries.js";
 import { validateAlertRule } from "../src/alerts/alert-rules.js";
 import { escapeHtml, normalizeEvent } from "../src/events/event-normalizer.js";
 import { filteredEvents } from "../src/events/event-filters.js";
@@ -26,11 +26,10 @@ import { fetchReliefWebEvents, normalizeReliefWebRecord } from "../src/data/prov
 import { classifySecFiling, compliantSecContact, normalizeSecFiling } from "../src/data/providers/sec-edgar.js";
 import { classifyFredObservation, fetchFredEvents, normalizeFredObservation } from "../src/data/providers/fred.js";
 import { classifyEiaRecord, fetchEiaEvents, normalizeEiaRecord } from "../src/data/providers/eia.js";
-import { PROVIDER_SCHEDULES, validateProviderSchedule } from "../src/data/providers/scheduling.js";
-import { createMemoryRequestBudgetStore, retryAfterMs } from "../src/data/providers/request-budget.js";
+import { createMemoryRequestBudgetStore } from "../src/data/providers/request-budget.js";
 import { createMemoryProviderStateStore } from "../src/data/providers/provider-state.js";
 import { normalizeGdeltArticle } from "../src/data/providers/gdelt.js";
-import { createSourceObservation, canonicalizeObservationUrl, validateSourceObservation } from "../src/intelligence/source-observations.js";
+import { createSourceObservation, canonicalizeObservationUrl } from "../src/intelligence/source-observations.js";
 import { sourceIndependence, independentObservationCount } from "../src/intelligence/source-independence.js";
 import { buildStorylines } from "../src/intelligence/storyline-clustering.js";
 import { normalizeOpenSignal } from "../src/data/providers/open-news-social.js";
@@ -41,7 +40,7 @@ import { assertSafeFetchUrl } from "../src/data/providers/ssrf-protection.js";
 import { runRssRedirectRegressionTests, runRssBodyRegressionTests } from "./rss-redirect-tests.mjs";
 import { workspaceCoverage, coverageCounts } from "../src/ui/watch-workspace.js";
 import { applyPublicationPolicy } from "../src/data/providers/publication-policy.js";
-import { createCompanyIdentity, sameCompany } from "../src/data/providers/company-identity.js";
+import { createCompanyIdentity } from "../src/data/providers/company-identity.js";
 import { createMemoryProviderCache } from "../src/data/providers/cache.js";
 import { PROVIDER_SOURCE_REGISTRY, providersForDomain, DOMAIN_SOURCE_STATUS } from "../src/data/providers/source-registry.js";
 import { CONSUMER_PRESETS, severitySetFromMinimum } from "../src/consumer/presets.js";
@@ -52,8 +51,8 @@ import { filterChokepoints, renderChokepointCards, renderChokepointDetail } from
 import { buildGlobalSearchResults } from "../src/search/global-search.js";
 import { normalizeMovingObject, validateBbox } from "../src/moving-objects/schema.js";
 import { fetchOpenSkyAircraft, normalizeOpenSkyState, openskyAccessToken } from "../src/data/providers/opensky.js";
-import { fetchGfwVessels, normalizeGfwVessel } from "../src/data/providers/global-fishing-watch.js";
-import { classifyEvent, domainOptions, TAXONOMY_REGISTRY } from "../src/events/taxonomy.js";
+import { fetchGfwVessels } from "../src/data/providers/global-fishing-watch.js";
+import { classifyEvent, domainOptions } from "../src/events/taxonomy.js";
 import { sortEvents, groupEvents } from "../src/events/feed-organization.js";
 import { shouldCluster, buildIncidents } from "../src/events/incident-clustering.js";
 import { computeQualityDimensions, normalizeVerificationStatus } from "../src/events/event-quality.js";
@@ -169,11 +168,10 @@ test("CII handles event data and keeps score in range", () => {
   assert.ok(japan.confidence > 40);
 });
 
-test("Country registry supports ISO lookups, bounds, and event matching", () => {
+test("Country registry supports ISO lookups and event matching", () => {
   assert.ok(COUNTRIES.length >= 50);
   const ukraine = countryByCode("UKR");
   assert.equal(ukraine.iso2, "UA");
-  assert.deepEqual(countryBoundsArray(ukraine).length, 2);
   assert.equal(countryForEvent({ country: "Ukraine" }).iso3, "UKR");
   assert.equal(countryForEvent({ countryCode: "ua" }).iso3, "UKR");
 });
@@ -497,14 +495,11 @@ test("Coverage chip counts live, partial and down sources once each and keeps sw
 });
 
 test("Provider schedules and request budgets protect upstream services", async () => {
-  assert.equal(validateProviderSchedule(PROVIDER_SCHEDULES.reliefweb).valid, true);
-  assert.equal(validateProviderSchedule({ providerId: "bad", refreshIntervalMs: 1000, cacheTtlMs: 1000, staleAfterMs: 1000, dailyRequestBudget: 1000 }).valid, false);
   const store = createMemoryRequestBudgetStore();
   const first = await store.recordRequest("test-budget", 2);
   const second = await store.recordRequest("test-budget", 2);
   assert.equal(first.remainingRequests, 1);
   assert.equal(second.status, "exhausted");
-  assert.ok(retryAfterMs("60") >= 60000);
 });
 
 test("OPTIONS preflights answer 204 with a null body on sources, provider health and changes", async () => {
@@ -826,7 +821,6 @@ test("Source Explorer markup supports routing, fallback state, and escaping-safe
 });
 
 test("Taxonomy maps provider categories and preserves unknowns safely", () => {
-  assert.ok(TAXONOMY_REGISTRY.length > 40);
   assert.equal(classifyEvent({ category: "earthquake" }).domain, "natural-disaster");
   assert.equal(classifyEvent({ category: "storm" }).domain, "weather");
   assert.equal(classifyEvent({ category: "very-strange-provider-value" }).domain, "other");
@@ -1192,13 +1186,11 @@ test("SEC EDGAR classifies material filings without inventing geography", async 
   assert.equal(normalizeSecFiling({ form: "S-8", accessionNumber: "x" }, { cik: "1", companyName: "X" }).event, null);
 });
 
-test("Company identity prefers CIK and does not merge on similar names alone", () => {
+test("Company identity prefers CIK over the name", () => {
   const a = createCompanyIdentity({ cik: "0000320193", legalName: "Apple Inc.", tickerSymbols: ["AAPL"] });
   const b = createCompanyIdentity({ cik: "0320193", legalName: "Apple Incorporated", tickerSymbols: ["AAPL.MX"] });
-  const c = createCompanyIdentity({ legalName: "Apple Holdings" });
   assert.equal(a.id, "cik:320193");
-  assert.equal(sameCompany(a, b), true);
-  assert.equal(sameCompany(a, c), false);
+  assert.equal(b.id, a.id);
 });
 
 test("FRED observations distinguish unchanged, revised, and material records", async () => {
@@ -1276,7 +1268,6 @@ test("Source observations retain bounded metadata and canonicalize tracking URLs
   const observation = createSourceObservation({ provider: "test", url: "https://news.example/item?utm_source=x&id=1", title: "A report", excerpt: "x".repeat(800), sourceOrganizationId: "News Example", publishedAt: "2026-06-09T00:00:00Z" });
   assert.equal(canonicalizeObservationUrl(observation.url), "https://news.example/item?id=1");
   assert.equal(observation.excerpt.length, 360);
-  assert.equal(validateSourceObservation(observation).valid, true);
 });
 
 test("Storylines keep source independence and trend separate from verification", () => {
@@ -1392,13 +1383,7 @@ test("OpenSky normalization and configuration boundary are safe", async () => {
   if (previousSecret !== undefined) globalThis.process.env.OPENSKY_CLIENT_SECRET = previousSecret;
 });
 
-test("Global Fishing Watch vessel boundary normalizes but stays configuration-required", async () => {
-  const vessel = normalizeGfwVessel({ mmsi: "123456789", vesselName: "Test Vessel", lat: 1.2, lon: 103.8, speed: 8, course: 90, timestamp: "2026-06-09T00:00:00Z", destination: "SGSIN" }, Date.parse("2026-06-09T00:05:00Z"));
-  assert.ok(vessel.object);
-  assert.equal(vessel.object.objectType, "vessel");
-  assert.equal(vessel.object.identifiers.mmsi, "123456789");
-  assert.equal(vessel.object.providerMetadata.public.destination, "SGSIN");
-  assert.equal(normalizeGfwVessel({ lat: 1, lon: 2 }).object, null);
+test("Global Fishing Watch vessel boundary stays configuration-required", async () => {
   const previousEnabled = globalThis.process.env.GFW_ENABLED;
   const previousToken = globalThis.process.env.GFW_API_TOKEN;
   delete globalThis.process.env.GFW_ENABLED;
@@ -1711,7 +1696,7 @@ test("Change awareness handles empty and missing previous snapshot", () => {
   assert.match(renderChangeAwarenessPanel(summary), /No previous snapshot yet/);
 });
 
-test("Change awareness detects new, updated, unchanged, and removed events", () => {
+test("Change awareness detects new and updated events", () => {
   const base = Date.UTC(2026, 6, 8, 10, 0, 0);
   const original = [
     { id: "a", title: "Alpha", occurredAt: base, updatedAt: base, severity: "low", category: "earthquake", sourceName: "USGS", lat: 1, lon: 2 },
@@ -1728,8 +1713,6 @@ test("Change awareness detects new, updated, unchanged, and removed events", () 
   assert.equal(summary.newEvents[0].id, "c");
   assert.equal(summary.updatedEvents.length, 1);
   assert.equal(summary.updatedEvents[0].id, "a");
-  assert.equal(summary.unchangedEvents.length, 0);
-  assert.deepEqual(summary.removedEventIds, ["b"]);
   const status = buildChangeStatusMap(summary);
   assert.equal(status.get("c"), "new");
   assert.equal(status.get("a"), "updated");
@@ -1880,10 +1863,6 @@ test("Artifact generation handles missing fields without crashing", () => {
   const sparse = buildEventArtifact({}, { allEvents: [], clusters: [], now: 1 });
   assert.equal(sparse.artifactType, "event");
   assert.ok(sparse.title);
-  const empty = buildEventArtifact(null, { now: 1 });
-  assert.equal(empty.eventId, "unknown-event");
-  const clusterEmpty = buildClusterArtifact(null, { now: 1 });
-  assert.equal(clusterEmpty.artifactType, "cluster");
 });
 
 test("Artifact generation does not mutate raw events", () => {

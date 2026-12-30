@@ -4,8 +4,8 @@
  * the inspector/abstract neighborhood. Raised arcs are a display convention.
  */
 
-import { ASSERTION_CLASSES, EDGE_TYPES, NODE_TYPES, nodeTypeForRecord } from "./evidence-records.js";
-import { inViewport, wrapLongitude } from "../map/attention-policy.js";
+import { ASSERTION_CLASSES, EDGE_TYPES, nodeTypeForRecord } from "./evidence-records.js";
+import { inViewport } from "../map/attention-policy.js";
 
 export const NODE_BADGES = {
   "public-report": { icon: "P", label: "Public report" },
@@ -106,14 +106,3 @@ export function neighborhood({
     note: "Raised graph arcs are a display convention, not flight or shipping paths. Route geometry must follow sourced water corridors when representing navigation.",
   };
 }
-
-export function antimeridianSplit(from, to) {
-  const a = wrapLongitude(from.lon);
-  const b = wrapLongitude(to.lon);
-  if (Math.abs(b - a) <= 180) return [[{ lat: from.lat, lon: a }, { lat: to.lat, lon: b }]];
-  const midLat = (from.lat + to.lat) / 2;
-  if (a > 0) return [[{ lat: from.lat, lon: a }, { lat: midLat, lon: 180 }], [{ lat: midLat, lon: -180 }, { lat: to.lat, lon: b }]];
-  return [[{ lat: from.lat, lon: a }, { lat: midLat, lon: -180 }], [{ lat: midLat, lon: 180 }, { lat: to.lat, lon: b }]];
-}
-
-export { NODE_TYPES, EDGE_TYPES };

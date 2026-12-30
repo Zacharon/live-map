@@ -15,22 +15,6 @@ export function getStorage(storageOverride = undefined) {
 }
 
 export function eventSignature(event) {
-  if (!event || typeof event !== "object") {
-    return {
-      id: "",
-      title: "",
-      occurredAt: 0,
-      updatedAt: 0,
-      severity: "low",
-      domain: "",
-      category: "other",
-      source: "",
-      lat: null,
-      lon: null,
-      place: "",
-      country: "",
-    };
-  }
   const occurredAt = Number(event.occurredAt ?? 0);
   const updatedAt = Number(event.updatedAt ?? event.occurredAt ?? 0);
   return {
@@ -153,8 +137,6 @@ export function computeChangeSummary(events = [], previousSnapshot = null, clust
     lastSeenAt: previousSnapshot?.savedAt ?? null,
     newEvents: [],
     updatedEvents: [],
-    unchangedEvents: [],
-    removedEventIds: [],
     newClusters: [],
     changedClusters: [],
   };
@@ -163,29 +145,19 @@ export function computeChangeSummary(events = [], previousSnapshot = null, clust
 
   const previousEvents = previousSnapshot.events || {};
   const previousClusters = previousSnapshot.clusters || {};
-  const currentIds = new Set();
 
   for (const event of events) {
     const id = eventStableId(event);
-    currentIds.add(id);
     const previous = previousEvents[id];
     const currentHash = hashEventSignature(event);
     if (!previous) {
       summary.newEvents.push(event);
     } else if (previous.signature !== currentHash) {
       summary.updatedEvents.push(event);
-    } else {
-      summary.unchangedEvents.push(event);
     }
   }
 
-  for (const previousId of Object.keys(previousEvents)) {
-    if (!currentIds.has(previousId)) summary.removedEventIds.push(previousId);
-  }
-
-  const seenClusterIds = new Set();
   for (const cluster of clusters) {
-    seenClusterIds.add(cluster.clusterId);
     const previous = previousClusters[cluster.clusterId];
     const currentSignature = clusterSnapshotSignature(cluster);
     if (!previous) {

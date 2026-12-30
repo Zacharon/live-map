@@ -71,7 +71,7 @@ Current adapters:
 Shared provider infrastructure:
 
 - `src/data/providers/orchestrator.js` preserves Phase 1B provider orchestration, diagnostics, caching, deduplication, and provider health.
-- `src/data/providers/scheduling.js` defines conservative refresh guidance, cache TTLs, stale windows, request budgets, and retry policies.
+- `src/data/providers/scheduling.js` defines conservative refresh guidance, request budgets, and retry policies.
 - `src/data/providers/request-budget.js` tracks in-memory request budgets so providers can fail visibly instead of silently over-polling.
 - `src/data/providers/provider-state.js` remembers the last observation and revision per series.
 - `src/data/providers/opensky.js` normalizes aircraft state vectors and requires viewport-limited server-side OAuth credentials.

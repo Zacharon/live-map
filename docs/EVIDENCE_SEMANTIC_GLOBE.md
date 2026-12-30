@@ -57,9 +57,9 @@ The originating brief supplied no numeric thresholds. These values exist for fix
 | L10 | Recovery breadth, fixed denominator, missing stays in denominator | `evaluateRecoveryBreadth` | isolated + broader stages |
 | L11 | Capability/access streams; oil-range unbound | source registry. The `operational-streams.js` list was removed on 2026-12-07: nothing imported it and no test covered it (last present at commit `2084c70`) | registry |
 | Globe | Cesium lazy load, 2D/3D/Auto, shared URL state | `cesium-adapter.js`, `globe-controller.js`, `view-state.js` | `semantic-globe-weather-tests.mjs` |
-| Graph | Typed nodes/edges, bounded neighborhood | `knowledge-graph.js` | neighborhood + antimeridian |
+| Graph | Typed nodes/edges, bounded neighborhood | `knowledge-graph.js` | neighborhood |
 | Weather | Compact field + synthetic cache separation | `wind-field.js`, `wind-proof.js` | field sample + synthetic vector |
-| Maritime | Density vs activity vs corridors | `maritime-overlays.js`, `portwatch.js` | live-label rejection |
+| Maritime | Density vs activity vs corridors | `maritime-overlays.js` | live-label rejection |
 | Orbital | OMM ids, stale, throttle, estimate-only | `orbital/satellite-proof.js` | catalog 6-digit + cache |
 
 ## Source / access matrix (2026-09-15)
@@ -71,7 +71,7 @@ Implemented means local code, not production activation.
 | Existing USGS/EONET/NWS/GDACS | unchanged | Not re-activated |
 | NOAA GFS 10 m U/V | preprocessor + compact JSON fixture | No wgrib2 on this Windows host; not a live NOMADS pull |
 | Synthetic wind | demo-only separate cache | Unchanged |
-| IMF PortWatch | discovered ArcGIS REST; fixture adapter | Daily observations, weekly Tuesday publish. Polling not activated |
+| IMF PortWatch | discovered ArcGIS REST; one frozen sample, no adapter | Daily observations, weekly Tuesday publish. Polling not activated |
 | World Bank shipping density | overlay format sample | 2015-01–2021-02; not live; not a full raster download |
 | CelesTrak OMM | proof module, no live fetch | Cache ≥ 2h; satellite.js not vendored in this slice |
 | CesiumJS | adapter ready; local assets optional | Leaflet fallback if WebGL or vendor assets missing |

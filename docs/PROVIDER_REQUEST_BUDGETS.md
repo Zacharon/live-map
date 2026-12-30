@@ -8,15 +8,10 @@ Each provider schedule tracks:
 {
   providerId,
   refreshIntervalMs,
-  cacheTtlMs,
-  staleAfterMs,
   retryIntervalMs,
-  circuitBreakerCooldownMs,
   requestTimeoutMs,
   maximumRetries,
-  backoffBaseMs,
   dailyRequestBudget,
-  enabled
 }
 ```
 

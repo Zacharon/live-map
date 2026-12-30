@@ -5,7 +5,7 @@ import { confidenceValue } from "../events/event-values.js";
  * No DOM, fetch, localStorage, or mutation of input events/clusters.
  */
 
-import { clusterKeyForEvent, findClusterById } from "../events/clustering.js";
+import { clusterForEvent } from "../events/clustering.js";
 import { finiteNumber, timestampMs } from "../events/value-semantics.js";
 
 export const ARTIFACT_SCHEMA_VERSION = "v1";
@@ -150,16 +150,6 @@ export function computeCorroboration(events = []) {
   };
 }
 
-function findSubjectCluster(event, clusters = []) {
-  if (!event) return null;
-  if (event.clusterId) {
-    const byId = findClusterById(clusters, event.clusterId);
-    if (byId) return byId;
-  }
-  const key = clusterKeyForEvent(event);
-  return clusters.find((cluster) => cluster.key === key) || null;
-}
-
 function relatedRef(event, matchReasons, matchScore) {
   return {
     eventId: eventIdOf(event),
@@ -183,7 +173,7 @@ function relatedRef(event, matchReasons, matchScore) {
 export function findRelatedEvents(event, allEvents = [], clusters = [], maxN = RELATED_EVENTS_MAX) {
   if (!event || typeof event !== "object") return [];
   const subjectId = eventIdOf(event);
-  const subjectCluster = findSubjectCluster(event, clusters);
+  const subjectCluster = clusterForEvent(event, clusters);
   const memberIds = new Set((subjectCluster?.events || []).map((item) => eventIdOf(item)));
   const subjectProvider = asString(event.provider || event.providerName || "").trim().toLowerCase();
   const subjectCountry = asString(countryOf(event) || "").trim().toLowerCase();
@@ -254,12 +244,6 @@ export function findRelatedEvents(event, allEvents = [], clusters = [], maxN = R
 }
 
 export function mapEventNormalizedFields(event) {
-  if (!event || typeof event !== "object") {
-    return [
-      fieldEntry("id", "Event ID", null),
-      fieldEntry("title", "Title", null),
-    ];
-  }
   const lat = asCoord(event.lat ?? event.latitude);
   const lon = asCoord(event.lon ?? event.longitude);
   const confidence = resolveConfidence(event);
@@ -320,39 +304,7 @@ export function buildEventArtifact(event, opts = {}) {
   const generatedAt = Number.isNaN(now.getTime()) ? new Date().toISOString() : now.toISOString();
   const relatedMax = Number.isFinite(opts.relatedMax) ? opts.relatedMax : RELATED_EVENTS_MAX;
 
-  if (!event || typeof event !== "object") {
-    return {
-      schemaVersion: ARTIFACT_SCHEMA_VERSION,
-      artifactType: "event",
-      artifactId: "event-artifact:unknown",
-      generatedAt,
-      title: "Untitled event",
-      eventId: "unknown-event",
-      providerId: null,
-      source: buildSourceAttribution(null),
-      occurredAt: null,
-      updatedAt: null,
-      locationLabel: "Unknown",
-      country: null,
-      latitude: null,
-      longitude: null,
-      domain: null,
-      category: null,
-      typeLabel: null,
-      severity: null,
-      confidence: resolveConfidence(null),
-      corroborationCount: 0,
-      corroboration: computeCorroboration([]),
-      relatedEvents: [],
-      normalizedFields: mapEventNormalizedFields(null),
-      analystNotes: ANALYST_NOTES_V1,
-      limitations: [...ARTIFACT_CAVEATS_V1],
-      caveats: [...ARTIFACT_CAVEATS_V1],
-      context: { changeStatus: opts.changeStatus || null },
-    };
-  }
-
-  const subjectCluster = findSubjectCluster(event, clusters);
+  const subjectCluster = clusterForEvent(event, clusters);
   const relatedEvents = findRelatedEvents(event, allEvents, clusters, relatedMax);
   const relatedObjects = resolveRelatedEventObjects(relatedEvents, allEvents);
   const pool = [event, ...relatedObjects, ...(subjectCluster?.events || [])];
@@ -440,43 +392,6 @@ export function buildClusterArtifact(cluster, opts = {}) {
   const generatedAt = Number.isNaN(now.getTime()) ? new Date().toISOString() : now.toISOString();
   const memberMax = Number.isFinite(opts.memberMax) ? opts.memberMax : CLUSTER_MEMBER_EXPORT_MAX;
   const members = Array.isArray(cluster?.events) ? cluster.events : [];
-
-  if (!cluster || typeof cluster !== "object") {
-    const emptyCorroboration = computeCorroboration([]);
-    const emptyConfidence = resolveConfidence(null);
-    return {
-      schemaVersion: ARTIFACT_SCHEMA_VERSION,
-      artifactType: "cluster",
-      artifactId: "cluster-artifact:unknown",
-      generatedAt,
-      clusterId: "unknown-cluster",
-      title: "Related cluster",
-      eventCount: 0,
-      domain: null,
-      domainLabel: null,
-      category: null,
-      typeLabel: null,
-      severity: null,
-      severitySummary: null,
-      startedAt: null,
-      endedAt: null,
-      locationLabel: null,
-      locationSummary: null,
-      sources: [],
-      sourceCount: 0,
-      providerSummary: "",
-      representativeEvents: [],
-      relatedEvents: [],
-      memberEventIds: [],
-      confidence: emptyConfidence,
-      corroborationCount: 0,
-      corroboration: emptyCorroboration,
-      normalizedFields: mapClusterNormalizedFields(null, emptyCorroboration, emptyConfidence),
-      analystNotes: ANALYST_NOTES_V1,
-      limitations: [...ARTIFACT_CAVEATS_V1],
-      caveats: [...ARTIFACT_CAVEATS_V1],
-    };
-  }
 
   const sortedMembers = [...members].sort((a, b) => {
     const at = asTimestamp(a?.occurredAt) || 0;

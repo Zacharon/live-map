@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { briefPayload, withBriefOption } from "../src/api/events-brief.js";
+import { briefPayload } from "../src/api/events-brief.js";
 import { fetchEonetEvents } from "../src/data/providers/eonet.js";
 import { fetchNwsAlerts } from "../src/data/providers/nws.js";
 import { shownCount, workspaceCoverage } from "../src/ui/watch-workspace.js";
@@ -164,18 +164,6 @@ test("The brief feed keeps placed reports, counts the rest and drops unsafe link
   assert.ok(!("summary" in out.events[0]));
   assert.deepEqual(out.unplaced, { "nws-alerts": 1 });
   assert.equal(out.sourceStatus.usgs.name, "USGS");
-});
-
-test("The brief option leaves the default answer and errors alone, and keeps headers", async () => {
-  const reply = (status = 200) => new Response(JSON.stringify(full), { status, headers: { "cache-control": "public, max-age=60", "content-length": "5" } });
-  const plain = reply();
-  assert.equal(await withBriefOption(new Request("https://x.test/api/events?hours=168"), plain), plain);
-  const failed = reply(503);
-  assert.equal(await withBriefOption(new Request("https://x.test/api/events?fields=brief"), failed), failed);
-  const cut = await withBriefOption(new Request("https://x.test/api/events?fields=brief"), reply());
-  assert.equal(cut.headers.get("cache-control"), "public, max-age=60");
-  assert.equal(cut.headers.get("content-length"), null);
-  assert.equal((await cut.json()).fields, "brief");
 });
 
 const upstream = (payload) => ({ hours: 24 * 3650, now: new Date(NOW), fetchJson: async () => payload });

@@ -20,7 +20,7 @@ import { computeThreatLevel } from "../src/intelligence/threat-level.js";
 import { groupEvents, groupStats, sortEvents } from "../src/events/feed-organization.js";
 import { timelineBucketForEvent } from "../src/events/timeline.js";
 import { filteredEvents } from "../src/events/event-filters.js";
-import { buildIncidents, shouldCluster } from "../src/events/incident-clustering.js";
+import { shouldCluster } from "../src/events/incident-clustering.js";
 import { mergeDuplicateEvents, arePotentialDuplicates } from "../src/events/event-deduplication.js";
 import { normalizeUsgsFeature, USGS_FEED_URL } from "../src/data/providers/usgs.js";
 import { normalizeCisaKevItem } from "../src/data/providers/cisa-kev.js";
@@ -131,8 +131,6 @@ for (const value of [undefined, null, "", "bad", NaN, Infinity, false, [], {}]) 
     assert.equal(exactTime(value), "Not supplied");
     assert.equal(timelineBucketForEvent(event, now.getTime()), "older");
     assert.equal(groupEvents([event], "day")[0].label, "Time unknown");
-    assert.equal(buildIncidents([event])[0].startedAt, null);
-    assert.equal(buildIncidents([event])[0].confidence, null);
     assert.equal(shouldCluster(event, { ...event, id: "other" }), false);
     const filters = { categories: new Set(["other"]), severities: new Set(["unknown"]), query: "" };
     // Undated records stay inspectable under an explicit "Time unknown" label; they are never given ingestion time.

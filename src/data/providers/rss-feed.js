@@ -1,7 +1,7 @@
 import { safeSourceUrl } from "../../sources/source-url.js";
 import { createNormalizedEvent, stableStringHash } from "../../events/normalized-event.js";
 import { OFFICIAL_FEED_REGISTRY } from "./feed-registry.js";
-import { applyPublicationPolicy } from "./publication-policy.js";
+import { applyPublicationPolicy, DISCOVERY_PUBLICATION_POLICY } from "./publication-policy.js";
 import { assertSafeFetchUrl, assertSafeRedirect } from "./ssrf-protection.js";
 import { createSourceObservation } from "../../intelligence/source-observations.js";
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
@@ -114,7 +114,7 @@ export function normalizeFeedItem(item, feed, now = new Date()) {
     category: feed.category,
     type: feed.type,
     title: item.title,
-    description: applyPublicationPolicy(item.summary || item.title, feed.publicationPolicy),
+    description: applyPublicationPolicy(item.summary || item.title, DISCOVERY_PUBLICATION_POLICY),
     geographic: false,
     mapDisplayStatus: "not-mapped",
     nonGeographicReason: "Official feed item has no verified event coordinates.",
@@ -135,12 +135,12 @@ export function normalizeFeedItem(item, feed, now = new Date()) {
       evidenceLevel: "official-feed-metadata",
       independentSourceCount: 1,
     },
-    publicationPolicy: feed.publicationPolicy,
+    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
     tags: ["official-feed", feed.id, feed.domain],
     metadata: {
       verificationStatus: feed.verificationState || "reported",
       coordinateMethod: "not applicable",
-      copyrightPolicy: feed.publicationPolicy?.recordText || "metadata-only",
+      copyrightPolicy: DISCOVERY_PUBLICATION_POLICY.recordText,
       feedId: feed.id,
       details: {
         Feed: feed.name,

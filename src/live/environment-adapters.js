@@ -5,7 +5,8 @@
 import { safeSourceUrl } from '../sources/source-url.js';
 import { cleanLabel } from './privacy.js';
 import { decodeXml } from './xml.js';
-import { roundCoordinate, finiteNumber, validPoint } from './geo.js';
+import { roundCoordinate, validPoint } from './geo.js';
+import { finiteNumber } from '../events/value-semantics.js';
 
 export const ENVIRONMENT_SOURCES = [
   {

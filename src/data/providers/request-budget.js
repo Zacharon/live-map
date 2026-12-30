@@ -18,14 +18,6 @@ export function createBudgetState(providerId, allowedRequests, now = Date.now())
   };
 }
 
-export function retryAfterMs(value) {
-  if (!value) return null;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
-  const date = new Date(value).getTime();
-  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
-}
-
 export function createMemoryRequestBudgetStore() {
   return {
     async get(providerId, allowedRequests) {

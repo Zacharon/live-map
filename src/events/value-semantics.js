@@ -30,6 +30,17 @@ export function requireList(value, source) {
   return value;
 }
 
+/** Runs one source's normalizer over its records: the events it accepts, and why the others were rejected. */
+export function normalizeAll(records, normalize, idOf) {
+  const events = [], rejected = [];
+  records.forEach((record, index) => {
+    const result = normalize(record, index);
+    if (result.event) events.push(result.event);
+    else rejected.push({ id: idOf(record) || null, errors: result.errors });
+  });
+  return { events, rejected };
+}
+
 export function validCoordinates(latitude, longitude) {
   const lat = finiteNumber(latitude), lon = finiteNumber(longitude);
   return lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;

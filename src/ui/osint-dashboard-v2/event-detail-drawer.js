@@ -9,7 +9,7 @@ import { buildEventConnections, buildClusterConnections } from "../../intelligen
 import { renderThreatBadge, renderThreatExplain } from "./threat-badge.js";
 import { renderConnectionsPanel } from "./connections-panel.js";
 import { checkedText, renderAround, renderKeyFigures } from "./report-brief.js";
-import { findClusterById, clusterKeyForEvent } from "../../events/clustering.js";
+import { clusterForEvent } from "../../events/clustering.js";
 import { profileUrl } from "../../profiles/profile-model.js";
 
 const PAGE_PROVIDERS = new Set(["usgs", "eonet", "gdacs", "nws-alerts", "nasa-firms"]);
@@ -65,16 +65,6 @@ export function reportText(summary) {
   return markup.slice(0, shown).join("") + (rest ? `<details><summary>Read the rest</summary>${rest}</details>` : "");
 }
 
-function resolveClusterForEvent(event, clusters) {
-  if (!event) return null;
-  if (event.clusterId) {
-    const byId = findClusterById(clusters, event.clusterId);
-    if (byId) return byId;
-  }
-  const key = clusterKeyForEvent(event);
-  return clusters.find((c) => c.key === key) || null;
-}
-
 export function renderClusterDetailDrawer(cluster, { allEvents = [] } = {}) {
   if (!cluster) {
     return `<aside class="v2-event-detail v2-event-detail-empty" aria-label="Cluster details"><p class="v2-empty">Select a cluster to inspect related events. Clusters group nearby same-domain events within ~24h.</p></aside>`;
@@ -127,7 +117,7 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
     return `<aside class="v2-event-detail v2-event-detail-empty" aria-label="Event details"><p class="v2-empty">Select an event from the feed, timeline, map, or connected list to open the analyst card.</p></aside>`;
   }
   const evidence = projectUsgsEvidence(event, { sourceStatus });
-  const subjectCluster = resolveClusterForEvent(event, clusters);
+  const subjectCluster = clusterForEvent(event, clusters);
   const connections = buildEventConnections(event, { allEvents, clusters });
   const threat = computeThreatLevel(event, {
     cluster: subjectCluster,

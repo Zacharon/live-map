@@ -9,7 +9,6 @@ import { contentDigest, inputManifest, manifestDigest } from "./content-digest.j
 import {
   createAssessmentRecord,
   createEvidenceRecord,
-  createRelationship,
   recordsKnownBy,
   uniqueOriginKeys,
 } from "./evidence-records.js";
@@ -543,8 +542,4 @@ export function createInvestigationCase({ chokepointId = SYNTHETIC_CHOKEPOINT_ID
   return caseObject;
 }
 
-export function createRelationshipEdge(input, now = new Date()) {
-  return createRelationship(input, now);
-}
-
-export { SYNTHETIC_CHOKEPOINT_ID, SYNTHETIC_NOW, THRESHOLD_POLICY };
+export { SYNTHETIC_NOW };

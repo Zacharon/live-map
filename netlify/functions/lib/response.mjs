@@ -1,11 +1,11 @@
 import {
   apiBodyLimitBytes,
   apiContentLength,
-  checkApiRateLimit,
+  guardApiRequest,
   jsonPayloadTooLargeResponse,
-  jsonRateLimitResponse,
 } from "../../../src/api/rate-limit.js";
 import { BodyTooLargeError, readBoundedText } from "../../../src/api/request-body.js";
+import { envelope } from "../../../src/api/envelope.js";
 
 class PublicApiRequestError extends Error {
   constructor(response) {
@@ -15,24 +15,8 @@ class PublicApiRequestError extends Error {
   }
 }
 
-export function jsonResponse(data, options = {}) {
-  const generatedAt = Date.now();
-  const body = {
-    data,
-    generatedAt,
-    sourceStatus: options.sourceStatus || {},
-    warnings: options.warnings || [],
-    errors: options.errors || [],
-    requestId: options.requestId || `req-${generatedAt}-${Math.random().toString(36).slice(2, 8)}`,
-  };
-  return new Response(JSON.stringify(body), {
-    status: options.status || 200,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": options.cacheControl || "public, max-age=60, s-maxage=60",
-    },
-  });
-}
+export const jsonResponse = (data, { cacheControl = "public, max-age=60, s-maxage=60", ...options } = {}) =>
+  envelope(data, { ...options, headers: { "cache-control": cacheControl } });
 
 function runtimeEnv() {
   return globalThis.process?.env || {};
@@ -54,22 +38,8 @@ function jsonBadRequestResponse(message) {
   );
 }
 
-export function guardPublicApiRequest(request, options = {}) {
-  const env = options.env || runtimeEnv();
-  const declaredLength = apiContentLength(request);
-  if (declaredLength != null && declaredLength > apiBodyLimitBytes(env)) {
-    return jsonPayloadTooLargeResponse();
-  }
-
-  const rateLimit = checkApiRateLimit(request, env);
-  if (!rateLimit.allowed) return jsonRateLimitResponse(rateLimit);
-  return null;
-}
-
-export async function withPublicApiGuard(request, handler, options = {}) {
-  const guardResponse = guardPublicApiRequest(request, options);
-  if (guardResponse) return guardResponse;
-  return handler();
+export async function withPublicApiGuard(request, handler) {
+  return guardApiRequest(request, runtimeEnv()) || handler();
 }
 
 export function jsonRequestErrorResponse(error) {

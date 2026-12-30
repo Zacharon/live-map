@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { averagePoint } from "./geometry-point.js";
 import { requireList } from "../../events/value-semantics.js";
 
 export const GDACS_EVENT_LIST_URL = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH";
@@ -61,22 +62,6 @@ export function gdacsSeverityScore(properties = {}) {
   return base;
 }
 
-function collectCoordinatePairs(value, output = []) {
-  if (!Array.isArray(value)) return output;
-  if (
-    value.length >= 2 &&
-    typeof value[0] === "number" &&
-    typeof value[1] === "number" &&
-    Math.abs(value[0]) <= 180 &&
-    Math.abs(value[1]) <= 90
-  ) {
-    output.push(value);
-    return output;
-  }
-  value.forEach((item) => collectCoordinatePairs(item, output));
-  return output;
-}
-
 function pointFromBbox(bbox) {
   if (!Array.isArray(bbox) || bbox.length < 4) return null;
   const [minLon, minLat, maxLon, maxLat] = bbox.map(Number);
@@ -88,23 +73,7 @@ function pointFromBbox(bbox) {
   };
 }
 
-export function representativeGdacsPoint(geometry, bbox = null) {
-  const pairs = collectCoordinatePairs(geometry?.coordinates || []);
-  if (!pairs.length) return pointFromBbox(bbox);
-  const sum = pairs.reduce(
-    (acc, pair) => {
-      acc.longitude += pair[0];
-      acc.latitude += pair[1];
-      return acc;
-    },
-    { latitude: 0, longitude: 0 }
-  );
-  return {
-    longitude: sum.longitude / pairs.length,
-    latitude: sum.latitude / pairs.length,
-    method: pairs.length === 1 ? "provider point" : "representative provider geometry centroid",
-  };
-}
+export const representativeGdacsPoint = (geometry, bbox = null) => averagePoint(geometry, "representative provider geometry centroid") || pointFromBbox(bbox);
 
 function countryCode(properties = {}) {
   const countries = Array.isArray(properties.affectedcountries) ? properties.affectedcountries : [];

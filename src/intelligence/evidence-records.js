@@ -5,6 +5,7 @@
 
 import { canonicalizeObservationUrl } from "./source-observations.js";
 import { sourceIndependence } from "./source-independence.js";
+import { finiteNumber } from "../events/value-semantics.js";
 
 export const RECORD_KINDS = [
   "observation",
@@ -95,12 +96,6 @@ export const GEOMETRY_PRECISIONS = ["exact", "approximate", "region", "unknown"]
 
 const HTTPS = /^https:\/\//i;
 
-function finiteOrNull(value) {
-  if (value == null || value === "") return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
 function isoOrNull(value) {
   if (!value) return null;
   const time = new Date(value).getTime();
@@ -129,8 +124,8 @@ export function nodeTypeForRecord(record = {}) {
 export function createEvidenceRecord(input = {}, now = new Date()) {
   const retrievedAt = isoOrNull(input.retrievedAt) || now.toISOString();
   const geometry = input.geometry && typeof input.geometry === "object" ? input.geometry : null;
-  const lat = finiteOrNull(input.lat ?? input.latitude);
-  const lon = finiteOrNull(input.lon ?? input.longitude);
+  const lat = finiteNumber(input.lat ?? input.latitude);
+  const lon = finiteNumber(input.lon ?? input.longitude);
   const hasExplicitCoordinates = lat != null && lon != null;
   const sourceUrl = textOrNull(input.sourceUrl || input.url, 2000);
   const canonicalUrl = canonicalizeObservationUrl(input.canonicalUrl || sourceUrl) || null;

@@ -21,11 +21,10 @@ import {
 } from "../src/intelligence/investigation-cycle.js";
 import {
   defaultSourceEvaluation,
-  reliabilityFromCategory,
   UNKNOWN_CREDIBILITY,
   UNKNOWN_RELIABILITY,
 } from "../src/intelligence/evaluation-vocabulary.js";
-import { importUpstreamFlags, resourceCatalog, supportingResourcesForWatch } from "../src/intelligence/resource-catalog.js";
+import { resourceCatalog, supportingResourcesForWatch } from "../src/intelligence/resource-catalog.js";
 import { parseCaseFile, serializeCase, validateCasePayload } from "../src/intelligence/case-io.js";
 import { assertProjectionSafe, projectPublicAssessment, renderPublicMarkdown } from "../src/intelligence/public-projection.js";
 import { renderInvestigationWorkbench } from "../src/ui/investigation-workbench.js";
@@ -54,11 +53,6 @@ const caseObject = createInvestigationCase({ chokepointId: SYNTHETIC_CHOKEPOINT_
 }
 
 {
-  const imported = importUpstreamFlags({ live: true, api: true, t: true, d: true });
-  assert.equal(imported.upstreamStatus, "live");
-  assert.equal(imported.upstreamApi, true);
-  assert.equal(imported.implementationStatus, "link-only");
-  assert.equal(imported.automationEnabled, false);
   const catalog = resourceCatalog();
   assert.ok(catalog.length <= 20);
   assert.ok(catalog.length >= 10);
@@ -112,9 +106,6 @@ const caseObject = createInvestigationCase({ chokepointId: SYNTHETIC_CHOKEPOINT_
   const unknown = defaultSourceEvaluation({});
   assert.equal(unknown.code, UNKNOWN_RELIABILITY);
   assert.equal(unknown.unknown, true);
-  const auto = reliabilityFromCategory("official");
-  assert.equal(auto.code, "F");
-  assert.equal(auto.autoAssigned, false);
 }
 
 {

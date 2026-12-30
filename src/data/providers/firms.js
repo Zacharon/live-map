@@ -1,4 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { normalizeAll } from "../../events/value-semantics.js";
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
 import { readSourceText } from "./source-body.js";
 
@@ -235,21 +236,15 @@ export async function fetchFirmsEvents(context) {
   const rows = parseCsv(text);
   const clustered = clusterFirmsRows(rows, FIRMS_MAX_EVENTS);
   const now = new Date(context.now);
-  const normalized = [];
-  const rejected = [];
-  for (const row of clustered) {
-    const result = normalizeFirmsRow(row, now);
-    if (result.event) normalized.push(result.event);
-    else rejected.push({ id: null, errors: result.errors });
-  }
+  const { events, rejected } = normalizeAll(clustered, (row) => normalizeFirmsRow(row, now), () => null);
 
   return {
-    events: normalized,
+    events,
     rejected,
     receivedCount: rows.length,
     warnings:
       rows.length > FIRMS_MAX_EVENTS
-        ? [`Clustered ${rows.length} FIRMS detections into ${normalized.length} map cells (cap ${FIRMS_MAX_EVENTS}).`]
+        ? [`Clustered ${rows.length} FIRMS detections into ${events.length} map cells (cap ${FIRMS_MAX_EVENTS}).`]
         : [],
   };
 }

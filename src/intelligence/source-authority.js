@@ -4,9 +4,7 @@
  */
 
 import { MASTER_SOURCE_REGISTRY, sourceById } from "../sources/master-source-registry.js";
-import { sourceIndependence } from "./source-independence.js";
 
-const CONFIRMED = new Set(["primary-confirmed", "corroborated"]);
 const TIER_ONE = "tier-1-primary-official";
 
 export function registrySourceFor(record, registry = MASTER_SOURCE_REGISTRY) {
@@ -26,22 +24,6 @@ export function isAuthoritativeSource(record, registry = MASTER_SOURCE_REGISTRY)
   return false;
 }
 
-export function independencePairs(left, right) {
-  return sourceIndependence({
-    id: left.id,
-    sourceOrganizationId: left.sourceOrganizationId,
-    canonicalUrl: left.canonicalUrl,
-    url: left.sourceUrl,
-    syndication: left.syndication,
-  }, {
-    id: right.id,
-    sourceOrganizationId: right.sourceOrganizationId,
-    canonicalUrl: right.canonicalUrl,
-    url: right.sourceUrl,
-    syndication: right.syndication,
-  });
-}
-
 export function confirmedWithinScope(record, claimed = {}) {
   const scope = record?.claimScope || {};
   for (const key of ["activity", "vesselClass", "direction", "chokepointId", "geography"]) {
@@ -57,5 +39,3 @@ export function isStale(record, now, maxAgeMs) {
   const stamp = new Date(record?.observedAt || record?.reportedAt || record?.retrievedAt || 0).getTime();
   return !Number.isFinite(stamp) || now - stamp > maxAgeMs;
 }
-
-export { CONFIRMED, TIER_ONE };

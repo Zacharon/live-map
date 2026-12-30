@@ -1,5 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
-import { finiteNumber, requireList, validCoordinates } from "../../events/value-semantics.js";
+import { finiteNumber, normalizeAll, requireList, validCoordinates } from "../../events/value-semantics.js";
 
 export const USGS_FEED_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson";
 
@@ -95,12 +95,5 @@ export function normalizeUsgsFeature(feature, now = new Date()) {
 export async function fetchUsgsEvents(context) {
   const data = await context.fetchJson(USGS_FEED_URL, "USGS");
   const now = new Date(context.now);
-  const normalized = [];
-  const rejected = [];
-  for (const feature of requireList(data?.features, "USGS")) {
-    const result = normalizeUsgsFeature(feature, now);
-    if (result.event) normalized.push(result.event);
-    else rejected.push({ id: feature?.id || null, errors: result.errors });
-  }
-  return { events: normalized, rejected };
+  return normalizeAll(requireList(data?.features, "USGS"), (feature) => normalizeUsgsFeature(feature, now), (feature) => feature?.id);
 }

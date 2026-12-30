@@ -1393,7 +1393,6 @@ export function bootLiveMap() {
     state.events = incidentResult.events;
     state.localPreview=result.localPreview||null;
     state.intelligenceEvents = [];
-    state.incidents = incidentResult.incidents;
     state.lastLoaded = Number(result.generatedAt || Date.now());
     state.sources = result.sources || [];
     state.sourceStatus = result.sourceStatus || {};

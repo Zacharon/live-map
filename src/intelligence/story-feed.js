@@ -5,6 +5,8 @@
 // They are navigation aids ("named in headlines"), never event coordinates, and
 // they never turn a discovery lead into a mapped event.
 import { COUNTRIES } from "../data/countries.js";
+import { toIsoString } from "../events/normalized-event.js";
+import { timestampMs } from "../events/value-semantics.js";
 import { safeSourceUrl } from "../sources/source-url.js";
 
 const MAX_STORIES = 30;
@@ -46,22 +48,13 @@ export function placesNamedIn(text = "") {
   });
 }
 
-function timeMs(value) {
-  const time = typeof value === "number" ? value : Date.parse(value);
-  return Number.isFinite(time) ? time : null;
-}
-
-function isoOrNull(ms) {
-  return ms === null ? null : new Date(ms).toISOString();
-}
-
 export function buildStory(storyline = {}, observationById = new Map()) {
   const observations = (storyline.observationIds || [])
     .map((id) => observationById.get(id))
     .filter(Boolean);
-  const times = observations.map((item) => timeMs(item.observedAt)).filter((value) => value !== null);
-  const firstSeen = times.length ? Math.min(...times) : timeMs(storyline.latestObservedAt);
-  const lastSeen = times.length ? Math.max(...times) : timeMs(storyline.latestObservedAt);
+  const times = observations.map((item) => timestampMs(item.observedAt)).filter((value) => value !== null);
+  const firstSeen = times.length ? Math.min(...times) : timestampMs(storyline.latestObservedAt);
+  const lastSeen = times.length ? Math.max(...times) : timestampMs(storyline.latestObservedAt);
 
   const sourceMap = new Map();
   for (const item of observations) {
@@ -72,7 +65,7 @@ export function buildStory(storyline = {}, observationById = new Map()) {
   }
 
   const reports = [...observations]
-    .sort((a, b) => (timeMs(b.observedAt) ?? -Infinity) - (timeMs(a.observedAt) ?? -Infinity))
+    .sort((a, b) => (timestampMs(b.observedAt) ?? -Infinity) - (timestampMs(a.observedAt) ?? -Infinity))
     .slice(0, MAX_REPORTS_PER_STORY)
     .map((item) => ({
       id: item.id,
@@ -98,8 +91,8 @@ export function buildStory(storyline = {}, observationById = new Map()) {
   return {
     id: storyline.id,
     title: storyline.title || observations[0]?.title || "Untitled story",
-    firstSeenAt: isoOrNull(firstSeen),
-    lastSeenAt: isoOrNull(lastSeen),
+    firstSeenAt: toIsoString(firstSeen),
+    lastSeenAt: toIsoString(lastSeen),
     reportCount: storyline.observationCount ?? observations.length,
     sources: [...sourceMap.values()].sort((a, b) => b.reportCount - a.reportCount || a.name.localeCompare(b.name)),
     reports,

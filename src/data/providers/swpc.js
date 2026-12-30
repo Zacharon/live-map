@@ -1,5 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
-import { requireList } from "../../events/value-semantics.js";
+import { normalizeAll, requireList } from "../../events/value-semantics.js";
 
 /**
  * NOAA SWPC — Space Weather Prediction Center alerts (public JSON).
@@ -90,18 +90,9 @@ export async function fetchSwpcEvents(context) {
   const data = await context.fetchJson(SWPC_ALERTS_URL, "NOAA SWPC");
   const now = new Date(context.now);
   const items = requireList(Array.isArray(data) ? data : data?.alerts, "NOAA SWPC");
-  const normalized = [];
-  const rejected = [];
-  // Keep newest first; cap to avoid feed noise
-  const slice = items.slice(0, 40);
-  slice.forEach((item, index) => {
-    const result = normalizeSwpcAlert(item, index, now);
-    if (result.event) normalized.push(result.event);
-    else rejected.push({ id: item?.product_id || null, errors: result.errors });
-  });
   return {
-    events: normalized,
-    rejected,
+    // Keep newest first; cap to avoid feed noise
+    ...normalizeAll(items.slice(0, 40), (item, index) => normalizeSwpcAlert(item, index, now), (item) => item?.product_id),
     receivedCount: items.length,
     warnings: items.length > 40 ? [`Showing latest 40 of ${items.length} SWPC alerts.`] : [],
   };

@@ -78,6 +78,15 @@ export function findClusterById(clusters, clusterId) {
   return clusters.find((cluster) => cluster.clusterId === clusterId) || null;
 }
 
+/** The cluster a report belongs to: by the id it carries, else by its place and day. */
+export function clusterForEvent(event, clusters = []) {
+  if (!event) return null;
+  const byId = findClusterById(clusters, event.clusterId);
+  if (byId) return byId;
+  const key = clusterKeyForEvent(event);
+  return clusters.find((cluster) => cluster.key === key) || null;
+}
+
 export function buildEventClusters(events = []) {
   const buckets = new Map();
   for (const event of events) {

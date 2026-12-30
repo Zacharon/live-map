@@ -103,7 +103,6 @@ export const state = {
   selectedCountryIso3: countryParam(params, "country", countryByCode) || null,
   sessionAlertHistory: [],
   collapsedGroups: new Set(safeJsonArray(workspaceStorage.getItem("live-map-collapsed-groups-v1"))),
-  incidents: [],
   observations: [],
   storylines: [],
   storyPlaceIso3: null,

@@ -99,5 +99,3 @@ function renderExpandedGroups(chokepoint, items, series) {
     ${related ? `<section><h3>Related context</h3><ul>${related}</ul></section>` : ""}
   </div>`;
 }
-
-export { DIRECT };

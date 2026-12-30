@@ -5,13 +5,13 @@
  */
 
 import { SYNTHETIC_CHOKEPOINT_ID } from "../data/fixtures/synthetic-chokepoint-scenario.js";
+import { createRelationship } from "./evidence-records.js";
 import { THRESHOLD_POLICY } from "./threshold-policy.js";
 import {
   attachEvidence,
   chokepointOperatingWatch,
   createClaim,
   createCollectionRecord,
-  createRelationshipEdge,
   draftOperationalAssessment,
   stampRecord,
 } from "./investigation-cycle.js";
@@ -167,7 +167,7 @@ export function createGenuineHormuzCase({ json, sha256 = FROZEN_SHA256, retrieve
     accessState: "historical-public-frozen",
     budget: { count: 7, bytes: FROZEN_BYTES, timeMs: 1678 },
   }, now);
-  const collectedWith = createRelationshipEdge({
+  const collectedWith = createRelationship({
     id: "rel:collected-with:portwatch-hormuz-2025-01",
     fromId: collection.id,
     toId: FROZEN_SOURCE_ID,
@@ -265,5 +265,3 @@ export function cloneCaseForAutomatedTest(caseObject) {
   delete clone.lastOperational;
   return clone;
 }
-
-export { THRESHOLD_POLICY };

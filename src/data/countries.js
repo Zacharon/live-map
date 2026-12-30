@@ -147,14 +147,6 @@ export function countryForEvent(event = {}) {
   return PLACE_NAMES.find(({ pattern }) => pattern.test(text))?.item || null;
 }
 
-export function countryBoundsArray(countryRecord) {
-  if (!countryRecord?.bounds) return null;
-  return [
-    [countryRecord.bounds.south, countryRecord.bounds.west],
-    [countryRecord.bounds.north, countryRecord.bounds.east],
-  ];
-}
-
 export function countryFlag(countryRecord) {
   const code = countryRecord?.iso2 || countryRecord?.code;
   if (!code || code.length !== 2) return "";

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { densityUiLabel, activityUiLabel, recordedWindUiLabel, SYNTHETIC_FORMAT_FIXTURE, WIND_DECODER_FIXTURE, SYNTHETIC_WIND } from "../src/map/overlay-labels.js";
-import { densityLabel, activityLabel } from "../src/data/maritime-overlays.js";
 import { SCENARIO_STAGES } from "../src/data/fixtures/synthetic-chokepoint-scenario.js";
 import { readMapView, writeMapView, validateMapView } from "../src/map/view-state.js";
 
@@ -16,8 +15,6 @@ assert.match(densityUiLabel(), new RegExp(SYNTHETIC_FORMAT_FIXTURE));
 assert.match(activityUiLabel(), new RegExp(SYNTHETIC_FORMAT_FIXTURE));
 assert.equal(recordedWindUiLabel(), WIND_DECODER_FIXTURE);
 assert.equal(SYNTHETIC_WIND.includes("not live wind"), true);
-assert.match(densityLabel(), /SYNTHETIC FORMAT FIXTURE/);
-assert.match(activityLabel({ locationName: "x", vintage: "fixture" }), /SYNTHETIC FORMAT FIXTURE/);
 assert.ok(SCENARIO_STAGES.some((stage) => stage.id === "diplomacy-with-low-throughput"));
 const params = new URLSearchParams();
 writeMapView(params, validateMapView({ scenarioStage: "diplomacy-with-low-throughput", zoom: 5, lat: 26, lon: 56 }));

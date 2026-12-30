@@ -1,5 +1,5 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
-import { requireList } from "../../events/value-semantics.js";
+import { normalizeAll, requireList } from "../../events/value-semantics.js";
 import { abortError, createLinkedSignal } from "./fetch-timeout.js";
 import { readSourceText } from "./source-body.js";
 
@@ -159,12 +159,8 @@ export async function fetchReliefWebEvents(context) {
     linked.clear();
   }
   const now = new Date(context.now);
-  const normalized = [];
-  const rejected = [];
-  for (const record of requireList(data?.data, "ReliefWeb")) {
-    const result = normalizeReliefWebRecord(record, now);
-    if (result.event) normalized.push(result.event);
-    else rejected.push({ id: record?.id || null, errors: result.errors });
-  }
-  return { events: normalized, rejected, receivedCount: data.totalCount || data.count || data.data.length };
+  return {
+    ...normalizeAll(requireList(data?.data, "ReliefWeb"), (record) => normalizeReliefWebRecord(record, now), (record) => record?.id),
+    receivedCount: data.totalCount || data.count || data.data.length,
+  };
 }

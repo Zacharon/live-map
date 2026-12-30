@@ -1,5 +1,3 @@
-import { normalizeMovingObject } from "../../moving-objects/schema.js";
-
 function env(name) {
   return globalThis.process?.env?.[name] || "";
 }
@@ -18,31 +16,6 @@ export function gfwStatus(reason = "Global Fishing Watch API token is not config
     delay: "Availability and delay depend on the selected GFW endpoint and authorization.",
     nextRefreshAfterMs: 120000,
   };
-}
-
-export function normalizeGfwVessel(record = {}, now = Date.now()) {
-  const mmsi = record.mmsi || record.ssvid || record.identifiers?.mmsi;
-  if (!mmsi) return { object: null, errors: ["missing MMSI"] };
-  return normalizeMovingObject({
-    id: `vessel:${mmsi}`,
-    objectType: "vessel",
-    providerId: "global-fishing-watch",
-    observedAt: Date.parse(record.timestamp || record.observedAt || record.start || "") || now,
-    receivedAt: now,
-    latitude: record.lat ?? record.latitude,
-    longitude: record.lon ?? record.longitude,
-    speed: record.speed ?? record.speedKnots,
-    heading: record.course ?? record.heading,
-    status: record.activity || record.status || "observed",
-    identifiers: { mmsi, imo: record.imo || null, callsign: record.callsign || null },
-    displayName: record.vesselName || record.name || String(mmsi),
-    classification: record.vesselType || record.geartype || "unknown",
-    sourceName: "Global Fishing Watch",
-    sourceUrl: "https://globalfishingwatch.org/our-apis/",
-    dataAgeSeconds: record.dataAgeSeconds,
-    stale: record.stale,
-    providerMetadata: { public: { flag: record.flag || null, destination: record.destination || null, eta: record.eta || null, terrestrialOrSatellite: record.source || null } },
-  });
 }
 
 export async function fetchGfwVessels() {

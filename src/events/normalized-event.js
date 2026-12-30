@@ -8,29 +8,14 @@ const SEVERITY_LABELS = ["unknown", "low", "moderate", "high", "critical"];
 const VALID_STATUS = new Set(["active", "monitoring", "resolved", "unknown"]);
 export const RECORD_KINDS = ["event", "observation", "discovery-lead", "moving-object"];
 
-export function clamp(value, min, max) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return min;
-  return Math.max(min, Math.min(max, number));
-}
-
 export function severityLabelFromScore(score) {
   const band = severityBand(score);
   return band === "medium" ? "moderate" : band;
 }
 
-export function uiSeverityFromScore(score) {
-  const label = severityLabelFromScore(score);
-  return label === "moderate" ? "medium" : label;
-}
-
 export function toIsoString(value, fallback = null) {
   const timestamp = timestampMs(value);
   return timestamp === null ? fallback : new Date(timestamp).toISOString();
-}
-
-export function isValidCoordinate(latitude, longitude) {
-  return validCoordinates(latitude, longitude);
 }
 
 export function stableStringHash(value) {
@@ -53,7 +38,7 @@ export function validateNormalizedEvent(event) {
   if (!event?.provider) errors.push("provider is required");
   if (!event?.title) errors.push("title is required");
   if (!event?.category) errors.push("category is required");
-  if (event?.geographic !== false && !isValidCoordinate(event?.latitude, event?.longitude)) errors.push("latitude/longitude must be valid");
+  if (event?.geographic !== false && !validCoordinates(event?.latitude, event?.longitude)) errors.push("latitude/longitude must be valid");
   if (event?.startedAt != null && !toIsoString(event.startedAt)) errors.push("startedAt must be a valid timestamp or null");
   if (!toIsoString(event?.ingestedAt)) errors.push("ingestedAt must be a valid timestamp");
   if (!SEVERITY_LABELS.includes(event?.severityLabel)) errors.push("severityLabel is invalid");
@@ -143,19 +128,15 @@ export function createNormalizedEvent(input) {
 export function toLegacyEvent(event) {
   const occurredAt = timestampMs(event.startedAt);
   const updatedAt = timestampMs(event.updatedAt);
-  const uiSeverity = uiSeverityFromScore(event.severity);
+  const uiSeverity = severityBand(event.severity);
   return {
     ...event,
     providerId: event.providerEventId,
     severityScore: event.severity,
     severity: uiSeverity,
-    severityLabel: event.severityLabel,
     uiSeverity,
     lat: event.latitude,
     lon: event.longitude,
-    geographic: event.geographic,
-    mapDisplayStatus: event.mapDisplayStatus,
-    nonGeographicReason: event.nonGeographicReason,
     country: event.countryName || "Multiple/unknown",
     place: event.locationName || event.countryName || "Unknown location",
     location: event.locationName || event.countryName || "Unknown location",
@@ -167,24 +148,8 @@ export function toLegacyEvent(event) {
     summary: event.description || "",
     source: event.sourceName,
     providerName: event.sourceName,
-    verificationStatus: event.verificationStatus,
-    recordKind: event.recordKind,
-    sourceTier: event.sourceTier,
-    publisher: event.publisher,
-    verification: event.verification,
-    publicationPolicy: event.publicationPolicy,
-    clusterId: event.clusterId,
     severityReason: event.metadata?.severityReason || "Severity is platform-derived from provider data.",
     coordinateMethod: event.metadata?.coordinateMethod || "Precision not supplied",
     details: event.metadata?.details || {},
-    impactScore: event.impactScore,
-    freshnessScore: event.freshnessScore,
-    corroborationScore: event.corroborationScore,
-    independentSourceCount: event.independentSourceCount,
-    qualityReasons: event.qualityReasons,
-    strategicAreas: event.strategicAreas,
-    affectedChokepoints: event.affectedChokepoints,
-    impactTypes: event.impactTypes,
-    chokepointCorrelations: event.chokepointCorrelations,
   };
 }

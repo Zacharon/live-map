@@ -1,6 +1,7 @@
 import { orchestrateProviders } from "../data/providers/orchestrator.js";
 import { EVENT_PROVIDERS } from "../data/providers/registry.js";
 import { parseHoursParam } from "./request-validation.js";
+import { envelope } from "./envelope.js";
 
 const headers = {
   "content-type": "application/json; charset=utf-8",
@@ -8,36 +9,7 @@ const headers = {
   "access-control-allow-origin": "*",
 };
 
-async function withRuntimeEnv(env, callback) {
-  if (!env || typeof env !== "object") return callback();
-  const previousProcess = globalThis.process;
-  const previousEnv = previousProcess?.env;
-  const nextEnv = { ...previousEnv, ...env };
-  if (previousProcess) previousProcess.env = nextEnv;
-  else globalThis.process = { env: nextEnv };
-  try {
-    return await callback();
-  } finally {
-    if (previousProcess) previousProcess.env = previousEnv;
-    else delete globalThis.process;
-  }
-}
-
-function jsonResponse(data, options = {}) {
-  const generatedAt = Date.now();
-  const body = {
-    data,
-    generatedAt,
-    sourceStatus: options.sourceStatus || {},
-    warnings: options.warnings || [],
-    errors: options.errors || [],
-    requestId: options.requestId || `req-${generatedAt}-${Math.random().toString(36).slice(2, 8)}`,
-  };
-  return new Response(JSON.stringify(body), {
-    status: options.status || 200,
-    headers,
-  });
-}
+const jsonResponse = (data, options) => envelope(data, { ...options, headers });
 
 function sanitizeStatus(providerId, status = {}, result = {}) {
   return {
@@ -78,11 +50,8 @@ export async function createProviderHealthResponse(request, options = {}) {
     return jsonResponse(null, { status: 405, errors: ["Use GET for provider health."] });
   }
   const warnings = [];
-  const result = await withRuntimeEnv(options.env, async () => {
-    const url = new URL(request.url);
-    const hours = parseHoursParam(url.searchParams, warnings);
-    return orchestrateProviders({ hours, now: Date.now(), env: options.env });
-  });
+  const hours = parseHoursParam(new URL(request.url).searchParams, warnings);
+  const result = await orchestrateProviders({ hours, now: Date.now(), env: options.env });
   const resultByProvider = Object.fromEntries((result.providerResults || []).map((item) => [item.providerId, item]));
   const providers = Object.entries(result.sourceStatus || {}).map(([providerId, status]) => sanitizeStatus(providerId, status, resultByProvider[providerId] || {}));
   return jsonResponse({

@@ -2,14 +2,10 @@ import { severityScore, severityBand } from "./severity.js";
 import { CATEGORIES } from "../config.js";
 import { computeQualityDimensions } from "./event-quality.js";
 import { classifyEvent } from "./taxonomy.js";
-import { safeSourceUrl } from "../sources/source-url.js";
+import { escapeHtml, safeSourceUrl } from "../sources/source-url.js";
 import { finiteNumber, nullableScore, timestampMs, validCoordinates } from "./value-semantics.js";
 
-export function escapeHtml(value = "") {
-  return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
-}
-
-export { safeSourceUrl };
+export { escapeHtml, safeSourceUrl };
 
 export function safeCategory(category) {
   return CATEGORIES[category] ? category : "other";

@@ -6,6 +6,7 @@
 // People add their own nodes and links; those are marked origin 'user' and are not evidence.
 // layout.js decides where the nodes go.
 import { isGenericName } from './items.js';
+import { haversineKm } from '../annotate/geometry.js';
 
 export const LINK_TYPES = Object.freeze({
   'same-record': 'Same source record',
@@ -14,15 +15,6 @@ export const LINK_TYPES = Object.freeze({
   user: 'Your link',
 });
 export const LIMITS = Object.freeze({ nodes: 200, links: 600, nearPerNode: 4, userNodes: 100, userLinks: 300, label: 120 });
-const EARTH_KM = 6371.0088;
-
-export function distanceKm(a, b) {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 
 const hoursApart = (a, b) => {
   const aEnd = a.timeEnd ?? a.time;
@@ -94,7 +86,7 @@ export function buildGraph(items, { km = 25, hours = 24, user = { nodes: [], lin
       if (other === item) continue;
       const h = hoursApart(item, other);
       if (h > hours) continue;
-      const d = distanceKm(item, other);
+      const d = haversineKm(item, other);
       if (d <= km) near.push({ other, d, h });
     }
     near.sort((a, b) => a.d - b.d || a.h - b.h);
