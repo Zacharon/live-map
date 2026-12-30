@@ -260,19 +260,26 @@ test("product=point caches the grid box it fetched: nearby points and parallel r
   assert.equal(a.steps[0].temp, pointValues(decodeGrib2(POINT), 51.5, 359.5).temp);
 });
 
-test("product=point: a request that joined a build which ran out of time builds again on its own time", async () => {
+test("product=point: a request that joined a build which ran out of time builds again on its own time", async (t) => {
   clearForecastCache();
-  const opened = performance.now();
+  // The test moves the clock, so a busy machine cannot change how many requests are sent.
+  let clock = 0;
+  t.mock.method(performance, "now", () => clock);
   let nomads = 0;
+  let hanging = true;
   const fetchImpl = async (url, init) => {
     if (url.endsWith(".f120.idx")) return respond("x", { status: 206 });
     nomads += 1;
-    // NOMADS hangs for the first 100 ms, then answers.
-    if (performance.now() - opened < 100) return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
-    return respond(new Uint8Array(POINT));
+    if (!hanging) return respond(new Uint8Array(POINT));
+    // NOMADS hangs until the first request's time is up, then answers.
+    return new Promise((_, reject) => init.signal.addEventListener("abort", () => {
+      hanging = false;
+      clock = 121;
+      reject(new Error("aborted"));
+    }));
   };
   const first = createForecastResponse(req("product=point&lat=51.5&lon=-0.5"), { fetchImpl, now: NOW, deadlineMs: 120 });
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  while (nomads < 6) await new Promise((resolve) => setImmediate(resolve));
   const second = createForecastResponse(req("product=point&lat=51.52&lon=-0.45"), { fetchImpl, now: NOW, deadlineMs: 4000 });
   const [a, b] = await Promise.all([first, second]);
   const leads = pointLeads(RUN, NOW).length;
