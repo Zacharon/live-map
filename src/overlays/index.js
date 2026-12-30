@@ -293,14 +293,6 @@ export function mountOverlays(context = {}) {
       host.classList.remove('ovl-open');
       host.hidden = true;
     },
-    // The integrator may call this when the globe opens or closes, instead of waiting for the check.
-    syncGlobe,
-    // Draw now (after a layout change, for example); returns how many glyphs and shapes were drawn.
-    redraw() {
-      leaflet?.drawNow();
-      cesium?.drawNow();
-      return { map: leaflet?.drawnCount() ?? 0, globe: cesium?.drawnCount() ?? 0 };
-    },
     destroy() {
       if (destroyed) return;
       store.destroy();
@@ -314,6 +306,5 @@ export function mountOverlays(context = {}) {
     },
     // For tests and the agent dock.
     store,
-    shareUrl: () => shareUrl(place?.href || '', store.active().map((record) => record.definition.id)),
   };
 }

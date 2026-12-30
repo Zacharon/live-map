@@ -76,9 +76,6 @@ function resolveClusterForEvent(event, clusters) {
 }
 
 export function renderClusterDetailDrawer(cluster, { allEvents = [] } = {}) {
-  if (!cluster) {
-    return `<aside class="v2-event-detail v2-event-detail-empty" aria-label="Cluster details"><p class="v2-empty">Select a cluster to inspect related events. Clusters group nearby same-domain events within ~24h.</p></aside>`;
-  }
   const threat = computeClusterThreatLevel(cluster);
   const connections = buildClusterConnections(cluster, { allEvents });
   const severityColor = SEVERITIES[cluster.severity]?.color || SEVERITIES.low.color;

@@ -11,7 +11,7 @@ import { FOLLOW_OFFSET_M, ORBIT_FOLLOW_EVENT, ageStyle, frameOrbitView, orbitFac
 export const ORBIT_COLORS = Object.freeze({ cyan: "#28e5e1", highlight: "#ff3689", surface: "#070d15", ink: "#f4f7fb" });
 const SPACECRAFT_ID = Object.freeze({ liveMapOrbit: "spacecraft" });
 
-function canvas(size) {
+export function canvas(size) {
   const element = document.createElement("canvas");
   const ratio = Math.min(2, globalThis.devicePixelRatio || 1);
   element.width = Math.ceil(size * ratio);
@@ -276,11 +276,7 @@ export function createCelestialScene(Cesium, viewer, container, hooks = {}) {
 
   function announceFollow(reason) {
     container.dataset.globeOrbitFollow = following ? "on" : "off";
-    try {
-      container.dispatchEvent(new CustomEvent(ORBIT_FOLLOW_EVENT, { bubbles: true, detail: { following, reason } }));
-    } catch {
-      /* Older engines without CustomEvent keep the data attribute only. */
-    }
+    container.dispatchEvent(new CustomEvent(ORBIT_FOLLOW_EVENT, { bubbles: true, detail: { following, reason } }));
   }
 
   function setFollow(on, reason = "control") {

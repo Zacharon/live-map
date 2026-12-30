@@ -106,7 +106,7 @@ import {
   BASE_THREAT_CAVEATS,
 } from "../src/intelligence/threat-level.js";
 import { buildEventConnections, CONNECTIONS_MAX } from "../src/intelligence/event-connections.js";
-import { renderThreatBadge, renderThreatExplain } from "../src/ui/osint-dashboard-v2/threat-badge.js";
+import { renderThreatExplain } from "../src/ui/osint-dashboard-v2/threat-badge.js";
 import { renderConnectionsPanel } from "../src/ui/osint-dashboard-v2/connections-panel.js";
 import { renderOperatorCommandBar } from "../src/ui/osint-dashboard-v2/operator-command-bar.js";
 import { serializeView } from "../src/ui/saved-views.js";
@@ -2139,9 +2139,7 @@ test("Event connections do not mutate raw events", () => {
 });
 
 test("Threat and connections UI helpers render safely", () => {
-  assert.match(renderThreatBadge(null), /Threat/);
   assert.match(renderThreatExplain(computeThreatLevel({ id: "1", severity: "high", occurredAt: Date.now() })), /Threat level v0/);
-  assert.match(renderConnectionsPanel(null), /Connection data unavailable/);
   assert.match(renderConnectionsPanel({ relatedEvents: [], summary: "None", patternHint: "one-off", entities: {} }), /one-off|No connected/i);
   assert.match(renderOperatorCommandBar({ events: [], filters: {}, hours: 24 }), /No events match/i);
   assert.match(renderOperatorCommandBar({

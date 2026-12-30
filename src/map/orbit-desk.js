@@ -1,7 +1,7 @@
 import {segments} from '../moving-objects/contact-history.js';
 import {
   MAX_CATALOG_BYTES, MAX_IMPORT_BYTES, MAX_IMPORT_OBJECTS, SOURCE, CELESTRAK, coverageSummary, elementAge, epochMs, isoMinute,
-  searchCatalog, validateCatalog,
+  searchCatalog, validateCatalog, readElementText,
 } from './orbit-catalog.js';
 import {
   DEFAULT_PLAYBACK_SPEED, ORBIT_FOLLOW_EVENT, PLAYBACK_SPEEDS, advanceCursor, clampCursor, interpolateFix, orbitFacts, trackBounds,
@@ -111,10 +111,6 @@ export function createOrbitDesk(map, getGlobe) {
   let playing = false, speed = DEFAULT_PLAYBACK_SPEED, timer = null, lastTick = 0;
   let follow = false, labels = true;
   let lastStatusIndex = null;
-  const frameLater = globalThis.requestAnimationFrame
-    ? (fn) => globalThis.requestAnimationFrame(fn)
-    : (fn) => setTimeout(() => fn(Date.now()), 50);
-  const cancelFrame = (id) => (globalThis.cancelAnimationFrame ? globalThis.cancelAnimationFrame(id) : clearTimeout(id));
 
   function entry(key = selected) {
     if (key.startsWith('cat:') && catalog) {
@@ -266,17 +262,17 @@ export function createOrbitDesk(map, getGlobe) {
     cursor = step.cursor;
     draw();
     if (step.ended) { setPlaying(false); return; }
-    timer = frameLater(tick);
+    timer = requestAnimationFrame(tick);
   }
 
   function setPlaying(on) {
     const next = Boolean(on) && Boolean(track) && enabled;
     if (next && cursor >= track.length - 1) cursor = 0;
     playing = next;
-    if (timer != null) { cancelFrame(timer); timer = null; }
+    if (timer != null) { cancelAnimationFrame(timer); timer = null; }
     // The status line would otherwise announce every sample to screen readers.
     status.setAttribute('aria-live', playing ? 'off' : 'polite');
-    if (playing) { lastTick = 0; timer = frameLater(tick); }
+    if (playing) { lastTick = 0; timer = requestAnimationFrame(tick); }
     if (track) draw();
     syncButtons();
   }
@@ -423,8 +419,7 @@ export function createOrbitDesk(map, getGlobe) {
     clear();
     try {
       if (chosen.size > MAX_IMPORT_BYTES) throw new Error('Too large');
-      orbit ??= await import('./orbit.js');
-      const data = orbit.importElements(await chosen.text());
+      const data = readElementText(await chosen.text());
       if (request !== revision || !enabled) return;
       imported = data;
       ui.search.value = '';

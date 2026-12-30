@@ -1,5 +1,5 @@
 // Energy layers: power plants by fuel (WRI GPPD), nuclear, refineries, LNG terminals and dams.
-import { LICENSES, WIKIDATA_ATTRIBUTION, snapshotLayer, withCapacity } from './_snapshot.js';
+import { LICENSES, WIKIDATA, snapshotLayer, withCapacity } from './_snapshot.js';
 
 const WRI = {
   name: 'WRI Global Power Plant Database v1.3.0',
@@ -7,7 +7,6 @@ const WRI = {
   ...LICENSES.ccBy4,
   attribution: 'World Resources Institute, Global Power Plant Database v1.3.0 (CC BY 4.0).',
 };
-const WIKIDATA = { name: 'Wikidata', url: 'https://www.wikidata.org/', ...LICENSES.cc0, attribution: WIKIDATA_ATTRIBUTION };
 const WRI_COVERAGE = 'Global. Final WRI release (2021 data); plants built or closed since are missing or stale.';
 
 const power = (suffix, name, color, icon, description) => snapshotLayer({
@@ -37,5 +36,3 @@ export const ENERGY_PACK = [
     minZoom: 0, coverage: 'Global but selective: dams with Wikipedia articles in at least three languages.', asOf: '2026-12-16', source: WIKIDATA,
   }),
 ];
-
-export default ENERGY_PACK;

@@ -1,23 +1,21 @@
-import { autoRenderer, bandFromZoom, cameraHeightFromLeafletZoom, leafletZoomFromMetersPerPixel, metersPerPixelFromCamera } from "./semantic-bands.js";
+import { autoRenderer, cameraHeightFromLeafletZoom, leafletZoomFromMetersPerPixel, metersPerPixelFromCamera } from "./semantic-bands.js";
 import { webglAvailable } from "./cesium-adapter.js";
 
 let globeHandle = null;
 let lastRenderer = "leaflet";
 let contextLost = false;
-let createCount = 0;
 let requestSerial = 0;
 let inflight = null;
 let activeOptions = null;
 
 function publishRenderer(serial, renderer, reason = "", asked = "") {
-  if (serial !== requestSerial) return { renderer, reason, stale: true };
+  if (serial !== requestSerial) return;
   if (typeof document !== "undefined" && document.body) {
     document.body.dataset.liveMapRenderer = renderer;
     document.body.dataset.liveMapGlobeReason = reason || "";
     document.body.dataset.liveMapGlobeSerial = String(serial);
     document.body.dataset.liveMapGlobeAsked = asked;
   }
-  return { renderer, reason };
 }
 
 function failFlags() {
@@ -96,7 +94,7 @@ function attachGlobeChrome(globe, handle) {
 
 let startFailure = null;
 
-function showStartFailure(serial, globe, mapEl, events, mode, band, webgl) {
+function showStartFailure(serial, globe, mapEl, events, mode) {
   lastRenderer = "leaflet";
   const evalBlocked = /unsafe-eval|EvalError|WebAssembly/i.test(startFailure);
   const onGlobePage = isGlobePage();
@@ -106,7 +104,7 @@ function showStartFailure(serial, globe, mapEl, events, mode, band, webgl) {
       ? "Cesium needs eval, and this page's security policy still blocks it. The 2D map keeps your selection, filters, and time."
       : "Cesium needs eval, which this page's strict security policy blocks by design. The 3D globe runs on its own page. The 2D map keeps your selection, filters, and time.";
   showFallback(globe, mapEl, reason, events, { offerGlobePage: evalBlocked && !onGlobePage });
-  return { ...publishRenderer(serial, "leaflet-fallback", reason, mode), band, webgl, reason };
+  publishRenderer(serial, "leaflet-fallback", reason, mode);
 }
 
 export async function setGlobeMode(mode, events, sharedView = {}, options = {}) {
@@ -126,7 +124,6 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
   else if (mode === "auto") renderer = autoRenderer(zoom, { webgl, previous: lastRenderer === "cesium" ? "cesium" : "leaflet" });
   else renderer = "leaflet";
 
-  const band = bandFromZoom(zoom, sharedView.semanticBand);
   const useGlobe = renderer === "cesium" && !flags.failCesium;
 
   if (renderer === "leaflet") {
@@ -135,17 +132,17 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
     globe.hidden = true;
     globe.innerHTML = "";
     lastRenderer = "leaflet";
-    const published = publishRenderer(serial, "leaflet", "", mode);
+    publishRenderer(serial, "leaflet", "", mode);
     const handle = globeHandle;
     const pending = inflight;
     globeHandle = null;
     inflight = null;
     try { handle?.destroy?.(); } catch { /* Viewer teardown can emit context loss. */ }
     pending?.then((created) => { try { created?.destroy?.(); } catch { /* already torn down */ } });
-    return { ...published, band, webgl, cesiumLoaded: Boolean(globalThis.Cesium) };
+    return;
   }
 
-  if (useGlobe && startFailure) return showStartFailure(serial, globe, mapEl, events, mode, band, webgl);
+  if (useGlobe && startFailure) return showStartFailure(serial, globe, mapEl, events, mode);
 
   if (!useGlobe) {
     lastRenderer = "leaflet";
@@ -161,7 +158,8 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
           ? "The WebGL context was lost after initialization."
           : "WebGL is missing or Cesium assets are not local.";
     showFallback(globe, mapEl, reason, events);
-    return { ...publishRenderer(serial, "leaflet-fallback", reason, mode), band, webgl, reason };
+    publishRenderer(serial, "leaflet-fallback", reason, mode);
+    return;
   }
 
   globe.classList.remove("globe-fallback");
@@ -172,12 +170,10 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
   if (!globeHandle?.ok) {
     if (!inflight) {
       const captured = sharedView;
-      const capturedOptions = options;
       const capturedFlags = flags;
       inflight = (async () => {
         const { createCesiumGlobe } = await import("./cesium-adapter.js");
         globe.innerHTML = "";
-        createCount += 1;
         return createCesiumGlobe(globe, captured, {
           cameraHeightFromZoom: (z, lat, width) => cameraHeightFromLeafletZoom(z, { latitude: lat, viewportWidthPx: width || globe.clientWidth || 1280 }),
           cameraZoomFromHeight: (height, lat, width) => {
@@ -185,7 +181,6 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
             return Math.max(2, Math.min(19, leafletZoomFromMetersPerPixel(mpp, lat) ?? zoom));
           },
           failAssets: capturedFlags.failCesium,
-          darkAtlas: capturedOptions.basemap === "dark" || capturedOptions.darkAtlas,
           // The viewer survives feed rerenders; callbacks must see current filters and selection.
           onSelectId: (id) => activeOptions?.onSelectId?.(id),
           onViewChange: (view) => activeOptions?.onViewChange?.(view),
@@ -198,7 +193,7 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
       })();
     }
     const created = await inflight;
-    if (serial !== requestSerial) return { renderer: "cesium", stale: true, band, webgl };
+    if (serial !== requestSerial) return;
     globeHandle = created;
     inflight = null;
     if (!globeHandle?.ok) {
@@ -206,7 +201,7 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
       // script that already threw and would leave the map hidden behind a blank globe.
       startFailure = globeHandle.reason || "Globe could not start.";
       globeHandle = null;
-      return showStartFailure(serial, globe, mapEl, events, mode, band, webgl);
+      return showStartFailure(serial, globe, mapEl, events, mode);
     }
     attachGlobeChrome(globe, globeHandle);
     globeHandle.viewer?.resize?.();
@@ -224,5 +219,5 @@ export async function setGlobeMode(mode, events, sharedView = {}, options = {}) 
   globeHandle.setTraffic?.(options.contacts,options.selectedContact);
   options.refreshOrbit?.();
   globeHandle.setChokepoints?.(options.chokepoints, options.assessments, options.selectedChokepointId);
-  return { ...publishRenderer(serial, "cesium"), band, webgl, eventCount: events.length, createCount };
+  publishRenderer(serial, "cesium");
 }

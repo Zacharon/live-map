@@ -11,7 +11,7 @@ import { clear, download, h, safeFileName } from './dom.js';
 import { LINK_TYPES, neighbours } from './graph.js';
 import { forceLayout } from './layout.js';
 import { createGraphView, KIND_NAMES } from './graph-view.js';
-import { ITEM_KINDS, KIND_LABELS, normalizeBbox } from './items.js';
+import { ITEM_KINDS, KIND_LABELS, normalizeBbox, wrapLongitudes } from './items.js';
 import { createMapLayer } from './map-layer.js';
 import { createTimeline } from './timeline.js';
 
@@ -33,12 +33,7 @@ function currentBbox(map, getGlobe) {
   } catch { /* fall back to the flat map */ }
   if (!map?.getBounds) return null;
   const bounds = map.getBounds();
-  const west = bounds.getWest();
-  const east = bounds.getEast();
-  // A view wider than the world selects everything in latitude range.
-  const wide = east - west >= 360;
-  const wrap = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;
-  const bbox = normalizeBbox({ west: wide ? -180 : wrap(west), east: wide ? 180 : wrap(east), south: Math.max(-90, bounds.getSouth()), north: Math.min(90, bounds.getNorth()) });
+  const bbox = normalizeBbox({ ...wrapLongitudes(bounds.getWest(), bounds.getEast()), south: Math.max(-90, bounds.getSouth()), north: Math.min(90, bounds.getNorth()) });
   return bbox ? { bbox, label: 'Map view' } : null;
 }
 

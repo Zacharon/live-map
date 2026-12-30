@@ -1,6 +1,7 @@
 // Investigation state without the DOM: what is selected, the shared filters, the person's own graph
 // nodes and links, and case files. The panel and the agent commands both drive this object.
-import { abortable, loadConflictRecords, CONFLICT_RELEASES, CONFLICT_WINDOW } from '../overlays/packs/conflict.js';
+import { loadConflictRecords, CONFLICT_RELEASES, CONFLICT_WINDOW } from '../overlays/packs/conflict.js';
+import { abortable } from '../overlays/packs/_snapshot.js';
 import { applyFilters, deathTotals, facetCounts, FACETS, sortItems, timeBins, timeExtent } from './analysis.js';
 import { buildBrief } from './brief.js';
 import { CASE_SCHEMA, deleteCase, loadCases, newCaseId, saveCase, snapshotItem, validateCase } from './case-file.js';

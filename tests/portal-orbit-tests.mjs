@@ -6,7 +6,7 @@ import {writeFile,unlink} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {importElements, solveTrack, TRACK_STEP_MS} from '../src/map/orbit.js';
+import {solveTrack} from '../src/map/orbit.js';
 import {
   CATALOG_PATH, CELESTRAK, ELEMENT_AGE, MAX_CATALOG_BYTES, MAX_IMPORT_OBJECTS, MILITARY_EXCLUSIONS, SOURCE,
   buildCatalog, celestrakUrl, coverageSummary, elementAge, epochMs, militaryReason, parseOmmCsv, readElementText,
@@ -62,7 +62,7 @@ test('every catalog object yields a finite one-minute track around its epoch', (
     assert.equal(track.length, 91, o.OBJECT_NAME);
     assert.ok(Math.abs(track[45].observedAt - epochMs(o.EPOCH)) < 1000, o.OBJECT_NAME);
     assert.ok(track.every((p) => Math.abs(p.latitude) <= 90 && Math.abs(p.longitude) <= 180 && p.altitude > 0), o.OBJECT_NAME);
-    assert.equal(track[1].observedAt - track[0].observedAt, TRACK_STEP_MS);
+    assert.equal(track[1].observedAt - track[0].observedAt, 60000);
   }
 });
 
@@ -103,8 +103,9 @@ test('search finds objects by name, NORAD ID, COSPAR ID and group, best matches 
 });
 
 test('local import reads OMM JSON or quoted CSV and enforces bounds', () => {
-  const [parsed] = importElements(JSON.stringify(ROW));
+  const [parsed] = readElementText(JSON.stringify(ROW));
   assert.equal(parsed.EPOCH, '2025-01-01T00:00:00');
+  assert.equal(readElementText(JSON.stringify({...ROW, OBJECT_NAME: undefined, OBJECT_ID: undefined}))[0].NORAD_CAT_ID, 123, 'a row without a name or COSPAR ID');
   const csv = `${HEADER}\n${csvLine('"HINODE, (SOLAR-B)"', '2006-041A', 29479)}\r\n${csvLine('HST', '1990-037B', 20580)}\n`;
   const rows = readElementText(csv);
   assert.deepEqual(rows.map((r) => r.OBJECT_NAME), ['HINODE, (SOLAR-B)', 'HST']);
@@ -113,7 +114,7 @@ test('local import reads OMM JSON or quoted CSV and enforces bounds', () => {
   const bad = [[], Array(MAX_IMPORT_OBJECTS + 1).fill(ROW), {...ROW, INCLINATION: null}, {...ROW, ECCENTRICITY: 1},
     {...ROW, EPOCH: 'today'}, {...ROW, EPOCH: '1900-01-01T00:00:00'}, {...ROW, MEAN_ANOMALY: 400}, {...ROW, NORAD_CAT_ID: 0},
     {...ROW, MEAN_MOTION: 19}, {...ROW, BSTAR: 2}];
-  for (const value of bad) assert.throws(() => importElements(JSON.stringify(value)));
+  for (const value of bad) assert.throws(() => readElementText(JSON.stringify(value)));
   assert.throws(() => parseOmmCsv('name,value\nx,1'), /OMM header/);
   assert.throws(() => parseOmmCsv(`${HEADER}\n"unclosed,1`), /Unclosed/);
   assert.throws(() => parseOmmCsv(`${HEADER}\nHST,1990-037B`), /wrong number/);

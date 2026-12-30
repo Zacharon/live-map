@@ -292,9 +292,6 @@ export function createCesiumRenderer({ globe, store, styleOf, onPick, announce =
   return {
     viewer,
     sync,
-    redraw: schedule,
-    drawNow: drawPoints,
-    drawnCount: () => pointRoot.length,
     destroy() {
       if (!alive) return;
       alive = false;

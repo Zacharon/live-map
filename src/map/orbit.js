@@ -1,7 +1,7 @@
 // SGP4 ground tracks from mean orbital elements. Every point is an estimate
 // computed from elements, never an observed position.
 import {twoline2satrec, json2satrec, propagate, eciToGeodetic, gstime, degreesLat, degreesLong} from '../../vendor/satellite-js/satellite.es.js';
-import {readElementText, validateOmm, elementAge, epochMs} from './orbit-catalog.js';
+import {validateOmm, elementAge, epochMs} from './orbit-catalog.js';
 
 export const TRACK_STEPS = 91;
 export const TRACK_STEP_MS = 60000;
@@ -58,11 +58,6 @@ export function catalogPositions(rows, instant, skipId) {
     }
   }
   return fixes;
-}
-
-// Local OMM JSON or CSV, bounded and validated row by row.
-export function importElements(text) {
-  return readElementText(text);
 }
 
 // Track for one OMM row, or the historical ISS example when row is empty.

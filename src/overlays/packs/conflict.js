@@ -3,12 +3,8 @@
 // known point, and events it could only place at a district, province, region or country centre.
 // Importing this file loads nothing. See docs/CONFLICT_DATA.md; rebuild with
 // scripts/overlays/fetch-ucdp.mjs.
-import { LICENSES, abortable } from './_snapshot.js';
+import { LICENSES, abortable, loadFile } from './_snapshot.js';
 
-export { abortable };
-
-const FILE_BASE = new URL('../../../data/overlays/', import.meta.url);
-const SCHEMA = 'live-map-overlay-snapshot/1';
 export const CONFLICT_FILES = Object.freeze({
   located: 'conflict/ucdp-candidate-located.json',
   approximate: 'conflict/ucdp-candidate-approximate.json',
@@ -44,25 +40,6 @@ export const DATE_PRECISION = Object.freeze({
 });
 /** True when the mark is not the place of the event (district, province, region, country or sea). */
 export const isApproximate = (wherePrec) => !(wherePrec === 1 || wherePrec === 2);
-
-const cache = new Map();
-// The fetch takes no signal: the promise is cached and shared, so no one caller may cancel it.
-function loadFile(file) {
-  if (!cache.has(file)) {
-    const promise = fetch(new URL(file, FILE_BASE), { headers: { Accept: 'application/json' } })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Conflict data returned HTTP ${response.status}`);
-        return response.json();
-      })
-      .then((body) => {
-        if (body?.schema !== SCHEMA || !Array.isArray(body.rows) || !Array.isArray(body.fields)) throw new Error('Conflict data has an unknown format');
-        return body;
-      });
-    promise.catch(() => cache.delete(file));
-    cache.set(file, promise);
-  }
-  return cache.get(file);
-}
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const str = (value) => (typeof value === 'string' ? value : '');
@@ -112,7 +89,7 @@ export function expandConflict(body) {
 
 /** Every conflict record in the snapshot window, both precision files. For the investigation tool. */
 export async function loadConflictRecords({ signal } = {}) {
-  const bodies = await abortable(Promise.all([CONFLICT_FILES.located, CONFLICT_FILES.approximate].map((file) => loadFile(file))), signal);
+  const bodies = await abortable(Promise.all([CONFLICT_FILES.located, CONFLICT_FILES.approximate].map((file) => loadFile(file, 'Conflict data'))), signal);
   return bodies.flatMap(expandConflict);
 }
 
@@ -146,7 +123,7 @@ function conflictLayer({ id, file, name, color, icon, coverage, description }) {
     id, group: 'Security', name, kind: 'point', color, icon, minZoom: 0, coverage, description, asOf: CONFLICT_AS_OF,
     static: true, snapshot: file, sensitivity: 'sensitive', sensitiveNote: CONFLICT_NOTE, source: CONFLICT_SOURCE,
     async load({ signal } = {}) {
-      const body = await abortable(loadFile(file), signal);
+      const body = await abortable(loadFile(file, 'Conflict data'), signal);
       return { type: 'FeatureCollection', asOf: body.asOf, features: expandConflict(body).map(featureOf) };
     },
   };
@@ -166,5 +143,3 @@ export const CONFLICT_PACK = [
     description: 'Keep this apart from the located layer: a mark here says only which area. Read the place precision in each record.',
   }),
 ];
-
-export default CONFLICT_PACK;

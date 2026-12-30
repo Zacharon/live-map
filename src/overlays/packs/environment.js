@@ -4,7 +4,7 @@
 // Importing this file loads nothing. See docs/ENVIRONMENT_LAYERS.md for sources, licences and rejected sources.
 import { safeSourceUrl } from '../../sources/source-url.js';
 import { outlineCells } from '../cells.js';
-import { LICENSES } from './_snapshot.js';
+import { LICENSES, getJson } from './_snapshot.js';
 
 // connect-src hosts for the direct fetches. The proxy routes use the page's own origin.
 export const ENVIRONMENT_HOSTS = Object.freeze(['https://services.swpc.noaa.gov', 'https://mapservices.weather.noaa.gov', 'https://api.weather.gc.ca']);
@@ -17,12 +17,6 @@ const AQHI = 'https://api.weather.gc.ca/collections/aqhi-observations-realtime/i
 const PROXY = '/api/live-desk';
 const AURORA_BANDS = Object.freeze([10, 20, 30, 50, 70, 90]);
 const NOAA_SOURCE = (name, url, attribution) => ({ name, url, ...LICENSES.nws, attribution });
-
-async function getJson(url, signal) {
-  const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`${url.startsWith('/') ? 'Live Map server' : new URL(url).host} returned HTTP ${response.status}`);
-  return response.json();
-}
 
 // asOf is the data's own date: the newest observation or issue time among the features, empty when there is none.
 // The fetch time is kept apart under fetchedAt, so a stale source never looks current.
@@ -193,5 +187,3 @@ export const ENVIRONMENT_PACK = [
     source: { name: 'NASA GIBS, GHRSST MUR 0.25 sea ice concentration', url: 'https://nasa-gibs.github.io/gibs-api-docs/', license: 'NASA open data policy', licenseUrl: 'https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-policy', attribution: 'Imagery from NASA GIBS / Worldview, NASA ESDIS. GHRSST MUR analysis, JPL.' },
   },
 ];
-
-export default ENVIRONMENT_PACK;

@@ -50,10 +50,10 @@ export function sampleWind(field, lat, lon) {
   return { u, v, speed: Math.hypot(u, v), fromDeg: meteorologicalToFromDirection(u, v), nodata: false, level: field.level, validTime: field.validTime };
 }
 
-export function createWindFieldRenderer(map, field, { synthetic = false } = {}) {
+export function createWindFieldRenderer(map, field, sampleAt, { synthetic = false } = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = synthetic ? "wind-proof" : "wind-field";
-  canvas.setAttribute("aria-label", `${synthetic ? "SYNTHETIC" : "Recorded GFS"} wind vectors, ${field.units || WIND_UNITS}, ${field.level || WIND_LEVEL}; arrows point toward flow`);
+  canvas.setAttribute("aria-label", `${synthetic ? "Synthetic wind vectors, meters per second" : `Recorded GFS wind vectors, ${field.units || WIND_UNITS}, ${field.level || WIND_LEVEL}`}; arrows point toward flow`);
   map.getContainer().append(canvas);
   let enabled = false;
   let opacity = 0.75;
@@ -68,14 +68,14 @@ export function createWindFieldRenderer(map, field, { synthetic = false } = {}) 
     ctx.globalAlpha = opacity;
     ctx.strokeStyle = synthetic ? "#a4d8f5" : "#d7ecff";
     ctx.lineWidth = 1.3;
-    const step = reduced ? 72 : 44;
+    const step = reduced && !synthetic ? 72 : 44;
     for (let x = 24; x < size.x; x += step) {
       for (let y = 24; y < size.y; y += step) {
         const p = map.containerPointToLatLng([x, y]);
-        const sample = sampleWind(field, p.lat, p.lng);
+        const sample = sampleAt(p.lat, p.lng);
         if (!sample || sample.nodata) continue;
         const angle = Math.atan2(-sample.v, sample.u);
-        const length = Math.min(28, sample.speed * 1.6);
+        const length = Math.min(28, Math.hypot(sample.u, sample.v) * 1.6);
         const ex = x + Math.cos(angle) * length;
         const ey = y + Math.sin(angle) * length;
         ctx.beginPath();
@@ -89,10 +89,10 @@ export function createWindFieldRenderer(map, field, { synthetic = false } = {}) 
     }
   }
   return {
-    set(active, alpha = opacity, options = {}) {
+    set(active, alpha = opacity) {
       enabled = active;
       opacity = alpha;
-      reduced = options.reduced === true || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       map.off("moveend resize", draw);
       document.removeEventListener("visibilitychange", draw);
       if (active) {

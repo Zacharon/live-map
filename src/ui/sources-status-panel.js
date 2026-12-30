@@ -6,8 +6,6 @@ import { MASTER_SOURCE_REGISTRY, filterSources } from "../sources/master-source-
 function providerBuckets(providers, sourceStatus = {}) {
   return {
     live: providers.filter((provider) => provider.implemented && sourceStatus[provider.id]?.ok),
-    planned: providers.filter((provider) => !provider.implemented && !provider.credentialRequired),
-    credentials: providers.filter((provider) => !provider.implemented && provider.credentialRequired),
     // A source that is switched off or not set up is no outage.
     degraded: providers.filter((provider) => provider.implemented && sourceStatus[provider.id] && !sourceStatus[provider.id].ok && !["configuration-required", "disabled", "license-required"].includes(sourceStatus[provider.id].status)),
   };
@@ -52,7 +50,6 @@ export function renderSourcesStatusPanel(events, sourceStatus = {}) {
     const buckets = providerBuckets(providers, sourceStatus);
     const sourceRecords = filterSources(MASTER_SOURCE_REGISTRY, { domain: domain.id });
     const sourceBuckets = {
-      live: sourceRecords.filter((source) => source.status === "live"),
       planned: sourceRecords.filter((source) => source.status === "planned"),
       credentials: sourceRecords.filter((source) => source.credentialRequired || source.status === "authentication-required"),
       licensed: sourceRecords.filter((source) => source.accessMode === "commercial-license" || source.status === "license-required"),

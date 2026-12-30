@@ -8,7 +8,7 @@
 // WebGL the Earth is a plain disc and everything on it still works. Frames are drawn only when
 // something changes.
 import { GRADE, earthPicture, startShader, sunVector } from './earth-paint.js';
-import { between, clampLat, project, unproject, wrapLon } from './globe-math.js';
+import { between, clampLat, project, wrapLon } from './globe-math.js';
 import { kindOf } from './report-symbols.js';
 
 const BORDERS_URL = 'vendor/natural-earth/ne_110m_admin_0_boundary_lines_land.json';
@@ -104,7 +104,7 @@ export function createGlobe(box, { onPick, colours, maxZoom = MAX_ZOOM }) {
   const pen = marks.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const glyphs = new Map();
-  let view = { lat: 18, lon: 20 }, zoom = 1, time = Date.now(), rows = [], lines = [], shape = [], picked = null, hovered = null, home = null;
+  let view = { lat: 18, lon: 20 }, zoom = 1, time = Date.now(), rows = [], lines = [], shape = [], picked = null, hovered = null;
   let width = 0, height = 0, scale = 1, frame = 0, flight = 0, spots = [], sharpened = false;
 
   const radius = () => Math.min(width, height) * 0.46 * zoom;
@@ -231,10 +231,6 @@ export function createGlobe(box, { onPick, colours, maxZoom = MAX_ZOOM }) {
       name(spot.row, spot, taken, true);
     }
     for (const [row, at] of loud.reverse()) if (row.id !== chosen?.row.id && row.id !== under?.row.id && at.z > 0.25) name(row, at, taken, false);
-    if (home) {
-      const at = place(home.lat, home.lon);
-      if (at) { pen.beginPath(); pen.arc(at.x, at.y, 4, 0, 7); pen.fillStyle = colours.picked; pen.fill(); }
-    }
   }
 
   function resize() {
@@ -333,7 +329,6 @@ export function createGlobe(box, { onPick, colours, maxZoom = MAX_ZOOM }) {
     setTime(ms) { time = ms; ask(); },
     select(id) { picked = id; ask(); },
     hover(id) { hovered = id; ask(); },
-    setHome(point) { home = point; ask(); },
     /** Borders to draw in place of the coarse ones, each a flat [lon, lat, ...] list. */
     setLines(next) { finer = true; lines = next; ask(); },
     /** Outlines to pick out: the country or countries a page is about. */
@@ -342,6 +337,5 @@ export function createGlobe(box, { onPick, colours, maxZoom = MAX_ZOOM }) {
     show({ lat, lon, reach }) { flyTo({ lat, lon }, Math.max(MIN_ZOOM, Math.min(maxZoom, 0.86 / Math.sin(Math.min(90, reach) * RAD)))); },
     flyTo,
     zoomBy,
-    centre: () => unproject(view, 0, 0),
   };
 }

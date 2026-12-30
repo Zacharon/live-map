@@ -10,17 +10,11 @@ import { addOfflineDarkLayer, OFFLINE_BASEMAP_CREDIT } from "./offline-basemap.j
 export function createMapController(options = {}) {
   const mapElement = document.getElementById("map");
   const health = {
-    mapInitialized: false,
     containerWidth: 0,
     containerHeight: 0,
-    selectedBasemap: "satellite",
     tileStatus: "loading",
-    requestedTiles: 0,
     loadedTiles: 0,
     failedTiles: 0,
-    lastSuccessfulTileAt: null,
-    lastTileErrorAt: null,
-    lastResizeAt: null,
     safeMessage: "Map is initializing.",
   };
   const notifyHealth = () => options.onHealthChange?.({ ...health });
@@ -28,7 +22,6 @@ export function createMapController(options = {}) {
     const rect = mapElement.getBoundingClientRect();
     health.containerWidth = Math.round(rect.width);
     health.containerHeight = Math.round(rect.height);
-    health.lastResizeAt = new Date().toISOString();
   };
   let invalidateTimer = null;
   const invalidateMapSize = () => {
@@ -47,7 +40,6 @@ export function createMapController(options = {}) {
         const globe = getGlobeHandle();
         globe?.viewer?.resize?.();
         globe?.viewer?.scene?.requestRender?.();
-        health.mapInitialized = true;
         health.safeMessage = health.tileStatus === "unavailable" ? health.safeMessage : "Map layout is stable.";
       } else {
         health.safeMessage = "Map container is waiting for a visible layout.";
@@ -102,14 +94,10 @@ export function createMapController(options = {}) {
   let canvasTiles = null;
   let sunTime = null;
 
-  function resetTileHealth(name) {
-    health.selectedBasemap = name;
+  function resetTileHealth() {
     health.tileStatus = "loading";
-    health.requestedTiles = 0;
     health.loadedTiles = 0;
     health.failedTiles = 0;
-    health.lastSuccessfulTileAt = null;
-    health.lastTileErrorAt = null;
     health.safeMessage = "Loading map tiles.";
     notifyHealth();
   }
@@ -129,26 +117,14 @@ export function createMapController(options = {}) {
   }
 
   Object.entries(basemaps).forEach(([name, layer]) => {
-    layer.on("loading", () => {
-      if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
-      health.tileStatus = "loading";
-      notifyHealth();
-    });
-    layer.on("tileloadstart", () => {
-      if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
-      health.requestedTiles += 1;
-      updateTileStatus();
-    });
     layer.on("tileload", () => {
       if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
       health.loadedTiles += 1;
-      health.lastSuccessfulTileAt = new Date().toISOString();
       updateTileStatus();
     });
     layer.on("tileerror", () => {
       if (name !== activeBase && !(activeBase === "satellite" && name === "labels")) return;
       health.failedTiles += 1;
-      health.lastTileErrorAt = new Date().toISOString();
       updateTileStatus();
     });
     layer.on("load", updateTileStatus);
@@ -201,8 +177,6 @@ export function createMapController(options = {}) {
     health.tileStatus = "offline-fallback";
     health.safeMessage = `${OFFLINE_BASEMAP_CREDIT}. ${reason}`;
     notifyHealth();
-    const note = document.getElementById("mapHealth");
-    if (note) note.dataset.offlineDark = "1";
   }
 
   function switchBase(name) {
@@ -211,7 +185,7 @@ export function createMapController(options = {}) {
     activeBase = name;
     // Lets the stylesheet tint street tiles for the dark sensor theme.
     mapElement.dataset.basemap = name;
-    resetTileHealth(name);
+    resetTileHealth();
     if (name === "satellite") {
       basemaps.satellite.addTo(map);
       basemaps.labels.addTo(map);

@@ -46,7 +46,7 @@ when a followed contact:
 Each alert goes to `announce`, to the list in the panel (last 100, memory only), and to `onAlert` listeners:
 
 ```js
-import {onAlert} from './src/traffic/index.js';
+import {onAlert} from './src/traffic/alert-bus.js';
 const stop = onAlert((alert) => { /* {id, source:'traffic', type, contactId, label, message, at, observedAt, latitude, longitude, ...} */ });
 ```
 
@@ -54,7 +54,7 @@ The alerts inbox (`pushAlert` in `src/alerts/index.js`) takes them through `toIn
 because this panel already announces each alert. Ids are unique, so the inbox's id dedupe never drops one:
 
 ```js
-import {onAlert, toInboxAlert} from './src/traffic/index.js';
+import {onAlert, toInboxAlert} from './src/traffic/alert-bus.js';
 import {pushAlert} from './src/alerts/index.js';
 onAlert((alert) => pushAlert(toInboxAlert(alert), {silent: true}));
 ```

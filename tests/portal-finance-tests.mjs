@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readCloses,priceChart} from '../src/dashboards/closing-prices.js';
+import {readCloses} from '../src/dashboards/closing-prices.js';
 import {watchlistRows,sortRows,nextSort,renderWatchlist} from '../src/dashboards/finance-watchlist.js';
 import {ECB_SNAPSHOT,ecbSeries} from '../src/dashboards/ecb-reference-rates.js';
 import {financialReports,filterReports,reportSources,renderReportList,renderSourceStatus,renderSeriesObservations} from '../src/dashboards/finance-reports.js';
@@ -64,7 +64,6 @@ test('the ECB snapshot is dated, attributed and complete',()=>{
     });
   }
   for (const url of [ECB_SNAPSHOT.fileUrl,ECB_SNAPSHOT.pageUrl,ECB_SNAPSHOT.termsUrl]) assert.match(url,/^https:\/\/www\.ecb\.europa\.eu\//);
-  assert.match(priceChart(series.values().next().value,{noun:'reference rates',column:'Rate'}),/reference rates · low/);
 });
 
 test('live-shaped SEC and EIA records appear with readable dates and real identifiers',()=>{

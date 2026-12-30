@@ -6,13 +6,6 @@ import { escapeHtml, relativeTime } from "../../events/event-normalizer.js";
  * @param {{ title?: string }} [opts]
  */
 export function renderConnectionsPanel(connections, { title = "Connected events" } = {}) {
-  if (!connections) {
-    return `<section class="v2-connections" aria-label="${escapeHtml(title)}">
-      <div class="v2-section-title"><span>${escapeHtml(title)}</span></div>
-      <p class="v2-empty">Connection data unavailable.</p>
-    </section>`;
-  }
-
   const related = connections.relatedEvents || [];
   const summary = connections.summary || "";
   const pattern = connections.patternHint || "";

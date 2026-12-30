@@ -9,7 +9,6 @@ self.onmessage = (event) => {
   const message = event.data || {};
   if (message.type === 'load') {
     satrecs = buildSatrecs(Array.isArray(message.omms) ? message.omms : []);
-    self.postMessage({type: 'loaded', count: satrecs.length, failed: satrecs.filter((s) => !s).length});
   } else if (message.type === 'propagate' && Number.isFinite(message.ms)) {
     const out = new Float64Array(satrecs.length * 3);
     propagateSlice(satrecs, message.ms, 0, satrecs.length, out);

@@ -1,7 +1,5 @@
 // Digital layers: submarine cables and data centers. All OpenStreetMap data stays in data/overlays/odbl/.
-import { LICENSES, OSM_ATTRIBUTION, WIKIDATA_ATTRIBUTION, snapshotLayer } from './_snapshot.js';
-
-const OSM = { name: 'OpenStreetMap via Overpass API', url: 'https://www.openstreetmap.org/copyright', ...LICENSES.odbl, attribution: OSM_ATTRIBUTION };
+import { OSM, WIKIDATA, snapshotLayer } from './_snapshot.js';
 
 export const DIGITAL_PACK = [
   snapshotLayer({
@@ -15,8 +13,6 @@ export const DIGITAL_PACK = [
   snapshotLayer({
     id: 'data-centers-wikidata', file: 'data-centers-wikidata.json', group: 'Digital', name: 'Data centers (Wikidata)', kind: 'point', color: '#c9b8ff', icon: 'box',
     minZoom: 0, coverage: 'Notable facilities only (about 60). Overlaps the OpenStreetMap layer.', asOf: '2026-12-16',
-    source: { name: 'Wikidata', url: 'https://www.wikidata.org/', ...LICENSES.cc0, attribution: WIKIDATA_ATTRIBUTION },
+    source: WIKIDATA,
   }),
 ];
-
-export default DIGITAL_PACK;

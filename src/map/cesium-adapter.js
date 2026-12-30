@@ -7,9 +7,9 @@ import {segments} from '../moving-objects/contact-history.js';
  * lies over them, and only its close-up detail comes from Esri and NASA.
  */
 
-import { createCelestialScene } from "./celestial-scene.js";
+import { canvas, createCelestialScene } from "./celestial-scene.js";
 import { PICKED } from "../config.js";
-import { BORDER_CREDIT, GLOBE_STYLES, GLOBE_TILE_LOADING, NATURAL_EARTH_BORDERS_URL, borderLines, clusterSpec, flightDuration, globeStyleFor, graticuleLines, markerSpec, naturalEarthIiTilePaths, naturalEarthTileKey } from "./globe-style.js";
+import { BORDER_CREDIT, GLOBE_STYLE, GLOBE_TILE_LOADING, NATURAL_EARTH_BORDERS_URL, borderLines, clusterSpec, flightDuration, graticuleLines, markerSpec, naturalEarthIiTilePaths, naturalEarthTileKey } from "./globe-style.js";
 
 export const CESIUM_VERSION = "1.145.0";
 export const CESIUM_BASE = "./vendor/cesium/";
@@ -35,16 +35,6 @@ export function webglAvailable() {
 }
 
 const glyphCache = new Map();
-
-function canvas(size) {
-  const element = document.createElement("canvas");
-  const ratio = Math.min(2, globalThis.devicePixelRatio || 1);
-  element.width = Math.ceil(size * ratio);
-  element.height = Math.ceil(size * ratio);
-  const context = element.getContext("2d");
-  context.scale(ratio, ratio);
-  return { element, context };
-}
 
 function hexToRgba(hex, alpha) {
   const value = /^#([0-9a-f]{6})$/i.exec(hex)?.[1] || "45a3ff";
@@ -108,26 +98,10 @@ function namespaceFromModule(mod) {
   return null;
 }
 
-function cesiumBaseHref() {
-  try {
-    return new URL(CESIUM_BASE, globalThis.location?.href || "http://127.0.0.1/").href;
-  } catch {
-    return CESIUM_BASE;
-  }
-}
-
 function loadDecodedTile(url) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => {
-      const decoded = image.decode?.();
-      if (decoded && typeof decoded.then === "function") decoded.then(() => resolve(image), () => resolve(image));
-      else resolve(image);
-    };
-    image.onerror = () => reject(new Error("Natural Earth tile failed"));
-    image.src = url;
-  });
+  const image = new Image();
+  image.src = url;
+  return image.decode().then(() => image);
 }
 
 /** Decode the whole local pyramid. Keys are `level/x/tmsY`. Failed tiles stay uncached. */
@@ -160,7 +134,7 @@ function serveCachedTiles(provider, cache) {
 
 export async function loadCesiumScript() {
   if (globalThis.Cesium?.Viewer) return globalThis.Cesium;
-  const baseHref = cesiumBaseHref();
+  const baseHref = new URL(CESIUM_BASE, location.href).href;
   globalThis.CESIUM_BASE_URL = baseHref;
   ensureWidgetsCss(baseHref);
   try {
@@ -213,7 +187,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   // Decode the 42 local tiles while Cesium's bundle evaluates. One imagery
   // layer then reads those images from memory. A second copy of the pyramid
   // made the measured tile queue longer, so it is not added.
-  const imageryUrl = new URL("Assets/Textures/NaturalEarthII", cesiumBaseHref()).href;
+  const imageryUrl = new URL("Assets/Textures/NaturalEarthII", new URL(CESIUM_BASE, location.href).href).href;
   const pyramid = options.failAssets ? null : warmNaturalEarthPyramid(imageryUrl);
   let Cesium;
   try {
@@ -240,7 +214,6 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   } catch {
     detailProvider = null;
   }
-  const baseProvider = detailProvider;
   let viewer;
   try {
   viewer = new Cesium.Viewer(container, {
@@ -256,7 +229,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     selectionIndicator: false,
     shouldAnimate: false,
     terrainProvider: new Cesium.EllipsoidTerrainProvider(),
-    baseLayer: baseProvider ? new Cesium.ImageryLayer(baseProvider) : false,
+    baseLayer: detailProvider ? new Cesium.ImageryLayer(detailProvider) : false,
     requestRenderMode: true,
     maximumRenderTimeChange: Infinity,
     contextOptions: { webgl: { preserveDrawingBuffer: true } },
@@ -265,10 +238,8 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     return { ok: false, reason: error.message || "Cesium Viewer failed to start", fallback: "leaflet" };
   }
   let alive = true;
-  const styleName = options.darkAtlas ? "night" : globeStyleFor(options);
-  const style = GLOBE_STYLES[styleName];
+  const style = GLOBE_STYLE;
   const { scene } = viewer;
-  container.dataset.globeStyle = styleName;
   // Fog only fades tiles once the camera is under Cesium's 800 km cutoff, so the
   // global night view stays sharp and a close horizon does not draw hard holes.
   scene.fog.enabled = true;
@@ -281,9 +252,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   scene.globe.preloadAncestors = GLOBE_TILE_LOADING.preloadAncestors;
   scene.globe.preloadSiblings = GLOBE_TILE_LOADING.preloadSiblings;
   container.dataset.globeTilesCached = String(warmed.size);
-  if (style.imagery) {
-    for (let i = 0; i < viewer.imageryLayers.length; i += 1) Object.assign(viewer.imageryLayers.get(i), style.imagery);
-  }
+  for (let i = 0; i < viewer.imageryLayers.length; i += 1) Object.assign(viewer.imageryLayers.get(i), style.imagery);
   // Sun-lit day/night terminator at global scale; Cesium fades lighting out as the camera closes in.
   viewer.clock.currentTime = Cesium.JulianDate.now();
   scene.globe.enableLighting = true;
@@ -294,8 +263,8 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   scene.globe.lightingFadeInDistance = 14_000_000;
   if (scene.skyAtmosphere) {
     scene.skyAtmosphere.show = true;
-    scene.skyAtmosphere.brightnessShift = styleName === "night" ? -0.08 : 0;
-    scene.skyAtmosphere.saturationShift = styleName === "night" ? -0.1 : 0;
+    scene.skyAtmosphere.brightnessShift = -0.08;
+    scene.skyAtmosphere.saturationShift = -0.1;
   }
   if (scene.skyBox) scene.skyBox.show = false;
   if (scene.sun) scene.sun.show = false;
@@ -306,13 +275,11 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
 
   // The painted Earth goes above the bundled base once its pictures are in. Until then the base shows.
   let earthLayer = null;
-  if (styleName === "night") {
-    addEarthImagery(Cesium, viewer).then((added) => {
-      earthLayer = added;
-      if (!added) return;
-      if (alive) container.dataset.globeEarth = "painted"; else added.stop();
-    }).catch(() => { /* the bundled base stays */ });
-  }
+  addEarthImagery(Cesium, viewer).then((added) => {
+    earthLayer = added;
+    if (!added) return;
+    if (alive) container.dataset.globeEarth = "painted"; else added.stop();
+  }).catch(() => { /* the bundled base stays */ });
 
   // Static reference layers: polylines with no id, so picks fall through to events.
   const referenceLines = scene.primitives.add(new Cesium.PolylineCollection());
@@ -323,7 +290,7 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   });
   for (const line of graticuleLines(30)) addLine(line.points, line.kind === "equator" ? style.equator : style.graticule, line.kind === "equator" ? 1.4 : 1);
   container.dataset.globeGraticule = "30";
-  if (options.borders !== false && typeof fetch === "function") {
+  if (typeof fetch === "function") {
     fetch(new URL(NATURAL_EARTH_BORDERS_URL, globalThis.location?.href || "http://127.0.0.1/").href)
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
@@ -339,7 +306,6 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   const graphEntities = [];
   const chokepointEntities = [];
   const chokepointLabels = [];
-  const eventEntities = [];
   const eventRecords = new Map();
   const eventSource = new Cesium.CustomDataSource("live-map-events");
   eventSource.clustering.enabled = true;
@@ -362,7 +328,6 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
   // The selected record never joins a cluster, so it stays individually visible.
   const selectionSource = new Cesium.CustomDataSource("live-map-selection");
   viewer.dataSources.add(selectionSource);
-  let eventCreateCount = 0;
   let selectedEventLocation = null;
   // Atlas labels, orbit arc, spacecraft, follow camera. Ending a follow hands the view back to the app.
   const celestial = createCelestialScene(Cesium, viewer, container, {
@@ -417,8 +382,6 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     const from = lastTarget;
     lastTarget = { lat, lon, zoom: view.zoom };
     const height = options.cameraHeightFromZoom?.(view.zoom, lat, viewer.canvas.clientWidth || container.clientWidth) || 8_000_000;
-    container.dataset.globeCameraHeight = String(Math.round(height));
-    container.dataset.globeAppliedWidth = String(viewer.canvas.clientWidth || container.clientWidth);
     const destination = Cesium.Cartesian3.fromDegrees(lon, lat, height);
     const orientation = {
       heading: Cesium.Math.toRadians(Number(view.heading) || 0),
@@ -539,15 +502,11 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
       const entity = collection.add(spec);
       entitySeverity.set(entity, event.severity || "low");
       eventRecords.set(event.id, { entity, signature, collection });
-      if (!existing) eventCreateCount++;
     }
     for (const [id, record] of eventRecords) {
       if (!incoming.has(id)) { record.collection.remove(record.entity); eventRecords.delete(id); }
     }
-    eventEntities.length = 0;
-    eventEntities.push(...[...eventRecords.values()].map((record) => record.entity));
-    container.dataset.globeEventCount = String(eventEntities.length);
-    container.dataset.globeEventCreates = String(eventCreateCount);
+    container.dataset.globeEventCount = String(eventRecords.size);
     container.dataset.globeSelectedEvent = selectedId == null ? "" : String(selectedId);
     settleRender();
   }
@@ -808,7 +767,6 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
     setEvents,
     focusSelection,
     setChokepoints,
-    canvasCount() { return viewer.scene.canvas ? 1 : 0; },
     destroy() {
       alive = false;
       for (const timer of settleTimers) clearTimeout(timer);
@@ -826,13 +784,10 @@ export async function createCesiumGlobe(container, sharedView, options = {}) {
       clearList(chokepointEntities);
       eventSource.entities.removeAll();
       selectionSource.entities.removeAll();
-      eventEntities.length = 0;
       eventRecords.clear();
       delete container.dataset.globeEventCount;
       delete container.dataset.globeSelectedEvent;
       delete container.dataset.globeLastPick;
-      delete container.dataset.globeCameraHeight;
-      delete container.dataset.globeAppliedWidth;
       delete container.dataset.globeTilesLoading;
       delete container.dataset.globeTilesCached;
       viewer.destroy();

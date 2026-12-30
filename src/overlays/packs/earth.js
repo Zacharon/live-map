@@ -1,9 +1,6 @@
 // Earth layers: plate boundaries, volcanoes, time zones, country boundaries, disputed areas, World Heritage Sites.
-import { LICENSES, WIKIDATA_ATTRIBUTION, snapshotLayer } from './_snapshot.js';
+import { LICENSES, WIKIDATA, naturalEarth, snapshotLayer } from './_snapshot.js';
 
-const NE_ATTRIBUTION = 'Made with Natural Earth (public domain).';
-const naturalEarth = (file) => ({ name: `Natural Earth ${file}`, url: 'https://www.naturalearthdata.com/downloads/', ...LICENSES.naturalEarth, attribution: NE_ATTRIBUTION });
-const WIKIDATA = { name: 'Wikidata', url: 'https://www.wikidata.org/', ...LICENSES.cc0, attribution: WIKIDATA_ATTRIBUTION };
 const BOUNDARY_NOTE = 'Natural Earth draws de facto lines. Not a legal or diplomatic authority; disputed areas carry no endorsement.';
 
 export const EARTH_PACK = [
@@ -38,5 +35,3 @@ export const EARTH_PACK = [
     minZoom: 0, coverage: `Global. ${BOUNDARY_NOTE}`, asOf: '2023', source: naturalEarth('ne_10m_admin_0_boundary_lines_disputed_areas'), description: BOUNDARY_NOTE,
   }),
 ];
-
-export default EARTH_PACK;

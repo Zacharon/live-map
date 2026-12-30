@@ -17,11 +17,6 @@ import {NAS_TYPE_WORDS, nasItemWords} from './nas-status.js';
 import {loadBoards} from '../annotate/model.js';
 import {fenceFromFeature, FENCE_LIMIT} from '../annotate/geofence.js';
 
-export {onAlert, toInboxAlert} from './alert-bus.js';
-export {trafficMapPredicate, TRAFFIC_FILTER_EVENT} from './map-filter.js';
-export {contactPredicate} from './contacts.js';
-
-/** Window event the map listens for to select a contact; the listener calls preventDefault() when it did. */
 export const FILTER_KEY = 'liveMapTrafficFilter';
 const REFRESH_MS = 5000;
 const FOLLOW_CHECK_MS = 15000;
@@ -49,7 +44,6 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
   let activeId = null;
   let exportFormat = Object.keys(EXPORT_FORMATS)[0];
   let hideOnMap = false;
-  let lastModel = null;
   let trackStore = null;
   let follow = loadFollow(storage);
 
@@ -132,13 +126,12 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
     hideBox.checked = hideOnMap;
   }
 
-  function setFilter(next, {save = true} = {}) {
+  function setFilter(next) {
     filter = cleanFilter(next);
-    if (save) storage?.setItem(FILTER_KEY, JSON.stringify(filter));
+    storage?.setItem(FILTER_KEY, JSON.stringify(filter));
     if (hideOnMap) setTrafficMapFilter(filter, {now});
     syncFilterInputs();
-    refreshContacts();
-    return filter;
+    return refreshContacts();
   }
 
   function countsText(c) {
@@ -153,7 +146,6 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
   function refreshContacts() {
     if (destroyed) return null;
     const model = tableModel(objects(), {filter, sortKey, sortDir, now: now()});
-    lastModel = model;
     summary.textContent = model.all.total
       ? `${model.filterActive ? `${model.shown.total.toLocaleString('en')} of ${model.all.total.toLocaleString('en')} match. ` : ''}${countsText(model.filterActive ? model.shown : model.all)}${hideOnMap ? '. Non-matching contacts are hidden on the map.' : ''}`
       : 'No aircraft or vessels loaded. Turn on aircraft or vessels on the map and zoom to a local area.';
@@ -540,11 +532,9 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
     run: (input) => {
       const {hideOnMap: hide, reset, ...rest} = input;
       if (hide !== undefined) hideOnMap = hide;
-      const next = setFilter(reset ? {...DEFAULT_FILTER} : {...filter, ...rest});
-      setTrafficMapFilter(hideOnMap ? next : null, {now});
-      syncFilterInputs();
-      const model = refreshContacts();
-      return {filter: next, hideOnMap, matching: model?.shown.total ?? 0, loaded: model?.all.total ?? 0};
+      const model = setFilter(reset ? {...DEFAULT_FILTER} : {...filter, ...rest});
+      if (hide === false) setTrafficMapFilter(null);
+      return {filter, hideOnMap, matching: model?.shown.total ?? 0, loaded: model?.all.total ?? 0};
     },
   });
   reg({
@@ -621,8 +611,5 @@ export function mountTraffic({map, getState = () => ({}), host, commands, announ
       clear(host);
       host.classList.remove('lm-traffic');
     },
-    /** For tests and the integrator: the last table model and a manual follow check. */
-    model: () => lastModel,
-    checkFollow,
   };
 }

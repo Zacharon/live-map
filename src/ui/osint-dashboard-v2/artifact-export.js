@@ -46,50 +46,6 @@ function fieldBullet(field) {
  * @returns {string}
  */
 export function artifactToMarkdown(artifact) {
-  if (!artifact || typeof artifact !== "object") {
-    return [
-      "## Artifact Summary",
-      "",
-      "No artifact available.",
-      "",
-      "## Event / Cluster Details",
-      "",
-      "—",
-      "",
-      "## Source Attribution",
-      "",
-      "—",
-      "",
-      "## Location",
-      "",
-      "—",
-      "",
-      "## Timeline",
-      "",
-      "—",
-      "",
-      "## Related Events",
-      "",
-      "—",
-      "",
-      "## Normalized Fields",
-      "",
-      "—",
-      "",
-      "## Analyst Notes",
-      "",
-      "—",
-      "",
-      "## Caveats",
-      "",
-      ...ARTIFACT_CAVEATS_V1.map((c) => `- ${c}`),
-      "",
-      "## Generated Metadata",
-      "",
-      line("Schema version", ARTIFACT_SCHEMA_VERSION),
-    ].join("\n");
-  }
-
   const isCluster = artifact.artifactType === "cluster";
   const source = artifact.source || {};
   const related = isCluster
@@ -240,15 +196,6 @@ export function artifactToMarkdown(artifact) {
  * @returns {object}
  */
 export function artifactToJson(artifact) {
-  if (!artifact || typeof artifact !== "object") {
-    return {
-      schemaVersion: ARTIFACT_SCHEMA_VERSION,
-      artifactType: "unknown",
-      artifactId: "unknown",
-      generatedAt: new Date().toISOString(),
-      error: "No artifact",
-    };
-  }
   // Structured clone via JSON to drop non-serializable values and ensure stability.
   const clone = JSON.parse(JSON.stringify(artifact));
   clone.schemaVersion = artifact.schemaVersion || ARTIFACT_SCHEMA_VERSION;

@@ -20,8 +20,15 @@ export const LICENSES = Object.freeze({
   nws: { license: 'US public domain', licenseUrl: 'https://www.weather.gov/disclaimer' },
 });
 
-export const OSM_ATTRIBUTION = 'Contains information from OpenStreetMap, ODbL 1.0, copyright OpenStreetMap contributors.';
-export const WIKIDATA_ATTRIBUTION = 'Wikidata contributors, CC0 1.0. Volunteer-maintained and unverified.';
+export const OSM = { name: 'OpenStreetMap via Overpass API', url: 'https://www.openstreetmap.org/copyright', ...LICENSES.odbl, attribution: 'Contains information from OpenStreetMap, ODbL 1.0, copyright OpenStreetMap contributors.' };
+export const WIKIDATA = { name: 'Wikidata', url: 'https://www.wikidata.org/', ...LICENSES.cc0, attribution: 'Wikidata contributors, CC0 1.0. Volunteer-maintained and unverified.' };
+export const naturalEarth = (file) => ({ name: `Natural Earth ${file}`, url: 'https://www.naturalearthdata.com/downloads/', ...LICENSES.naturalEarth, attribution: 'Made with Natural Earth (public domain).' });
+
+export async function getJson(url, signal) {
+  const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`${url.startsWith('/') ? 'Live Map server' : new URL(url).host} returned HTTP ${response.status}`);
+  return response.json();
+}
 
 /** Waits for a shared promise, or stops waiting when this caller's signal aborts. The promise itself carries on. */
 export function abortable(promise, signal) {
@@ -35,15 +42,15 @@ export function abortable(promise, signal) {
 }
 
 // The fetch takes no signal: the promise is cached and shared, so no one caller may cancel it.
-function loadFile(file) {
+export function loadFile(file, name = `Snapshot ${file}`) {
   if (!cache.has(file)) {
     const promise = fetch(new URL(file, FILE_BASE), { headers: { Accept: 'application/json' } })
       .then((response) => {
-        if (!response.ok) throw new Error(`Snapshot ${file} returned HTTP ${response.status}`);
+        if (!response.ok) throw new Error(`${name} returned HTTP ${response.status}`);
         return response.json();
       })
       .then((body) => {
-        if (body?.schema !== SNAPSHOT_SCHEMA) throw new Error(`Snapshot ${file} has an unknown schema`);
+        if (body?.schema !== SNAPSHOT_SCHEMA) throw new Error(`${name} has an unknown schema`);
         return body;
       });
     // A failed load must not poison later attempts.

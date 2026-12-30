@@ -20,7 +20,6 @@ export function createCatalogLayer({getGlobe, onPick, onStats = () => {}, worker
   let pending = false;
   let handler = null;
   let alive = true;
-  let lastStats = {drawn: 0, hidden: 0, ms: 0, propagateMs: 0};
 
   function attach() {
     const globe = getGlobe?.();
@@ -74,8 +73,7 @@ export function createCatalogLayer({getGlobe, onPick, onStats = () => {}, worker
         drawn++;
       } else point.show = false;
     }
-    lastStats = {drawn, hidden: n - drawn, ms: Date.now(), propagateMs: Math.round(performance.now() - startedAt)};
-    onStats(lastStats);
+    onStats({drawn, hidden: n - drawn, ms: Date.now(), propagateMs: Math.round(performance.now() - startedAt)});
     viewer.scene.requestRender();
   }
 
@@ -155,7 +153,6 @@ export function createCatalogLayer({getGlobe, onPick, onStats = () => {}, worker
       clearInterval(timer);
       timer = null;
     },
-    stats: () => ({...lastStats, total: objects.length}),
     objectById: (id) => objects.find((o) => o.id === String(id)) || null,
     destroy() {
       alive = false;

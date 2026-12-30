@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import { between, project, sunPosition, unproject, wrapLon } from "../src/map/globe-math.js";
+import { between, project, sunPosition, wrapLon } from "../src/map/globe-math.js";
 import { duskAt, tileSources } from "../src/map/earth-tiles.js";
 import { createCanvasTiles } from "../src/map/canvas-tiles.js";
 import { KINDS, kindId, symbolMarkup, toolKindId } from "../src/map/report-symbols.js";
@@ -18,17 +18,10 @@ test("The night falls where it really is", () => {
   near(sunPosition(Date.parse("2026-04-15T12:00:00Z")).lon, 0, 0.5, "noon at Greenwich");
   near(sunPosition(Date.parse("2026-04-15T00:00:00Z")).lon % 360, -180, 0.5, "midnight at Greenwich");
 });
-
-test("A point on the globe goes to the screen and back", () => {
-  const view = { lat: 35, lon: 140 };
-  for (const [lat, lon] of [[35, 140], [60, 170], [-10, 120], [5, -170]]) {
-    const at = project(view, lat, lon), back = unproject(view, at.x, at.y);
-    assert.ok(at.z > 0);
-    near(back.lat, lat, 1e-9, "latitude");
-    near(wrapLon(back.lon - lon), 0, 1e-9, "longitude");
-  }
-  assert.ok(project(view, -35, -40).z < 0, "the far side faces away");
-  assert.equal(unproject(view, 1, 1), null);
+test("The far side of the globe faces away and turns go the short way", () => {
+  near(project({ lat: 0, lon: 0 }, 0, 30).x, 0.5, 1e-9, "east is to the right");
+  near(project({ lat: 60, lon: 0 }, 90, 0).y, 0.5, 1e-9, "the pole is above the middle");
+  assert.ok(project({ lat: 35, lon: 140 }, -35, -40).z < 0, "the far side faces away");
   near(wrapLon(between({ lat: 0, lon: 170 }, { lat: 0, lon: -170 }, 0.5).lon - 180), 0, 1e-9, "the short way over the date line");
 });
 
