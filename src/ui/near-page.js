@@ -9,9 +9,9 @@ import { createCanvasTiles } from '../map/canvas-tiles.js';
 import { addOfflineDarkLayer } from '../map/offline-basemap.js';
 import { KINDS, symbolNode } from '../map/report-symbols.js';
 import { createTimeStrip, momentText } from './time-strip.js';
-import { askedWeek, dayOf, getJson, loadPast, loadWeek } from '../feeds/load.js';
+import { askedWeek, dayOf, getJson, loadPast, loadWeek, setWeek } from '../feeds/load.js';
 import { FIRST_WEEK } from '../feeds/live-feeds.js';
-import { ageText, make, outLink, reportRow } from './report-list.js';
+import { ageText, calm, globeColours, make, outLink, reportRow } from './report-list.js';
 import { workspaceStorage } from './workspace-storage.js';
 import { LEVELS, matches as fitsSearch } from '../searches/search.js';
 import { createSavedSearches } from './saved-searches.js';
@@ -56,8 +56,6 @@ const state = {
   picked: null,
 };
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 let placesPromise = null;
 function loadPlaces() {
   placesPromise ||= getJson('vendor/natural-earth/places.json').then(readPlaces);
@@ -67,15 +65,9 @@ function loadPlaces() {
 
 // ---- Globe, map and time ----
 
-const css = getComputedStyle(page);
-const colour = (name) => css.getPropertyValue(name).trim();
 const globe = createGlobe(el('nearGlobe'), {
   onPick: (id) => pick(id, { scroll: true }),
-  colours: {
-    critical: colour('--critical'), high: colour('--high'), medium: colour('--medium'), low: colour('--low'), unknown: colour('--unknown'),
-    ground: colour('--chart-paper'), ink: colour('--chart-ink'), picked: colour('--chart-overprint'), plain: colour('--chart-sheet'), line: colour('--chart-rule-strong'),
-    font: colour('--font-display'),
-  },
+  colours: globeColours(page),
 });
 
 let listTimer = 0;
@@ -162,7 +154,7 @@ async function drawMap(rows) {
     framed = frame;
   }
   marks.clearLayers();
-  marks.addLayer(L.circle([place.lat, place.lon], { radius: km * 1000, color: colour('--chart-ink-soft'), weight: 1, dashArray: '3 5', fill: false, interactive: false }));
+  marks.addLayer(L.circle([place.lat, place.lon], { radius: km * 1000, color: getComputedStyle(page).getPropertyValue('--chart-ink-soft').trim(), weight: 1, dashArray: '3 5', fill: false, interactive: false }));
   // Least serious first, so nothing small hides something large.
   sortReports([...rows, ...furtherOut()], 'serious').reverse().forEach((row, index) => {
     // Keep a pin on the same side of the date line as the place.
@@ -444,13 +436,7 @@ async function loadAlerts() {
 
 const refresh = () => { loadFeed(); loadAlerts(); };
 
-/** Moves the page to the week that ends on `day`, or back to now. The address keeps it, so it can be shared. */
-function openWeek(day) {
-  const url = new URL(location.href);
-  if (day) url.searchParams.set('week', day); else url.searchParams.delete('week');
-  history.pushState(null, '', url);
-  readWeek();
-}
+function openWeek(day) { setWeek(day); readWeek(); }
 
 function readWeek() {
   const past = askedWeek();

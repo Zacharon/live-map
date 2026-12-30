@@ -195,7 +195,6 @@
           </div>
         </details>
         <span id="systemStatus" class="status" aria-live="polite"><i></i> Connecting</span>
-        <span id="feedAge" class="feed-age">-</span>
         <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle light or dark theme" title="Theme">Light</button>
       </div>
     </header>
@@ -300,7 +299,7 @@
         <button id="fitWorld">World</button><button id="fitEvents">Fit events</button>
         <button id="refreshNow">Refresh reports</button><button type="button" id="focusMap" aria-pressed="false">Focus map</button>
       </div>
-      <div class="map-context"><span class="context-kicker">SPATIAL VIEW</span><strong id="mapScale">World</strong><span id="mapCount">Loading reports…</span><button type="button" id="streetDetail" data-basemap-switch="street" hidden>Use street tiles for detail</button><span id="watchModeChip" class="watch-mode-chip" data-watch-mode="historical">Historical public extract</span><details><summary>What this map leaves out</summary><p id="attentionNote"></p><p>Unreported areas are coverage gaps, not an indication of safety.</p></details></div>
+      <div class="map-context"><strong id="mapScale">World</strong><span id="mapCount">Loading reports…</span><button type="button" id="streetDetail" data-basemap-switch="street" hidden>Use street tiles for detail</button><span id="watchModeChip" class="watch-mode-chip" data-watch-mode="historical">Historical public extract</span><details><summary>What this map leaves out</summary><p id="attentionNote"></p><p>Unreported areas are coverage gaps, not an indication of safety.</p></details></div>
       <details class="map-legend-disclosure"><summary>Map key</summary><div id="mapLegend" class="legend"></div></details>
       <details id="lensGuide" class="lens-guide" hidden><summary id="lensGuideTitle">Layer guide</summary><div id="lensGuideContent"></div></details>
       <div id="mapHealth" class="map-health" hidden></div>
@@ -332,7 +331,7 @@
     <aside id="eventDrawer" class="event-panel right-panel drawer drawer-right open" aria-label="Event feed">
       <div class="panel-head">
         <div class="panel-head-main">
-          <div><span id="dashboardEyebrow" class="eyebrow">IN FOCUS</span><h1 id="dashboardTitle">Developments</h1></div>
+          <div><h1 id="dashboardTitle">Developments</h1></div>
           <button class="drawer-close feed-hide-btn" type="button" data-close-drawer="right" aria-label="Close report panel">Close</button>
         </div>
         <div class="feed-controls" role="group" aria-label="Feed controls">
@@ -395,18 +394,6 @@
 
   <dialog id="eventDialog"><button id="closeDialog" class="dialog-close">Close</button><div id="dialogContent"></div></dialog>
   <dialog id="methodologyDialog"><button id="closeMethodology" class="dialog-close">Close</button><div id="methodologyContent"></div></dialog>
-  <dialog id="onboardingDialog" class="onboarding-dialog">
-    <div id="onboardingContent">
-      <p class="dialog-kicker">Welcome</p>
-      <h2 class="dialog-title">What do you want to do first?</h2>
-      <div class="onboarding-options">
-        <button type="button" data-onboarding-preset="explore">Explore world events</button>
-        <button type="button" data-onboarding-preset="flights">Track flights and ships</button>
-        <button type="button" data-onboarding-preset="country">Compare country risk</button>
-      </div>
-      <button type="button" data-onboarding-skip>Skip</button>
-    </div>
-  </dialog>
   <dialog id="marketsDialog" aria-labelledby="marketTitle">
     <form method="dialog" id="marketsForm"><button aria-label="Close markets">Close</button></form>
     <h2 id="marketTitle">Markets</h2>

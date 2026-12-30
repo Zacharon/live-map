@@ -63,7 +63,6 @@ export function fit(tool, input) {
 }
 
 const byName = (tools, name) => tools.find(tool => tool.name === name);
-const findTool = (tools, pattern, effect) => tools.find(tool => pattern.test(tool.name) && (!effect || tool.effect === undefined || tool.effect === effect));
 
 // Reads the request and returns the intents in order. Pure, so it can be recomputed every turn.
 export function parseRequest(raw) {
@@ -106,14 +105,14 @@ export function parseRequest(raw) {
 function batchesFor(parsed, tools, role) {
   const batches = [];
   const notes = [];
-  const moveTool = findTool(tools, /^map\.(?:go|fly|view|center|centre|move)$/, 'view');
-  const listTool = findTool(tools, /^(?:overlays|layers)\.list$/);
-  const toggleTool = findTool(tools, /^(?:overlays|layers)\.(?:toggle|set|show|enable|on)$/);
+  const moveTool = byName(tools, 'map.go');
+  const listTool = byName(tools, 'layers.list');
+  const toggleTool = byName(tools, 'layers.set');
   const intent = kind => parsed.intents.find(item => item.kind === kind);
 
   const move = intent('move');
   if (move) {
-    if (moveTool) batches.push(() => [{ name: moveTool.name, input: fit(moveTool, { lat: move.place.lat, lon: move.place.lon, lng: move.place.lon, zoom: move.place.zoom, label: move.place.name }) }]);
+    if (moveTool) batches.push(() => [{ name: moveTool.name, input: fit(moveTool, { lat: move.place.lat, lon: move.place.lon, zoom: move.place.zoom }) }]);
     else notes.push(`No map-move command is registered on this page, so I could not move to ${move.place.name}.`);
   }
   if (intent('clear')) batches.push(() => ['layers.clear', 'weather.hide', 'space.catalog.hide'].filter(name => byName(tools, name)).map(name => ({ name, input: {} })));
@@ -123,14 +122,13 @@ function batchesFor(parsed, tools, role) {
     else {
       if (listTool) batches.push(() => [{ name: listTool.name, input: {} }]);
       batches.push(results => {
-        const listed = results.find(item => item.name === listTool?.name)?.data;
-        const options = layerOptions(listed, toggleTool);
+        const options = layerOptions(results.find(item => item.name === 'layers.list')?.data);
         return layers.layers.map(layer => {
           const own = layer.own?.[layers.hide ? 'hide' : 'show'];
           if (own && byName(tools, own[0])) return { name: own[0], input: own[1], label: layer.label };
           const match = options.find(option => layer.keys.some(key => (typeof key === 'string' ? option.text.includes(key) : key.test(option.text))));
           // The answer names the layer that was switched, not the words that asked for it.
-          return match ? { name: toggleTool.name, input: fit(toggleTool, { id: match.id, layer: match.id, on: !layers.hide, visible: !layers.hide, enabled: !layers.hide }), label: match.name || layer.label } : null;
+          return match ? { name: toggleTool.name, input: fit(toggleTool, { id: match.id, on: !layers.hide }), label: match.name || layer.label } : null;
         }).filter(Boolean);
       });
     }
@@ -151,12 +149,8 @@ function batchesFor(parsed, tools, role) {
   return { batches, notes };
 }
 
-function layerOptions(listed, toggleTool) {
-  const items = Array.isArray(listed) ? listed : Array.isArray(listed?.overlays) ? listed.overlays : Array.isArray(listed?.layers) ? listed.layers : [];
-  const options = items.filter(item => item && item.id).map(item => ({ id: String(item.id), name: cleanText(item.name, 60), text: [item.id, item.name, item.group, item.kind].join(' ').toLowerCase() }));
-  if (options.length) return options;
-  const ids = toggleTool?.input?.properties?.id?.enum || toggleTool?.input?.properties?.layer?.enum || [];
-  return ids.map(id => ({ id: String(id), text: String(id).toLowerCase() }));
+function layerOptions(listed) {
+  return (Array.isArray(listed) ? listed : []).map(item => ({ id: item.id, name: cleanText(item.name, 60), text: [item.id, item.name, item.group].join(' ').toLowerCase() }));
 }
 
 // Pulls this turn's results back out of the conversation.
@@ -188,11 +182,11 @@ function compose(parsed, results, notes, role) {
     const place = parsed.intents.find(item => item.kind === 'move')?.place;
     lines.push(`Moved the map to ${cleanText(place?.name || move.input?.label || `${move.input?.lat}, ${move.input?.lon}`, 80)} (an approximate centre for navigation).`);
   }
-  const toggled = results.filter(item => item.ok && /^(?:(?:overlays|layers)\.(?:toggle|set|show|enable|on)|(?:weather|space\.catalog)\.(?:show|hide))$/.test(item.name) && item.label);
-  if (toggled.length) lines.push(`Turned ${parsed.intents.some(item => item.kind === 'layers' && item.hide) ? 'off' : 'on'}: ${toggled.map(item => `${item.label || ''} (${cleanText(item.input?.id || item.input?.layer || item.name, 60)})`.trim()).join(', ')}. Each layer shows its own publisher and date in the layer panel.`);
+  const toggled = results.filter(item => item.ok && /^(?:layers\.set|(?:weather|space\.catalog)\.(?:show|hide))$/.test(item.name) && item.label);
+  if (toggled.length) lines.push(`Turned ${parsed.intents.some(item => item.kind === 'layers' && item.hide) ? 'off' : 'on'}: ${toggled.map(item => `${item.label || ''} (${cleanText(item.input?.id || item.name, 60)})`.trim()).join(', ')}. Each layer shows its own publisher and date in the layer panel.`);
   if (parsed.intents.some(item => item.kind === 'clear') && ok('layers.clear').length) lines.push('Turned every added layer off.');
   const layers = parsed.intents.find(item => item.kind === 'layers');
-  if (layers && ok('overlays.list').length + ok('layers.list').length && toggled.length < layers.layers.length) {
+  if (layers && ok('layers.list').length && toggled.length < layers.layers.length) {
     const missing = layers.layers.filter(layer => !toggled.some(item => item.label === layer.label)).map(layer => layer.label);
     if (missing.length) lines.push(`No registered layer matches: ${missing.join(', ')}.`);
   }

@@ -12,6 +12,7 @@ import { CATEGORIES } from '../config.js';
 import { contains } from '../annotate/geofence.js';
 import { eventCoordinates, haversineKm } from './place-watch.js';
 import { safeSourceUrl } from '../sources/source-url.js';
+import { finiteNumber as finite } from '../events/value-semantics.js';
 
 export const RULE_LIMIT = 30;
 export const RULE_TYPES = Object.freeze(['reports', 'nearby', 'geofence', 'quake']);
@@ -33,12 +34,6 @@ export function cleanText(value, max = 200) {
   const text = out.replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
-
-const finite = (value) => {
-  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-};
 
 const MAX_DATE_MS = 8.64e15;
 

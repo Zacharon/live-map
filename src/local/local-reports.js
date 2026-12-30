@@ -9,8 +9,6 @@ import { count, dayLabel, escape, monthLabel, outLink, plural, timeTag, toMs } f
 import { MAX_ROWS, TABS, freshness, inViewReports, otherReports, reportRow, weatherAlerts } from './area-model.js';
 import { panelAttrs, renderContext, renderFreshness, renderRows, renderTabs } from './area-view.js';
 
-export { isWeatherAlert, otherReports, weatherAlerts } from './area-model.js';
-
 export const SUMMARY_SCHEMA = 'live-map/local-city-aggregates/v1';
 export const STALE_AFTER_DAYS = 45;
 export const MAX_ALERTS = 5;
@@ -284,13 +282,6 @@ export function createLocalReports(root, options = {}) {
     state = next || {};
     draw();
   }
-  // The host can mark which report its inspector is showing, or clear it.
-  update.setActive = (id) => { activeId = id == null || id === '' ? null : String(id); draw(); };
-  update.setTab = (next) => choose(next);
-  update.destroy = () => {
-    root?.removeEventListener?.('click', onClick);
-    root?.removeEventListener?.('keydown', onKeydown);
-  };
   return update;
 }
 

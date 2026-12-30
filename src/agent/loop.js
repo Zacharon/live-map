@@ -36,14 +36,11 @@ function withTimeout(promiseFactory, ms, parentSignal) {
     if (parentSignal.aborted) controller.abort(parentSignal.reason);
     else parentSignal.addEventListener('abort', onAbort, { once: true });
   }
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => { controller.abort(new Error('timeout')); reject(new Error(`No answer within ${Math.round(ms / 1000)} s`)); }, ms);
-  });
+  const timer = setTimeout(() => controller.abort(new Error('timeout')), ms);
   const aborted = new Promise((_, reject) => {
     controller.signal.addEventListener('abort', () => reject(new Error(parentSignal?.aborted ? 'Stopped' : 'Timed out')), { once: true });
   });
-  return Promise.race([promiseFactory(controller.signal), timeout, aborted]).finally(() => {
+  return Promise.race([promiseFactory(controller.signal), aborted]).finally(() => {
     clearTimeout(timer);
     parentSignal?.removeEventListener('abort', onAbort);
   });
@@ -114,13 +111,7 @@ export async function runAgent({ model, commands, task, history = [], system = '
     const results = [];
     for (const toolCall of toolCalls) {
       const result = await runCall(toolCall);
-      if (result.stop) {
-        // Answer every pending call so a resumed conversation stays well formed.
-        results.push({ id: toolCall.id, name: toolCall.name, content: wrapToolResult(toolCall.name, { ok: false, error: result.stop }), isError: true });
-        for (const rest of toolCalls.slice(toolCalls.indexOf(toolCall) + 1)) results.push({ id: rest.id, name: rest.name, content: wrapToolResult(rest.name, { ok: false, error: 'Not run: the run stopped' }), isError: true });
-        messages.push({ role: 'tool', results });
-        return finish(result.status, '', result.stop);
-      }
+      if (result.stop) return finish(result.status, '', result.stop);
       results.push({ id: toolCall.id, name: toolCall.name, content: result.content, isError: !result.ok });
     }
     messages.push({ role: 'tool', results });

@@ -2,15 +2,8 @@
 // something adds its own links. The same links are in a list under the picture.
 import { kindOf } from '../map/report-symbols.js';
 import { LINK_RULES, expand, linksOf, namesThatFit, nodeOf, place, startGraph } from '../profiles/links.js';
-import { make } from './report-list.js';
+import { make, shape } from './report-list.js';
 
-const NS = 'http://www.w3.org/2000/svg';
-const shape = (tag, attributes, ...children) => {
-  const node = document.createElementNS(NS, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
-  node.append(...children);
-  return node;
-};
 const TYPES = { country: 'Country or territory', org: 'Organisation', person: 'Holds public office', event: 'Report' };
 const short = (text) => (text.length > 30 ? `${text.slice(0, 29)}…` : text);
 

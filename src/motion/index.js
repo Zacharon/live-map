@@ -129,7 +129,7 @@ export function mountMotion({map, getGlobe, host, getState = () => ({}), command
     frameList,
     h('div', {class: 'lm-row'}, presetSelect, h('button', {type: 'button', onclick: () => { doc = presetDocument(presetSelect.value); saveDirector(); renderFrames(); }}, 'Load preset')),
     h('div', {class: 'lm-row'},
-      h('button', {type: 'button', onclick: () => download(`${doc.name.replace(/[^\w-]+/g, '-').slice(0, 40) || 'sequence'}.json`, exportDocument(doc))}, 'Export JSON'),
+      h('button', {type: 'button', onclick: () => download(`${doc.name.replace(/[^\w-]+/g, '-').slice(0, 40) || 'sequence'}.json`, exportDocument(doc), 'application/json')}, 'Export JSON'),
       h('button', {type: 'button', onclick: () => importInput.click()}, 'Import JSON'), importInput,
       h('button', {type: 'button', onclick: () => { doc = createDocument(); saveDirector(); renderFrames(); }}, 'Clear')),
     h('label', {class: 'lm-check'}, introToggle, ' Play a short intro when Director opens (skipped when reduced motion is on; Escape skips)'),
@@ -320,7 +320,7 @@ export function mountMotion({map, getGlobe, host, getState = () => ({}), command
     h('div', {class: 'lm-row'}, h('span', {}, 'Keep for'), retentionSelect),
     h('p', {class: 'lm-motion-note'}, 'Off by default. Only reported positions, times, altitude, speed and heading are saved, in this browser only, for the period you choose. Capped at about 6 MB. Lookups of owners or routes are off: ', DETAIL_SOURCES.map((s) => `${s.name} (${s.reason})`).join('; '), '.'),
     h('div', {class: 'lm-row'},
-      h('button', {type: 'button', onclick: async () => download('live-map-track-history.json', await store.exportAll())}, 'Export all'),
+      h('button', {type: 'button', onclick: async () => download('live-map-track-history.json', await store.exportAll(), 'application/json')}, 'Export all'),
       h('button', {type: 'button', class: 'lm-danger', onclick: async () => { await store.clear(); announce('All saved tracks deleted'); renderHistory(); }}, 'Delete all')),
     historyStatus, historyList, historyDetail,
   );

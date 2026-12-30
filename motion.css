@@ -1,7 +1,8 @@
-/* Motion (src/motion) and Annotate (src/annotate) panels. Every rule is scoped
-   to .lm-motion, .lm-annotate or an lm-annotate-* class the module creates on
+/* Motion (src/motion) and Annotate (src/annotate) panels, plus the colours and controls
+   the traffic panel (src/traffic) shares with them. Every rule is scoped to
+   .lm-motion, .lm-annotate, .lm-traffic or an lm-annotate-* class the module creates on
    the map, with html.light variants. The page links this file. */
-:is(.lm-motion, .lm-annotate) {
+:is(.lm-motion, .lm-annotate, .lm-traffic) {
   --lm-surface: #181b1e;
   --lm-raised: #1e2225;
   --lm-edge: #2e3438;
@@ -18,7 +19,7 @@
   max-width: 100%;
   box-sizing: border-box;
 }
-html.light :is(.lm-motion, .lm-annotate) {
+html.light :is(.lm-motion, .lm-annotate, .lm-traffic) {
   --lm-surface: #f6f9fc;
   --lm-raised: #ffffff;
   --lm-edge: rgba(30, 64, 96, 0.28);
@@ -29,7 +30,7 @@ html.light :is(.lm-motion, .lm-annotate) {
   --lm-danger: #b3261e;
 }
 
-:is(.lm-motion, .lm-annotate) :is(button, select, input[type="text"], input[type="search"], input[type="number"], textarea) {
+:is(.lm-motion, .lm-annotate, .lm-traffic) :is(button, select, input[type="text"], input[type="search"], input[type="number"], textarea) {
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid var(--lm-edge);
@@ -41,18 +42,17 @@ html.light :is(.lm-motion, .lm-annotate) {
   box-sizing: border-box;
 }
 :is(.lm-motion, .lm-annotate) input[type="number"] { width: 5.5em; }
-:is(.lm-motion, .lm-annotate) button { cursor: pointer; }
-:is(.lm-motion, .lm-annotate) button:disabled { opacity: 0.5; cursor: default; }
+:is(.lm-motion, .lm-annotate, .lm-traffic) button { cursor: pointer; }
 :is(.lm-motion, .lm-annotate) :is(button, select, input, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--lm-accent);
   outline-offset: 2px;
 }
-:is(.lm-motion, .lm-annotate) :is(.lm-primary, [aria-pressed="true"], [aria-selected="true"]) {
+:is(.lm-motion, .lm-annotate, .lm-traffic) :is(.lm-primary, [aria-pressed="true"], [aria-selected="true"]) {
   border-color: var(--lm-accent);
   box-shadow: inset 0 0 0 1px var(--lm-accent);
 }
-:is(.lm-motion, .lm-annotate) .lm-danger { color: var(--lm-danger); }
-:is(.lm-motion, .lm-annotate) .lm-row {
+:is(.lm-motion, .lm-annotate, .lm-traffic) .lm-danger { color: var(--lm-danger); }
+:is(.lm-motion, .lm-annotate, .lm-traffic) .lm-row {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -72,12 +72,12 @@ html.light :is(.lm-motion, .lm-annotate) {
   margin: 6px 0;
   padding: 6px 8px;
 }
-:is(.lm-motion, .lm-annotate) h3 { font-size: 15px; margin: 12px 0 4px; }
+:is(.lm-motion, .lm-annotate, .lm-traffic) h3 { font-size: 15px; margin: 12px 0 4px; }
 :is(.lm-motion, .lm-annotate) h4 { font-size: 14px; margin: 8px 0 4px; }
 :is(.lm-motion, .lm-annotate) .lm-motion-note { color: var(--lm-ink-soft); margin: 6px 0; }
 :is(.lm-motion, .lm-annotate) .lm-active { outline: 1px solid var(--lm-accent); border-radius: 3px; }
 
-.lm-motion .lm-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+:is(.lm-motion, .lm-traffic) .lm-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
 .lm-motion .lm-motion-groups { max-height: 180px; overflow: auto; }
 .lm-motion .lm-motion-readout {
   display: grid;
@@ -156,7 +156,4 @@ html.light .lm-annotate-text span { background: rgba(255, 255, 255, 0.9); color:
 @media (max-width: 480px) {
   :is(.lm-motion, .lm-annotate) { padding: 8px; font-size: 15px; }
   .lm-motion .lm-motion-frames input[type="text"] { width: 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.lm-motion, .lm-annotate) * { transition: none !important; animation: none !important; }
 }

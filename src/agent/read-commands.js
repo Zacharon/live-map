@@ -2,6 +2,8 @@
 // so people, the dock and outside agents can call them freely.
 import { cleanText } from './untrusted.js';
 import { CLOCK_DRIFT_MS } from '../events/value-semantics.js';
+import { inBounds } from '../live/geo.js';
+import { safeSourceUrl } from '../sources/source-url.js';
 
 const SEVERITY_ORDER = { critical: 4, high: 3, medium: 2, low: 1, unknown: 0 };
 const SEVERITIES = Object.keys(SEVERITY_ORDER);
@@ -13,15 +15,6 @@ function timeOf(value) {
 }
 
 const iso = ms => (ms === null ? null : new Date(ms).toISOString());
-
-function httpUrl(value) {
-  try {
-    const url = new URL(String(value));
-    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 const number = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
@@ -48,7 +41,7 @@ export function compactReport(event, now = Date.now()) {
     confidence: number(event.confidence),
     verification: cleanText(event.verificationStatus || '', 40) || null,
     source: cleanText(event.source || event.sourceName || event.publisher || '', 120) || null,
-    sourceUrl: httpUrl(event.sourceUrl) || httpUrl(event.providerUrl),
+    sourceUrl: safeSourceUrl(event.sourceUrl) || safeSourceUrl(event.providerUrl),
     lat: lat !== null && lon !== null ? lat : null,
     lon: lat !== null && lon !== null ? lon : null,
   };
@@ -64,13 +57,6 @@ function viewBounds(map) {
   }
 }
 
-function inside(report, box) {
-  if (report.lat === null || report.lon === null) return false;
-  if (report.lat < box.south || report.lat > box.north) return false;
-  // The view may cross the antimeridian.
-  return box.west <= box.east ? report.lon >= box.west && report.lon <= box.east : report.lon >= box.west || report.lon <= box.east;
-}
-
 // Highest severity first, then newest; reports of unknown age go last within a severity.
 const RANK = (a, b) => (SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity])
   || (a.ageHours ?? Infinity) - (b.ageHours ?? Infinity) || 0;
@@ -82,7 +68,7 @@ export function selectReports(state, map, { query = '', sinceHours, inView = fal
   const reports = events.map(event => compactReport(event, now)).filter(report => {
     if (sinceHours && (report.ageHours === null || report.ageHours > sinceHours)) return false;
     if (severity && report.severity !== severity) return false;
-    if (box && !inside(report, box)) return false;
+    if (box && (report.lat === null || !inBounds(report, box))) return false;
     if (words.length) {
       const haystack = [report.title, report.place, report.country, report.domain, report.category, report.source, report.id].join(' ').toLowerCase();
       if (!words.every(word => haystack.includes(word))) return false;

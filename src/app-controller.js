@@ -21,7 +21,6 @@ import { validateMapView } from './map/view-state.js';
 import { validateBbox } from './moving-objects/schema.js';
 import { getDashboard } from "./data/dashboards.js";
 import { layersForDashboard } from "./data/layers.js";
-import { EXCHANGES } from "./data/exchanges.js";
 import { COUNTRIES, countryByCode, countryForEvent, countryFlag } from "./data/countries.js";
 import { AIRPORTS } from "./data/airports.js";
 import { PORTS } from "./data/ports.js";
@@ -32,7 +31,6 @@ import { filteredEvents } from "./events/event-filters.js";
 import { domainOptions } from "./events/taxonomy.js";
 import { GROUP_OPTIONS, SORT_OPTIONS, groupEvents } from "./events/feed-organization.js";
 import { annotateIncidents } from "./events/incident-clustering.js";
-import { correlateEventsToMarkets } from "./events/event-correlation.js";
 import { correlateEventsToChokepoints, enrichEventsWithChokepoints } from "./intelligence/chokepoint-correlation.js";
 import { assessChokepoints } from "./intelligence/chokepoint-condition.js";
 import { computeCountryRiskScores } from "./risk/country-risk.js";
@@ -66,6 +64,7 @@ import {
   saveSnapshot,
 } from "./events/change-awareness.js";
 import { buildEventArtifact, buildClusterArtifact } from "./artifacts/event-artifacts.js";
+import { download } from "./alerts/dom.js";
 import { runArtifactExportAction } from "./ui/osint-dashboard-v2/artifact-export.js";
 import { filterChokepoints, renderChokepointDetail, renderStrategicWatch } from "./ui/chokepoints.js";
 import { indexItemsByChokepoint, renderChokepointBriefList } from "./ui/chokepoint-brief.js";
@@ -181,24 +180,6 @@ function renderFeedError(element) {
   element.innerHTML = `<strong>Reports could not be loaded</strong><p>${escapeHtml(state.apiFailure.message)} ${escapeHtml(cached)} ${escapeHtml(retry)}</p><button type="button" data-provider-retry>Retry now</button>`;
 }
 
-function updateCountDebug(events) {
-  state.visibleMapEvents = events.length;
-  state.countDebug = {
-    rawProviderEvents: state.providerResults.reduce((sum, result) => sum + (result.recordCount || 0), 0),
-    acceptedProviderEvents: state.providerResults.reduce((sum, result) => sum + (result.events?.length || result.acceptedCount || 0), 0),
-    canonicalEvents: state.events.length,
-    deduplicatedEvents: state.events.length,
-    timeWindowEvents: state.events.length,
-    filteredEvents: events.length,
-    visibleMapEvents: events.length,
-  };
-}
-
-function renderCountDebug() {
-  if (new URLSearchParams(window.location.search).get("diagnostics") !== "counts") return "";
-  return `<section class="method-note count-debug"><strong>Count debug</strong><pre>${escapeHtml(JSON.stringify(state.countDebug, null, 2))}</pre></section>`;
-}
-
 function updateSourcesLink(element) {
   const params = new URLSearchParams();
   params.set("dashboard", state.dashboard);
@@ -217,7 +198,6 @@ function renderStats(els, events) {
   els.highCount.textContent = events.filter((event) => ["critical", "high"].includes(event.severity)).length;
   els.countryCount.textContent = new Set(events.map((event) => event.country).filter(Boolean)).size;
   els.updatedAt.textContent = state.lastLoaded ? new Date(state.lastLoaded).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "-";
-  els.feedAge.textContent = state.lastLoaded ? `Feed ${relativeTime(state.lastLoaded)}` : "-";
 }
 
 function renderLayerSummary(layers) {
@@ -292,7 +272,6 @@ function applyPreset(presetId, renderAfter = true) {
   const categories = preset.layers.length ? preset.layers : Object.keys(CATEGORIES);
   categories.forEach((category) => filters.categories.add(category));
   state.severitiesByDashboard.set(state.dashboard, severitySetFromMinimum(SEVERITIES, preset.minimumSeverity));
-  if (!state.recordKindsByDashboard) state.recordKindsByDashboard = new Map();
   state.recordKindsByDashboard.set(state.dashboard, new Set(preset.recordKinds));
   workspaceStorage.setItem("live-map-preset-v1", preset.id);
   syncUrlState();
@@ -326,74 +305,19 @@ function renderTrackingStatus() {
   return "Zoom in to view aircraft or vessel activity.";
 }
 
-/**
- * View context for left-drawer sections.
- * Only sections relevant to the active main tab remain visible.
- */
-function viewContextForArea(area) {
-  if (area === "chokepoints") {
-    return {
-      showOsintSummary: true,
-      showPresets: true,
-      showChokepoints: true,
-      showTracking: false,
-      showDomains: false,
-      showLayers: false,
-      showSeverity: false,
-      showStats: true,
-      showSourceNotes: false,
-      showCountrySummary: false,
-      showDashboardExtras: true,
-    };
-  }
-  if (area === "latest-intelligence") {
-    return {
-      showOsintSummary: true,
-      showPresets: false,
-      showChokepoints: false,
-      showTracking: false,
-      showDomains: true,
-      showLayers: false,
-      showSeverity: false,
-      showStats: true,
-      showSourceNotes: true,
-      showCountrySummary: false,
-      showDashboardExtras: true,
-    };
-  }
-  // explore + feed (default operator workspace)
-  return {
-    showOsintSummary: true,
-    showPresets: true,
-    showChokepoints: false,
-    showTracking: true,
-    showDomains: true,
-    showLayers: true,
-    showSeverity: true,
-    showStats: true,
-    showSourceNotes: true,
-    showCountrySummary: true,
-    showDashboardExtras: true,
-  };
-}
-
 function setSectionVisible(element, visible) {
   if (!element) return;
   element.hidden = !visible;
-  element.classList.toggle("view-section-hidden", !visible);
 }
 
 function applyShellState(els) {
   const area = state.activeArea || "explore";
-  const ctx = viewContextForArea(area);
   document.body.dataset.activeArea = area;
   document.body.classList.toggle("advanced-mode", state.interfaceMode === "advanced");
   document.body.classList.toggle("standard-mode", state.interfaceMode !== "advanced");
   document.body.classList.toggle("left-drawer-open", state.leftDrawerOpen);
   document.body.classList.toggle("right-drawer-open", state.rightDrawerOpen);
   document.body.classList.toggle("view-chokepoints", area === "chokepoints");
-  document.body.classList.toggle("view-latest-intelligence", area === "latest-intelligence");
-  document.body.classList.toggle("view-feed", area === "feed" || area === "explore");
   els.filterDrawer?.classList.toggle("open", state.leftDrawerOpen);
   els.eventDrawer?.classList.toggle("open", state.rightDrawerOpen);
   document.body.dataset.mobileView = state.mobilePane || 'map';
@@ -414,20 +338,20 @@ function applyShellState(els) {
   if (els.trackingStatus) els.trackingStatus.textContent = renderTrackingStatus();
 
   // Left-drawer context switch (critical: chokepoints must not stick open)
-  setSectionVisible(els.osintDashboardV2, ctx.showOsintSummary);
-  setSectionVisible(els.presetList?.closest("section"), ctx.showPresets);
-  setSectionVisible(els.chokepointControls, ctx.showChokepoints);
-  setSectionVisible(els.aircraftToggle?.closest(".tracking-panel") || els.aircraftToggle?.closest("section"), ctx.showTracking);
-  setSectionVisible(els.domainFilters?.closest("section"), ctx.showDomains);
-  setSectionVisible(els.layerFilters?.closest("section"), ctx.showLayers);
-  setSectionVisible(els.severityFilters?.closest("section"), ctx.showSeverity);
-  setSectionVisible(els.visibleCount?.closest(".stats-grid") || els.visibleCount?.closest("section"), ctx.showStats);
-  setSectionVisible(els.sourcesStatusPanel, ctx.showSourceNotes);
-  setSectionVisible(els.sourceHealth?.closest("section"), ctx.showSourceNotes);
-  setSectionVisible(els.publicDataStatus, ctx.showSourceNotes);
-  document.querySelectorAll("[data-view-section='method-note']").forEach((node) => setSectionVisible(node, ctx.showSourceNotes));
-  setSectionVisible(els.countrySummaryPanel, ctx.showCountrySummary && Boolean(state.selectedCountryIso3));
-  setSectionVisible(els.dashboardPanel, ctx.showDashboardExtras);
+  const passages = area === "chokepoints";
+  const news = area === "latest-intelligence";
+  const map = !passages && !news;
+  setSectionVisible(els.presetList?.closest("section"), !news);
+  setSectionVisible(els.chokepointControls, passages);
+  setSectionVisible(els.aircraftToggle?.closest(".tracking-panel") || els.aircraftToggle?.closest("section"), map);
+  setSectionVisible(els.domainFilters?.closest("section"), !passages);
+  setSectionVisible(els.layerFilters?.closest("section"), map);
+  setSectionVisible(els.severityFilters?.closest("section"), map);
+  setSectionVisible(els.sourcesStatusPanel, !passages);
+  setSectionVisible(els.sourceHealth?.closest("section"), !passages);
+  setSectionVisible(els.publicDataStatus, !passages);
+  document.querySelectorAll("[data-view-section='method-note']").forEach((node) => setSectionVisible(node, !passages));
+  setSectionVisible(els.countrySummaryPanel, map && Boolean(state.selectedCountryIso3));
 
   if (els.chokepointSearch) els.chokepointSearch.value = state.chokepointFilters.query || "";
   if (els.chokepointRegion) els.chokepointRegion.value = state.chokepointFilters.region || "";
@@ -463,7 +387,7 @@ function renderAlerts(events) {
 
 export function bootLiveMap() {
   document.body.dataset.liveMapBoot = "started";
-  const els = ids(["dashboardNav", "domainFilters", "layerFilters", "severityFilters", "eventList", "visibleCount", "highCount", "countryCount", "updatedAt", "search", "globalSearch", "globalSearchResults", "clearDomains", "clearFilters", "timeWindow", "sortOrder", "groupBy", "cardMode", "savedViews", "saveView", "fitWorld", "fitEvents", "themeToggle", "eventDialog", "dialogContent", "closeDialog", "methodologyDialog", "methodologyContent", "closeMethodology", "onboardingDialog", "mapLegend", "systemStatus", "feedAge", "baseMap", "refreshNow", "sourceHealth", "publicDataStatus", "countrySummaryPanel", "sourcesStatusPanel", "dashboardPanel", "dashboardEyebrow", "dashboardTitle", "mapMode", "mapHealth", "feedError", "ciiToggle", "sourcesLink", "filterDrawer", "eventDrawer", "presetList", "advancedMode", "aircraftToggle", "vesselToggle", "airportsToggle", "portsToggle", "trackingStatus", "mapListToggle", "locateMap", "resetWorkspace", "osintDashboardV2", "eventDetailDrawer", "chokepointDetailDrawer", "dataMode", "chokepointControls", "chokepointSearch", "chokepointRegion", "chokepointType", "chokepointStatus", "chokepointDomain", "chokepointSort", "resetChokepointFilters"]);
+  const els = ids(["dashboardNav", "domainFilters", "layerFilters", "severityFilters", "eventList", "visibleCount", "highCount", "countryCount", "updatedAt", "search", "globalSearch", "globalSearchResults", "clearDomains", "clearFilters", "timeWindow", "sortOrder", "groupBy", "cardMode", "savedViews", "saveView", "fitWorld", "fitEvents", "themeToggle", "eventDialog", "dialogContent", "closeDialog", "methodologyDialog", "methodologyContent", "closeMethodology", "mapLegend", "systemStatus", "baseMap", "refreshNow", "sourceHealth", "publicDataStatus", "countrySummaryPanel", "sourcesStatusPanel", "dashboardPanel", "dashboardTitle", "mapMode", "mapHealth", "feedError", "ciiToggle", "sourcesLink", "filterDrawer", "eventDrawer", "presetList", "advancedMode", "aircraftToggle", "vesselToggle", "airportsToggle", "portsToggle", "trackingStatus", "mapListToggle", "locateMap", "resetWorkspace", "osintDashboardV2", "eventDetailDrawer", "chokepointDetailDrawer", "dataMode", "chokepointControls", "chokepointSearch", "chokepointRegion", "chokepointType", "chokepointStatus", "chokepointDomain", "chokepointSort", "resetChokepointFilters"]);
   initSensorView();
   initPhoneShell();
   const startupQuery = new URLSearchParams(window.location.search);
@@ -738,11 +662,7 @@ export function bootLiveMap() {
 
   async function hydrateSnapshotRecords() {
     try {
-      const response = await fetch("./data/development-fixtures/portwatch-hormuz-2025-01-extract.json", { cache: "no-store" });
-      if (!response.ok) return;
-      const json = await response.json();
-      const { createGenuineHormuzCase } = await import("./intelligence/portwatch-frozen-sample.js");
-      const genuine = createGenuineHormuzCase({ json });
+      const genuine = await hydrateGenuineHormuz();
       state.observationRecords = genuine.evidence || [];
       state.genuineHormuzCase = genuine;
     } catch (error) {
@@ -828,17 +748,6 @@ export function bootLiveMap() {
     });
   }
 
-  function downloadText(filename, text, type) {
-    const blob = new Blob([text], { type });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.rel = "noopener";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   function render() {
     // Covers explicit URL modes and restored saved views as well as the selector.
     if (state.mapMode === "3d" && !isGlobePage()) {
@@ -861,9 +770,7 @@ export function bootLiveMap() {
     document.getElementById('streetDetail').hidden=state.demo || state.mapMode!=='2d' ||
       state.mapView.basemap!=='local-earth' || mapController.map.getZoom()<6;
     document.getElementById('demoSwitch').textContent=state.demo?'Exit demo':'Try demo';
-    updateCountDebug(events);
     const riskScores = derivedRisk || (derivedRisk=computeCountryRiskScores(state.events));
-    const correlations = state.interfaceMode==='advanced' && ['finance','commodity'].includes(state.dashboard) ? correlateEventsToMarkets(state.events, EXCHANGES) : [];
     const layers = layersForDashboard(state.dashboard);
     renderFilters(els);
     const clusters = buildEventClusters(events);
@@ -883,12 +790,11 @@ export function bootLiveMap() {
     updateFeedMarkup(operator,renderWatchOperator(state,changeSummary));
     const viewport = activeViewport();
     const presentation = selectMapEvents(events,{zoom:viewport.zoom,bbox:viewport.bbox,selectedId:state.selectedEventId});
-    state.visibleMapEvents = presentation.displayed.length;
     document.getElementById('mapScale').textContent = presentation.band;
     document.getElementById('mapCount').textContent = !state.events.length && ['idle', 'loading'].includes(state.apiStatus) ? 'Loading reports…' : !state.events.length && state.apiFailure ? 'No reports loaded' : shownCount(presentation.displayed.length, presentation.eligible);
-    renderWorkspaceSummary(document.getElementById('workspaceSummary'), { state, events, band: presentation.band });
+    renderWorkspaceSummary(document.getElementById('workspaceSummary'), { state });
     document.getElementById('attentionNote').textContent = `${presentation.hiddenByScale} hidden until closer zoom; ${presentation.hiddenByBudget} hidden by the ${presentation.budget}-marker limit. ${events.length} records available in the list. ${presentation.explanation}`;
-    const markerStats = renderMarkers(mapController.markerLayer, presentation.displayed, (event) => {
+    renderMarkers(mapController.markerLayer, presentation.displayed, (event) => {
       openEventInspector(event);
     }, {
       selectedEventId: state.selectedEventId,
@@ -897,8 +803,6 @@ export function bootLiveMap() {
       changeStatusById,
       priorityLayer: mapController.priorityLayer,
     });
-    document.body.dataset.liveMapMarkerCreates = String(markerStats.created);
-    document.body.dataset.liveMapMarkerRetained = String(markerStats.retained);
     mapController.clearClusterHighlight();
     if (selectedCluster) renderClusterHighlight(mapController.clusterHighlightLayer, selectedCluster);
     mapController.renderCountryRisk(riskScores, state.ciiVisible);
@@ -1013,27 +917,24 @@ export function bootLiveMap() {
     els.publicDataStatus.innerHTML = renderPublicDataStatus();
     els.countrySummaryPanel.innerHTML = state.selectedCountryIso3 ? renderCountrySummary(riskScores, state.events) : '';
     els.sourcesStatusPanel.innerHTML = state.interfaceMode==='advanced' ? renderSourcesStatusPanel(state.events, state.sourceStatus) : '';
-    applyDashboardTitle(state.dashboard, els.dashboardEyebrow, els.dashboardTitle);
+    applyDashboardTitle(state.dashboard, els.dashboardTitle);
     if (state.activeArea === "latest-intelligence") {
-      els.dashboardEyebrow.textContent = "OPEN WEB";
       els.dashboardTitle.textContent = "Open reports";
     } else if (state.activeArea === "chokepoints") {
-      els.dashboardEyebrow.textContent = "STRATEGIC";
       els.dashboardTitle.textContent = "Passages";
     } else if (state.activeArea === "feed") {
-      els.dashboardEyebrow.textContent = "EVENTS";
       els.dashboardTitle.textContent = state.localPreview ? "Current public reports" : "Event feed";
     }
 
     // Context-specific left extras — do not leave chokepoint watch stuck on other tabs
     if (state.activeArea === "chokepoints") {
-      els.dashboardPanel.innerHTML = renderStrategicWatch(intelligence.assessments, STRATEGIC_CHOKEPOINTS) + renderCountDebug();
+      els.dashboardPanel.innerHTML = renderStrategicWatch(intelligence.assessments, STRATEGIC_CHOKEPOINTS);
     } else if (state.activeArea === "latest-intelligence") {
-      els.dashboardPanel.innerHTML = renderLatestIntelligence(state.storylines, state.observations, { placeIso3: state.storyPlaceIso3 }) + renderCountDebug();
+      els.dashboardPanel.innerHTML = renderLatestIntelligence(state.storylines, state.observations, { placeIso3: state.storyPlaceIso3 });
     } else if (state.activeArea === "feed") {
-      els.dashboardPanel.innerHTML = renderAlerts(events) + renderCountDebug();
+      els.dashboardPanel.innerHTML = renderAlerts(events);
     } else if(state.interfaceMode==='advanced') {
-      els.dashboardPanel.innerHTML = renderDashboardPanel(state.dashboard, { riskScores, correlations, events, sourceStatus: state.sourceStatus, providerResults: state.providerResults }) + renderLayerSummary(layers) + renderRiskTable(riskScores) + renderAlerts(events) + renderCountDebug();
+      els.dashboardPanel.innerHTML = renderDashboardPanel(state.dashboard, { riskScores, events, sourceStatus: state.sourceStatus, providerResults: state.providerResults }) + renderLayerSummary(layers) + renderRiskTable(riskScores) + renderAlerts(events);
     } else {
       els.dashboardPanel.innerHTML='';
     }
@@ -1076,7 +977,7 @@ export function bootLiveMap() {
     }
     const showWorkbench = chokepointActive && investigation.open;
     if (showWorkbench) els.dashboardTitle.textContent = 'Evidence ledger';
-    if (showWorkbench && isAviationCase(investigation.caseObject)) {els.dashboardTitle.textContent='Aviation case review';els.dashboardEyebrow.textContent='DATED LOCAL REPORTING';}
+    if (showWorkbench && isAviationCase(investigation.caseObject)) {els.dashboardTitle.textContent='Aviation case review';}
     els.chokepointDetailDrawer.hidden = !showWorkbench;
     updateFeedMarkup(els.chokepointDetailDrawer, showWorkbench
       ? isAviationCase(investigation.caseObject) ? workbenchMarkup(selectedChokepoint) : renderChokepointDetail(selectedChokepoint, intelligence.assessments, new Map(intelligence.events.map((event) => [String(event.id), event])), state._graphView, intelligence.records || [], workbenchMarkup(selectedChokepoint))
@@ -1111,12 +1012,8 @@ export function bootLiveMap() {
     }
     document.body.dataset.liveMapReady = "1";
     document.body.dataset.liveMapMode = state.mapMode;
-    document.body.dataset.liveMapAsOf = state.mapView.asOf || "";
     mapController.setSunTime?.(state.mapView.asOf ? Date.parse(state.mapView.asOf) : null);
-    document.body.dataset.liveMapScenario = state.mapView.scenarioStage || "";
     document.body.dataset.liveMapWorkbench = investigation.open ? "1" : "0";
-    document.body.dataset.liveMapChokepoint = state.selectedChokepointId || "";
-    document.body.dataset.liveMapDataMode = state.demo ? "mixed" : (state.dataMode || "public");
     if (els.dataMode) els.dataMode.value = state.demo ? "mixed" : (state.dataMode || "public");
     if (els.refreshNow) els.refreshNow.textContent = state.demo ? "Reload demo" : state.apiStatus === "loading"
       ? "Refreshing reports…" : state.refreshFeedback || "Refresh reports";
@@ -1144,7 +1041,6 @@ export function bootLiveMap() {
   function setActiveArea(nextArea, { forceRightOpen = false } = {}) {
     const area = String(nextArea || "explore");
     if (state.selectedEventId && area !== state.activeArea) clearInspectorSelection();
-    const previous = state.activeArea;
     state.activeArea = area;
 
     if (area !== "chokepoints") {
@@ -1163,11 +1059,6 @@ export function bootLiveMap() {
     if (forceRightOpen || ["feed", "latest-intelligence", "chokepoints"].includes(area)) {
       state.rightDrawerOpen = true;
       workspaceStorage.setItem("live-map-right-drawer-v1", "open");
-    }
-
-    // Leaving a specialized view: ensure left panel context is re-evaluated
-    if (previous !== area && els.filterDrawer) {
-      // Keep drawer open state; content visibility handled in applyShellState
     }
 
     syncUrlState();
@@ -1308,8 +1199,6 @@ export function bootLiveMap() {
       if (id === "local") return '<button class="dashboard-tab" data-local-nav aria-controls="localDesk" type="button">Local</button>';
       if (id === "markets") return '<button class="dashboard-tab" data-markets type="button">Markets</button>';
       if (id === "sources") return `<a class="dashboard-tab" href="/sources" data-sources-link>${label}</a>`;
-      if (id === "diagnostics") return `<a class="dashboard-tab" href="/diagnostics">${label}</a>`;
-      if (id === "countries") return `<a class="dashboard-tab ${state.activeArea === id ? "active" : ""}" href="/countries">${label}</a>`;
       if (id === "investigate") return `<button class="dashboard-tab ${investigation.open ? "active" : ""}" aria-pressed="${Boolean(investigation.open)}" data-investigate-nav type="button">${label}</button>`;
       const active = !investigation.open && (state.activeArea === id || (id === 'explore' && state.activeArea === 'feed'));
       return `<button class="dashboard-tab ${active ? "active" : ""}" aria-pressed="${active}" data-area="${id}" type="button">${label}</button>`;
@@ -1393,15 +1282,11 @@ export function bootLiveMap() {
     state.events = incidentResult.events;
     state.localPreview=result.localPreview||null;
     state.intelligenceEvents = [];
-    state.incidents = incidentResult.incidents;
     state.lastLoaded = Number(result.generatedAt || Date.now());
-    state.sources = result.sources || [];
     state.sourceStatus = result.sourceStatus || {};
-    state.domainSourceStatus = result.domainSourceStatus || {};
     state.providerResults = result.providerResults || [];
     state.observations = result.observations || [];
     state.storylines = result.storylines || [];
-    state.observationSummary = result.observationSummary || {};
     state.systemStatus = result.systemStatus || result.mode || "unknown";
     state.errors = result.errors || [];
   }
@@ -1460,7 +1345,6 @@ export function bootLiveMap() {
       scheduleChangePoll(result.changeCursor);
       retryAttempts = 0;
       state.apiFailure = null;
-      state.retryDelayMs = 0;
       state.nextRetryAt = Date.now() + CONFIG.refreshSeconds * 1000;
       outcome = successOutcome(result, { eventCount: state.events.length, errorCount: state.errors.length });
       els.systemStatus.classList.toggle("warn", isWarning(outcome));
@@ -1492,7 +1376,6 @@ export function bootLiveMap() {
       if (cached && !state.events.length && kind !== "offline-preview") applyResult(keptFeed(cached));
       retryAttempts += 1;
       const retryDelay = retryDelayMs(retryAttempts);
-      state.retryDelayMs = kind === "offline-preview" ? 0 : retryDelay;
       state.nextRetryAt = kind === "offline-preview" ? null : Date.now() + retryDelay;
       state.apiFailure = { kind, message: error.providerOutage ? "None of the report sources answered." : failureMessage(kind), detail: error.message || "Request failed" };
       els.systemStatus.classList.add("warn");
@@ -1774,9 +1657,9 @@ export function bootLiveMap() {
       const assessment = investigation.caseObject.assessments.at(-1);
       if (exportBtn.dataset.investigateExport === "markdown") {
         const projection = projectPublicAssessment(assessment, investigation.caseObject, { audience: "local-preview" });
-        downloadText(workbenchFilename("markdown"), renderPublicMarkdown(projection), "text/markdown");
+        download(workbenchFilename("markdown"), renderPublicMarkdown(projection), "text/markdown");
       } else {
-        downloadText(workbenchFilename("json", investigation.caseObject), serializeCase(investigation.caseObject), "application/json");
+        download(workbenchFilename("json", investigation.caseObject), serializeCase(investigation.caseObject), "application/json");
       }
       return;
     }
@@ -1801,12 +1684,6 @@ export function bootLiveMap() {
     const chokepointSelect = event.target.closest("[data-chokepoint-select]");
     if (chokepointSelect && !event.target.closest("[data-event-detail]")) {
       openChokepointInspector(chokepointById(chokepointSelect.dataset.chokepointSelect));
-      return;
-    }
-    if (event.target.closest("[data-chokepoint-clear]")) {
-      state.selectedChokepointId = null;
-      syncUrlState();
-      render();
       return;
     }
     const preset = event.target.closest("[data-preset]");
@@ -1857,22 +1734,6 @@ export function bootLiveMap() {
       mapController.invalidateMapSize();
       return;
     }
-    const onboardingPreset = event.target.closest("[data-onboarding-preset]");
-    if (onboardingPreset) {
-      const selected = onboardingPreset.dataset.onboardingPreset === "country" ? "explore" : onboardingPreset.dataset.onboardingPreset;
-      if (onboardingPreset.dataset.onboardingPreset === "country") window.location.href = "/countries";
-      if (applyPreset(selected)) loadEvents(true);
-      workspaceStorage.setItem("live-map-onboarding-v1", "done");
-      state.onboardingComplete = true;
-      els.onboardingDialog?.close();
-      return;
-    }
-    if (event.target.closest("[data-onboarding-skip]")) {
-      workspaceStorage.setItem("live-map-onboarding-v1", "done");
-      state.onboardingComplete = true;
-      els.onboardingDialog?.close();
-      return;
-    }
     const storyPlace = event.target.closest("[data-story-place]");
     if (storyPlace) {
       selectStoryPlace(storyPlace.dataset.storyPlace);
@@ -1902,14 +1763,6 @@ export function bootLiveMap() {
         syncUrlState();
         render();
       }
-      return;
-    }
-    const dash = event.target.closest("[data-dashboard]");
-    if (dash) {
-      setDashboard(dash.dataset.dashboard);
-      els.search.value = dashboardFilters().query;
-      renderNav();
-      render();
       return;
     }
     const categoryButton = event.target.closest("[data-category]");
@@ -2283,20 +2136,14 @@ export function bootLiveMap() {
     render();
     mapController.invalidateMapSize();
   });
-  els.aircraftToggle?.addEventListener("change", (event) => {
-    state.tracking.aircraft = event.target.checked;
-    scheduleMovingRefresh();
-    syncUrlState();
-    loadMovingObjects();
-    scheduleMovingRefresh();
-  });
-  els.vesselToggle?.addEventListener("change", (event) => {
-    state.tracking.vessels = event.target.checked;
-    scheduleMovingRefresh();
-    syncUrlState();
-    loadMovingObjects();
-    scheduleMovingRefresh();
-  });
+  for (const [toggle, key] of [[els.aircraftToggle, "aircraft"], [els.vesselToggle, "vessels"]]) {
+    toggle?.addEventListener("change", (event) => {
+      state.tracking[key] = event.target.checked;
+      syncUrlState();
+      loadMovingObjects();
+      scheduleMovingRefresh();
+    });
+  }
   els.airportsToggle?.addEventListener("change", (event) => { state.tracking.airports = event.target.checked; syncUrlState();render(); });
   els.portsToggle?.addEventListener("change", (event) => { state.tracking.ports = event.target.checked; syncUrlState();render(); });
   els.mapListToggle?.addEventListener("click", () => {

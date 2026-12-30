@@ -94,6 +94,3 @@ html.light #orbitDesk {
   #orbitDesk :is(.orbit-transport, .orbit-camera) :is(button, select) { min-height: 44px; }
   #orbitDesk .orbit-transport [data-orbit-speed] { margin-inline-start: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #orbitDesk :is(.orbit-transport, .orbit-camera) :is(button, select) { transition: none; }
-}

@@ -12,16 +12,8 @@ import { buildNewsList } from './news-list.js';
 
 export const TABS = Object.freeze([['video', 'News video'], ['cameras', 'Cameras'], ['incidents', 'Incidents'], ['wire', 'Wire']]);
 
-// Shape place watch understands: id, title, lat, lon. Only rows with a real map position are included.
-export function toWatchEvents(incidents) {
-  return incidents.filter((item) => item.placed).map((item) => ({
-    id: item.id, title: `${item.type}${item.place ? ` near ${item.place}` : ''}`, lat: item.lat, lon: item.lon, occurredAt: item.time, updatedAt: item.updatedAt || item.time,
-    provider: 'live-desk', recordKind: 'dispatch-call', status: item.status, sourceName: item.source.name, sourceUrl: item.source.url,
-  }));
-}
-
 export function mountLiveDesk(context = {}) {
-  const { map, L, host, getState = () => ({ events: [] }), commands, announce = () => {}, fetchJson, onIncidents, now = () => Date.now(), doc = globalThis.document, timers = globalThis } = context;
+  const { map, L, host, getState = () => ({ events: [] }), commands, announce = () => {}, fetchJson, now = () => Date.now(), doc = globalThis.document, timers = globalThis } = context;
   if (!host) throw new Error('mountLiveDesk needs a host element');
   if (typeof fetchJson !== 'function') throw new Error('mountLiveDesk needs fetchJson');
 
@@ -29,7 +21,6 @@ export function mountLiveDesk(context = {}) {
   let destroyed = false;
   let tab = 'video';
   let moveTimer = null;
-  const listeners = new Set();
   let cameraLayer = null;
   let incidentLayer = null;
   const unregister = [];
@@ -46,12 +37,6 @@ export function mountLiveDesk(context = {}) {
     const [west, south, east, north] = box;
     if (west === east && south === north) map.setView([south, west], zoom || 15);
     else map.fitBounds([[south, west], [north, east]], { maxZoom: zoom || 13 });
-  }
-
-  function emitIncidents() {
-    const all = store.allIncidents();
-    for (const callback of listeners) { try { callback(all); } catch { /* a watcher error must not stop the desk */ } }
-    if (typeof onIncidents === 'function') { try { onIncidents(all); } catch { /* same */ } }
   }
 
   const store = createDeskStore({
@@ -122,7 +107,6 @@ export function mountLiveDesk(context = {}) {
     if (tab === 'cameras') cameras.update();
     if (tab === 'wire') wire.update();
     updateLayers();
-    emitIncidents();
   }
 
   function setTab(id) {
@@ -184,7 +168,6 @@ export function mountLiveDesk(context = {}) {
     unregister.splice(0).forEach((fn) => fn?.());
     store.destroy();
     cameras.destroy();
-    listeners.clear();
     shell.remove();
   }
 
@@ -222,11 +205,5 @@ export function mountLiveDesk(context = {}) {
 
   return {
     open, close, destroy,
-    isOpen: () => opened,
-    getIncidents: () => store.allIncidents(),
-    getWatchEvents: () => toWatchEvents(store.allIncidents()),
-    // Subscribe to the normalised incident array. Returns an unsubscribe function.
-    onIncidents(callback) { listeners.add(callback); return () => listeners.delete(callback); },
-    setBounds: (box) => flyTo(box),
   };
 }

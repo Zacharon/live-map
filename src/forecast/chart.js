@@ -2,9 +2,9 @@
 // temperature, precipitation with cloud cover behind it, wind and gust, and sea-level pressure.
 // A table with the same numbers goes with it for keyboard and screen-reader use.
 
+import { svg } from "../alerts/dom.js";
 import { formatValue, unitFor } from "./variables.js";
 
-const NS = "http://www.w3.org/2000/svg";
 const WIDTH = 360;
 const LEFT = 34;
 const RIGHT = 8;
@@ -15,13 +15,6 @@ const PANELS = [
   { key: "pressure", title: "Pressure", height: 40 },
 ];
 const GAP = 16;
-
-function svg(tag, attrs = {}, text) {
-  const node = document.createElementNS(NS, tag);
-  for (const [key, value] of Object.entries(attrs)) if (value != null) node.setAttribute(key, String(value));
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 function niceRange(values, minSpan) {
   const finite = values.filter(Number.isFinite);

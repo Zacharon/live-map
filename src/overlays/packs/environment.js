@@ -6,11 +6,6 @@ import { safeSourceUrl } from '../../sources/source-url.js';
 import { outlineCells } from '../cells.js';
 import { LICENSES } from './_snapshot.js';
 
-// connect-src hosts for the direct fetches. The proxy routes use the page's own origin.
-export const ENVIRONMENT_HOSTS = Object.freeze(['https://services.swpc.noaa.gov', 'https://mapservices.weather.noaa.gov', 'https://api.weather.gc.ca']);
-// img-src host for the sea-ice tiles.
-export const ENVIRONMENT_IMAGE_HOSTS = Object.freeze(['https://gibs.earthdata.nasa.gov']);
-
 const SWPC = 'https://services.swpc.noaa.gov/';
 const GAUGES = 'https://mapservices.weather.noaa.gov/eventdriven/rest/services/water/riv_gauges/MapServer/0/query';
 const AQHI = 'https://api.weather.gc.ca/collections/aqhi-observations-realtime/items?f=json&latest=true&limit=500';

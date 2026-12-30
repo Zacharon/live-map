@@ -14,7 +14,6 @@ html.light .lm-investigate {
   --inv-bad: var(--state-down, #a1231b); --inv-focus: var(--chart-overprint, #a1125e);
   --inv-report: #1c5f9e; --inv-contact: #5c3f97; --inv-feature: #2b7a3d; --inv-conflict: #b3470c; --inv-entity: #7a5c00; --inv-user: #a1125e;
 }
-.lm-investigate [hidden] { display: none !important; }
 .lm-investigate :is(button, select, input, textarea, a, [tabindex]):focus-visible { outline: 2px solid var(--inv-focus); outline-offset: 2px; }
 .lm-investigate :is(button, select, input[type="text"], input[type="number"], input[type="datetime-local"], textarea) {
   min-height: 40px; padding: 6px 10px; box-sizing: border-box; max-width: 100%;
@@ -22,7 +21,6 @@ html.light .lm-investigate {
 }
 .lm-investigate input[type="number"] { width: 5.5em; }
 .lm-investigate button { cursor: pointer; font-weight: 600; }
-.lm-investigate button:disabled { opacity: .55; cursor: default; }
 .lm-investigate :is(.lm-primary, [aria-pressed="true"], [aria-selected="true"]) { border-color: var(--inv-accent); box-shadow: inset 0 0 0 1px var(--inv-accent); }
 .lm-investigate .lm-danger { color: var(--inv-bad); }
 .lm-investigate a { color: var(--inv-accent); }
@@ -133,9 +131,6 @@ path.lm-inv-radius { stroke: #ff922b; fill: #ff922b; }
   .lm-investigate { padding: 8px; }
   .lm-inv-table { font-size: 12px; }
   .lm-inv-row > input[type="text"], .lm-inv-row > select { flex: 1 1 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lm-investigate *, .lm-inv-mark { transition: none !important; animation: none !important; }
 }
 
 /* Only the instruction and the cancel button stay while a box is being drawn. */

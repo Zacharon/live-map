@@ -14,10 +14,28 @@ export function make(tag, { text = '', className = '', ...attributes } = {}, ...
   return node;
 }
 
+/** Builds a drawn element. */
+export function shape(tag, attributes, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+  node.append(...children);
+  return node;
+}
+
 /** "3 h ago" inside a week or so, then the date. */
 export const ageText = (at) => (Date.now() - at < 9 * 86400000 ? formatAge(Date.now() - at) : new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }));
 const age = (at) => make('time', { text: ageText(at), datetime: new Date(at).toISOString(), 'data-at': String(at), title: new Date(at).toLocaleString() });
 export const outLink = (href, text) => (href ? make('a', { href, target: '_blank', rel: 'noopener noreferrer', text }) : make('span', { text }));
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The globe's colours, read from the page's stylesheet. */
+export function globeColours(page) {
+  const css = getComputedStyle(page), colour = (name) => css.getPropertyValue(name).trim();
+  return {
+    critical: colour('--critical'), high: colour('--high'), medium: colour('--medium'), low: colour('--low'), unknown: colour('--unknown'),
+    ground: colour('--chart-paper'), ink: colour('--chart-ink'), picked: colour('--chart-overprint'), plain: colour('--chart-sheet'), line: colour('--chart-rule-strong'), font: colour('--font-display'),
+  };
+}
 
 // How sure, then who. The full wording is in the opened row.
 const SURE_WORDS = { checked: 'Checked by', early: 'Automatic, from', listed: 'Listed by' };

@@ -5,7 +5,7 @@ through the shared command registry and answer with sources. It is useful with n
 
 ## What it does
 
-- A dock opened by the **Agent** button or **Alt+A** (`/` and Ctrl/Cmd+K stay with search).
+- A dock opened by **Ask the map agent** or **Alt+A** (`/` and Ctrl/Cmd+K stay with search).
   Escape closes it. It has a conversation, suggested requests, a step list (each command, its
   input, result and time), Stop, Approve/Deny cards for writes, Undo view, Clear, and export of
   the last run as JSON or Markdown.

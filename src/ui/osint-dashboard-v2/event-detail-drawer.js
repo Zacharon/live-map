@@ -6,7 +6,7 @@ import { escapeHtml, exactTime, relativeTime } from "../../events/event-normaliz
 import { renderEventArtifactSection, renderClusterArtifactSection } from "./event-artifact-card.js";
 import { computeThreatLevel, computeClusterThreatLevel } from "../../intelligence/threat-level.js";
 import { buildEventConnections, buildClusterConnections } from "../../intelligence/event-connections.js";
-import { renderThreatBadge, renderThreatExplain } from "./threat-badge.js";
+import { renderThreatExplain } from "./threat-badge.js";
 import { renderConnectionsPanel } from "./connections-panel.js";
 import { checkedText, renderAround, renderKeyFigures } from "./report-brief.js";
 import { findClusterById, clusterKeyForEvent } from "../../events/clustering.js";
@@ -95,12 +95,10 @@ export function renderClusterDetailDrawer(cluster, { allEvents = [] } = {}) {
     : `<p class="v2-map-note">No map coordinates in this cluster — inspect member events below.</p>`;
   return `<aside class="v2-event-detail v2-cluster-detail" aria-label="Cluster details">
     <div class="v2-detail-head">
-      <button type="button" class="v2-detail-close" data-v2-close-detail aria-label="Close details">×</button>
       <div class="v2-detail-badges">
         <span class="category-pill">${escapeHtml(cluster.domainLabel)}</span>
         <span class="severity-tag" style="--sev:${severityColor}">${escapeHtml(severityLabel)}</span>
         <span class="v2-confidence">${cluster.eventCount} events</span>
-        ${renderThreatBadge(threat)}
       </div>
       <h2 class="v2-detail-title">Related cluster</h2>
     </div>
@@ -167,11 +165,9 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
   return `<aside class="v2-event-detail" aria-label="Event details">
     <button class="inspector-back" type="button" data-v2-close-detail>← Back to reports</button>
     <div class="v2-detail-head">
-      <button type="button" class="v2-detail-close" data-v2-close-detail aria-label="Close details">×</button>
       <div class="v2-detail-badges">
         <span class="severity-tag" style="--sev:${severityColor}">${escapeHtml(severityLabel)}</span>
         <span class="category-pill" style="--cat:${categoryColor}">${escapeHtml(categoryLabel)}</span>
-        ${renderThreatBadge(threat)}
         ${changeBadge}
       </div>
       <h2 class="v2-detail-title">${escapeHtml(event.title)}</h2>

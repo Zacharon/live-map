@@ -12,7 +12,6 @@ html.light .ovl {
   --ovl-quiet:var(--chart-ink-soft, #445d6e); --ovl-accent:var(--chart-sounding, #0e5a82); --ovl-warn:var(--state-warn, #744900);
   --ovl-bad:var(--state-down, #a1231b); --ovl-focus:var(--chart-overprint, #a1125e);
 }
-.ovl [hidden] {display:none !important}
 .ovl :focus-visible {outline:2px solid var(--ovl-focus); outline-offset:2px}
 .ovl-sr {position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 .ovl-head {display:flex; flex-wrap:wrap; align-items:center; gap:6px}

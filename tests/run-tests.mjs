@@ -11,7 +11,6 @@ import { COUNTRIES, countryBoundsArray, countryByCode, countryForEvent } from ".
 import { validateAlertRule } from "../src/alerts/alert-rules.js";
 import { escapeHtml, normalizeEvent } from "../src/events/event-normalizer.js";
 import { filteredEvents } from "../src/events/event-filters.js";
-import { distanceKm, correlateEventsToMarkets } from "../src/events/event-correlation.js";
 import { createNormalizedEvent, severityLabelFromScore, validateNormalizedEvent } from "../src/events/normalized-event.js";
 import { arePotentialDuplicates, mergeDuplicateEvents } from "../src/events/event-deduplication.js";
 import { normalizeUsgsFeature } from "../src/data/providers/usgs.js";
@@ -48,7 +47,7 @@ import { CONSUMER_PRESETS, severitySetFromMinimum } from "../src/consumer/preset
 import { CHOKEPOINT_STATUSES, CHOKEPOINT_TYPES, STRATEGIC_CHOKEPOINTS, chokepointById } from "../src/data/strategic-chokepoints.js";
 import { correlateEventToChokepoints, enrichEventsWithChokepoints } from "../src/intelligence/chokepoint-correlation.js";
 import { assessChokepointCondition, assessChokepoints } from "../src/intelligence/chokepoint-condition.js";
-import { filterChokepoints, renderChokepointCards, renderChokepointDetail } from "../src/ui/chokepoints.js";
+import { filterChokepoints, renderChokepointDetail } from "../src/ui/chokepoints.js";
 import { buildGlobalSearchResults } from "../src/search/global-search.js";
 import { normalizeMovingObject, validateBbox } from "../src/moving-objects/schema.js";
 import { fetchOpenSkyAircraft, normalizeOpenSkyState, openskyAccessToken } from "../src/data/providers/opensky.js";
@@ -249,16 +248,6 @@ test("Alert validation rejects incomplete rules", () => {
 
 test("HTML escaping protects unsafe text", () => {
   assert.equal(escapeHtml("<script>alert('x')</script>"), "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;");
-});
-
-test("Correlation distance and matching work", () => {
-  const distance = distanceKm({ lat: 40.7, lon: -74 }, { lat: 40.75, lon: -73.98 });
-  assert.ok(distance < 10);
-  const correlations = correlateEventsToMarkets([
-    { id: "event-1", title: "High severity event", severity: "high", lat: 40.7, lon: -74, occurredAt: Date.now() },
-  ], [{ id: "xnys", name: "NYSE", coordinates: { lat: 40.7069, lon: -74.0113 } }]);
-  assert.equal(correlations.length, 1);
-  assert.match(correlations[0].explanation, /not evidence of causality/i);
 });
 
 test("Normalized event model validates bounds and timestamps", () => {
@@ -810,21 +799,6 @@ test("Events API output survives default Explore frontend filters", async () => 
   }
 });
 
-test("Source Explorer markup supports routing, fallback state, and escaping-safe controls", () => {
-  const html = fs.readFileSync(new URL("../source-explorer.html", import.meta.url), "utf8");
-  const app = fs.readFileSync(new URL("../src/source-explorer-app.js", import.meta.url), "utf8");
-  const netlifyConfig = fs.readFileSync(new URL("../netlify.toml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  assert.match(netlifyConfig, /from = "\/api\/sources"[\s\S]*to = "\/\.netlify\/functions\/sources"/);
-  assert.match(netlifyConfig, /from = "\/sources"[\s\S]*to = "\/source-explorer\.html"/);
-  assert.match(html, /role="listbox"/);
-  assert.match(html, /id="sourceExplorerStatus"/);
-  assert.match(html, /id="sourceRetry"/);
-  assert.match(app, /popstate/);
-  assert.match(app, /encodeURIComponent|URLSearchParams/);
-  assert.match(app, /escapeHtml/);
-  assert.match(app, /local source registry fallback/i);
-});
-
 test("Taxonomy maps provider categories and preserves unknowns safely", () => {
   assert.ok(TAXONOMY_REGISTRY.length > 40);
   assert.equal(classifyEvent({ category: "earthquake" }).domain, "natural-disaster");
@@ -991,44 +965,14 @@ test("Repository browser code does not use eval-like patterns", () => {
   assert.doesNotMatch(combined, /eval\s*\(|new Function\s*\(|setTimeout\s*\(\s*["']|setInterval\s*\(\s*["']/);
 });
 
-test("Layout CSS declares stable map and independently scrolling panels", () => {
-  const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(css, /\.app-shell\{position:fixed;inset:0;height:100dvh/);
-  assert.match(css, /grid-template-areas:"top top top" "side map events"/);
-  assert.match(css, /\.left-panel\{overflow-y:auto/);
-  assert.match(css, /\.right-panel\{overflow:hidden/);
-  assert.match(css, /\.map-stage #map,.globe-stage\{grid-area:1\/1;min-width:0;min-height:360px/);
-  assert.match(css, /\.globe-stage\[hidden\]\{display:none!important\}/);
-});
-
-test("Detailed diagnostics are separated from the public dashboard", () => {
-  const index = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const diagnostics = fs.readFileSync(new URL("../diagnostics.html", import.meta.url), "utf8");
-  assert.doesNotMatch(index, /providerHealthPanel/);
-  assert.match(index, /publicDataStatus/);
-  assert.match(diagnostics, /noindex,\s*nofollow/);
-  assert.match(diagnostics, /diagnostics-app\.js/);
-});
-
-test("Consumer shell exposes simple navigation, tools, onboarding, and drawers", () => {
-  const index = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(index, />Watch</);
-  assert.match(index, />Passages</);
-  assert.match(index, />Open reports</);
-  assert.match(index, /Countries/);
-  assert.match(index, /Diagnostics/);
-  assert.match(index, /id="toolsMenu"/);
-  assert.match(index, /id="globalSearch"/);
-  assert.match(index, /id="onboardingDialog"/);
-  assert.match(index, /id="filterDrawer"/);
-  assert.match(index, /id="eventDrawer"/);
-  assert.match(index, /Transport &amp; context|Transport & context/);
+test("Pages keep the routes, controls and notices that no other test would miss", () => {
+  const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  assert.match(read("netlify.toml"), /from = "\/sources"\n\s*to = "\/source-explorer\.html"/);
+  assert.match(read("diagnostics.html"), /noindex,\s*nofollow/);
+  assert.match(read("source-explorer.html"), /id="sourceRetry"/);
+  const index = read("index.html");
+  for (const id of ["filterDrawer", "eventDrawer", "toolsMenu"]) assert.ok(index.includes(`id="${id}"`), id);
   assert.match(index, /Positions require configured, authorized sources/);
-  assert.match(css, /\.drawer-left/);
-  assert.match(css, /\.drawer-right/);
-  assert.match(css, /\.standard-mode \.advanced-only/);
-  assert.match(css, /46dvh/);
 });
 
 test("Consumer presets define safe default and tracking views", () => {
@@ -2240,7 +2184,6 @@ test("Chokepoint UI filtering, rendering, and event enrichment remain safe", () 
   const assessments = assessChokepoints(enriched, correlations, { now });
   const selected = filterChokepoints(STRATEGIC_CHOKEPOINTS, assessments, { query: "suez", sort: "name" });
   assert.equal(selected.length, 1);
-  assert.match(renderChokepointCards(selected, assessments, "suez-canal"), /Suez Canal/);
   assert.match(renderChokepointDetail(selected[0], assessments, new Map(enriched.map((item) => [item.id, item]))), /Current developments/);
   assert.deepEqual(enriched[0].affectedChokepoints, ["Suez Canal"]);
 });

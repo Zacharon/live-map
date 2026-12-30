@@ -5,14 +5,14 @@
 import { formatAge } from '../alerts/nearby.js';
 import { createGlobe } from '../map/light-globe.js';
 import { FIRST_WEEK } from '../feeds/live-feeds.js';
-import { askedWeek, dayOf, getJson, loadPast, loadWeek } from '../feeds/load.js';
+import { askedWeek, dayOf, getJson, loadPast, loadWeek, setWeek } from '../feeds/load.js';
 import { countryAt, frameOf, middleOf, readShapes } from '../profiles/locate.js';
 import { readPack } from '../profiles/pack.js';
 import {
   AROUND_KM, COAST_KM, around, conflict, countByCountry, countryCode, dayText, figureText, figures, gaps, leadership, profileUrl, readId, reportCount, reportsIn, searchPack,
 } from '../profiles/profile-model.js';
 import { checkedAt, checkedSources, distanceText, drawable, kindAnswered, sortReports, weekWords, worldReports } from './near-model.js';
-import { ageText, headlineList, make, outLink, reportFacts, reportRow } from './report-list.js';
+import { ageText, calm, globeColours, headlineList, make, outLink, reportFacts, reportRow, shape } from './report-list.js';
 import { createLinkMap } from './link-map.js';
 import { createTimeStrip, momentText } from './time-strip.js';
 
@@ -36,15 +36,10 @@ const state = {
   picked: null, limit: PAGE_ROWS,
 };
 
-const css = getComputedStyle(page);
-const colour = (name) => css.getPropertyValue(name).trim();
 const globe = createGlobe(el('profileGlobe'), {
   maxZoom: 10,
   onPick: (id) => pick(id, true),
-  colours: {
-    critical: colour('--critical'), high: colour('--high'), medium: colour('--medium'), low: colour('--low'), unknown: colour('--unknown'),
-    ground: colour('--chart-paper'), ink: colour('--chart-ink'), picked: colour('--chart-overprint'), plain: colour('--chart-sheet'), line: colour('--chart-rule-strong'), font: colour('--font-display'),
-  },
+  colours: globeColours(page),
 });
 const strip = createTimeStrip(el('profileStrip'), { onMove(ms) { globe.setTime(ms); renderReports(); }, onWeek: openWeek, first: FIRST_WEEK });
 const week = () => (state.past ? dayOf(state.past) : '');
@@ -64,7 +59,6 @@ function renderView() {
   page.querySelectorAll('[data-show]').forEach((button) => button.setAttribute('aria-pressed', String((button.dataset.show === 'links') === links)));
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const to = (type, id, text) => make('a', { href: profileUrl(type, id, week()), text });
 const countryLink = (code) => to('country', code, state.pack?.countries[code]?.name || code);
 const inTime = (rows) => rows.filter((row) => row.at !== null && row.at <= strip.moment());
@@ -160,14 +154,6 @@ function countList(codes, limit = Infinity) {
 
 // ---- A country ----
 
-const NS = 'http://www.w3.org/2000/svg';
-const shape = (tag, attributes, title = '') => {
-  const node = document.createElementNS(NS, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
-  if (title) { const label = document.createElementNS(NS, 'title'); label.textContent = title; node.append(label); }
-  return node;
-};
-
 /** A line through one figure's years. Each year answers to the pointer; the table under it has every number. */
 function sparkline(figure) {
   const [W, H] = [120, 34];
@@ -180,7 +166,7 @@ function sparkline(figure) {
   svg.append(shape('polyline', { points: figure.points.map(([year, value]) => `${x(year).toFixed(1)},${y(value).toFixed(1)}`).join(' ') }));
   svg.append(shape('circle', { cx: x(until), cy: y(values.at(-1)), r: 2.5 }));
   const step = (W - 6) / Math.max(1, until - from);
-  for (const [year, value] of figure.points) svg.append(shape('rect', { x: x(year) - step / 2, y: 0, width: step, height: H }, `${year}: ${figureText(value, figure)}`));
+  for (const [year, value] of figure.points) svg.append(shape('rect', { x: x(year) - step / 2, y: 0, width: step, height: H }, shape('title', {}, `${year}: ${figureText(value, figure)}`)));
   return svg;
 }
 
@@ -212,7 +198,7 @@ function conflictPart(code) {
   one.months.forEach((month, index) => {
     const height = month.deaths ? Math.max(1, (month.deaths / most) * 54) : 0;
     bars.append(shape('rect', { x: index * slot + slot * 0.09, y: 56 - height, width: slot * 0.82, height }));
-    bars.append(shape('rect', { class: 'is-hit', x: index * slot, y: 0, width: slot, height: 56 }, `${month.long}: ${month.deaths.toLocaleString('en-US')} killed in ${month.events.toLocaleString('en-US')} recorded events`));
+    bars.append(shape('rect', { class: 'is-hit', x: index * slot, y: 0, width: slot, height: 56 }, shape('title', {}, `${month.long}: ${month.deaths.toLocaleString('en-US')} killed in ${month.events.toLocaleString('en-US')} recorded events`)));
   });
   const months = make('div', { className: 'profile-months', 'aria-hidden': 'true' }, ...one.months.map((month) => make('span', { text: month.short })));
   const rows = make('table', {}, make('thead', {}, make('tr', {}, ...['Month', 'Killed', 'Events'].map((text) => make('th', { scope: 'col', text })))),
@@ -426,13 +412,7 @@ function useReports(brief) {
   render();
 }
 
-/** Moves the page to the week that ends on `day`, or back to now. The address keeps it, so it can be shared. */
-function openWeek(day) {
-  const url = new URL(location.href);
-  if (day) url.searchParams.set('week', day); else url.searchParams.delete('week');
-  history.pushState(null, '', url);
-  readWeek();
-}
+function openWeek(day) { setWeek(day); readWeek(); }
 
 async function readWeek() {
   const past = askedWeek();

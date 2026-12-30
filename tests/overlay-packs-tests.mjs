@@ -16,7 +16,8 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async () => { importFetches += 1; throw new Error('network is off in this test'); };
 const { PACKS } = await import('../src/overlays/packs/index.js');
 const { cameraQuery, MAX_CAMERA_SPAN_DEGREES, SECURITY_PACK } = await import('../src/overlays/packs/security.js');
-const { LIVE_PACK, LIVE_HOSTS } = await import('../src/overlays/packs/live.js');
+const { LIVE_PACK } = await import('../src/overlays/packs/live.js');
+const { STRICT_CSP } = await import('../src/security-headers.js');
 const { collectDefinitions, normalizeCollection } = await import('../src/overlays/definitions.js');
 const { expandSnapshot, snapshotLayer, SNAPSHOT_SCHEMA } = await import('../src/overlays/packs/_snapshot.js');
 
@@ -260,7 +261,7 @@ test('live layers read public CORS services and keep failures visible', async ()
     if (d.id === 'live-usgs-volcano-alerts') assert.equal(normalised.features.length, 1);
     if (d.id === 'live-nifc-incidents') assert.equal(normalised.features[0].props.status, '10% contained');
   }
-  for (const origin of hosts) assert.ok(LIVE_HOSTS.includes(origin), `${origin} is missing from LIVE_HOSTS`);
+  for (const origin of hosts) assert.ok(STRICT_CSP.match(/connect-src ([^;]*)/)[1].split(' ').includes(origin), `${origin} is missing from connect-src`);
   globalThis.fetch = async () => ({ ok: false, status: 503 });
   await assert.rejects(() => ok[0].load({}), /HTTP 503/);
   globalThis.fetch = realFetch;

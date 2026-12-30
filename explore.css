@@ -22,7 +22,6 @@
 .map-workspace #eventDrawer:has(#contactsPanel[open],#orbitDesk:not([hidden])) :is(.feed-controls,.event-search) {display:none}
 .map-workspace #eventDrawer:has(#contactsPanel[open]) #contactsPanel {max-height:calc(100dvh - 280px)}
 .map-workspace #eventDrawer #contactsPanel[open] {padding-bottom:16px}
-.map-workspace #eventDrawer :is(#placeWatchPanel,#contactsPanel)[hidden],.desk-panel[hidden] {display:none}
 .map-workspace #eventDrawer .panel-head {padding:16px 18px 8px}
 .map-workspace #dashboardTitle {font:700 1.125rem/1.25 var(--font-display);letter-spacing:0}
 .map-workspace #eventDrawer .event-search {padding:0 18px 10px}
@@ -47,15 +46,11 @@
   .map-workspace .track-controls button {min-height:44px}
 }
 
-#marketsDialog {width:min(960px,94vw);max-height:88dvh;overflow:auto;padding:24px;border:1px solid var(--glass-edge);background:var(--chart-paper);color:var(--chart-ink);border-radius:3px}
-#marketsDialog::backdrop {background:#000b}
 #marketsDialog h2 {margin:0 0 18px}
 #marketsDialog form {float:right}
-#marketsDialog .market-split {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
 #marketsDialog :is(section,article) {border-top:1px solid var(--glass-edge);min-width:0;overflow-wrap:anywhere;padding-block:14px;line-height:1.5}
 #marketsDialog :is(label,input,output,select:not([hidden]),.market-status span) {display:block;margin:8px 0;width:100%}
 #marketsDialog table {width:100%;font-variant-numeric:tabular-nums;text-align:left}
-#marketsDialog summary {cursor:pointer}
 #marketsDialog [data-price-chart] svg {display:block;color:var(--chart-sounding);width:100%}
 .map-workspace #marketsDialog button,.map-workspace #contactsPanel button {background:var(--chart-paper);color:var(--chart-ink);border:1px solid var(--glass-edge);padding:7px 10px;border-radius:3px;min-height:36px}
 .map-workspace #contactsPanel button:hover,.map-workspace #contactsPanel button[aria-pressed=true] {background:var(--chart-shoal);color:var(--chart-ink)}
@@ -70,14 +65,12 @@ html.light .map-workspace :is(.topbar,#eventDrawer,#eventList,#eventList .event-
 html.light .map-workspace [data-sensor=normal] .earth-relief {filter:none}
 
 .map-workspace #localDesk {padding-bottom:10px;font-size:14px;line-height:1.5}
-.map-workspace #localDesk[hidden],.map-workspace #priceStrip[hidden] {display:none}
 .map-workspace #localDesk a {display:block;margin:8px 0}
 .map-workspace #localDesk button,.map-workspace #priceStrip,.map-workspace #demoSwitch {border:1px solid var(--glass-edge);border-radius:3px;background:var(--glass);color:var(--chart-ink);padding:6px 10px;min-height:36px}
 .map-workspace #localDesk button:disabled {opacity:.5}
 .map-workspace #localDesk .local-actions {display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 .map-workspace #priceStrip {position:absolute;top:178px;left:16px;max-width:calc(100% - 40px);z-index:610;font:12px var(--font-data)}
 .map-workspace #demoSwitch {color:var(--chart-ink);white-space:nowrap}
-.map-workspace #contactsPanel[hidden] {display:none}
 @media(max-width:700px) {
  .map-workspace #priceStrip {display:none}
  .map-workspace .more-sheet-body .scope-controls {flex-wrap:wrap}
@@ -135,36 +128,14 @@ html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh
   .map-workspace #orbitDesk :is(button,select,input:not([type=range])) {min-height:44px}
 }
 
-.map-workspace #localReports .local-block {border-top:1px solid var(--glass-edge);margin-top:12px}
 .map-workspace #localReports :is(.local-meta,.local-area,.local-synthetic) {display:block}
-.map-workspace #localReports :is(.local-meta,.local-note,.local-caveats,.local-empty) {font-size:13px;color:var(--chart-ink-soft)}
-.map-workspace #localReports .local-warning {margin:8px 0;color:var(--state-warn)}
-.map-workspace #localReports .local-notice {border:1px solid var(--glass-edge);padding:10px}
 .map-workspace #localReports a {display:inline}
-.map-workspace #localReports .local-counts {list-style:none;padding:0}
-.map-workspace #localReports .local-counts li {display:flex;justify-content:space-between;gap:12px}
-.map-workspace #localReports .local-bars {color:var(--chart-sounding);display:block}
-.map-workspace #localReports .local-total strong {font-size:22px}
 .map-workspace #localReports summary {padding-block:6px;cursor:pointer}
 .map-workspace #localReports :is(th,td):last-child {text-align:right}
 
-/* The two tables scroll independently on narrow screens. */
-#marketsDialog .market-split > section:last-child {grid-column:1/-1}
-#marketsDialog .market-split h3 {margin:0 0 8px}
-#marketsDialog [data-report-filters] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:end;gap:0 14px}
-#marketsDialog [data-report-count] {grid-column:1/-1;margin:0 0 12px}
-#marketsDialog :is(input,select) {box-sizing:border-box;min-width:0;max-width:100%;min-height:36px}
 #marketsDialog [data-published-chart] svg {display:block;color:var(--chart-sounding);width:100%}
-#marketsDialog .mkt-table {font-size:13px;border-collapse:collapse}
-#marketsDialog .mkt-table :is(td,th) {border-bottom:1px solid var(--glass-edge);padding:6px 4px;vertical-align:top}
 #marketsDialog .mkt-table td {white-space:nowrap}
-.map-workspace #marketsDialog .mkt-table button {padding:5px 7px}
 .map-workspace #marketsDialog .mkt-table button[aria-pressed="true"] {border-color:var(--hud);color:var(--hud)}
-.map-workspace #marketsDialog button:hover {border-color:var(--hud)}
-@media(max-width:700px) {
-  #marketsDialog {padding:16px}
-  .map-workspace #marketsDialog :is(button,select,input,summary) {min-height:44px}
-}
 
 /* Keep a city reference visible on the coarse offline map. */
 .map-workspace .leaflet-tooltip.city-reference {
@@ -178,22 +149,8 @@ html.light .map-workspace #orbitDesk [data-orbit-age]:not([data-orbit-age="fresh
   .map-workspace #eventDrawer #localDesk[open] {max-height:45dvh}
 }
 
-/* Give the rate chart its own column, even without an imported file. */
-#marketsDialog .market-split {grid-template-columns:minmax(0,1fr);gap:8px}
-#marketsDialog [data-published-rates] h3 {margin-block:0}
-#marketsDialog [data-published-rates] p {margin-block:6px}
 #marketsDialog :is([data-watchlist],[data-published-list],[data-published-chart],[data-price-chart]) {min-width:0;max-width:100%}
 #marketsDialog [data-published-chart]:not(:empty) {padding:12px;background:var(--glass);border:1px solid var(--glass-edge);border-radius:3px}
 @media(min-width:960px) {
-  #marketsDialog .market-split > section:first-child, #marketsDialog [data-published-rates] {
-    display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;align-items:start
-  }
-  #marketsDialog .market-split > section:first-child > :is(h3,p,details) {grid-column:1}
-  #marketsDialog .market-split > section:first-child > label {grid-column:2;grid-row:1/3;margin:0}
-  #marketsDialog .market-split > section:first-child > output {grid-column:2;grid-row:3}
-  #marketsDialog .market-split > section:first-child > select {grid-column:1/-1}
   #marketsDialog [data-watchlist], #marketsDialog [data-published-list] {grid-column:1}
-  #marketsDialog :is([data-price-chart],[data-published-chart]) {grid-column:2}
-  #marketsDialog [data-published-rates] > :is(h3,p) {grid-column:1/-1}
-  #marketsDialog [data-published-rates]:has([data-published-chart]:empty) [data-published-list] {grid-column:1/-1}
 }

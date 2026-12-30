@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {catalogPositions, solveTrack, TRACK_STEPS} from '../src/map/orbit.js';
 import {
-  GEO_CITIES, GEO_WATER, GEO_LABEL_CREDIT, GEO_LABEL_RANGES, declutter, labelMaxHeight, labelsForHeight, waterLabelText,
+  GEO_CITIES, GEO_WATER, GEO_LABEL_CREDIT, GEO_LABEL_RANGES, declutter, labelMaxHeight, waterLabelText,
 } from '../src/map/celestial-geography.js';
 import {
   DEFAULT_PLAYBACK_SPEED, FOLLOW_OFFSET_M, ORBIT_FOLLOW_EVENT, PLAYBACK_SPEEDS, advanceCursor, ageStyle, bearingDeg, clampCursor,
@@ -26,12 +26,11 @@ test('atlas labels are bounded, valid and thin out with altitude', () => {
   }
   assert.equal(new Set(GEO_CITIES.map((c) => c.name)).size, GEO_CITIES.length, 'no duplicate cities');
   assert.ok(GEO_LABEL_RANGES.city[1] > GEO_LABEL_RANGES.city[2] && GEO_LABEL_RANGES.city[2] > GEO_LABEL_RANGES.city[3]);
-  const whole = labelsForHeight(20_000_000).filter((l) => l.kind === 'city');
-  const regional = labelsForHeight(3_000_000).filter((l) => l.kind === 'city');
+  const whole = GEO_CITIES.filter((l) => labelMaxHeight(l) >= 20_000_000);
+  const regional = GEO_CITIES.filter((l) => labelMaxHeight(l) >= 3_000_000);
   assert.ok(whole.length > 10 && whole.length <= 25, `whole-Earth view keeps it readable (${whole.length})`);
   assert.equal(regional.length, GEO_CITIES.length);
-  assert.ok(labelsForHeight(60_000_000).length === 0, 'far out in space nothing is labelled');
-  assert.deepEqual(labelsForHeight(Number.NaN), [], 'a missing camera height shows nothing rather than guessing');
+  assert.ok([...GEO_CITIES, ...GEO_WATER].every((l) => labelMaxHeight(l) < 60_000_000), 'far out in space nothing is labelled');
   assert.match(GEO_LABEL_CREDIT, /Natural Earth \(public domain\)/);
   assert.equal(waterLabelText('Red Sea'), 'R E D   S E A');
 });

@@ -15,7 +15,9 @@ const { ALLOWED_PROXY_HOSTS } = await import('../src/live/feeds.js');
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/environment/${name}`, import.meta.url), 'utf8');
 const json = (name) => JSON.parse(fixture(name));
-const { ENVIRONMENT_PACK, ENVIRONMENT_HOSTS, ENVIRONMENT_IMAGE_HOSTS } = pack;
+const { ENVIRONMENT_PACK } = pack;
+const { STRICT_CSP } = await import('../src/security-headers.js');
+const allowed = (directive) => STRICT_CSP.match(new RegExp(`${directive} ([^;]*)`))[1].split(' ');
 const NOW = Date.parse('2026-12-17T13:30:00Z');
 
 beforeEach(() => clearLiveDeskCache());
@@ -33,7 +35,7 @@ test('importing the pack touches no network and lists 6 valid, off-by-default la
     assert.equal(d.static, true, d.id);
   }
   const raster = definitions.find((d) => d.kind === 'raster');
-  assert.equal(new URL(raster.tiles.url.replace('{z}', '1').replace('{x}', '1').replace('{y}', '1')).origin, ENVIRONMENT_IMAGE_HOSTS[0]);
+  assert.ok(allowed('img-src').includes(new URL(raster.tiles.url.replace('{z}', '1').replace('{x}', '1').replace('{y}', '1')).origin));
 });
 
 test('layers call only the listed hosts or the same-origin proxy, over https', async () => {
@@ -57,7 +59,7 @@ test('layers call only the listed hosts or the same-origin proxy, over https', a
       counts[d.id] = normalised.features.length;
     }
     assert.deepEqual(counts, { 'environment-aurora': 1, 'environment-tsunami': 1, 'environment-river-flood': 3, 'environment-buoys': 8, 'environment-aqhi-canada': 2 });
-    for (const origin of seen) assert.ok(origin === 'https://map.test' || ENVIRONMENT_HOSTS.includes(origin), `${origin} is missing from ENVIRONMENT_HOSTS`);
+    for (const origin of seen) assert.ok(origin === 'https://map.test' || allowed('connect-src').includes(origin), `${origin} is missing from connect-src`);
     globalThis.fetch = async () => ({ ok: false, status: 503 });
     await assert.rejects(() => definitions[0].load({}), /HTTP 503/);
   } finally { globalThis.fetch = realFetch; mock.timers.reset(); }

@@ -26,16 +26,6 @@ export function isStale(asOf, now, days) {
   return now - time > days * DAY;
 }
 
-export function ageText(asOf, now) {
-  const time = Date.parse(asOf);
-  if (!Number.isFinite(time)) return "age unknown";
-  const hours = (now - time) / 36e5;
-  if (hours < 0) return "dated in the future";
-  if (hours < 1) return "under an hour old";
-  if (hours < 48) return Math.round(hours) + " h old";
-  return Math.round(hours / 24) + " days old";
-}
-
 export const clockUtc = (time) => new Date(time).toISOString().slice(11, 16) + " UTC";
 
 export const STATE_LABELS = { loading: "Loading", ok: "Current", stale: "Stale", empty: "Empty", failed: "Failed", "needs-setup": "Needs setup", local: "Local" };

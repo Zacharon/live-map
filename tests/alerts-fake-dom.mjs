@@ -61,6 +61,7 @@ export class FakeNode {
   removeAttribute(name) { this.attributes.delete(name); }
   append(...nodes) { for (const node of nodes) { if (typeof node === 'string') { const t = new FakeNode('#text', this.ownerDocument); t._text = node; t.isText = true; t.parentNode = this; this.children.push(t); } else { node.parentNode?.children.splice(node.parentNode.children.indexOf(node), 1); node.parentNode = this; this.children.push(node); } } }
   replaceChildren(...nodes) { for (const child of this.children) child.parentNode = null; this.children = []; this._text = ''; this.append(...nodes); }
+  cloneNode() { const copy = new FakeNode(this.tagName, this.ownerDocument); copy._text = this._text; copy.isText = this.isText; for (const [key, value] of this.attributes) copy.setAttribute(key, value); copy.append(...this.children.map((child) => child.cloneNode())); return copy; }
   remove() { if (this.parentNode) { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; } }
   contains(node) { for (let n = node; n; n = n.parentNode) if (n === this) return true; return false; }
   closest(selector) { for (let n = this; n && n.tagName; n = n.parentNode) if (!n.isText && matches(n, selector)) return n; return null; }

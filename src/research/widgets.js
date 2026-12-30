@@ -18,7 +18,6 @@ const viaResearch = (api) => ({ ...api, client: api.research });
 const pct = (v, places = 1) => (isNum(v) ? fmt(v, places) + "%" : "Unknown");
 const money = (v) => (isNum(v) ? (v < 0 ? "-" : "") + "$" + valueText(Math.abs(v)) : "Unknown");
 const cellText = (v, unit) => (!isNum(v) ? "Unknown" : unit === "USD" ? money(v) : unit === "USD/shares" ? "$" + fmt(v, 2) : valueText(v));
-const retry = (api) => api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) api.refresh(); });
 
 /** Company picker shared by the company and insider widgets: search box plus results. */
 function pickerHtml(id, results, query) {
@@ -75,7 +74,6 @@ export const companyWidget = {
       if (v) { view = v; api.setOption("view", v); run(); }
       const s = e.target.closest("[data-span]")?.dataset.span;
       if (s && s !== span) { span = s; api.setOption("span", s); run(); }
-      if (e.target.closest("[data-retry]")) api.refresh();
     });
     wirePicker(api, (c) => { results = null; api.session.set("company", c); api.setOption("cik", c.cik); api.setOption("ticker", c.ticker); }, (q) => { query = q; }, (out) => {
       setup = out.setup || null; searchError = out.error || ""; results = out.results || null; run();
@@ -159,7 +157,6 @@ export const screenerWidget = {
     api.body.addEventListener("click", (e) => {
       const b = e.target.closest("[data-open]");
       if (b) { api.session.set("company", { cik: Number(b.dataset.open), ticker: "", name: b.dataset.name }); api.announce?.(b.dataset.name + " sent to Company financials and Insider filings."); }
-      if (e.target.closest("[data-retry]")) api.refresh();
     });
     run();
     return { refresh: run };
@@ -185,7 +182,6 @@ export const insidersWidget = {
       if (!api.body.querySelector("[data-search]")) api.body.insertAdjacentHTML("afterbegin", picker);
     };
     wirePicker(api, (c) => { results = null; api.session.set("company", c); api.setOption("cik", c.cik); api.setOption("ticker", c.ticker); }, (q) => { query = q; }, (out) => { setup = out.setup || null; searchError = out.error || ""; results = out.results || null; run(); });
-    retry(api);
     api.onDestroy(api.session.on("company", run));
     run();
     return { refresh: run };
@@ -216,6 +212,7 @@ export const macroWidget = {
   type: "macro", title: "Macro explorer", w: 8, h: 8, minW: 4, minH: 5,
   mount(api) {
     const o = api.options;
+    let model = null;
     let s = { source: o.source || "worldbank", series: o.series || "NY.GDP.MKTP.KD.ZG", countries: o.countries || "USA,CHN,DEU,JPN,GBR", from: o.from || "" };
     const defaults = { worldbank: ["NY.GDP.MKTP.KD.ZG", "USA,CHN,DEU,JPN,GBR"], eurostat: ["une_rt_m", "EA20,DE,FR,IT,ES"], bls: ["LNS14000000", "USA"] };
     const form = () => '<form class="mw-form rs-macro" data-macro><label>Source<select name="source">' + Object.entries(MACRO_SOURCES).map(([id, m]) => '<option value="' + id + '"' + (id === s.source ? " selected" : "") + ">" + esc(m.name) + "</option>").join("") + "</select></label>" +
@@ -230,14 +227,14 @@ export const macroWidget = {
       render: (d) => {
         const { dates, columns } = alignSeries(d.series.map((x) => ({ points: x.points.map((p) => ({ date: p.date, close: p.value })) })));
         const first = d.series[0];
-        const model = remember(api.body, { label: first.label + ", " + first.unit, dates, places: 2, panels: [{ height: 180, lines: d.series.map((x, i) => ({ name: x.countryName, values: columns[i] })) }] });
+        model = { label: first.label + ", " + first.unit, dates, places: 2, panels: [{ height: 180, lines: d.series.map((x, i) => ({ name: x.countryName, values: columns[i] })) }] };
         const latest = d.series.map((x) => { const p = lastKnown(x); return "<tr><th scope=\"row\">" + esc(x.countryName) + "</th><td>" + (p ? esc(valueText(p.value)) + (p.flag ? " <small>flag " + esc(p.flag) + "</small>" : "") : "Unknown") + "</td><td>" + esc(p?.date || "None") + "</td></tr>"; }).join("");
         const saved = d.snapshot ? '<p class="mw-warn" role="status">The World Bank did not answer. This is the saved copy downloaded on ' + esc(d.asOf) + ' (World Bank data last updated ' + esc(String(d.lastUpdated || "unknown")) + '), not live data. <button type="button" data-retry>Retry</button></p>' : "";
         return form() + saved + "<h4>" + esc(first.label) + ' <small>' + esc(first.unit) + "</small></h4>" + chartMarkup(model) +
           '<table class="mw-table"><thead><tr><th scope="col">Country</th><th scope="col">Latest value</th><th scope="col">Period</th></tr></thead><tbody>' + latest + "</tbody></table>" +
           '<p class="mw-note">' + esc(MACRO_SOURCES[d.sourceId].attribution) + " " + link(MACRO_SOURCES[d.sourceId].licenseUrl, "Terms") + (d.snapshot ? ". Saved copy of " + esc(d.asOf) : d.asOf ? ". Source updated " + esc(String(d.asOf).slice(0, 10)) : "") + (d.sourceId === "eurostat" ? '. A flag "e" means estimated, "p" provisional, as Eurostat marks them' : "") + ". Gaps are gaps, not zeros.</p>";
       },
-      after: () => bindChart(api.body, lastModel(api.body)),
+      after: () => bindChart(api.body, model),
     }).then(() => { if (!api.body.querySelector("[data-macro]")) api.body.insertAdjacentHTML("afterbegin", form()); });
     api.body.addEventListener("change", (e) => {
       if (e.target.name !== "source") return;
@@ -254,15 +251,10 @@ export const macroWidget = {
       for (const k of ["source", "series", "countries", "from"]) api.setOption(k, s[k]);
       run();
     });
-    retry(api);
     run();
     return { refresh: run };
   },
 };
-// The last chart model drawn in a widget body, so the crosshair can be bound after render.
-const MODELS = new WeakMap();
-function lastModel(root) { return MODELS.get(root) || { dates: [], panels: [] }; }
-function remember(root, model) { MODELS.set(root, model); return model; }
 
 // ---------------- Chart studies ----------------
 export const studyWidget = {
@@ -335,7 +327,6 @@ export const studyWidget = {
         }
         model = { label: s.symbol + " with studies", dates, places: closes.some((v) => v < 10) ? 4 : 2, panels: [{ height: 190, lines: priceLines }, ...lower] };
       }
-      remember(api.body, model);
       api.body.innerHTML = formHtml + chartMarkup(model) + '<ul class="rs-notes">' + notes.map((n) => "<li>" + esc(n) + "</li>").join("") + "<li>Studies describe past prices. They are not signals or advice.</li></ul>";
       bindChart(api.body, model);
       api.status({ state: main.stale ? "stale" : s.source === "file" ? "local" : "ok", source: main.source, asOf: main.asOf });
@@ -356,7 +347,6 @@ export const studyWidget = {
       s = { ...s, source: e.target.value, symbol: "" };
       run();
     });
-    retry(api);
     api.onDestroy(api.session.on("closes", run));
     run();
     return { refresh: run };

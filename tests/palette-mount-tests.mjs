@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommands } from '../src/agent/commands.js';
-import { mountPalette, open as openPalette, RECENT_KEY } from '../src/palette/index.js';
+import { mountPalette, RECENT_KEY } from '../src/palette/index.js';
 import { press, withDom } from './alerts-fake-dom.mjs';
 
 const memory = () => { const data = new Map(); return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); return true; }, data }; };
@@ -45,12 +45,9 @@ test('Alt+P opens it, Ctrl+Shift+P does not, and focus goes to the combobox', as
   });
 });
 
-test('the exported open() and a [data-palette-open] button also open it', async () => {
+test('a [data-palette-open] button also opens it', async () => {
   await withDom(async (dom) => {
-    const { dialog, palette } = setup(dom);
-    openPalette();
-    assert.equal(dialog.open, true);
-    palette.close();
+    const { dialog } = setup(dom);
     const button = dom.doc.createElement('button');
     button.setAttribute('data-palette-open', '');
     dom.doc.body.append(button);

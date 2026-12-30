@@ -25,7 +25,6 @@ html.light .mw {
 .mw button, .mw select, .mw input, .mw textarea {font:inherit;color:var(--mw-ink);background:var(--mw-raise);border:1px solid var(--mw-rule-strong);border-radius:3px}
 .mw button {padding:4px 10px;min-height:30px;cursor:pointer}
 .mw button:hover {border-color:var(--mw-aqua);background:var(--mw-hover)}
-.mw button:disabled {opacity:.42;cursor:not-allowed}
 .mw button[aria-pressed=true], .mw button[aria-selected=true] {background:var(--mw-sel);border-color:var(--mw-sel);color:var(--mw-on-sel)}
 .mw input, .mw select {min-height:30px;padding:3px 8px}
 .mw textarea {width:100%;padding:8px}
@@ -213,4 +212,3 @@ html.light .mw {
   .mw-tools button {min-width:44px;min-height:44px;padding:0 8px;font-size:13px}
   .mw-grip {width:28px;height:28px}
 }
-@media (prefers-reduced-motion: reduce) {.mw *, .mw *::before, .mw *::after {transition:none !important;animation:none !important;scroll-behavior:auto !important}}

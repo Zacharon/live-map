@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {
   loadFollow, saveFollow, addFollow, removeFollow, followIdFrom, cleanFollow, createFollowMonitor, inBounds, emptyFollow, FOLLOW_KEY, FOLLOW_LIMIT,
 } from '../src/traffic/follow.js';
-import {onAlert, emitAlert, alertListenerCount} from '../src/traffic/alert-bus.js';
+import {onAlert, emitAlert} from '../src/traffic/alert-bus.js';
 
 const NOW = Date.parse('2026-12-17T09:00:00Z');
 const memoryStorage = () => {
@@ -120,7 +120,6 @@ test('alert bus delivers frozen copies and survives a throwing listener', () => 
   offBad();
   emitAlert({type: 'quiet'});
   assert.equal(got.length, 1);
-  assert.equal(alertListenerCount(), 0);
   assert.throws(() => onAlert('nope'), TypeError);
 });
 

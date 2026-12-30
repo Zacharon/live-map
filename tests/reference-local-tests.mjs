@@ -43,7 +43,6 @@ function fakeRoot() {
     removeEventListener(type) { listeners.delete(type); },
     dispatchEvent(event) { dispatched.push(event); return true; },
     fire(type, event) { listeners.get(type)?.(event); },
-    listenerCount: () => listeners.size,
   };
 }
 const target = (attribute, dataset, extra = {}) => ({ dataset, closest: (selector) => (selector.includes(attribute) ? target(attribute, dataset, extra) : null), ...extra });
@@ -156,12 +155,8 @@ test('choosing a report dispatches live-map-local-inspect from the root with the
   assert.deepEqual(event.detail, { id: 'nws-alerts:a' });
   assert.match(host.innerHTML, /data-local-inspect="nws-alerts:a" aria-current="true"/, 'the open report is marked');
   assert.doesNotMatch(host.innerHTML, /data-local-inspect="usgs:1" aria-current/);
-  update.setActive(null);
-  assert.doesNotMatch(host.innerHTML, /aria-current/);
   host.fire('click', { target: { closest: () => null } });
   assert.equal(host.dispatched.length, 1, 'a click elsewhere in the desk inspects nothing');
-  update.destroy();
-  assert.equal(host.listenerCount(), 0);
 });
 
 test('tabs switch by click and by arrow, Home and End keys, and keep the choice across city changes', () => {

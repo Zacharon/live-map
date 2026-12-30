@@ -1,10 +1,8 @@
 /* Lane W: forecast panel, map canvas and point chart. Scoped under .forecast-panel and the
-   forecast map classes. Colours come from chart-tokens.css, so the light chart theme and the
+   forecast map classes. The rules it shares with .weather-panel are in weather.css.
+   Colours come from chart-tokens.css, so the light chart theme and the
    dark sensor theme both apply. */
 
-.forecast-panel { display: grid; gap: 10px; padding: 12px; color: var(--text, #12304a); background: var(--panel, #fafcfb); font-family: var(--font-body, sans-serif); font-size: 14px; line-height: 1.4; max-width: 100%; box-sizing: border-box; }
-.forecast-panel * { box-sizing: border-box; }
-.forecast-panel .forecast-title { margin: 0; font-family: var(--font-display, sans-serif); font-size: 17px; }
 .forecast-panel .forecast-subtitle { margin: 0; font-size: 15px; }
 .forecast-panel .forecast-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .forecast-panel .forecast-field { font-weight: 700; }
@@ -13,37 +11,22 @@
 .forecast-panel .forecast-units button:last-child { border-radius: 0 var(--radius, 4px) var(--radius, 4px) 0; border-left: 0; }
 .forecast-panel button,
 .forecast-panel select { min-height: 44px; min-width: 44px; padding: 4px 10px; border: 1px solid var(--chart-rule-strong, #64808d); border-radius: var(--radius, 4px); background: var(--surface-input, #fdfefd); color: var(--text, #12304a); font: inherit; cursor: pointer; max-width: 100%; }
-.forecast-panel button[aria-pressed="true"] { background: var(--selection, #d3e6ea); font-weight: 700; }
-.forecast-panel button:disabled { cursor: not-allowed; opacity: 0.6; }
-.forecast-panel button:focus-visible,
-.forecast-panel select:focus-visible,
-.forecast-panel input:focus-visible,
-.forecast-panel summary:focus-visible { outline: 3px solid var(--chart-overprint, #a1125e); outline-offset: 2px; }
 .forecast-panel input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent, #0e5a82); }
 .forecast-panel input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent, #0e5a82); }
 .forecast-panel .forecast-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
-.forecast-panel .forecast-check[hidden],
-.forecast-panel .forecast-body[hidden],
-.forecast-panel .forecast-error[hidden],
-.forecast-panel button[hidden] { display: none; }
 .forecast-panel .forecast-body { display: grid; gap: 6px; padding: 8px 10px 10px; border: 1px solid var(--line, #b7c9ce); border-radius: var(--radius-panel, 6px); }
-.forecast-panel .forecast-timeline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .forecast-panel .forecast-valid { margin: 0; font-family: var(--font-data, monospace); font-size: 13px; font-weight: 700; }
 .forecast-panel .forecast-run { margin: 0; font-size: 12.5px; color: var(--muted, #445d6e); }
 .forecast-panel .forecast-run[data-state="stale"] { color: var(--state-warn, #744900); background: var(--state-warn-bg, #f8e8c4); padding: 2px 6px; border-radius: var(--radius, 4px); font-weight: 700; }
 .forecast-panel .forecast-note,
 .forecast-panel .forecast-unit { margin: 0; font-size: 12.5px; color: var(--muted, #445d6e); }
 .forecast-panel .forecast-probe { margin: 0; font-family: var(--font-data, monospace); font-size: 13px; }
-.forecast-panel .forecast-error { margin: 0; color: var(--state-down, #a1231b); background: var(--state-down-bg, #f9dfdb); padding: 4px 8px; border-radius: var(--radius, 4px); font-size: 13px; }
 .forecast-panel .forecast-opacity { display: grid; gap: 2px; font-size: 13px; }
 .forecast-panel .forecast-ramp { height: 14px; border-radius: 2px; border: 1px solid var(--chart-rule-strong, #64808d); background-color: var(--surface-input, #fdfefd); }
-.forecast-panel .forecast-ramp-ticks { display: flex; justify-content: space-between; font-family: var(--font-data, monospace); font-size: 12px; color: var(--muted, #445d6e); }
 .forecast-panel .forecast-point { display: grid; gap: 6px; padding-top: 4px; border-top: 1px solid var(--line, #b7c9ce); }
 .forecast-panel .forecast-sources summary,
 .forecast-panel .forecast-table-wrap summary,
 .forecast-panel .forecast-nws-details summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
-.forecast-panel .forecast-sources ul { margin: 6px 0; padding-left: 18px; font-size: 12.5px; }
-.forecast-panel a { color: var(--chart-sounding, #0e5a82); }
 
 /* Point chart */
 .forecast-panel .forecast-chart { display: block; width: 100%; height: auto; font-family: var(--font-data, monospace); }

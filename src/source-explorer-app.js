@@ -327,15 +327,6 @@ document.addEventListener("click", (event) => {
   if (event.target.closest("#sourceRetry")) loadSources();
 });
 
-document.addEventListener("keydown", (event) => {
-  const card = event.target.closest("[data-source-id]");
-  if (!card || !["Enter", " "].includes(event.key)) return;
-  event.preventDefault();
-  state.selectedId = card.dataset.sourceId;
-  render({ historyMode: "push", scrollSelected: true });
-  sheet.open();
-});
-
 window.addEventListener("popstate", () => {
   sheet.close();
   render({ readLocation: true, scrollSelected: true });

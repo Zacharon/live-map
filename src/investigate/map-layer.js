@@ -3,18 +3,10 @@
 // Drawing a box: tap or click two opposite corners. Escape cancels. "Use current view" is the
 // keyboard way to select.
 
+import { h } from './dom.js';
 import { wrapLongitudes } from './items.js';
 
 const MAX_MARKS = 600;
-
-function tooltipContent(text) {
-  if (globalThis.document?.createElement) {
-    const span = globalThis.document.createElement('span');
-    span.textContent = text;
-    return span;
-  }
-  return String(text ?? '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
-}
 
 export function createMapLayer({ map, L }) {
   if (!map || !L) {
@@ -43,7 +35,7 @@ export function createMapLayer({ map, L }) {
         bubblingMouseEvents: false,
         keyboard: false,
       });
-      mark.bindTooltip(tooltipContent(`${item.title}${approximate ? ' (approximate place)' : ''}`), { direction: 'top', sticky: false });
+      mark.bindTooltip(h('span', { text: `${item.title}${approximate ? ' (approximate place)' : ''}` }), { direction: 'top', sticky: false });
       mark.on('click', () => onPick?.(item.uid));
       group.addLayer(mark);
       if (item.uid === focusUid && item.precision?.radiusKm) {

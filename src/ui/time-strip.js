@@ -3,20 +3,14 @@
 // screen readers work without extra code. The bars behind it are a picture. The date beside it moves the
 // whole strip to a past week, which comes from the published archive.
 import { timeBins } from './near-model.js';
+import { shape } from './report-list.js';
 
-const NS = 'http://www.w3.org/2000/svg';
 const HOUR = 3600000;
 const HOURS = 168;
 const BINS = 56;
 const TALL = 40;
 const SWEEP_MS = 14000;
 const STACK = ['critical', 'high', 'medium', 'low', 'unknown'];
-
-const shape = (tag, attributes) => {
-  const node = document.createElementNS(NS, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
-  return node;
-};
 
 
 const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;

@@ -31,72 +31,49 @@ function call(id, wireName, rawArguments, index) {
   return { id: typeof id === 'string' && id ? id.slice(0, 80) : `call-${index + 1}`, name, input, error };
 }
 
-// ---- OpenAI-compatible chat completions (also Ollama /v1 and most local servers) ----
+const wireTools = tools => tools.map(tool => ({ type: 'function', function: { name: toWireName(tool.name), description: tool.description, parameters: tool.input } }));
 
-export function toOpenAI({ system, messages, tools }) {
+// The two chat formats differ only in how a tool call and a tool result are written.
+function toChat({ system, messages, tools }, writeCall, resultKey) {
   const out = [{ role: 'system', content: system }];
   for (const message of messages) {
     if (message.role === 'user') out.push({ role: 'user', content: message.text });
     else if (message.role === 'assistant') {
       const entry = { role: 'assistant', content: message.text || '' };
-      if (message.toolCalls?.length) entry.tool_calls = message.toolCalls.map(item => ({ id: item.id, type: 'function', function: { name: toWireName(item.name), arguments: JSON.stringify(item.input ?? {}) } }));
+      if (message.toolCalls?.length) entry.tool_calls = message.toolCalls.map(writeCall);
       out.push(entry);
     } else if (message.role === 'tool') {
-      for (const result of message.results) out.push({ role: 'tool', tool_call_id: result.id, content: result.content });
+      for (const result of message.results) out.push({ role: 'tool', ...resultKey(result), content: result.content });
     }
   }
-  return {
-    messages: out,
-    tools: tools.map(tool => ({ type: 'function', function: { name: toWireName(tool.name), description: tool.description, parameters: tool.input } })),
-  };
+  return { messages: out, tools: wireTools(tools) };
 }
 
-export function fromOpenAI(body) {
-  const choice = body?.choices?.[0];
-  const message = choice?.message;
+function fromChat(message, input, output, stop) {
   if (!message) return { error: 'The model returned no message' };
   const toolCalls = (Array.isArray(message.tool_calls) ? message.tool_calls : []).slice(0, 8)
     .map((item, index) => call(item?.id, item?.function?.name, item?.function?.arguments, index));
-  return {
-    text: typeof message.content === 'string' ? message.content : '',
-    toolCalls,
-    usage: { input: Number(body.usage?.prompt_tokens) || 0, output: Number(body.usage?.completion_tokens) || 0 },
-    stop: choice.finish_reason || null,
-  };
+  return { text: typeof message.content === 'string' ? message.content : '', toolCalls, usage: { input: Number(input) || 0, output: Number(output) || 0 }, stop: stop || null };
+}
+
+// ---- OpenAI-compatible chat completions (also Ollama /v1 and most local servers) ----
+
+export const toOpenAI = request => toChat(request,
+  item => ({ id: item.id, type: 'function', function: { name: toWireName(item.name), arguments: JSON.stringify(item.input ?? {}) } }),
+  result => ({ tool_call_id: result.id }));
+
+export function fromOpenAI(body) {
+  const choice = body?.choices?.[0];
+  return fromChat(choice?.message, body?.usage?.prompt_tokens, body?.usage?.completion_tokens, choice?.finish_reason);
 }
 
 // ---- Ollama native /api/chat ----
 
-export function toOllama({ system, messages, tools }) {
-  const out = [{ role: 'system', content: system }];
-  for (const message of messages) {
-    if (message.role === 'user') out.push({ role: 'user', content: message.text });
-    else if (message.role === 'assistant') {
-      const entry = { role: 'assistant', content: message.text || '' };
-      if (message.toolCalls?.length) entry.tool_calls = message.toolCalls.map(item => ({ function: { name: toWireName(item.name), arguments: item.input ?? {} } }));
-      out.push(entry);
-    } else if (message.role === 'tool') {
-      for (const result of message.results) out.push({ role: 'tool', tool_name: toWireName(result.name), content: result.content });
-    }
-  }
-  return {
-    messages: out,
-    tools: tools.map(tool => ({ type: 'function', function: { name: toWireName(tool.name), description: tool.description, parameters: tool.input } })),
-  };
-}
+export const toOllama = request => toChat(request,
+  item => ({ function: { name: toWireName(item.name), arguments: item.input ?? {} } }),
+  result => ({ tool_name: toWireName(result.name) }));
 
-export function fromOllama(body) {
-  const message = body?.message;
-  if (!message) return { error: 'The model returned no message' };
-  const toolCalls = (Array.isArray(message.tool_calls) ? message.tool_calls : []).slice(0, 8)
-    .map((item, index) => call(item?.id, item?.function?.name, item?.function?.arguments, index));
-  return {
-    text: typeof message.content === 'string' ? message.content : '',
-    toolCalls,
-    usage: { input: Number(body.prompt_eval_count) || 0, output: Number(body.eval_count) || 0 },
-    stop: body.done_reason || null,
-  };
-}
+export const fromOllama = body => fromChat(body?.message, body?.prompt_eval_count, body?.eval_count, body?.done_reason);
 
 // ---- Anthropic Messages API ----
 

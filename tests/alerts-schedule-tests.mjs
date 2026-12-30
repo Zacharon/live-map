@@ -77,19 +77,15 @@ test('a burst of alerts gives one flush', () => {
   assert.equal(clock.timers.length, 2, 'a later alert starts a new batch');
 });
 
-test('flushNow and cancel', () => {
+test('cancel drops what was waiting', () => {
   const clock = fakeTimers();
   const flushes = [];
   const batcher = createBatcher({ flush: (items) => flushes.push(items.length), setTimer: clock.setTimer, clearTimer: clock.clearTimer });
   batcher.add({ id: 'a' });
-  batcher.flushNow();
-  assert.deepEqual(flushes, [1]);
-  assert.equal(clock.timers[0].cleared, true);
-  batcher.add({ id: 'b' });
   batcher.cancel();
-  assert.equal(batcher.size(), 0);
-  batcher.flushNow();
-  assert.deepEqual(flushes, [1], 'nothing left to send');
+  assert.equal(clock.timers[0].cleared, true);
+  clock.timers[0].fn();
+  assert.deepEqual(flushes, [], 'nothing left to send');
 });
 
 test('one notification text covers a batch', () => {

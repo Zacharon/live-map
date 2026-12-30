@@ -53,11 +53,6 @@
 .map-workspace .leaflet-control-attribution{ background:var(--glass); }
 :root:not(.light) .leaflet-tooltip,:root:not(.light) .leaflet-popup-content-wrapper,:root:not(.light) .leaflet-popup-tip{ background:var(--chart-sheet); color:var(--chart-ink); border-color:var(--chart-rule-strong); }
 
-/* Small labels are plain words in the body face. */
-.map-workspace .map-context .context-kicker,
-.map-workspace .eyebrow,
-.map-workspace .workspace-presets .preset-label{ font-family:inherit; letter-spacing:0; text-transform:none; color:var(--chart-ink-soft); font-size:.8125rem; font-weight:400; }
-
 /* The theme switch is visible again: it now toggles sensor and chart looks. Phones and tablets use the Tools menu copy. */
 .map-workspace .tools-menu .tools-theme{ display:none; }
 .map-workspace #themeToggle{ display:inline-flex; align-items:center; min-height:36px; padding:0 12px; border:1px solid var(--chart-rule-strong); border-radius:var(--radius); background:transparent; color:var(--chart-ink); font-size:.8125rem; }

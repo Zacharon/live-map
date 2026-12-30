@@ -46,7 +46,6 @@ export const state = {
   leftDrawerOpen: workspaceStorage.getItem("live-map-left-drawer-v1") === "open",
   rightDrawerOpen: allowedParam(params, "view", ACTIVE_AREAS, "explore") === "latest-intelligence" || workspaceStorage.getItem("live-map-right-drawer-v1") !== "closed",
   selectedPreset: storedPreset && /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(storedPreset) ? storedPreset : "explore",
-  onboardingComplete: workspaceStorage.getItem("live-map-onboarding-v1") === "done",
   tracking: {
     aircraft: readMapView(params).aircraft,
     vessels: readMapView(params).vessels,
@@ -66,23 +65,20 @@ export const state = {
   categoriesByDashboard: new Map(),
   severitiesByDashboard: new Map(),
   queryByDashboard: new Map(),
+  domainsByDashboard: new Map(),
+  recordKindsByDashboard: new Map(),
   hours: [24,72,168,720].includes(Number(params.get('hours'))) ? Number(params.get('hours')) : 168,
   sort: allowedParam(params, "sort", SORT_IDS, "highest-severity"),
   groupBy: allowedParam(params, "group", GROUP_IDS, "domain"),
   cardMode: allowedParam(params, "cards", CARD_MODES, "compact"),
   lastLoaded: null,
-  sources: [],
   sourceStatus: {},
-  domainSourceStatus: {},
   providerResults: [],
   systemStatus: "unknown",
   errors: [],
   apiStatus: "idle",
   apiFailure: null,
-  retryDelayMs: 0,
   nextRetryAt: null,
-  countDebug: {},
-  visibleMapEvents: 0,
   mapHealth: null,
   mapMode: readMapView(params).mapMode,
   ciiVisible: false,
@@ -103,11 +99,9 @@ export const state = {
   selectedCountryIso3: countryParam(params, "country", countryByCode) || null,
   sessionAlertHistory: [],
   collapsedGroups: new Set(safeJsonArray(workspaceStorage.getItem("live-map-collapsed-groups-v1"))),
-  incidents: [],
   observations: [],
   storylines: [],
   storyPlaceIso3: null,
-  observationSummary: {},
 };
 
 export function dashboardFilters(dashboardId = state.dashboard) {
@@ -120,11 +114,9 @@ export function dashboardFilters(dashboardId = state.dashboard) {
   if (!state.queryByDashboard.has(dashboardId)) {
     state.queryByDashboard.set(dashboardId, dashboardId === state.dashboard ? urlValue("q", "") : "");
   }
-  if (!state.domainsByDashboard) state.domainsByDashboard = new Map();
   if (!state.domainsByDashboard.has(dashboardId)) {
     state.domainsByDashboard.set(dashboardId, dashboardId === state.dashboard ? urlList("domains") : new Set());
   }
-  if (!state.recordKindsByDashboard) state.recordKindsByDashboard = new Map();
   if (!state.recordKindsByDashboard.has(dashboardId)) {
     state.recordKindsByDashboard.set(dashboardId, dashboardId===state.dashboard ? listParam(params,'records',['event','observation','discovery-lead','moving-object']) : new Set());
   }
@@ -188,9 +180,7 @@ export function setDashboard(dashboardId) {
 export function resetDashboardFilters(dashboardId = state.dashboard) {
   state.categoriesByDashboard.set(dashboardId, new Set(Object.keys(CATEGORIES)));
   state.severitiesByDashboard.set(dashboardId, new Set(Object.keys(SEVERITIES)));
-  if (!state.domainsByDashboard) state.domainsByDashboard = new Map();
   state.domainsByDashboard.set(dashboardId, new Set());
-  if (!state.recordKindsByDashboard) state.recordKindsByDashboard = new Map();
   state.recordKindsByDashboard.set(dashboardId, new Set());
   state.queryByDashboard.set(dashboardId, "");
   syncUrlState();

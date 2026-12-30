@@ -98,7 +98,6 @@ export const quotesWidget = {
       if (!list.length || list.length > 8 || list.some((x) => !/^[A-Z][A-Z0-9.-]{0,9}$/.test(x))) { api.announce("Use up to 8 symbols such as AAPL, MSFT."); return; }
       symbols = list.join(","); api.setOption("symbols", symbols.slice(0, 40)); run();
     });
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) api.refresh(); });
     run();
     return { refresh: run };
   },
@@ -127,7 +126,6 @@ export const heatmapWidget = {
         '<p class="mw-note">Universe: ' + esc(parts.join(", ")) + ". Equal tiles, coloured by the latest change; grey means the change is unknown. There are no stock or index quotes and no market-cap weights, so this is not a market map.</p>";
       api.status({ state: failed ? "stale" : "ok", source: { name: "ECB reference rates via Frankfurter, public crypto, your file" }, asOf });
     };
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) run(); });
     api.onDestroy(api.session.on("closes", run));
     run();
     return { refresh: run };
@@ -147,7 +145,6 @@ export const moversWidget = {
       api.body.innerHTML = list("Gainers", gainers) + list("Losers", losers) + '<p class="mw-note">Ranked among ' + total + " instruments (" + esc(parts.join(", ")) + ")" + (unknown ? "; " + unknown + " with no previous value are left out, not counted as zero" : "") + ". Currencies move against the euro. Stocks are not covered.</p>";
       api.status({ state: failed ? "stale" : "ok", source: { name: "ECB reference rates via Frankfurter, public crypto, your file" }, asOf });
     };
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) run(); });
     api.onDestroy(api.session.on("closes", run));
     run();
     return { refresh: run };
