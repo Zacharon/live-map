@@ -18,7 +18,6 @@ Open work only. Take one item, keep it small, and delete it here in the pull req
 - Make `scripts/guard.mjs` see a second `.oxlintrc.json` and the ways to skip a test that it misses. Needs the owner's label.
 - Let `.github/workflows/cloudflare-validation.yml` fail when the bundle fails. A failure whose text contains "login" passes today. Needs the owner's label.
 - `src/ingestion/worker-handlers.js` retries a job when no database is set. Accept the message and log the reason instead.
-- Use one guard for public requests: `guardPublicApiRequest` in `netlify/functions/lib/response.mjs` repeats `guardApiRequest` in `src/api/rate-limit.js`.
 - Load `synthetic-chokepoint-scenario.js` only for the demo. `src/app-controller.js` loads it for every visitor.
 - Weather warnings cover US places only. Another country needs a free official source with real warning areas.
 - Draw story counts on the 3D globe too ([OPEN_INTEL_ROADMAP.md](OPEN_INTEL_ROADMAP.md)).

@@ -30,7 +30,6 @@ export function briefEvent(event) {
 }
 
 export function briefPayload(payload) {
-  if (payload.fields === "brief") return payload;
   const events = [];
   /** @type {Record<string, number>} */
   const unplaced = {};
@@ -80,13 +79,4 @@ export function shapedPayload(searchParams, payload) {
     case "workspace": return workspacePayload(payload);
     default: return payload;
   }
-}
-
-/** For a caller that holds a finished response. Errors and answers already cut pass through unchanged. */
-export async function withBriefOption(request, response) {
-  if (response.status !== 200 || request.method !== "GET") return response;
-  if (new URL(request.url).searchParams.get("fields") !== "brief") return response;
-  const headers = new Headers(response.headers);
-  headers.delete("content-length");
-  return new Response(JSON.stringify(briefPayload(await response.json())), { status: 200, headers });
 }

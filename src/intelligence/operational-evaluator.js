@@ -5,11 +5,10 @@
  * substitutes for those fields.
  */
 
-import { CHOKEPOINT_STATUSES, STRATEGIC_CHOKEPOINTS } from "../data/strategic-chokepoints.js";
+import { STRATEGIC_CHOKEPOINTS } from "../data/strategic-chokepoints.js";
 import { MASTER_SOURCE_REGISTRY } from "../sources/master-source-registry.js";
 import {
   DIMENSION_IDS,
-  EVIDENCE_RANKS,
   OPERATIONAL_STATES,
   createAssessmentRecord,
   recordsKnownBy,
@@ -27,7 +26,6 @@ const NOT_A_CLOSURE_RE = /(?:\b(?:not|never|no|without)|n['’]t)\s+(?:(?:a|any|
 const statesClosure = (text) => CLOSURE_RE.test(String(text).replace(NOT_A_CLOSURE_RE, " "));
 const DISRUPT_RE = /\b(disrupt(?:ed|ion)?|suspend(?:ed)?|blocked|halt(?:ed|ing)?|restricted|restriction|rerout(?:ed|ing)?|closed|closure)\b/i;
 const DIPLOMACY_RE = /\b(ceasefire|agreement|accord|talks|diplomatic|negotiat)/i;
-const LEGACY_STATUSES = [...CHOKEPOINT_STATUSES, "restricted", "recovering"];
 
 function utcDay(value) {
   const time = new Date(value).getTime();
@@ -60,11 +58,7 @@ function sourceRetired(record) {
   return record?.freshnessPolicy === "source-invalidated" || record?.freshnessPolicy === "source-aged-out";
 }
 
-export function compareThroughputRecords(observation, baseline, options = {}) {
-  return comparableThroughput(observation, baseline, options);
-}
-
-function comparableThroughput(observation, baseline, { now = Date.now(), sourceStatus = {} } = {}) {
+export function compareThroughputRecords(observation, baseline, { now = Date.now(), sourceStatus = {} } = {}) {
   if (!observation || !baseline) return { comparable: false, reason: "missing-observation-or-baseline" };
   if (sourceRetired(observation) || sourceRetired(baseline)) return { comparable: false, reason: "source-retired" };
   for (const record of [observation, baseline]) {
@@ -236,7 +230,7 @@ function buildDailyPairs(records, chokepointId, options = {}) {
     const day = observation.extra?.day || utcDay(observation.observedAt);
     if (!day) continue;
     const baseline = baselineByDay.get(day) || baselines.find((item) => item.extra?.version && item.extra.version === observation.extra?.baselineVersion) || baselines[0];
-    const comparability = comparableThroughput(observation, baseline, options);
+    const comparability = compareThroughputRecords(observation, baseline, options);
     days.set(day, {
       day,
       traffic: comparability.comparable ? Number(observation.value) : null,
@@ -336,9 +330,6 @@ function evaluateDimensions(records, { now, dailyPairs, policy }) {
     };
   }
 
-  for (const id of DIMENSION_IDS) {
-    if (!dimensions[id]) dimensions[id] = dimensionUnknown(id, "unconfigured");
-  }
   return dimensions;
 }
 
@@ -506,9 +497,6 @@ function operationalFromDimensions(dimensions, restrictions, rank, { sourceStatu
   if (dimensions.throughput.state === "normal" && dimensions.physicalAccess.state === "normal") {
     return { value: "normal", reasons: ["positive current operational evidence for claimed scope"] };
   }
-  if (dimensions.throughput.state === "improving" || dimensions.physicalAccess.state === "improving") {
-    return { value: "recovering", reasons: ["improving operational dimension without verified normalization"] };
-  }
   if (!caveats.length && rank.value === "insufficient") {
     return { value: "unknown", reasons: ["no qualifying operational evidence; unknown is valid"] };
   }
@@ -576,13 +564,6 @@ export function evaluateChokepointOperations({
   ];
   const throughputEvidence = active.filter((record) => record.evidenceKind === "throughput-measurement");
   const positiveOperational = throughputEvidence.length > 0 || restrictions.length > 0 || active.some((record) => record.evidenceKind === "official-notice" && isAuthoritativeSource(record, sourceRegistry));
-  if (!positiveOperational && operational.value === "normal") {
-    operational.value = "unknown";
-    operational.reasons = ["no qualifying operational evidence; normal requires positive current evidence"];
-  }
-  const attention = rank.value === "insufficient" && operational.value === "unknown" && !combined.length
-    ? "unknown"
-    : operational.value;
   const legacyStatus = OPERATIONAL_STATES.includes(operational.value) ? operational.value : "unknown";
   const related = correlations.filter((item) => item.chokepointId === chokepoint.id);
   const topEvents = related.slice(0, 5).map((item) => {
@@ -642,9 +623,6 @@ export function evaluateChokepointOperations({
       : [],
     assessment,
     positiveOperationalEvidence: positiveOperational,
-    attentionStatus: attention,
-    EVIDENCE_RANKS,
-    LEGACY_STATUSES,
   };
 }
 
@@ -672,5 +650,3 @@ export function invalidateDerivedClaim(claim, sourceRevision) {
   }
   return { valid: true, reason: "inputs-unchanged" };
 }
-
-export { LEGACY_STATUSES };

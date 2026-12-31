@@ -1,18 +1,6 @@
 import { withSecurityHeaders } from "./security-headers.js";
 import { guardApiRequest } from "./api/rate-limit.js";
 
-function installCloudflareEnv(env) {
-  if (!env || typeof env !== "object") return;
-  const currentProcess = globalThis.process || {};
-  globalThis.process = {
-    ...currentProcess,
-    env: {
-      ...currentProcess.env,
-      ...env,
-    },
-  };
-}
-
 function jsonResponse(payload, status = 200) {
   return Response.json(payload, {
     status,
@@ -24,7 +12,6 @@ function jsonResponse(payload, status = 200) {
 }
 
 async function eventsResponse(request, env) {
-  installCloudflareEnv(env);
   const { createEventsResponse } = await import("./api/events-response.js");
   return createEventsResponse(request, {
     env,
@@ -38,7 +25,6 @@ async function sourcesResponse(request) {
 }
 
 async function providerHealthResponse(request, env) {
-  installCloudflareEnv(env);
   const { createProviderHealthResponse } = await import("./api/provider-health-response.js");
   return createProviderHealthResponse(request, {
     env,

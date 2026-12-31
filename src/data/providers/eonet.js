@@ -1,6 +1,7 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { averagePoint } from "./geometry-point.js";
 import { SourceTooLargeError } from "./source-body.js";
-import { requireList } from "../../events/value-semantics.js";
+import { normalizeAll, requireList } from "../../events/value-semantics.js";
 
 export function eonetUrl(days) {
   return `https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=${days}&limit=250`;
@@ -15,39 +16,7 @@ function eonetCategory(categories = []) {
   return "other";
 }
 
-function collectCoordinatePairs(value, output = []) {
-  if (!Array.isArray(value)) return output;
-  if (
-    value.length >= 2 &&
-    typeof value[0] === "number" &&
-    typeof value[1] === "number" &&
-    Math.abs(value[0]) <= 180 &&
-    Math.abs(value[1]) <= 90
-  ) {
-    output.push(value);
-    return output;
-  }
-  value.forEach((item) => collectCoordinatePairs(item, output));
-  return output;
-}
-
-export function representativePoint(geometry) {
-  const pairs = collectCoordinatePairs(geometry?.coordinates || []);
-  if (!pairs.length) return null;
-  const sum = pairs.reduce(
-    (acc, pair) => {
-      acc.longitude += pair[0];
-      acc.latitude += pair[1];
-      return acc;
-    },
-    { longitude: 0, latitude: 0 }
-  );
-  return {
-    longitude: sum.longitude / pairs.length,
-    latitude: sum.latitude / pairs.length,
-    method: pairs.length === 1 ? "provider point" : "representative geometry centroid",
-  };
-}
+export const representativePoint = (geometry) => averagePoint(geometry, "representative geometry centroid");
 
 const PLANNED_BURN = /^prescribed (fire|burn)/i;
 
@@ -138,12 +107,5 @@ export async function fetchEonetEvents(context) {
   }
   if (!listed) throw lastError;
   const now = new Date(context.now);
-  const normalized = [];
-  const rejected = [];
-  for (const event of listed) {
-    const result = normalizeEonetEvent(event, now);
-    if (result.event) normalized.push(result.event);
-    else rejected.push({ id: event?.id || null, errors: result.errors });
-  }
-  return { events: normalized, rejected };
+  return normalizeAll(listed, (event) => normalizeEonetEvent(event, now), (event) => event?.id);
 }

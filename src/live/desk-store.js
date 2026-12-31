@@ -2,7 +2,8 @@
 // Failure is never hidden: every feed keeps { state, error, fetchedAt } beside whatever it last held,
 // and a feed that goes quiet is marked stale by age, not left looking fresh.
 import { INCIDENT_FEEDS, CAMERA_SOURCES, feedById } from './feeds.js';
-import { boundsFromArray, boundsIntersect, haversineKm, inBounds } from './geo.js';
+import { haversineKm } from '../annotate/geometry.js';
+import { boundsFromArray, boundsIntersect, inBounds } from './geo.js';
 import { createPoller } from './poller.js';
 
 export const STALE_AFTER_MS = 6 * 60 * 1000;

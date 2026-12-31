@@ -1,5 +1,3 @@
-import { DISCOVERY_PUBLICATION_POLICY } from "./publication-policy.js";
-
 export const OFFICIAL_FEED_REGISTRY = [
   {
     id: "cisa-advisories",
@@ -15,7 +13,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "Cybersecurity and Infrastructure Security Agency",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "sec-press-releases",
@@ -29,7 +26,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "U.S. Securities and Exchange Commission",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "federal-reserve-press",
@@ -43,7 +39,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "Board of Governors of the Federal Reserve System",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "github-status-history",
@@ -57,7 +52,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "GitHub Status",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "cloudflare-status-history",
@@ -71,7 +65,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "Cloudflare Status",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "un-news-peace-security",
@@ -85,7 +78,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "United Nations",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "noaa-nhc-atlantic",
@@ -99,7 +91,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "NOAA National Hurricane Center",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "noaa-spc-products",
@@ -113,7 +104,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "NOAA Storm Prediction Center",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "noaa-spc-watches",
@@ -127,7 +117,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "NOAA Storm Prediction Center",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "ifrc-news",
@@ -141,7 +130,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-2-structured-established",
     verificationState: "reported",
     attribution: "International Federation of Red Cross and Red Crescent Societies",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "nasa-news",
@@ -155,7 +143,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "NASA",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "nsf-news",
@@ -169,7 +156,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "U.S. National Science Foundation",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   // Phase 7 — additional official / open RSS (metadata + link + attribution only)
   // URLs verified reachable 2026-08-01 (title/link/excerpt only; no full body republication)
@@ -185,7 +171,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "National Oceanic and Atmospheric Administration",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "ecb-press",
@@ -199,7 +184,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "primary-confirmed",
     attribution: "European Central Bank",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "cdc-newsroom",
@@ -213,7 +197,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "U.S. Centers for Disease Control and Prevention",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "who-news-english",
@@ -227,7 +210,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "World Health Organization",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "iaea-news",
@@ -241,7 +223,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "International Atomic Energy Agency",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "noaa-nhc-pacific",
@@ -255,7 +236,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "NOAA National Hurricane Center",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
   {
     id: "nasa-earth-observatory",
@@ -269,7 +249,6 @@ export const OFFICIAL_FEED_REGISTRY = [
     sourceTier: "tier-1-primary-official",
     verificationState: "reported",
     attribution: "NASA Earth Observatory",
-    publicationPolicy: DISCOVERY_PUBLICATION_POLICY,
   },
 ];
 

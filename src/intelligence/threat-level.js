@@ -1,4 +1,4 @@
-import { severityScore } from "../events/severity.js";
+import { severityBand, severityScore } from "../events/severity.js";
 import { confidenceValue } from "../events/event-values.js";
 /**
  * OSINT Forge Threat Level v0 — explainable local heuristic.
@@ -28,19 +28,6 @@ function clamp(n, min, max) {
 function asTs(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;
-}
-
-function severityKey(event) {
-  const s = String(event?.severity || "").toLowerCase();
-  if (SEVERITY_BASE[s] != null) return s;
-  const score = severityScore(event);
-  if (score !== null) {
-    if (score >= 80) return "critical";
-    if (score >= 60) return "high";
-    if (score >= 40) return "medium";
-    return "low";
-  }
-  return null;
 }
 
 function levelFromScore(score) {
@@ -88,8 +75,8 @@ export function computeThreatLevel(event, opts = {}) {
     };
   }
 
-  const sev = severityKey(event);
-  if (sev) {
+  const sev = severityBand(severityScore(event));
+  if (sev !== "unknown") {
     score = SEVERITY_BASE[sev];
     reasons.push(`Provider/UI severity band: ${sev}`);
   } else {
@@ -203,20 +190,11 @@ export function computeThreatLevel(event, opts = {}) {
   score = Math.round(clamp(score, 0, 100));
   const level = levelFromScore(score);
 
-  // Deduplicate caveats while preserving order
-  const seen = new Set();
-  const uniqueCaveats = [];
-  for (const c of caveats) {
-    if (seen.has(c)) continue;
-    seen.add(c);
-    uniqueCaveats.push(c);
-  }
-
   return {
     level,
     score,
-    reasons: reasons.length ? reasons : ["Insufficient fields for detailed reasoning"],
-    caveats: uniqueCaveats.length ? uniqueCaveats : [...BASE_THREAT_CAVEATS],
+    reasons,
+    caveats,
     label: THREAT_LEVEL_LABEL,
     certainty,
   };
@@ -242,25 +220,25 @@ export function computeClusterThreatLevel(cluster, opts = {}) {
     if (!best || (result.score ?? -1) > (best.score ?? -1)) best = result;
   }
 
-  if (best?.score === null) return best;
+  if (best.score === null) return best;
 
   const reasons = [
     `Cluster of ${members.length} events`,
-    ...(best?.reasons || []).slice(0, 4),
+    ...best.reasons.slice(0, 4),
   ];
   if (cluster?.attentionLabel) reasons.unshift(`Cluster attention: ${cluster.attentionLabel}`);
 
-  const score = Math.round(clamp((best?.score || 20) + Math.min(10, members.length), 0, 100));
+  const score = Math.round(clamp(best.score + Math.min(10, members.length), 0, 100));
   return {
     level: levelFromScore(score),
     score,
     reasons,
     caveats: [
-      ...(best?.caveats || BASE_THREAT_CAVEATS),
+      ...best.caveats,
       "Cluster threat level is a member-based heuristic aggregate, not a confirmed single incident.",
-    ].filter((c, i, arr) => arr.indexOf(c) === i),
+    ],
     label: THREAT_LEVEL_LABEL,
-    certainty: best?.certainty || "low",
+    certainty: best.certainty,
   };
 }
 

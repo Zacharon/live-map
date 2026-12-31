@@ -12,6 +12,9 @@ export function distanceM([lon1, lat1], [lon2, lat2]) {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+/** The same distance in kilometres, for {lat, lon} points. */
+export const haversineKm = (a, b) => distanceM([a.lon, a.lat], [b.lon, b.lat]) / 1000;
+
 export function lengthM(coords = []) {
   let total = 0;
   for (let i = 1; i < coords.length; i++) total += distanceM(coords[i - 1], coords[i]);

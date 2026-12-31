@@ -38,15 +38,6 @@ export function normalizeCredibility(code) {
   return CREDIBILITY_CODES.includes(value) ? value : UNKNOWN_CREDIBILITY;
 }
 
-export function reliabilityFromCategory() {
-  return {
-    code: UNKNOWN_RELIABILITY,
-    label: RELIABILITY_LABELS[UNKNOWN_RELIABILITY],
-    autoAssigned: false,
-    reason: "Reliability is not assigned from publisher category, official branding, or press-release status.",
-  };
-}
-
 export function defaultSourceEvaluation({ sourceId, domain, period, evaluator, rationale, code } = {}) {
   const assigned = code ? normalizeReliability(code) : UNKNOWN_RELIABILITY;
   return {

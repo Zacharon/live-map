@@ -45,14 +45,12 @@ export class UpstreamError extends Error {
 }
 
 /** Fetch an allowlisted URL with a timeout and a streamed byte cap. Returns { status, headers, bytes }. */
-export async function boundedFetch(url, { fetchImpl = globalThis.fetch, maxBytes, timeoutMs = TIMEOUT_MS, headers = {}, signal } = {}) {
+export async function boundedFetch(url, { fetchImpl = globalThis.fetch, maxBytes, timeoutMs = TIMEOUT_MS, headers = {} } = {}) {
   const target = new URL(url);
   if (target.protocol !== "https:" || !WEATHER_UPSTREAM_HOSTS.includes(target.hostname) || target.username || target.password || target.port) {
     throw new UpstreamError(`Refused upstream host ${target.hostname}`, 500);
   }
   const controller = new AbortController();
-  const onAbort = () => controller.abort();
-  signal?.addEventListener("abort", onAbort, { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     let response;
@@ -89,11 +87,6 @@ export async function boundedFetch(url, { fetchImpl = globalThis.fetch, maxBytes
       } finally {
         reader.releaseLock?.();
       }
-    } else {
-      const buffer = new Uint8Array(await response.arrayBuffer());
-      if (buffer.byteLength > maxBytes) throw new UpstreamError(`${target.hostname} response is larger than ${maxBytes} bytes`);
-      chunks.push(buffer);
-      total = buffer.byteLength;
     }
     const bytes = new Uint8Array(total);
     let offset = 0;
@@ -104,7 +97,6 @@ export async function boundedFetch(url, { fetchImpl = globalThis.fetch, maxBytes
     return { status: response.status, headers: response.headers, bytes };
   } finally {
     clearTimeout(timer);
-    signal?.removeEventListener("abort", onAbort);
   }
 }
 

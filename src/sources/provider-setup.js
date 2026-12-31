@@ -1,7 +1,7 @@
 // What a person needs before a source could work: key, price, adapter and server settings.
 // Everything is read from public registry metadata. Nothing here reads an environment,
 // calls a provider or says that a source is running.
-import { sourceLink } from "./source-url.js";
+import { escapeHtml, sourceLink } from "./source-url.js";
 
 export const KEY_NEEDS = {
   none: "No key needed",
@@ -127,10 +127,6 @@ export function filterBySetup(sources, { key = "", price = "" } = {}) {
   });
 }
 
-function escape(value) {
-  return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
-}
-
 export function setupPanelHtml(source) {
   const setup = providerSetup(source);
   const facts = [
@@ -143,14 +139,14 @@ export function setupPanelHtml(source) {
   ];
   const variables = setup.variables.length
     ? `<h4>${setup.build === "built" ? "Server setting names" : "Recorded setting names (not usable yet)"}</h4>
-      <ul class="setup-variables">${setup.variables.map((variable) => `<li><code>${escape(variable.name)}</code><span>${escape(VARIABLE_ROLES[variable.role])}</span></li>`).join("")}</ul>`
+      <ul class="setup-variables">${setup.variables.map((variable) => `<li><code>${escapeHtml(variable.name)}</code><span>${escapeHtml(VARIABLE_ROLES[variable.role])}</span></li>`).join("")}</ul>`
     : "";
   return `<section class="setup-panel" aria-label="Access and setup">
     <h3>Access and setup</h3>
-    <dl class="setup-facts">${facts.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(value)}</dd>`).join("")}</dl>
-    ${setup.notes.map((note) => `<p class="setup-note">${escape(note)}</p>`).join("")}
+    <dl class="setup-facts">${facts.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("")}</dl>
+    ${setup.notes.map((note) => `<p class="setup-note">${escapeHtml(note)}</p>`).join("")}
     ${variables}
-    ${setup.steps.length ? `<h4>How to set it up</h4><ol class="setup-steps">${setup.steps.map((step) => `<li>${escape(step)}</li>`).join("")}</ol>` : ""}
+    ${setup.steps.length ? `<h4>How to set it up</h4><ol class="setup-steps">${setup.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>` : ""}
     <p class="setup-docs">${sourceLink(source.docsUrl ?? source.sourceUrl, "Provider docs")}</p>
   </section>`;
 }

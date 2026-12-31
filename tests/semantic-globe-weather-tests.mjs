@@ -3,8 +3,7 @@ import { readFileSync } from "node:fs";
 import { bandFromZoom, autoRenderer, leafletZoomFromMetersPerPixel, metersPerPixelFromCamera, metersPerPixelFromLeafletZoom, cameraHeightFromLeafletZoom } from "../src/map/semantic-bands.js";
 import { readMapView, writeMapView, validateMapView } from "../src/map/view-state.js";
 import { sampleWind, validateWindField, meteorologicalToFromDirection } from "../src/map/wind-field.js";
-import { SHIPPING_DENSITY_META, paintOceanFromPortTotals, validateDensityGrid, PORTWATCH_META, activityLabel, densityLabel } from "../src/data/maritime-overlays.js";
-import { portwatchQueryUrl, normalizePortwatchFeature, fetchPortwatchChokepoint } from "../src/data/providers/portwatch.js";
+import { SHIPPING_DENSITY_META } from "../src/data/maritime-overlays.js";
 import { CESIUM_VERSION, CESIUM_LICENSE, globeEventEligible } from "../src/map/cesium-adapter.js";
 import { windVector } from "../src/map/wind-proof.js";
 
@@ -57,16 +56,6 @@ import { windVector } from "../src/map/wind-proof.js";
 
 {
   assert.equal(SHIPPING_DENSITY_META.live, false);
-  assert.match(densityLabel(), /SYNTHETIC FORMAT FIXTURE — NOT SOURCE MEASUREMENTS/);
-  assert.equal(paintOceanFromPortTotals().allowed, false);
-  assert.equal(validateDensityGrid({ live: true, observationPeriod: SHIPPING_DENSITY_META.observationPeriod }).valid, false);
-  assert.equal(validateDensityGrid({ category: "oil-and-gas", interpretedAs: "tanker-lng", observationPeriod: SHIPPING_DENSITY_META.observationPeriod }).valid, false);
-  assert.match(activityLabel({ locationName: "chokepoint6", vintage: "2026-06-10", unit: "estimated-transit-calls" }), /SYNTHETIC FORMAT FIXTURE — NOT SOURCE MEASUREMENTS/);
-  assert.match(portwatchQueryUrl("chokepoint6"), /Daily_Chokepoints_Data/);
-  assert.equal(normalizePortwatchFeature({ attributes: { portid: "chokepoint6", n_total: 12, date: "2026-06-01" } }).live, false);
-  const gated = await fetchPortwatchChokepoint("chokepoint6");
-  assert.equal(gated.status, "configuration-required");
-  assert.ok(PORTWATCH_META.publicationCadence.includes("Tuesday"));
 }
 
 {

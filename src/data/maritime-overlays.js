@@ -3,7 +3,7 @@
  * Historical density is not live traffic. Port totals are not ocean pixels.
  */
 
-import { SYNTHETIC_FORMAT_FIXTURE, densityUiLabel, activityUiLabel } from "../map/overlay-labels.js";
+import { SYNTHETIC_FORMAT_FIXTURE, densityUiLabel } from "../map/overlay-labels.js";
 
 export const SHIPPING_DENSITY_META = {
   id: "world-bank-shipping-density-fixture",
@@ -15,48 +15,3 @@ export const SHIPPING_DENSITY_META = {
   fixture: true,
   unit: "illustrative overlay cells — not source measurements",
 };
-
-export const PORTWATCH_META = {
-  id: "imf-portwatch-activity",
-  title: activityUiLabel(),
-  publicationCadence: "weekly Tuesday 9 AM ET",
-  observationCadence: "daily observations",
-  live: false,
-  endpoints: {
-    docs: "https://portwatch.imf.org/pages/data-and-methodology",
-    faq: "https://portwatch.imf.org/pages/faqs",
-    chokepointDaily: "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query",
-    portDaily: "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Trade_Data/FeatureServer/0/query",
-  },
-  ids: {
-    "suez-canal": "chokepoint1",
-    "panama-canal": "chokepoint2",
-    bosporus: "chokepoint3",
-    "bab-el-mandeb": "chokepoint4",
-    "strait-of-malacca": "chokepoint5",
-    "strait-of-hormuz": "chokepoint6",
-    "cape-of-good-hope": "chokepoint7",
-    "strait-of-gibraltar": "chokepoint8",
-  },
-};
-
-export function densityLabel(_meta = SHIPPING_DENSITY_META) {
-  return densityUiLabel();
-}
-
-export function activityLabel(series) {
-  if (!series) return activityUiLabel();
-  return `${activityUiLabel()} · ${series.locationName || series.portid || "sample"} · fixture vintage ${series.vintage || "none"}`;
-}
-
-export function paintOceanFromPortTotals() {
-  return { allowed: false, reason: "port/chokepoint totals must not be painted across ocean pixels as measured density" };
-}
-
-export function validateDensityGrid(grid) {
-  const errors = [];
-  if (grid?.live === true) errors.push("historical density cannot be live");
-  if (grid?.category === "oil-and-gas" && grid?.interpretedAs === "tanker-lng") errors.push("oil-and-gas is platforms/rigs/FPSOs, not tanker/LNG cargo");
-  if (!grid?.observationPeriod?.start || !grid?.observationPeriod?.end) errors.push("observation period required");
-  return { valid: errors.length === 0, errors };
-}

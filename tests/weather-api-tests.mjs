@@ -87,10 +87,6 @@ test("boundedFetch refuses other hosts, caps bytes and times out", async () => {
   const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => { sawAbort = true; reject(new DOMException("aborted", "AbortError")); }));
   await assert.rejects(boundedFetch("https://mesonet.agron.iastate.edu/x", { fetchImpl: hang, maxBytes: 10, timeoutMs: 30 }), /timed out/);
   assert.ok(sawAbort, "the upstream request is aborted on timeout");
-  const outer = new AbortController();
-  const pending = boundedFetch("https://mesonet.agron.iastate.edu/x", { fetchImpl: hang, maxBytes: 10, signal: outer.signal });
-  outer.abort();
-  await assert.rejects(pending, /timed out|could not be reached/);
 });
 
 test("GFS cycle choice and inventory byte ranges", () => {

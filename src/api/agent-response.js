@@ -10,27 +10,9 @@
 // token cap. A cold start resets them, so they bound abuse rather than guarantee a bill.
 // Prompts, replies and keys are never logged or echoed. Provider error bodies never leave here.
 import { apiBodyLimitBytes, apiContentLength } from './rate-limit.js';
+import { clampedInteger } from './request-validation.js';
 import { fromAnthropic, fromOpenAI, safeAnthropicRaw, toAnthropic, toOpenAI } from '../agent/formats.js';
 import { ROLE_IDS, systemPrompt } from '../agent/roles.js';
-
-export const AGENT_ENV_NAMES = Object.freeze({
-  enabled: 'AGENT_SERVER_ENABLED',
-  ownerIps: 'AGENT_OWNER_IPS',
-  provider: 'AGENT_PROVIDER',
-  model: 'AGENT_MODEL',
-  anthropicKey: 'ANTHROPIC_API_KEY',
-  openaiKey: 'AGENT_OPENAI_API_KEY',
-  openaiBase: 'AGENT_OPENAI_BASE_URL',
-  extraHosts: 'AGENT_PROVIDER_HOSTS',
-  origins: 'AGENT_ALLOWED_ORIGINS',
-  dailyRequests: 'AGENT_DAILY_REQUEST_LIMIT',
-  dailyTokens: 'AGENT_DAILY_TOKEN_LIMIT',
-  perMinute: 'AGENT_RATE_PER_MINUTE',
-  maxOutput: 'AGENT_MAX_OUTPUT_TOKENS',
-  timeout: 'AGENT_TIMEOUT_MS',
-  effort: 'AGENT_ANTHROPIC_EFFORT',
-  fallbacks: 'AGENT_ANTHROPIC_FALLBACKS',
-});
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_VERSION = '2026-10-21';
@@ -46,11 +28,6 @@ const budget = { day: '', requests: 0, tokens: 0, minute: 0, minuteCount: 0 };
 
 export function resetAgentBudgetForTests() {
   Object.assign(budget, { day: '', requests: 0, tokens: 0, minute: 0, minuteCount: 0 });
-}
-
-function integer(value, fallback, min, max) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.min(max, Math.max(min, Math.trunc(parsed))) : fallback;
 }
 
 const list = value => String(value || '').split(',').map(item => item.trim()).filter(Boolean);
@@ -69,13 +46,13 @@ function providerHost(env) {
 export function agentConfig(env = {}) {
   const host = providerHost(env);
   const missing = [];
-  if (env.AGENT_SERVER_ENABLED !== 'true') missing.push(AGENT_ENV_NAMES.enabled);
-  if (!list(env.AGENT_OWNER_IPS).length) missing.push(AGENT_ENV_NAMES.ownerIps);
-  if (host.provider === 'anthropic' && !env.ANTHROPIC_API_KEY) missing.push(AGENT_ENV_NAMES.anthropicKey);
+  if (env.AGENT_SERVER_ENABLED !== 'true') missing.push('AGENT_SERVER_ENABLED');
+  if (!list(env.AGENT_OWNER_IPS).length) missing.push('AGENT_OWNER_IPS');
+  if (host.provider === 'anthropic' && !env.ANTHROPIC_API_KEY) missing.push('ANTHROPIC_API_KEY');
   if (host.provider === 'openai-compatible') {
-    if (!env.AGENT_OPENAI_API_KEY) missing.push(AGENT_ENV_NAMES.openaiKey);
-    if (!env.AGENT_MODEL) missing.push(AGENT_ENV_NAMES.model);
-    if (!host.ok) missing.push(`${AGENT_ENV_NAMES.openaiBase} (https, on the fixed list or in ${AGENT_ENV_NAMES.extraHosts})`);
+    if (!env.AGENT_OPENAI_API_KEY) missing.push('AGENT_OPENAI_API_KEY');
+    if (!env.AGENT_MODEL) missing.push('AGENT_MODEL');
+    if (!host.ok) missing.push('AGENT_OPENAI_BASE_URL (https, on the fixed list or in AGENT_PROVIDER_HOSTS)');
   }
   return {
     enabled: missing.length === 0,
@@ -83,12 +60,12 @@ export function agentConfig(env = {}) {
     model: host.provider === 'anthropic' ? env.AGENT_MODEL || DEFAULT_ANTHROPIC_MODEL : env.AGENT_MODEL || null,
     missing,
     limits: {
-      dailyRequests: integer(env.AGENT_DAILY_REQUEST_LIMIT, 50, 1, 5000),
-      dailyTokens: integer(env.AGENT_DAILY_TOKEN_LIMIT, 200_000, 1000, 50_000_000),
-      perMinute: integer(env.AGENT_RATE_PER_MINUTE, 6, 1, 120),
+      dailyRequests: clampedInteger(env.AGENT_DAILY_REQUEST_LIMIT, { min: 1, max: 5000, fallback: 50 }),
+      dailyTokens: clampedInteger(env.AGENT_DAILY_TOKEN_LIMIT, { min: 1000, max: 50_000_000, fallback: 200_000 }),
+      perMinute: clampedInteger(env.AGENT_RATE_PER_MINUTE, { min: 1, max: 120, fallback: 6 }),
       // Opus 5.5 always thinks, and thinking counts toward this cap, so 1024 could end a turn with no answer.
-      maxOutputTokens: integer(env.AGENT_MAX_OUTPUT_TOKENS, DEFAULT_MAX_OUTPUT_TOKENS, 64, 16_000),
-      timeoutMs: integer(env.AGENT_TIMEOUT_MS, 25_000, 2000, 60_000),
+      maxOutputTokens: clampedInteger(env.AGENT_MAX_OUTPUT_TOKENS, { min: 64, max: 16_000, fallback: DEFAULT_MAX_OUTPUT_TOKENS }),
+      timeoutMs: clampedInteger(env.AGENT_TIMEOUT_MS, { min: 2000, max: 60_000, fallback: 25_000 }),
     },
   };
 }
@@ -228,7 +205,7 @@ export function cutShort(result, maxOutputTokens) {
   if (result.stop !== 'max_tokens' && result.stop !== 'length') return null;
   const text = String(result.text || '').trim();
   if (text && !result.toolCalls.length) return null;
-  const note = `The model reached its output limit (${maxOutputTokens} tokens) before it ${text ? 'finished a command' : 'wrote an answer'}, so nothing was run. Ask a narrower question, or the owner can raise ${AGENT_ENV_NAMES.maxOutput}.`;
+  const note = `The model reached its output limit (${maxOutputTokens} tokens) before it ${text ? 'finished a command' : 'wrote an answer'}, so nothing was run. Ask a narrower question, or the owner can raise AGENT_MAX_OUTPUT_TOKENS.`;
   return { text: text ? `${text}\n\n${note}` : note, toolCalls: [], usage: result.usage, stop: 'max_tokens' };
 }
 

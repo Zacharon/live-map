@@ -61,14 +61,3 @@ export function createSourceObservation(input = {}, now = new Date()) {
     rawRetention: "none",
   };
 }
-
-export function validateSourceObservation(observation) {
-  const errors = [];
-  for (const key of ["id", "provider", "sourceOrganizationId", "title", "ingestedAt", "sourceTier", "verificationState"]) {
-    if (!observation?.[key]) errors.push(`missing ${key}`);
-  }
-  if (observation?.canonicalUrl && !safeSourceUrl(observation.canonicalUrl)) errors.push("canonicalUrl must use absolute HTTP(S) without credentials");
-  if (observation?.observedAt != null && !toIsoString(observation.observedAt)) errors.push("observedAt must be a valid timestamp or null");
-  if (observation?.excerpt?.length > MAX_EXCERPT_LENGTH) errors.push("excerpt exceeds retention-safe maximum");
-  return { valid: errors.length === 0, errors };
-}

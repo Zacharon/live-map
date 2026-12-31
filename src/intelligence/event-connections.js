@@ -4,7 +4,7 @@
  */
 
 import { findRelatedEvents, RELATED_EVENTS_MAX } from "../artifacts/event-artifacts.js";
-import { findClusterById, clusterKeyForEvent } from "../events/clustering.js";
+import { clusterForEvent } from "../events/clustering.js";
 
 export const CONNECTIONS_MAX = 10;
 
@@ -41,14 +41,27 @@ function keywordOverlapScore(a, b) {
   return hits >= 2 ? 8 : hits === 1 ? 3 : 0;
 }
 
-function resolveSubjectCluster(event, clusters = []) {
-  if (!event) return null;
-  if (event.clusterId) {
-    const byId = findClusterById(clusters, event.clusterId);
-    if (byId) return byId;
-  }
-  const key = clusterKeyForEvent(event);
-  return clusters.find((c) => c.key === key) || null;
+function toRow(item, eventId, relationScore, relationReasons) {
+  return {
+    eventId,
+    title: item.title || "Untitled event",
+    relationScore,
+    relationReasons,
+    occurredAt: item.occurredAt ?? null,
+    provider: item.provider || null,
+    sourceName: item.sourceName || null,
+    severity: item.severity || null,
+    country: item.country || null,
+    place: item.place || null,
+    domain: item.domain || null,
+    category: item.category || null,
+  };
+}
+
+function byScoreThenNewest(a, b) {
+  return b.relationScore - a.relationScore
+    || (Number(b.occurredAt) || 0) - (Number(a.occurredAt) || 0)
+    || String(a.eventId).localeCompare(String(b.eventId));
 }
 
 /**
@@ -82,36 +95,12 @@ export function buildEventConnections(event, opts = {}) {
   const relatedEvents = relatedRaw.map((ref) => {
     const full = byId.get(ref.eventId);
     const boost = keywordOverlapScore(event, full || ref);
-    const relationScore = (ref.matchScore || 0) + boost;
-    const relationReasons = [...(ref.matchReasons || [])];
-    if (boost >= 8) relationReasons.push("title-keywords");
-    else if (boost >= 3 && !relationReasons.includes("title-keywords")) relationReasons.push("title-keywords");
-    return {
-      eventId: ref.eventId,
-      title: ref.title || full?.title || "Untitled event",
-      relationScore,
-      relationReasons: [...new Set(relationReasons)].sort(),
-      occurredAt: ref.occurredAt ?? full?.occurredAt ?? null,
-      provider: ref.provider || full?.provider || null,
-      sourceName: ref.sourceName || full?.sourceName || null,
-      severity: full?.severity || null,
-      country: ref.country || full?.country || null,
-      place: ref.place || full?.place || null,
-      domain: ref.domain || full?.domain || null,
-      category: ref.category || full?.category || null,
-    };
-  });
-
-  relatedEvents.sort((a, b) => {
-    if (b.relationScore !== a.relationScore) return b.relationScore - a.relationScore;
-    const at = Number(a.occurredAt) || 0;
-    const bt = Number(b.occurredAt) || 0;
-    if (bt !== at) return bt - at;
-    return String(a.eventId).localeCompare(String(b.eventId));
-  });
+    const reasons = boost ? [...ref.matchReasons, "title-keywords"].sort() : ref.matchReasons;
+    return toRow({ ...ref, severity: full?.severity }, ref.eventId, ref.matchScore + boost, reasons);
+  }).sort(byScoreThenNewest);
 
   const capped = relatedEvents.slice(0, max);
-  const subjectCluster = resolveSubjectCluster(event, clusters);
+  const subjectCluster = clusterForEvent(event, clusters);
 
   const entityPool = [event, ...capped.map((r) => byId.get(r.eventId)).filter(Boolean)];
   const entities = {
@@ -172,26 +161,8 @@ export function buildClusterConnections(cluster, opts = {}) {
   // Prefer member list as primary related set for clusters
   const memberRefs = members
     .filter((e) => eventIdOf(e) !== eventIdOf(representative))
-    .map((e) => ({
-      eventId: eventIdOf(e),
-      title: e.title || "Untitled event",
-      relationScore: 100,
-      relationReasons: ["cluster-member"],
-      occurredAt: e.occurredAt ?? null,
-      provider: e.provider || null,
-      sourceName: e.sourceName || null,
-      severity: e.severity || null,
-      country: e.country || null,
-      place: e.place || null,
-      domain: e.domain || null,
-      category: e.category || null,
-    }))
-    .sort((a, b) => {
-      const at = Number(a.occurredAt) || 0;
-      const bt = Number(b.occurredAt) || 0;
-      if (bt !== at) return bt - at;
-      return String(a.eventId).localeCompare(String(b.eventId));
-    })
+    .map((e) => toRow(e, eventIdOf(e), 100, ["cluster-member"]))
+    .sort(byScoreThenNewest)
     .slice(0, max);
 
   return {

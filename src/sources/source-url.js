@@ -10,13 +10,13 @@ export function safeSourceUrl(value) {
   }
 }
 
-function escape(value) {
+export function escapeHtml(value = "") {
   return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
 }
 
 export function sourceLink(value, label, className = "") {
   const url = safeSourceUrl(value);
   return url
-    ? `<a class="${escape(className)}" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(label)}</a>`
-    : `<span class="${escape(className)}" title="Source URL unavailable">${escape(label)} unavailable</span>`;
+    ? `<a class="${escapeHtml(className)}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
+    : `<span class="${escapeHtml(className)}" title="Source URL unavailable">${escapeHtml(label)} unavailable</span>`;
 }

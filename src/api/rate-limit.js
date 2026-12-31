@@ -1,15 +1,11 @@
+import { clampedInteger } from "./request-validation.js";
+
 const DEFAULT_PUBLIC_API_LIMIT = 120;
 const DEFAULT_PUBLIC_API_WINDOW_SECONDS = 60;
 const DEFAULT_MAX_API_BODY_BYTES = 16 * 1024;
 const MAX_BUCKETS = 4096;
 
 const apiBuckets = new Map();
-
-function positiveInteger(value, fallback, { min = 1, max = Number.MAX_SAFE_INTEGER } = {}) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, Math.trunc(parsed)));
-}
 
 function clientKey(request) {
   const cloudflareIp = request.headers.get("cf-connecting-ip");
@@ -35,7 +31,7 @@ function cleanupExpiredBuckets(now) {
 }
 
 export function apiBodyLimitBytes(env = {}) {
-  return positiveInteger(env.API_MAX_BODY_BYTES, DEFAULT_MAX_API_BODY_BYTES, { min: 1024, max: 1024 * 1024 });
+  return clampedInteger(env.API_MAX_BODY_BYTES, { min: 1024, max: 1024 * 1024, fallback: DEFAULT_MAX_API_BODY_BYTES });
 }
 
 export function apiContentLength(request) {
@@ -47,8 +43,8 @@ export function apiContentLength(request) {
 
 export function apiRateLimitPolicy(env = {}) {
   return {
-    limit: positiveInteger(env.API_RATE_LIMIT_REQUESTS, DEFAULT_PUBLIC_API_LIMIT, { min: 1, max: 10_000 }),
-    windowSeconds: positiveInteger(env.API_RATE_LIMIT_WINDOW_SECONDS, DEFAULT_PUBLIC_API_WINDOW_SECONDS, { min: 1, max: 3600 }),
+    limit: clampedInteger(env.API_RATE_LIMIT_REQUESTS, { min: 1, max: 10_000, fallback: DEFAULT_PUBLIC_API_LIMIT }),
+    windowSeconds: clampedInteger(env.API_RATE_LIMIT_WINDOW_SECONDS, { min: 1, max: 3600, fallback: DEFAULT_PUBLIC_API_WINDOW_SECONDS }),
   };
 }
 
@@ -76,13 +72,7 @@ export function checkApiRateLimit(request, env = {}, options = {}) {
   bucket.count += 1;
   apiBuckets.set(key, bucket);
   cleanupExpiredBuckets(now);
-  return {
-    allowed: true,
-    limit: policy.limit,
-    remaining: Math.max(0, policy.limit - bucket.count),
-    resetAt: bucket.resetAt,
-    retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
-  };
+  return { allowed: true };
 }
 
 export function jsonRateLimitResponse(result) {

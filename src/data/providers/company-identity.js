@@ -17,13 +17,3 @@ export function createCompanyIdentity(input = {}) {
     sector: input.sector || null,
   };
 }
-
-export function sameCompany(a, b) {
-  if (!a || !b) return false;
-  if (a.cik && b.cik) return a.cik === b.cik;
-  if (a.lei && b.lei) return a.lei === b.lei;
-  if (a.tickerSymbols?.length && b.tickerSymbols?.length) {
-    return a.tickerSymbols.some((ticker) => b.tickerSymbols.includes(ticker));
-  }
-  return false;
-}

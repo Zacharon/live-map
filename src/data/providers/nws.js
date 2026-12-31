@@ -1,7 +1,8 @@
 import { createNormalizedEvent } from "../../events/normalized-event.js";
+import { averagePoint } from "./geometry-point.js";
 import { safeSourceUrl } from "../../sources/source-url.js";
 import { timestampMs } from "../../events/event-values.js";
-import { requireList } from "../../events/value-semantics.js";
+import { normalizeAll, requireList } from "../../events/value-semantics.js";
 
 export const NWS_ACTIVE_ALERTS_URL = "https://api.weather.gov/alerts/active";
 
@@ -55,39 +56,7 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-function collectCoordinatePairs(value, output = []) {
-  if (!Array.isArray(value)) return output;
-  if (
-    value.length >= 2 &&
-    typeof value[0] === "number" &&
-    typeof value[1] === "number" &&
-    Math.abs(value[0]) <= 180 &&
-    Math.abs(value[1]) <= 90
-  ) {
-    output.push(value);
-    return output;
-  }
-  value.forEach((item) => collectCoordinatePairs(item, output));
-  return output;
-}
-
-export function representativeNwsPoint(geometry) {
-  const pairs = collectCoordinatePairs(geometry?.coordinates || []);
-  if (!pairs.length) return NO_POINT;
-  const sum = pairs.reduce(
-    (acc, pair) => {
-      acc.longitude += pair[0];
-      acc.latitude += pair[1];
-      return acc;
-    },
-    { latitude: 0, longitude: 0 }
-  );
-  return {
-    latitude: sum.latitude / pairs.length,
-    longitude: sum.longitude / pairs.length,
-    method: pairs.length === 1 ? "provider point" : "representative alert geometry centroid",
-  };
-}
+export const representativeNwsPoint = (geometry) => averagePoint(geometry, "representative alert geometry centroid") || NO_POINT;
 
 function nwsType(eventName = "") {
   const value = eventName.toLowerCase();
@@ -221,15 +190,8 @@ export function normalizeNwsAlert(feature, now = new Date()) {
 export async function fetchNwsAlerts(context) {
   const data = await context.fetchJson(NWS_ACTIVE_ALERTS_URL, "NOAA/NWS");
   const now = new Date(context.now);
-  const normalized = [];
-  const rejected = [];
-  for (const feature of requireList(data?.features, "NOAA/NWS")) {
-    // CAP marks drills and keep-alive messages as Test, Exercise, System or Draft. They are not warnings.
-    if (!isActualAlert(feature)) continue;
-    const result = normalizeNwsAlert(feature, now);
-    if (result.event) normalized.push(result.event);
-    else rejected.push({ id: feature?.properties?.id || feature?.id || null, errors: result.errors });
-  }
-  return { events: normalized, rejected };
+  // CAP marks drills and keep-alive messages as Test, Exercise, System or Draft. They are not warnings.
+  const actual = requireList(data?.features, "NOAA/NWS").filter(isActualAlert);
+  return normalizeAll(actual, (feature) => normalizeNwsAlert(feature, now), (feature) => feature?.properties?.id || feature?.id);
 }
 

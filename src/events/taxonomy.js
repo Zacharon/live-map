@@ -1,20 +1,20 @@
 export const TAXONOMY = [
-  { id: "all", label: "All events", description: "Every visible event.", parentId: null, icon: "all", defaultColor: "#d7e8f0", dashboard: "primary", mapLayer: "all", aliases: [] },
-  { id: "conflict-security", label: "Conflicts & Security", description: "Conflict, unrest, sanctions and security developments.", parentId: "all", icon: "shield", defaultColor: "#ff5d6c", dashboard: "primary", mapLayer: "conflict", aliases: ["conflict"] },
-  { id: "natural-disaster", label: "Natural Disasters", description: "Earthquakes, wildfires, floods, volcanoes and other natural hazards.", parentId: "all", icon: "warning", defaultColor: "#ff8a3d", dashboard: "primary", mapLayer: "hazards", aliases: ["earthquake", "wildfire", "volcano", "flood"] },
-  { id: "weather", label: "Weather", description: "Storms, cyclones, warnings and severe weather.", parentId: "all", icon: "cloud", defaultColor: "#45a3ff", dashboard: "primary", mapLayer: "weather", aliases: ["storm"] },
-  { id: "major-news", label: "Major News", description: "Government, diplomatic, health and breaking public-interest developments.", parentId: "all", icon: "news", defaultColor: "#c0d2ff", dashboard: "primary", mapLayer: "news", aliases: [] },
-  { id: "finance-markets", label: "Finance & Markets", description: "Markets, banks, exchanges and financial events.", parentId: "all", icon: "chart", defaultColor: "#59d28f", dashboard: "finance", mapLayer: "finance", aliases: ["finance"] },
-  { id: "technology-cyber", label: "Technology & Cyber", description: "Cybersecurity, cloud, service and Internet disruptions.", parentId: "all", icon: "cpu", defaultColor: "#72b7ff", dashboard: "technology", mapLayer: "cyber", aliases: ["cyber"] },
-  { id: "commodity-supply-chain", label: "Commodities & Supply Chain", description: "Energy, materials, agriculture, logistics and supply-chain events.", parentId: "all", icon: "box", defaultColor: "#f6c453", dashboard: "commodity", mapLayer: "commodity", aliases: [] },
-  { id: "infrastructure", label: "Infrastructure", description: "Power, transport, telecom, water and other infrastructure incidents.", parentId: "all", icon: "grid", defaultColor: "#9fb5ff", dashboard: "primary", mapLayer: "infrastructure", aliases: ["infrastructure"] },
-  { id: "aviation", label: "Aviation", description: "Aviation operational and safety events.", parentId: "all", icon: "plane", defaultColor: "#7ee6d2", dashboard: "primary", mapLayer: "aviation", aliases: [] },
-  { id: "maritime", label: "Maritime", description: "Maritime, port and vessel-related events.", parentId: "all", icon: "anchor", defaultColor: "#6ec6ff", dashboard: "primary", mapLayer: "maritime", aliases: [] },
-  { id: "humanitarian", label: "Humanitarian", description: "Humanitarian emergencies, aid and displacement.", parentId: "all", icon: "aid", defaultColor: "#ff9fc1", dashboard: "happy", mapLayer: "humanitarian", aliases: ["humanitarian"] },
-  { id: "positive-development", label: "Positive Developments", description: "Recovery, science, conservation and improving public outcomes.", parentId: "all", icon: "spark", defaultColor: "#38e0a3", dashboard: "happy", mapLayer: "positive", aliases: ["positive", "other"] },
-  { id: "health", label: "Health", description: "Public-health emergencies, outbreak reports, and health-system signals.", parentId: "all", icon: "health", defaultColor: "#fca5a5", dashboard: "primary", mapLayer: "health", aliases: ["public-health", "outbreak"] },
-  { id: "geospatial-reference", label: "Geospatial/reference", description: "Reference layers, basemaps, boundaries, and static context sources.", parentId: "all", icon: "map", defaultColor: "#c4b5fd", dashboard: "primary", mapLayer: "reference", aliases: ["geospatial", "reference"] },
-  { id: "other", label: "Other", description: "Events that do not map cleanly to a known taxonomy entry.", parentId: "all", icon: "dot", defaultColor: "#68d6b7", dashboard: "primary", mapLayer: "other", aliases: [] },
+  { id: "all", label: "All events", parentId: null, defaultColor: "#d7e8f0", aliases: [] },
+  { id: "conflict-security", label: "Conflicts & Security", parentId: "all", defaultColor: "#ff5d6c", aliases: ["conflict"] },
+  { id: "natural-disaster", label: "Natural Disasters", parentId: "all", defaultColor: "#ff8a3d", aliases: ["earthquake", "wildfire", "volcano", "flood"] },
+  { id: "weather", label: "Weather", parentId: "all", defaultColor: "#45a3ff", aliases: ["storm"] },
+  { id: "major-news", label: "Major News", parentId: "all", defaultColor: "#c0d2ff", aliases: [] },
+  { id: "finance-markets", label: "Finance & Markets", parentId: "all", defaultColor: "#59d28f", aliases: ["finance"] },
+  { id: "technology-cyber", label: "Technology & Cyber", parentId: "all", defaultColor: "#72b7ff", aliases: ["cyber"] },
+  { id: "commodity-supply-chain", label: "Commodities & Supply Chain", parentId: "all", defaultColor: "#f6c453", aliases: [] },
+  { id: "infrastructure", label: "Infrastructure", parentId: "all", defaultColor: "#9fb5ff", aliases: ["infrastructure"] },
+  { id: "aviation", label: "Aviation", parentId: "all", defaultColor: "#7ee6d2", aliases: [] },
+  { id: "maritime", label: "Maritime", parentId: "all", defaultColor: "#6ec6ff", aliases: [] },
+  { id: "humanitarian", label: "Humanitarian", parentId: "all", defaultColor: "#ff9fc1", aliases: ["humanitarian"] },
+  { id: "positive-development", label: "Positive Developments", parentId: "all", defaultColor: "#38e0a3", aliases: ["positive", "other"] },
+  { id: "health", label: "Health", parentId: "all", defaultColor: "#fca5a5", aliases: ["public-health", "outbreak"] },
+  { id: "geospatial-reference", label: "Geospatial/reference", parentId: "all", defaultColor: "#c4b5fd", aliases: ["geospatial", "reference"] },
+  { id: "other", label: "Other", parentId: "all", defaultColor: "#68d6b7", aliases: [] },
 ];
 
 const TYPE_ROWS = [
@@ -134,16 +134,10 @@ const TYPE_ROWS = [
 export const TAXONOMY_TYPES = TYPE_ROWS.map(([id, label, parentId, aliases = []]) => ({
   id,
   label,
-  description: `${label} event type.`,
   parentId,
-  icon: "type",
   defaultColor: TAXONOMY.find((entry) => entry.id === parentId)?.defaultColor || "#68d6b7",
-  dashboard: TAXONOMY.find((entry) => entry.id === parentId)?.dashboard || "primary",
-  mapLayer: TAXONOMY.find((entry) => entry.id === parentId)?.mapLayer || "other",
   aliases,
 }));
-
-export const TAXONOMY_REGISTRY = [...TAXONOMY, ...TAXONOMY_TYPES];
 
 export function taxonomyEntry(id) {
   return TAXONOMY.find((entry) => entry.id === id) || TAXONOMY_TYPES.find((entry) => entry.id === id) || null;

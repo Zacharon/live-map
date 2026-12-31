@@ -1,7 +1,8 @@
 // Link graph: automatic links only from facts, each with a reason; user links kept apart; layout.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGraph, distanceKm, LIMITS, neighbours } from '../src/investigate/graph.js';
+import { haversineKm } from '../src/annotate/geometry.js';
+import { buildGraph, LIMITS, neighbours } from '../src/investigate/graph.js';
 import { forceLayout } from '../src/investigate/layout.js';
 import { conflictItem, featureItem, reportItem } from '../src/investigate/items.js';
 
@@ -11,7 +12,7 @@ const report = (id, extra = {}) => reportItem({ id, title: `R ${id}`, lat: 10, l
 const conflict = (id, extra = {}) => conflictItem({ id, lon: 20, lat: 10, place: 'Town', type: 'state-based', date: '2026-12-10', dateEnd: '2026-12-10', datePrec: 1, wherePrec: 1, low: 1, best: 1, high: 1, dyad: 'A - B', sideA: 'Government of A', sideB: 'Group B', publishers: [], status: 'Clear', country: 'X', ...extra });
 
 test('distance is great-circle kilometres', () => {
-  assert.ok(Math.abs(distanceKm({ lat: 0, lon: 0 }, { lat: 0, lon: 1 }) - 111.19) < 0.1);
+  assert.ok(Math.abs(haversineKm({ lat: 0, lon: 0 }, { lat: 0, lon: 1 }) - 111.19) < 0.1);
 });
 
 test('same source record links name the record', () => {
