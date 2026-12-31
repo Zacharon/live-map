@@ -38,20 +38,6 @@ export function renderStrategicWatch(assessments = [], chokepoints = []) {
   return `<section class="strategic-watch"><div class="section-title"><span>Strategic watch</span></div>${watch.map((item) => `<button type="button" class="strategic-watch-row status-${escapeHtml(item.status)}" data-chokepoint-select="${escapeHtml(item.chokepointId)}"><strong>${escapeHtml(nameById.get(item.chokepointId) || item.chokepointId)}</strong><span>${escapeHtml(item.status.replace(/-/g, " "))} - ${item.activeEventCount} related</span></button>`).join("")}</section>`;
 }
 
-export function renderChokepointCards(chokepoints = [], assessments = [], selectedId = null) {
-  if (!chokepoints.length) return `<div class="empty">No chokepoints match these filters. Reset filters to restore the strategic registry.</div>`;
-  return chokepoints.map((chokepoint) => {
-    const assessment = assessmentFor(chokepoint.id, assessments);
-    return `<article class="chokepoint-card ${selectedId === chokepoint.id ? "selected" : ""}" data-chokepoint-select="${escapeHtml(chokepoint.id)}" tabindex="0" role="button" aria-label="Inspect ${escapeHtml(chokepoint.name)}">
-      <div class="event-meta"><span class="category-pill">${escapeHtml(chokepoint.type.replace(/-/g, " "))}</span><span class="severity-tag chokepoint-status-${escapeHtml(assessment.status)}">${escapeHtml(assessment.status.replace(/-/g, " "))}</span></div>
-      <h2>${escapeHtml(chokepoint.name)}</h2>
-      <p>${escapeHtml((chokepoint.regions || []).join(" / "))}</p>
-      <div class="chokepoint-facts"><span>${assessment.activeEventCount} active related</span><span>${assessment.confidence}% confidence</span><span>${assessment.updatedAt ? relativeTime(assessment.updatedAt) : "not assessed"}</span></div>
-      <p class="chokepoint-explanation">${escapeHtml(assessment.explanation)}</p>
-    </article>`;
-  }).join("");
-}
-
 function dimensionList(assessment) {
   const dims = assessment.dimensions || {};
   const ids = ["diplomacy", "physicalAccess", "throughput", "commercialAccess"];
@@ -86,7 +72,7 @@ export function renderChokepointDetail(chokepoint, assessments = [], eventsById 
   const missingGroups = (recovery.groups || []).filter((group) => group.state === "unknown").map((group) => group.id);
   return `<aside class="chokepoint-detail" aria-label="${escapeHtml(chokepoint.name)} details">
     <p class="fixture-banner" data-fixture-banner>${String(workbenchHtml).includes('data-genuine="1"') ? "HISTORICAL PUBLIC EXTRACT in Investigate — not a current-events claim." : "SYNTHETIC SCENARIO — software fixture, not a current-events claim."} Policy ${policy}.</p>
-    <div class="v2-detail-head"><button type="button" class="v2-detail-close" data-chokepoint-clear aria-label="Close chokepoint details">x</button><div class="v2-detail-badges"><span class="category-pill">${escapeHtml(chokepoint.type.replace(/-/g, " "))}</span><span class="severity-tag chokepoint-status-${escapeHtml(assessment.status)}">${escapeHtml(String(assessment.status).replace(/-/g, " "))}</span><span class="category-pill">evidence ${escapeHtml(assessment.evidenceRank || "insufficient")}</span><span class="v2-confidence">${assessment.confidence}% confidence</span></div><h2 class="v2-detail-title">${escapeHtml(chokepoint.name)}</h2></div>
+    <div class="v2-detail-head"><div class="v2-detail-badges"><span class="category-pill">${escapeHtml(chokepoint.type.replace(/-/g, " "))}</span><span class="severity-tag chokepoint-status-${escapeHtml(assessment.status)}">${escapeHtml(String(assessment.status).replace(/-/g, " "))}</span><span class="category-pill">evidence ${escapeHtml(assessment.evidenceRank || "insufficient")}</span><span class="v2-confidence">${assessment.confidence}% confidence</span></div><h2 class="v2-detail-title">${escapeHtml(chokepoint.name)}</h2></div>
     <p class="v2-detail-summary">${escapeHtml(assessment.explanation)}</p>
     ${String(workbenchHtml).includes('data-workbench="1"') ? "" : renderMaritimeSignals(assessment.maritimeSignals)}
     ${workbenchHtml || ""}

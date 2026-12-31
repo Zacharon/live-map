@@ -1,13 +1,7 @@
 // Small SVG line graph for saved history. Null points break the line, so a
 // period without reports is never drawn as if it had values.
 
-const NS = 'http://www.w3.org/2000/svg';
-
-function el(name, attrs = {}) {
-  const node = document.createElementNS(NS, name);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  return node;
-}
+import {svg as el} from '../alerts/dom.js';
 
 /** Path data with M at every break; exported for tests. */
 export function linePath(series, {width, height, pad = 4}) {

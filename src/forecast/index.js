@@ -20,13 +20,6 @@ const GLOBE_KEY = "forecast";
 // Rough boxes for the US and its territories, only to decide whether to offer NWS text.
 const NWS_BOXES = [[24, -125, 50, -66], [51, -180, 72, -129], [18.5, -161, 22.5, -154], [17.5, -68, 18.7, -64.5], [13, 144, 21, 146.5], [-15, -171, -14, -169]];
 
-async function defaultFetchJson(url, { signal } = {}) {
-  const response = await fetch(url, { signal, headers: { accept: "application/json" } });
-  const body = await response.json().catch(() => null);
-  if (!response.ok || !body) throw new Error(body?.error || `HTTP ${response.status}`);
-  return body;
-}
-
 function link(href, text) {
   const url = safeSourceUrl(href);
   return url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer", text }) : el("span", { text });
@@ -57,7 +50,7 @@ export function stepAtOrBefore(times, ms) {
 /**
  * @param {object} context see docs/EXPANSION_PLAN.md "Module contract"
  */
-export function mountForecast({ map, L, getGlobe = () => null, host, getState = () => ({}), commands, announce = () => {}, fetchJson = defaultFetchJson, storage }) {
+export function mountForecast({ map, L, getGlobe = () => null, host, getState = () => ({}), commands, announce = () => {}, fetchJson, storage }) {
   if (!map || !L || !host) throw new Error("mountForecast needs map, L and host");
   const prefs = readPrefs();
   const reduceQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");

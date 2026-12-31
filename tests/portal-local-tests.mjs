@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createLocalReports, renderLocalReports, weatherAlerts, citySummary, SUMMARY_SCHEMA, REFRESH_COMMAND } from '../src/local/local-reports.js';
+import { createLocalReports, renderLocalReports, citySummary, SUMMARY_SCHEMA, REFRESH_COMMAND } from '../src/local/local-reports.js';
 import { CITY_AGGREGATES } from '../src/local/city-aggregates.js';
+import { weatherAlerts } from '../src/local/area-model.js';
 import { CITY_SOURCES, CATEGORY_MIN, coverageWindow, buildRequests, summarizeCity, renderModule, refresh } from '../scripts/refresh-local-summary.mjs';
 import { NOW, UTC, alert, quake } from './helpers/local-reports.mjs';
 

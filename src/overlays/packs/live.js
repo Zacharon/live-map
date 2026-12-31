@@ -3,7 +3,6 @@
 import { safeSourceUrl } from '../../sources/source-url.js';
 import { LICENSES, epochToIso, getJson } from './_snapshot.js';
 
-export const LIVE_HOSTS = Object.freeze(['https://services3.arcgis.com', 'https://volcanoes.usgs.gov', 'https://mapservices.weather.noaa.gov']);
 const NIFC_BASE = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/';
 const NHC_BASE = 'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather/MapServer/';
 const VOLCANO_BASE = 'https://volcanoes.usgs.gov/hans-public/api/volcano/';

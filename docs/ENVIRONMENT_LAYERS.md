@@ -27,7 +27,6 @@ AQHI risk bands are the publisher's scale: 1 to 3 low, 4 to 6 moderate, 7 to 10 
 * `connect-src`: `https://services.swpc.noaa.gov`, `https://api.weather.gc.ca`; `https://mapservices.weather.noaa.gov` is already there for NHC.
 * `img-src`: `https://gibs.earthdata.nasa.gov`.
 * The two proxy sources need no CSP change. `www.tsunami.gov` and `www.ndbc.noaa.gov` are added to the proxy's fixed host list (`ENVIRONMENT_PROXY_HOSTS` in `src/live/feeds.js`).
-* `ENVIRONMENT_HOSTS` and `ENVIRONMENT_IMAGE_HOSTS` are exported from the pack file for the CSP list.
 * The existing `/api/live-desk` Netlify and Worker routes already serve the new `kind`.
 
 ## Sources rejected

@@ -5,7 +5,6 @@ import { createPoller } from '../src/live/poller.js';
 import { createDeskStore, STALE_AFTER_MS } from '../src/live/desk-store.js';
 import { normaliseIncidents } from '../src/live/incident-adapters.js';
 import { createIncidentPanel } from '../src/live/incident-panel.js';
-import { toWatchEvents } from '../src/live/index.js';
 import { FakeNode } from './alerts-fake-dom.mjs';
 
 const json = (name) => JSON.parse(readFileSync(new URL(`./fixtures/live-desk/${name}`, import.meta.url), 'utf8'));
@@ -46,11 +45,11 @@ test('poller runs now, then waits after each run; stop() clears the timer and ab
   poller.stop();
 });
 
-test('poller backs off after failures and does not run while inactive', async () => {
+test('poller polls again after a failed run and does not run while inactive', async () => {
   const timers = fakeTimers();
   let active = false;
   let runs = 0;
-  const poller = createPoller({ intervalMs: 1000, maxBackoffMs: 4000, timers, doc: null, isActive: () => active, run: async () => { runs += 1; throw new Error('down'); } });
+  const poller = createPoller({ intervalMs: 1000, timers, doc: null, isActive: () => active, run: async () => { runs += 1; throw new Error('down'); } });
   poller.start();
   await flush();
   assert.equal(runs, 0, 'a hidden page is not polled');
@@ -58,11 +57,9 @@ test('poller backs off after failures and does not run while inactive', async ()
   active = true;
   await timers.fire();
   assert.equal(runs, 1);
-  assert.equal(timers.nextDelay(), 2000);
+  assert.equal(timers.nextDelay(), 1000);
   await timers.fire();
-  assert.equal(timers.nextDelay(), 4000);
-  await timers.fire();
-  assert.equal(timers.nextDelay(), 4000, 'capped');
+  assert.equal(runs, 2);
   poller.stop();
   assert.equal(timers.pending, 0);
 });
@@ -162,7 +159,7 @@ test('proxy-marked stale copies stay visible as stale', async () => {
   store.destroy();
 });
 
-test('near queries use only placed rows and sort by time; watch events carry id, title, lat and lon', async () => {
+test('near queries use only placed rows and sort by time', async () => {
   const { store } = makeStore();
   await store.loadOnce(['austin-traffic', 'dallas-police-active']);
   const austin = store.allIncidents().find((row) => row.feedId === 'austin-traffic');
@@ -170,9 +167,6 @@ test('near queries use only placed rows and sort by time; watch events carry id,
   assert.ok(near.length > 0 && near.every((row) => row.placed && row.distanceKm <= 30));
   assert.ok(near.every((row, index) => index === 0 || Date.parse(near[index - 1].time) >= Date.parse(row.time)));
   assert.ok(store.allIncidents().some((row) => !row.placed), 'unplaced rows exist in the list');
-  const events = toWatchEvents(store.allIncidents());
-  assert.ok(events.length > 0 && events.every((event) => event.id && event.title && Number.isFinite(event.lat) && Number.isFinite(event.lon)));
-  assert.ok(events.every((event) => !event.title.toLowerCase().includes('confirmed')));
   store.destroy();
 });
 

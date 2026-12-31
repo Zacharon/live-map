@@ -1,5 +1,4 @@
 /* Shared map instruments. The phone shell moves these same controls to More. */
-.map-workspace :is(#timeDock,.sample-actions,.map-tool-body)[hidden] {display:none}
 #utcClock {display:none;font:12px var(--font-data);color:var(--quiet);white-space:nowrap}
 .map-tool-tabs,.map-tool-body {display:contents}
 .map-tool-tabs {display:none}

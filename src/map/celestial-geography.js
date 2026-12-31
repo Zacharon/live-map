@@ -83,12 +83,6 @@ export function labelMaxHeight(label) {
   return GEO_LABEL_RANGES[label.kind]?.[label.tier] ?? 0;
 }
 
-/** Labels a camera at `height` metres would show, before horizon and overlap culling. */
-export function labelsForHeight(height, labels = [...GEO_CITIES, ...GEO_WATER]) {
-  if (!Number.isFinite(height) || height <= 0) return [];
-  return labels.filter((label) => height <= labelMaxHeight(label));
-}
-
 /** Ocean names are set in spaced capitals, like a printed atlas. */
 export function waterLabelText(name) {
   return String(name).toUpperCase().split("").join(" ");

@@ -19,7 +19,7 @@ const GEOMETRY_FOR_KIND = {
 
 export const SENSITIVE_NOTE = 'Off until you turn it on. It maps places some people consider sensitive, at the source\'s own precision only.';
 
-function text(value, limit = TEXT_LIMIT) {
+export function text(value, limit = TEXT_LIMIT) {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   if (typeof value !== 'string') return '';
   // Control characters never reach the page.

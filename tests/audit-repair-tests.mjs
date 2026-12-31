@@ -12,7 +12,6 @@ import { OFFICIAL_FEED_REGISTRY } from "../src/data/providers/feed-registry.js";
 import { canonicalizeObservationUrl } from "../src/intelligence/source-observations.js";
 import { renderEventDetailDrawer } from "../src/ui/osint-dashboard-v2/event-detail-drawer.js";
 import { openEventDialog } from "../src/ui/dialogs.js";
-import { renderProviderHealthPanel } from "../src/ui/provider-health-panel.js";
 import { renderChokepointDetail } from "../src/ui/chokepoints.js";
 import { STRATEGIC_CHOKEPOINTS } from "../src/data/strategic-chokepoints.js";
 import { buildEventArtifact, resolveConfidence } from "../src/artifacts/event-artifacts.js";
@@ -82,8 +81,6 @@ test("Every ordinary event link boundary refuses imported unsafe links", () => {
   openEventDialog(event, { showModal() { opened = true; } }, content, { getZoom() { return 3; }, flyTo() {} });
   assert.equal(opened, true);
   assert.doesNotMatch(content.innerHTML, /href="javascript:|href="https:\/\/user:pass@|<img/);
-  const health = renderProviderHealthPanel({ test: { ok: true, url: "data:text/html,attack" } });
-  assert.doesNotMatch(health, /href=/);
   const chokepoint = STRATEGIC_CHOKEPOINTS[0];
   const assessment = { chokepointId: chokepoint.id, status: "unknown", confidence: 0, activeEventCount: 1, updatedAt: null, explanation: "Synthetic", operationalDimensions: [], topEvents: [{ eventId: event.id, relationship: "directly-references" }], caveats: [] };
   const html = renderChokepointDetail(chokepoint, [assessment], new Map([[event.id, event]]));
@@ -257,7 +254,7 @@ function refreshHarness({ cacheAvailable = true } = {}) {
   const end = source.indexOf("  let movingAbort =", start);
   assert.ok(start >= 0 && end > start, "Controller request lifecycle must be available");
   const errorStart = source.indexOf("function renderFeedError(element) {");
-  const errorEnd = source.indexOf("function updateCountDebug(", errorStart);
+  const errorEnd = source.indexOf("function updateSourcesLink(", errorStart);
   assert.ok(errorStart >= 0 && errorEnd > errorStart, "Controller recovery feedback must be available");
   const timers = new Map();
   const requests = [];

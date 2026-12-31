@@ -73,16 +73,13 @@ context, not a judgement of accuracy.
 
 ```js
 import { mountLiveDesk } from './src/live/index.js';
-const desk = mountLiveDesk({ map, L, getGlobe, host: document.getElementById('liveDesk'), getState, commands, announce, fetchJson, storage, onIncidents });
+const desk = mountLiveDesk({ map, L, getGlobe, host: document.getElementById('liveDesk'), getState, commands, announce, fetchJson, storage });
 desk.open({ tab: 'incidents' }); // nothing loads or polls before open()
 ```
 
 * Link `live-desk.css` after the other sheets. Every selector starts with `.live-desk`.
 * Host: one empty element. The desk builds its own DOM.
 * `fetchJson(url, { signal })` is called only for `/api/live-desk?...`.
-* Place watch: pass `onIncidents(array)` or call `desk.onIncidents(callback)`. Both receive the normalised incidents.
-  `toWatchEvents(array)` (exported) turns them into `{ id, title, lat, lon, occurredAt, ... }` for `src/alerts/place-watch.js`.
-  `desk.getWatchEvents()` returns the current set.
 * Commands: `live.open`, `live.cameras.near`, `live.incidents.near` (view or read) and `live.news.list` (read).
 * Routes: `/api/live-desk` to `/.netlify/functions/live-desk` in `netlify.toml`, and a Worker case in `src/worker.js`
   calling `createLiveDeskResponse(request)` after the existing API guard.

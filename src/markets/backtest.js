@@ -52,7 +52,7 @@ export function runBacktest(points, strategy, params = {}) {
   }
   const position = signals(closes, strategy, params);
   const equity = [1], bench = [1];
-  let trades = 0, held = position[0] === 1 ? 1 : 0, daysIn = 0;
+  let trades = 0, daysIn = 0;
   if (position[0] === 1) trades = 1;
   for (let i = 1; i < closes.length; i += 1) {
     const ret = closes[i] / closes[i - 1] - 1;
@@ -61,7 +61,6 @@ export function runBacktest(points, strategy, params = {}) {
     bench.push(bench[i - 1] * (1 + ret));
     if (position[i] !== position[i - 1] && position[i] === 1) trades += 1;
     if (position[i - 1] === 1) daysIn += 1;
-    held = position[i];
   }
   let peak = 1, maxDrawdown = 0;
   for (const value of equity) { peak = Math.max(peak, value); maxDrawdown = Math.min(maxDrawdown, value / peak - 1); }
@@ -71,7 +70,7 @@ export function runBacktest(points, strategy, params = {}) {
     strategy, params, startDate: points[0].date, endDate: points.at(-1).date, bars: points.length,
     totalReturn: last - 1, buyHoldReturn: bench.at(-1) - 1,
     annualised: years >= 1 ? Math.pow(last, 1 / years) - 1 : null,
-    maxDrawdown, trades, exposure: daysIn / (points.length - 1), endsInvested: held === 1,
-    curve: points.map((p, i) => ({ date: p.date, close: equity[i] })), benchmark: points.map((p, i) => ({ date: p.date, close: bench[i] })),
+    maxDrawdown, trades, exposure: daysIn / (points.length - 1),
+    curve: points.map((p, i) => ({ date: p.date, close: equity[i] })),
   };
 }

@@ -1,5 +1,5 @@
 // Command palette: one fast way to reach every command, tool, view, loaded report, place and contact.
-// Opens with Alt+P, a [data-palette-open] button, the palette.open command or the exported open().
+// Opens with Alt+P, a [data-palette-open] button or the palette.open command.
 // Commands that need input get a form built from their JSON Schema. A `write` command runs only
 // after a separate, explicit confirm. Importing this file has no side effects.
 import { checkInput } from '../agent/commands.js';
@@ -18,11 +18,6 @@ const RESULT_LIMIT = 40;
 const KIND_LABELS = { command: 'Command', tool: 'Tool', view: 'View', layer: 'Map layer', report: 'Report', place: 'Place', contact: 'Contact', help: 'Help' };
 const EFFECT_LABELS = { read: 'Reads data', view: 'Changes the view', write: 'Saves or changes data' };
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-
-let active = null;
-/** Opens the palette. Does nothing until mountPalette has run. */
-function openActive() { active?.open(); }
-export { openActive as open };
 
 export function mountPalette({ map, getState = () => ({}), host, commands, announce = () => {}, fetchJson, storage, getOverlays = () => null } = {}) {
   if (!host || !commands) throw new Error('mountPalette needs host and commands');
@@ -54,17 +49,9 @@ export function mountPalette({ map, getState = () => ({}), host, commands, annou
 
   // ---- what can be found ----
   function buttonLabel(button) {
-    if (typeof button.cloneNode === 'function') {
-      const copy = button.cloneNode(true);
-      for (const badge of copy.querySelectorAll('[data-alerts-badge]')) badge.remove();
-      return copy.textContent.trim();
-    }
-    const read = (node) => {
-      if (node.getAttribute?.('data-alerts-badge') !== null && node.getAttribute?.('data-alerts-badge') !== undefined) return '';
-      const kids = node.childNodes || node.children || [];
-      return kids.length ? [...kids].map(read).join('') : (node.textContent ?? '');
-    };
-    return read(button).trim();
+    const copy = button.cloneNode(true);
+    for (const badge of copy.querySelectorAll('[data-alerts-badge]')) badge.remove();
+    return copy.textContent.trim();
   }
   function toolTitles() {
     const titles = new Map();
@@ -359,10 +346,8 @@ export function mountPalette({ map, getState = () => ({}), host, commands, annou
       close();
       for (const fn of cleanups.splice(0)) fn();
       for (const fn of disposers.splice(0)) fn();
-      if (active === api) active = null;
       dialog.remove();
     },
   };
-  active = api;
   return api;
 }

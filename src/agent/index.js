@@ -10,7 +10,7 @@ import { ROLES, roleCommands, systemPrompt } from './roles.js';
 import { APPROVALS, loadPrefs, savePrefs } from './prefs.js';
 import { exportJson, exportMarkdown } from './run-log.js';
 import { cleanText } from './untrusted.js';
-import { h as el } from '../alerts/dom.js';
+import { download as saveFile, h as el } from '../alerts/dom.js';
 
 const SUGGESTIONS = [
   'show cables and nuclear plants near Taiwan',
@@ -91,9 +91,7 @@ export function mountAgent({ map, host, getState, commands, announce = () => {},
         el('button', { type: 'button', text: 'Clear', onclick: () => clearAll() }),
         el('button', { type: 'button', class: 'lm-agent-close', 'aria-label': 'Close agent', text: '×', onclick: () => close() }))),
     setup, log, approvals, suggestions, stepsBox, exportMenu, form);
-  const launcher = el('button', { type: 'button', class: 'lm-agent-launcher', 'aria-expanded': 'false', 'aria-keyshortcuts': 'Alt+A', title: 'Map agent (Alt+A)', onclick: () => toggle() },
-    el('span', { 'aria-hidden': 'true', text: '◆ ' }), 'Agent');
-  const root = el('div', { class: 'lm-agent' }, launcher, dock);
+  const root = el('div', { class: 'lm-agent' }, dock);
   host.append(root);
 
   const onKey = event => {
@@ -113,13 +111,13 @@ export function mountAgent({ map, host, getState, commands, announce = () => {},
 
   function open() {
     opener = document.activeElement;
-    dock.hidden = false; launcher.setAttribute('aria-expanded', 'true');
+    dock.hidden = false;
     input.focus();
     if (prefs.mode !== 'builtin') refreshModeStatus();
   }
   function close() {
-    dock.hidden = true; launcher.setAttribute('aria-expanded', 'false');
-    (opener?.isConnected && opener !== document.body ? opener : launcher).focus();
+    dock.hidden = true;
+    (opener?.isConnected && opener !== document.body ? opener : document.querySelector('[data-agent-open]'))?.focus();
   }
 
   function renderStatus(extra = '') {
@@ -183,11 +181,9 @@ export function mountAgent({ map, host, getState, commands, announce = () => {},
   async function beforeView({ name, input: args }) {
     const view = snapshotView();
     let layers = null;
-    const listCommand = commands.list().find(item => /^(?:overlays|layers)\.list$/.test(item.name));
-    if (listCommand && /^(?:overlays|layers)\./.test(name)) {
-      const listed = await commands.run(listCommand.name, {}, { actor: 'person' });
-      const items = Array.isArray(listed.result) ? listed.result : listed.result?.overlays || listed.result?.layers || [];
-      layers = new Map(items.filter(item => item?.id && typeof (item.on ?? item.visible ?? item.enabled) === 'boolean').map(item => [String(item.id), item.on ?? item.visible ?? item.enabled]));
+    if (name.startsWith('layers.')) {
+      const listed = await commands.run('layers.list', {}, { actor: 'person' });
+      layers = new Map((listed.result || []).map(item => [item.id, item.on]));
     }
     undoStack.push({ name, input: args, view, layers });
     if (undoStack.length > 20) undoStack.shift();
@@ -198,16 +194,11 @@ export function mountAgent({ map, host, getState, commands, announce = () => {},
     const entry = undoStack.pop();
     undo.disabled = !undoStack.length;
     if (!entry) return;
-    const catalogue = commands.list();
     let message = 'Nothing to undo.';
-    if (/^(?:overlays|layers)\./.test(entry.name) && entry.layers) {
-      const toggler = catalogue.find(item => /^(?:overlays|layers)\.(?:toggle|set|show|enable|on)$/.test(item.name));
-      const id = entry.input?.id || entry.input?.layer;
-      if (toggler && id && entry.layers.has(String(id))) {
-        const props = toggler.input.properties || {};
-        const value = entry.layers.get(String(id));
-        const args = { ...(props.id ? { id } : { layer: id }), ...(props.on ? { on: value } : props.visible ? { visible: value } : props.enabled ? { enabled: value } : {}) };
-        const outcome = await commands.run(toggler.name, args, { actor: 'person' });
+    if (entry.name.startsWith('layers.') && entry.layers) {
+      const id = entry.input?.id;
+      if (id && entry.layers.has(id)) {
+        const outcome = await commands.run('layers.set', { id, on: entry.layers.get(id) }, { actor: 'person' });
         message = outcome.ok ? `Restored layer ${id}.` : `Could not restore layer ${id}: ${outcome.error}`;
       } else message = 'The earlier layer state is not known, so that layer change cannot be undone here. Use the layer panel.';
     } else if (entry.view && map?.setView) {
@@ -234,11 +225,7 @@ export function mountAgent({ map, host, getState, commands, announce = () => {},
   function download(kind) {
     if (!lastRun) { say('note', 'Run something first, then export it.'); return; }
     const text = kind === 'json' ? exportJson(lastRun) : exportMarkdown(lastRun);
-    const blob = new Blob([text], { type: kind === 'json' ? 'application/json' : 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const link = el('a', { href: url, download: `live-map-agent-run-${new Date(lastRun.startedAt).toISOString().replace(/[:.]/g, '-')}.${kind}` });
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveFile(`live-map-agent-run-${new Date(lastRun.startedAt).toISOString().replace(/[:.]/g, '-')}.${kind}`, text, kind === 'json' ? 'application/json' : 'text/markdown');
   }
 
   function modelFor() {

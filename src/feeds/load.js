@@ -34,3 +34,9 @@ export async function loadPast(end) {
 /** The week a page address asks for: the end of a past one, or null for now. */
 export const askedWeek = () => weekEnd(new URLSearchParams(location.search).get('week'));
 export const dayOf = (ms) => { const day = new Date(ms); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`; };
+/** Moves the address to the week that ends on `day`, or back to now, so it can be shared. */
+export function setWeek(day) {
+  const url = new URL(location.href);
+  if (day) url.searchParams.set('week', day); else url.searchParams.delete('week');
+  history.pushState(null, '', url);
+}

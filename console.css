@@ -164,7 +164,6 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   .map-workspace .map-stage {--over-dock:30px}
   .map-workspace .map-stage:has(#timeDock:not([hidden])) {--over-dock:calc(var(--dock) + 30px)}
   .map-workspace .map-context {top:12px;left:14px;right:auto;bottom:auto;max-width:300px;padding:0;gap:2px;border:0;border-radius:0;background:none;box-shadow:none;text-shadow:0 1px 2px var(--chart-paper)}
-  .map-workspace .map-context .context-kicker {display:none}
   .map-workspace .map-context>strong {font:700 .9375rem/1.3 var(--font-display);letter-spacing:0;text-transform:none;color:var(--chart-ink)}
   .map-workspace .map-context>strong::first-letter {text-transform:uppercase}
   .map-workspace .map-context summary {font-size:.8125rem;font-weight:400}
@@ -177,7 +176,6 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   .map-workspace .map-toolbar #focusMap {display:block}
   .map-workspace :is(.map-toolbar,.floating-controls) button {min-height:32px;height:32px;padding:0 11px;border:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);font:400 .8125rem/1 var(--font-body);color:var(--chart-ink)}
   .map-workspace :is(.map-toolbar,.floating-controls) button:hover {background:var(--chart-shoal)}
-  .map-workspace .map-toolbar button:disabled {border-color:var(--chart-rule)}
   .map-workspace .map-stage .leaflet-bottom.leaflet-right {right:0;bottom:0}
   .map-workspace .map-stage .leaflet-bar {margin:0 14px 12px 0;border:1px solid var(--chart-rule);border-radius:0;box-shadow:none}
   .map-workspace .map-stage .leaflet-bar a {width:32px;height:32px;line-height:32px;border-color:var(--chart-rule);border-radius:0;background:var(--chart-sheet);color:var(--chart-ink)}
@@ -197,7 +195,6 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   /* Report column */
   .map-workspace #eventDrawer {top:48px;right:0;bottom:0;border:0;border-left:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
   .map-workspace #eventDrawer .panel-head {display:flex;flex-wrap:wrap;gap:0 8px;padding:0 8px 0 16px;min-height:44px;align-items:center;background:var(--chart-paper);border-bottom:1px solid var(--chart-rule)}
-  .map-workspace #eventDrawer .panel-head .eyebrow {display:none}
   .map-workspace #dashboardTitle {margin:0;font:700 1rem/1.2 var(--font-display)}
   .map-workspace #eventDrawer .feed-controls {display:flex;flex:1 0 100%;gap:0;margin:0 0 6px -8px}
   .map-workspace #eventDrawer .feed-controls :is(select,button) {flex:0 1 auto;min-height:32px;height:32px;padding-block:0;border:0;background-color:transparent;font:400 .8125rem/1 var(--font-body);color:var(--chart-ink-soft)}
@@ -220,8 +217,6 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   /* The map agent takes the report column's place, so it never lies across the map. */
   .lm-agent .lm-agent-dock {top:48px;right:0;bottom:0;width:max(var(--feed-width),360px);max-height:none;border:0;border-left:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
   .map-workspace .tool-desk.wide {right:0;width:auto;bottom:0}
-  /* The rail has "Ask the map agent": one door, not two */
-  .lm-agent .lm-agent-launcher {display:none}
 
   /* Focus: the map and its time strip, nothing else */
   .map-workspace.map-focus .app-shell :is(.workspace-presets,.workspace-scope,.map-context,.floating-controls,.map-legend-disclosure,.lens-guide,#timeDock,.map-toolbar button:not(#focusMap)) {display:none}
@@ -236,7 +231,7 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   .map-workspace .drawer-right {min-width:0}
   .map-workspace .topbar .dashboard-tab {padding-inline:8px;font-size:.875rem}
   /* The bar over the map names what is missing, so the header does not repeat it here. The Tools menu has demo data. */
-  .map-workspace .topbar :is(.status,.feed-age),.map-workspace .scope-controls>#demoSwitch {display:none}
+  .map-workspace .topbar .status,.map-workspace .scope-controls>#demoSwitch {display:none}
   .map-workspace .workspace-scope {gap:4px;padding-inline:14px 2px}
   .map-workspace .scope-controls {gap:0}
   .map-workspace .scope-controls :is(select,summary) {padding-inline:6px 22px;background-position:right 5px center}

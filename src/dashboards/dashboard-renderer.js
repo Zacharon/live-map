@@ -13,8 +13,7 @@ export function renderDashboardPanel(id, context) {
   return renderPrimaryDashboard(context);
 }
 
-export function applyDashboardTitle(id, eyebrow, title) {
+export function applyDashboardTitle(id, title) {
   const dashboard = getDashboard(id);
-  eyebrow.textContent = dashboard.label.toUpperCase();
   title.textContent = dashboard.title;
 }

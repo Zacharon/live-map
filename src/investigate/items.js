@@ -2,6 +2,8 @@
 // page state, features from map layers that are on, and UCDP conflict records. Pure functions only,
 // so every rule runs in Node. Values a source left out stay out; nothing is guessed.
 import { safeSourceUrl } from '../sources/source-url.js';
+import { finiteNumber } from '../events/value-semantics.js';
+import { text as cleanText } from '../overlays/definitions.js';
 import { DATE_PRECISION, TYPE_LABELS, UNNAMED_PARTY, WHERE_PRECISION, isApproximate } from '../overlays/packs/conflict.js';
 
 export const ITEM_KINDS = Object.freeze(['report', 'contact', 'feature', 'conflict']);
@@ -11,20 +13,9 @@ const SEVERITIES = new Set(['critical', 'high', 'medium', 'low']);
 // UCDP names the civilian side of one-sided violence "Civilians": a category, not an actor.
 const GENERIC_NAMES = new Set(['civilians', 'unknown', 'not given', UNNAMED_PARTY.toLowerCase()]);
 export const isGenericName = (name) => GENERIC_NAMES.has(String(name || '').trim().toLowerCase());
-const TEXT_LIMIT = 300;
 
 /** Plain, single-line text. Control characters never pass. Not HTML-safe on its own: render with textContent or escape. */
-export function plain(value, limit = TEXT_LIMIT) {
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
-  if (typeof value !== 'string') return '';
-  let out = '';
-  for (const char of value) {
-    const code = char.charCodeAt(0);
-    out += code < 32 || code === 127 ? ' ' : char;
-  }
-  out = out.replace(/\s+/g, ' ').trim();
-  return out.length > limit ? `${out.slice(0, limit - 1)}…` : out;
-}
+export const plain = (value, limit = 300) => cleanText(value, limit);
 
 export function timeMs(value) {
   if (Number.isFinite(value)) return value;
@@ -33,12 +24,6 @@ export function timeMs(value) {
   return Number.isFinite(ms) ? ms : null;
 }
 
-const finiteNumber = (value) => {
-  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
-  if (typeof value === 'string' && !value.trim()) return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-};
 const validLat = (v) => Number.isFinite(v) && v >= -90 && v <= 90;
 const validLon = (v) => Number.isFinite(v) && v >= -180 && v <= 180;
 const knownCountry = (value) => {

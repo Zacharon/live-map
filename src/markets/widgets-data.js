@@ -30,7 +30,6 @@ export const fxWidget = {
     api.body.addEventListener("click", (event) => {
       const pair = event.target.closest("[data-pair]")?.dataset.pair;
       if (pair) { api.session.set("fxPair", pair); draw(); }
-      if (event.target.closest("[data-retry]")) api.refresh();
     });
     const off = api.session.on("fxPair", draw);
     api.onDestroy(off);
@@ -71,7 +70,6 @@ export const fxChartWidget = {
     api.body.addEventListener("click", (event) => {
       const id = event.target.closest("[data-range]")?.dataset.range;
       if (id) { range = id; api.setOption("range", id); paint(); }
-      if (event.target.closest("[data-retry]")) api.refresh();
     });
     const run = () => {
       const wanted = api.session.get("fxPair") || "USD";
@@ -110,7 +108,6 @@ function curveSvg(rows) {
 export const treasuryWidget = {
   type: "treasury", title: "US Treasury yield curve", w: 4, h: 6, minW: 3, minH: 4,
   mount(api) {
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) api.refresh(); });
     const run = () => loadInto(api, {
       dataset: "treasury-yield", staleDays: 5,
       isEmpty: (d) => !d.rows?.length,
@@ -132,7 +129,6 @@ export const treasuryWidget = {
 export const officialRatesWidget = {
   type: "official-rates", title: "Official rates", w: 4, h: 5, minW: 3, minH: 3,
   mount(api) {
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) api.refresh(); });
     const run = () => loadInto(api, {
       dataset: "ecb-rates",
       isEmpty: (d) => !d.rates?.some((r) => r.value !== null),
@@ -154,7 +150,6 @@ export const officialRatesWidget = {
 export const cryptoWidget = {
   type: "crypto", title: "Crypto prices", w: 5, h: 5, minW: 3, minH: 3,
   mount(api) {
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) api.refresh(); });
     const run = () => loadInto(api, {
       dataset: "crypto", staleDays: 1,
       isEmpty: (d) => !d.products?.length,
@@ -171,7 +166,6 @@ export const cryptoWidget = {
 export const commoditiesWidget = {
   type: "commodities", title: "Commodities and energy", w: 7, h: 6, minW: 4, minH: 3,
   mount(api) {
-    api.body.addEventListener("click", (e) => { if (e.target.closest("[data-retry]")) api.refresh(); });
     const run = () => loadInto(api, {
       dataset: "cftc-cot", staleDays: 10,
       isEmpty: (d) => !d.markets?.some((m) => m.latest),

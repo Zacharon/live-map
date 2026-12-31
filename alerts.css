@@ -27,7 +27,6 @@
 }
 .lm-alerts button { cursor: pointer; }
 .lm-alerts button:hover:not(:disabled) { border-color: var(--al-accent); }
-.lm-alerts button:disabled { opacity: .5; cursor: not-allowed; }
 .lm-alerts button[aria-pressed=true] { border-color: var(--al-accent); }
 .lm-alerts input[type=checkbox] { width: 20px; height: 20px; vertical-align: middle; accent-color: var(--al-accent); }
 .lm-alerts-primary { background: var(--al-accent) !important; color: var(--al-bg) !important; border-color: transparent !important; font-weight: 600; }
@@ -61,7 +60,6 @@
 
 /* The unread badge sits in the page's own button. */
 .lm-alerts-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: var(--al-bad); color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
-.lm-alerts-badge[hidden] { display: none; }
 .lm-alerts-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 480px) {

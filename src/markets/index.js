@@ -4,7 +4,7 @@
 import { createDataClient } from "./data-client.js";
 import { createGrid } from "./grid.js";
 import {
-  LAYOUT_KEY, MAX_TABS, PRESETS, addItem, addTab, keyStep, loadLayout, moveItem, normaliseLayout, presetLayout, removeItem, removeTab,
+  MAX_TABS, PRESETS, addItem, addTab, keyStep, loadLayout, moveItem, presetLayout, removeItem, removeTab,
   renameTab, replaceItems, resizeItem, saveLayout, settle, swapReading,
 } from "./layout.js";
 import { CATALOG, DEFAULT_SOURCES, WIDGET_BY_TYPE } from "./widgets.js";
@@ -25,25 +25,14 @@ function createSession() {
   };
 }
 
-async function defaultFetchJson(url, { signal } = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
-  signal?.addEventListener("abort", () => controller.abort(), { once: true });
-  try {
-    const response = await fetch(url, { signal: controller.signal, headers: { accept: "application/json" } });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return await response.json();
-  } finally { clearTimeout(timer); }
-}
-
 export function mountMarketsWorkspace(context) {
   const { host, getState = () => ({}), commands, announce = () => {}, storage = null } = context;
   const now = context.now || Date.now;
   const session = createSession();
-  const client = createDataClient({ fetchJson: (url) => (context.fetchJson || defaultFetchJson)(url, {}), now });
+  const client = createDataClient({ fetchJson: (url) => context.fetchJson(url, {}), now });
   // A failed World Bank request falls back to the dated static snapshot, labelled as a saved copy.
-  const research = withWorldBankSnapshot(createDataClient({ fetchJson: (url) => (context.fetchJson || defaultFetchJson)(url, {}), now, endpoint: "/api/research" }), (url) => (context.fetchJson || defaultFetchJson)(url, {}));
-  const env = { getState, fetchJson: context.fetchJson || defaultFetchJson, storage, onEvents: context.onEvents };
+  const research = withWorldBankSnapshot(createDataClient({ fetchJson: (url) => context.fetchJson(url, {}), now, endpoint: "/api/research" }), (url) => context.fetchJson(url, {}));
+  const env = { getState, storage };
   let layout = null, root = null, grid = null, opened = false, saveTimer = null, saved = true, renaming = false;
   const unregister = [];
 
@@ -81,6 +70,7 @@ export function mountMarketsWorkspace(context) {
       onDestroy: (fn) => destroyers.push(fn),
       refresh: () => { force = true; return instance?.refresh?.(); },
     };
+    body.addEventListener("click", (event) => { if (event.target.closest("[data-retry]")) api.refresh(); });
     setStatus({ state: "loading", source: DEFAULT_SOURCES[item.type] || { name: "This page" } });
     try { instance = def.mount(api); } catch (error) {
       body.innerHTML = '<div class="mw-msg" data-kind="failed" role="alert"><p>This widget failed to start: ' + esc(error?.message || "unknown error") + "</p></div>";
@@ -266,9 +256,5 @@ export function mountMarketsWorkspace(context) {
   return {
     open, close,
     destroy() { close(); for (const off of unregister.splice(0)) off(); },
-    // For tests and the integrator: current layout without touching the DOM.
-    getLayout: () => ensureLayout(),
   };
 }
-
-export { LAYOUT_KEY, normaliseLayout };

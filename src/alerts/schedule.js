@@ -71,9 +71,7 @@ export function createBatcher({ delayMs = 4000, flush, setTimer = setTimeout, cl
       pending.push(item);
       if (handle === null) handle = setTimer(run, delayMs);
     },
-    flushNow() { if (handle !== null) { clearTimer(handle); } run(); },
     cancel() { if (handle !== null) clearTimer(handle); handle = null; pending = []; },
-    size: () => pending.length,
   };
 }
 

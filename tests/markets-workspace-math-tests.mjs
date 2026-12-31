@@ -35,7 +35,6 @@ test("momentum strategy arithmetic, worked by hand", () => {
   near(r.maxDrawdown, 11 / 12 - 1);
   assert.equal(r.trades, 2);
   near(r.exposure, 2 / 7);
-  assert.equal(r.endsInvested, true);
 });
 
 test("moving-average crossover waits for enough history", () => {

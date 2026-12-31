@@ -13,7 +13,6 @@
   --ld-ink: #0a1624; --ld-ink-soft: #44596b; --ld-cyan: #00756f; --ld-magenta: #125fa0;
   --ld-ok: #1d6b3a; --ld-warn: #7a5a00; --ld-down: #b3261e; --ld-off: #4a5f70;
 }
-.live-desk[hidden], .live-desk [hidden] { display: none !important; }
 .live-desk h3, .live-desk h4 { font-family: var(--font-display, inherit); margin: 0; color: var(--ld-ink); }
 .live-desk h3 { font-size: 18px; }
 .live-desk .ld-sub { font-size: 13px; margin: 14px 0 6px; color: var(--ld-ink-soft); }

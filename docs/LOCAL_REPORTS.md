@@ -66,8 +66,7 @@ document.getElementById('localReports')
   .addEventListener('live-map-local-inspect', (event) => openInspector(event.detail.id));
 ```
 
-The row stays marked `aria-current="true"`. The presenter also has `update.setActive(id)`
-(or `null` to clear), `update.setTab(name)` and `update.destroy()`. A report with no `id`
+The row stays marked `aria-current="true"`. A report with no `id`
 is listed without a button.
 
 Keyboard: the tab strip is a roving-tabindex tablist (Left and Right, Home, End).

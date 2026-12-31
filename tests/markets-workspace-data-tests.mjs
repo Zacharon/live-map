@@ -5,7 +5,7 @@ import {
 } from "../src/markets/parsers.js";
 import { ALLOWED_HOSTS, DATASET_IDS, clearMarketDataCache, createMarketDataResponse, fetchUpstream } from "../src/api/market-data-response.js";
 import { createDataClient } from "../src/markets/data-client.js";
-import { ageText, fmt, fmtSigned, isStale } from "../src/markets/widget-kit.js";
+import { fmt, fmtSigned, isStale } from "../src/markets/widget-kit.js";
 
 const DAY = 864e5;
 
@@ -103,9 +103,6 @@ test("staleness by data date", () => {
   assert.equal(isStale(now - 5 * DAY + 1000, now, 5), false);
   assert.equal(isStale(undefined, now, 5), true, "unknown date is treated as stale");
   assert.equal(isStale("garbage", now, 5), true);
-  assert.equal(ageText("2026-12-16T11:30:00Z", now), "under an hour old");
-  assert.equal(ageText("2026-12-10T12:00:00Z", now), "6 days old");
-  assert.equal(ageText("nope", now), "age unknown");
 });
 
 test("data client shares requests, then serves the last good copy as stale on failure", async () => {

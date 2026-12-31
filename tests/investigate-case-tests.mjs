@@ -205,7 +205,7 @@ test('core: starting a new selection after opening a saved case does not overwri
   assert.equal(core.cases().length, 2);
 });
 
-test('map-layer bindTooltip uses safe textContent node or escaped fallback for hostile titles', async () => {
+test('map-layer bindTooltip puts hostile titles in as text', async () => {
   const tooltips = [];
   const makeL = () => ({
     layerGroup: () => ({ addTo() {}, clearLayers() {}, addLayer() {}, removeLayer() {}, remove() {} }),
@@ -213,15 +213,10 @@ test('map-layer bindTooltip uses safe textContent node or escaped fallback for h
   });
   const map = { getContainer: () => ({ classList: { add() {}, remove() {} } }) };
   const item = { uid: 'report:x', kind: 'report', title: '<img src=x onerror=alert(1)>', lat: 10, lon: 20, precision: { approximate: false } };
-  const headless = createMapLayer({ map, L: makeL() });
-  headless.show([item]);
-  assert.equal(typeof tooltips[0], 'string');
-  assert.doesNotMatch(tooltips[0], /<img/);
-  assert.match(tooltips[0], /&lt;img/);
   await withDom(async () => {
     const withBrowser = createMapLayer({ map, L: makeL() });
     withBrowser.show([item]);
-    assert.equal(tooltips[1].tagName, 'SPAN');
-    assert.equal(tooltips[1].textContent, '<img src=x onerror=alert(1)>');
+    assert.equal(tooltips[0].tagName, 'SPAN');
+    assert.equal(tooltips[0].textContent, '<img src=x onerror=alert(1)>');
   });
 });

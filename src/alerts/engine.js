@@ -56,6 +56,5 @@ export function createEngine() {
     check,
     isPrimed: (id) => seenByRule.has(id),
     forget: (id) => { seenByRule.delete(id); },
-    reset: () => seenByRule.clear(),
   };
 }

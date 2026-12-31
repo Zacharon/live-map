@@ -2,6 +2,7 @@
 // animated GFS wind and NWS warning polygons. Importing this module does nothing;
 // mountWeather() builds the panel, and nothing loads until a layer is switched on.
 
+import { h as el } from "../alerts/dom.js";
 import { createAlertLayer, ALERT_SEVERITY_LEGEND } from "./alerts.js";
 import { createFramePlayer, SPEEDS } from "./frames.js";
 import { createGlobeImagery } from "./globe.js";
@@ -16,26 +17,6 @@ const PREFS_KEY = "live-map-weather-v1";
 const REFRESH = Object.freeze({ regional: 150_000, radar: 150_000, satellite: 600_000, wind: 3_600_000, alerts: 180_000, clock: 30_000 });
 const LAYERS = Object.freeze(["radar", "regional", "satellite", "wind", "alerts"]);
 const REGION_IDS = RADAR_REGIONS.map((r) => r.id);
-
-async function defaultFetchJson(url, { signal } = {}) {
-  const response = await fetch(url, { signal, headers: { accept: "application/json" } });
-  const body = await response.json().catch(() => null);
-  if (!response.ok || !body) throw new Error(body?.error || `HTTP ${response.status}`);
-  return body;
-}
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value == null || value === false) continue;
-    if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
-    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? "" : String(value));
-  }
-  for (const child of children) if (child != null) node.append(child);
-  return node;
-}
 
 function link(href, text) {
   return el("a", { href, target: "_blank", rel: "noopener noreferrer", text });
@@ -53,7 +34,7 @@ function gradient(stops, unitLabel) {
 /**
  * @param {object} context see docs/EXPANSION_PLAN.md "Module contract"
  */
-export function mountWeather({ map, L, getGlobe = () => null, host, getState = () => ({}), commands, announce = () => {}, fetchJson = defaultFetchJson, storage }) {
+export function mountWeather({ map, L, getGlobe = () => null, host, getState = () => ({}), commands, announce = () => {}, fetchJson, storage }) {
   if (!map || !L || !host) throw new Error("mountWeather needs map, L and host");
   const prefs = readPrefs();
   const reduceQuery = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");

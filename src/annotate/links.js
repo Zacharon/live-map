@@ -3,6 +3,7 @@
 // src/intelligence/knowledge-graph.js, so the same hop and size budgets apply.
 // Links are the person's own assertions, not evidence; the view says so.
 
+import {svg as svgEl} from '../alerts/dom.js';
 import {neighborhood, isGeographicNode} from '../intelligence/knowledge-graph.js';
 
 export function anchorOf(feature) {
@@ -54,13 +55,6 @@ export function layout(graph, size = 260) {
     points.set(n.id, [c + r * Math.cos(a), c + r * Math.sin(a)]);
   });
   return points;
-}
-
-const NS = 'http://www.w3.org/2000/svg';
-function svgEl(name, attrs) {
-  const node = document.createElementNS(NS, name);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  return node;
 }
 
 export function renderLinkGraph(graph, {size = 260, onSelect} = {}) {

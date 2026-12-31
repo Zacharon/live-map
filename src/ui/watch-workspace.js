@@ -88,14 +88,10 @@ export function shownCount(shown, total) {
   return `Showing the ${shown} most serious of ${total} reports in view. Zoom in for the rest.`;
 }
 
-export function renderWorkspaceSummary(container, { state, events, band }) {
+export function renderWorkspaceSummary(container, { state }) {
   if (!container) return;
   const coverage = workspaceCoverage(state);
-  const scope = state.selectedCountryIso3 ? state.selectedCountryIso3+' reports' : state.watchSource ? state.watchSource+' reports' : state.mapView.viewportOnly ? "Map area" : "All loaded regions";
-  const undated = events.filter((event) => event.occurredAt === null).length;
-  const end = workspaceWindowEnd(state);
-  const date = new Date(end).toISOString().slice(0,10);
-  const markup = `<div class="scope-fact"><span>${scope}</span><strong>${events.length} reports<small> · ${band.toLowerCase()}${undated ? ` · ${undated} undated` : ""}</small></strong></div><div class="scope-time"><span>${state.mapView.asOf ? 'Historical window' : state.demo ? 'Demo window' : 'Loaded data window'}</span><strong>Ends ${date} · UTC</strong></div><details class="coverage-summary" data-coverage="${coverage.status}"><summary><span>${escapeHtml(coverage.label)}</span></summary><div class="coverage-popover"><p>${escapeHtml(coverage.detail)}</p><a href="/diagnostics">See each source’s status</a></div></details>`;
+  const markup = `<details class="coverage-summary" data-coverage="${coverage.status}"><summary><span>${escapeHtml(coverage.label)}</span></summary><div class="coverage-popover"><p>${escapeHtml(coverage.detail)}</p><a href="/diagnostics">See each source’s status</a></div></details>`;
   // Preserve an open coverage explanation while the camera changes.
   if (container.dataset.markup !== markup) {
     const wasOpen = container.querySelector('details')?.open;

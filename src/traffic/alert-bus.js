@@ -17,10 +17,6 @@ export function emitAlert(alert) {
   return copy;
 }
 
-export function alertListenerCount() {
-  return listeners.size;
-}
-
 const TITLES = Object.freeze({
   appeared: 'Followed contact appeared', reappeared: 'Followed contact reported again', 'area-enter': 'Followed contact entered the map area',
   'area-exit': 'Followed contact left the map area', 'fence-enter': 'Followed contact entered a geofence', 'fence-exit': 'Followed contact left a geofence',

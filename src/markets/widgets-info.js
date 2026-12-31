@@ -55,7 +55,6 @@ export const filingsWidget = {
     };
     api.body.addEventListener("input", (e) => { if (e.target.matches("[data-q]")) { text = e.target.value; const pos = e.target.selectionStart; paint(); const q = api.body.querySelector("[data-q]"); q.focus(); q.setSelectionRange(pos, pos); } });
     api.body.addEventListener("change", (e) => { if (e.target.matches("[data-src]")) { source = e.target.value; paint(); } });
-    api.onDestroy(api.env.onEvents?.(paint) || (() => {}));
     paint();
     return { refresh: paint };
   },
@@ -82,7 +81,6 @@ export const newsWidget = {
         : messageHtml("empty", "No market-related events in the loaded window. Widen the map's time window or check the source status.");
       api.status({ state: items.length ? "ok" : "empty", source: { name: "Live Map loaded events" }, note: "no separate fetch" });
     };
-    api.onDestroy(api.env.onEvents?.(paint) || (() => {}));
     paint();
     return { refresh: paint };
   },

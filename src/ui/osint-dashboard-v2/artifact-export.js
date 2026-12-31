@@ -3,6 +3,7 @@
  * No network calls. Browser-only for download/clipboard; pure for formatters.
  */
 
+import { download } from "../../alerts/dom.js";
 import {
   ARTIFACT_SCHEMA_VERSION,
   ARTIFACT_CAVEATS_V1,
@@ -202,8 +203,8 @@ export function artifactToJson(artifact) {
   return clone;
 }
 
-export function artifactToJsonString(artifact, pretty = true) {
-  return JSON.stringify(artifactToJson(artifact), null, pretty ? 2 : 0);
+export function artifactToJsonString(artifact) {
+  return JSON.stringify(artifactToJson(artifact), null, 2);
 }
 
 function slugPart(value) {
@@ -227,36 +228,11 @@ export function artifactFilename(artifact, ext = "json") {
 export function downloadTextFile(filename, text, mimeType = "text/plain") {
   if (typeof document === "undefined") return false;
   try {
-    const blob = new Blob([text], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.rel = "noopener";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download(filename, text, mimeType);
     return true;
   } catch {
     return false;
   }
-}
-
-export function downloadArtifactMarkdown(artifact) {
-  return downloadTextFile(
-    artifactFilename(artifact, "md"),
-    artifactToMarkdown(artifact),
-    "text/markdown;charset=utf-8",
-  );
-}
-
-export function downloadArtifactJson(artifact) {
-  return downloadTextFile(
-    artifactFilename(artifact, "json"),
-    artifactToJsonString(artifact, true),
-    "application/json;charset=utf-8",
-  );
 }
 
 /**
@@ -290,14 +266,6 @@ export async function copyTextToClipboard(text) {
   }
 }
 
-export async function copyArtifactMarkdown(artifact) {
-  return copyTextToClipboard(artifactToMarkdown(artifact));
-}
-
-export async function copyArtifactJson(artifact) {
-  return copyTextToClipboard(artifactToJsonString(artifact, true));
-}
-
 /**
  * Run export action by name.
  * @param {"copy-md"|"download-md"|"copy-json"|"download-json"} action
@@ -307,13 +275,13 @@ export async function copyArtifactJson(artifact) {
 export async function runArtifactExportAction(action, artifact) {
   switch (action) {
     case "copy-md":
-      return copyArtifactMarkdown(artifact);
+      return copyTextToClipboard(artifactToMarkdown(artifact));
     case "download-md":
-      return downloadArtifactMarkdown(artifact);
+      return downloadTextFile(artifactFilename(artifact, "md"), artifactToMarkdown(artifact), "text/markdown;charset=utf-8");
     case "copy-json":
-      return copyArtifactJson(artifact);
+      return copyTextToClipboard(artifactToJsonString(artifact));
     case "download-json":
-      return downloadArtifactJson(artifact);
+      return downloadTextFile(artifactFilename(artifact, "json"), artifactToJsonString(artifact), "application/json;charset=utf-8");
     default:
       return false;
   }
