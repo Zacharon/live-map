@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bandFromZoom, autoRenderer, leafletZoomFromMetersPerPixel, metersPerPixelFromCamera, metersPerPixelFromLeafletZoom, cameraHeightFromLeafletZoom } from "../src/map/semantic-bands.js";
+import { autoRenderer, leafletZoomFromMetersPerPixel, metersPerPixelFromCamera, metersPerPixelFromLeafletZoom, cameraHeightFromLeafletZoom } from "../src/map/semantic-bands.js";
 import { readMapView, writeMapView, validateMapView } from "../src/map/view-state.js";
 import { sampleWind, validateWindField, meteorologicalToFromDirection } from "../src/map/wind-field.js";
 import { SHIPPING_DENSITY_META } from "../src/data/maritime-overlays.js";
@@ -8,11 +8,6 @@ import { CESIUM_VERSION, CESIUM_LICENSE, globeEventEligible } from "../src/map/c
 import { windVector } from "../src/map/wind-proof.js";
 
 {
-  assert.equal(bandFromZoom(8), "local");
-  assert.equal(bandFromZoom(5), "regional");
-  assert.equal(bandFromZoom(3), "weather-atmosphere");
-  assert.equal(bandFromZoom(1), "orbital");
-  assert.equal(bandFromZoom(3.2, "weather-atmosphere"), "weather-atmosphere");
   assert.equal(autoRenderer(2, { webgl: true, previous: "leaflet" }), "cesium");
   assert.equal(autoRenderer(6, { webgl: true, previous: "cesium" }), "leaflet");
   assert.equal(autoRenderer(2, { webgl: false }), "leaflet");

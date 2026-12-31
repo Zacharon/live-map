@@ -12,18 +12,7 @@ function renderChangeRow(event, status) {
   </button>`;
 }
 
-export function renderChangeAwarenessPanel(changeSummary = null) {
-  const summary = changeSummary || {
-    hasPreviousSnapshot: false,
-    corruptSnapshot: false,
-    storageUnavailable: false,
-    lastSeenAt: null,
-    newEvents: [],
-    updatedEvents: [],
-    newClusters: [],
-    changedClusters: [],
-  };
-
+export function renderChangeAwarenessPanel(summary) {
   if (summary.storageUnavailable) {
     return `<section class="v2-change-awareness" aria-label="Change since last visit">
       <div class="v2-section-title"><span>Since last visit</span></div>

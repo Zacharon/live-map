@@ -25,16 +25,6 @@ export function readCloses(text) {
   return new Map([...groups].map(([key,days])=>[key,[...days.values()].sort((a,b)=>a.date.localeCompare(b.date))]));
 }
 
-export function priceChart(points,{noun='closes',column='Close'}={}) {
-  const values=points.map(p=>p.close);
-  const low=Math.min(...values),high=Math.max(...values);
-  const last=points.at(-1);
-  const coords=points.map((p,i)=>[5+510*i/Math.max(1,points.length-1),high===low?65:120-110*(p.close-low)/(high-low)].join(',')).join(' ');
-  return '<h3>'+last.close+' <small>at '+last.date+'</small></h3>'+
-    (points.length===1?'<p>One observation available.</p>':'<svg role="img" aria-label="Daily '+noun+' by observation, low '+low+', high '+high+'" viewBox="0 0 520 130"><polyline stroke="currentColor" fill="none" stroke-width="2" points="'+coords+'"/></svg><p>'+points[0].date+' to '+last.date+' · '+points.length+' '+noun+' · low '+low+' · high '+high+'</p>')+
-    '<details><summary>View prices</summary><table><thead><tr><th>Date</th><th>'+column+'</th></tr></thead><tbody>'+[...points].reverse().map(p=>'<tr><td>'+p.date+'</td><td>'+p.close+'</td></tr>').join('')+'</tbody></table></details>';
-}
-
 // ---- Terminal chart: dated ranges, an interactive plot and list sparklines. ----
 // Every value drawn or read out is an observation from the series passed in. Axis ticks are
 // gridline positions only; readouts always show the observation's own text.

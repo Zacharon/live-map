@@ -2397,11 +2397,15 @@ export function bootLiveMap() {
     const updateWind=async()=>{
       const toggle=document.getElementById('windToggle');
       const recorded=document.getElementById('recordedWindToggle');
-      if(!wind && toggle.checked) { const module=await import('./map/wind-proof.js'); wind=module.createWindProof(mapController.map); }
+      const { createWindFieldRenderer, sampleWind } = await import('./map/wind-field.js');
+      if (!wind && toggle.checked) {
+        const { windVector } = await import('./map/wind-proof.js');
+        wind = createWindFieldRenderer(mapController.map, {}, (lat, lon) => (lat < -60 || lat > 75 ? null : windVector(lat, lon)), { synthetic: true });
+      }
       wind?.set(toggle.checked,Number(document.getElementById('windOpacity').value));
       if (recorded?.checked && !recordedWind) {
-        const [fieldModule, json] = await Promise.all([import('./map/wind-field.js'), fetch('./data/development-fixtures/gfs-10m-recorded-sample.json').then((r)=>r.json())]);
-        recordedWind = fieldModule.createWindFieldRenderer(mapController.map, json, { synthetic: false });
+        const json = await fetch('./data/development-fixtures/gfs-10m-recorded-sample.json').then((r)=>r.json());
+        recordedWind = createWindFieldRenderer(mapController.map, json, (lat, lon) => sampleWind(json, lat, lon));
       }
       recordedWind?.set(Boolean(recorded?.checked), Number(document.getElementById('windOpacity').value));
       document.getElementById('demoBanner').textContent=toggle.checked?SYNTHETIC_WIND: recorded?.checked ? recordedWindUiLabel():'SYNTHETIC DEMO — invented test scenarios, not live intelligence';

@@ -40,17 +40,9 @@ function seriesChart(records = []) {
   const width = 280;
   const height = 88;
   const step = rows.length > 1 ? (width - 16) / (rows.length - 1) : 0;
-  const points = rows.map((item, index) => {
-    const x = 8 + index * step;
-    const y = height - 12 - (Number(item.value) / max) * (height - 24);
-    return `${x},${y}`;
-  }).join(" ");
+  const points = rows.map((item, index) => [8 + index * step, height - 12 - (Number(item.value) / max) * (height - 24)]);
   const table = `<table class="series-table" data-series-table><caption>PortWatch n_total (AIS-derived estimated transit calls)</caption><thead><tr><th scope="col">Date</th><th scope="col">n_total</th><th scope="col">Unit</th></tr></thead><tbody>${rows.map((item) => `<tr><td>${escapeHtml((item.observedAt || "").slice(0, 10))}</td><td>${escapeHtml(String(item.value))}</td><td>${escapeHtml(item.unit || "n_total")}</td></tr>`).join("")}</tbody></table>`;
-  return `<figure class="series-figure"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Dated n_total series">${rows.map((item, index) => {
-    const x = 8 + index * step;
-    const y = height - 12 - (Number(item.value) / max) * (height - 24);
-    return `<circle cx="${x}" cy="${y}" r="3" fill="currentColor"></circle>`;
-  }).join("")}<polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${points}"></polyline></svg>${table}<figcaption>Historical extract. Not today's operating condition. Missing baseline — no R7.</figcaption></figure>`;
+  return `<figure class="series-figure"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Dated n_total series">${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="currentColor"></circle>`).join("")}<polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${points.join(" ")}"></polyline></svg>${table}<figcaption>Historical extract. Not today's operating condition. Missing baseline — no R7.</figcaption></figure>`;
 }
 
 function provenanceBlock(caseObject, evidence = []) {

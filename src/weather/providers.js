@@ -84,9 +84,6 @@ export const ALERTS = Object.freeze({
   attribution: "Alerts: NOAA National Weather Service",
 });
 
-/** Hosts the browser loads tiles or legends from (img-src, and connect-src for the Cesium globe). */
-export const WEATHER_TILE_HOSTS = Object.freeze(["https://mesonet.agron.iastate.edu", "https://gibs.earthdata.nasa.gov"]);
-
 export function radarTileUrl(stamp) {
   return RADAR.tileTemplate.replace("{stamp}", stamp);
 }

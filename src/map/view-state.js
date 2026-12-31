@@ -1,5 +1,4 @@
 import { wrapLongitude } from './attention-policy.js';
-import { bandFromZoom } from './semantic-bands.js';
 
 const MAP_MODES = ['2d', '3d', 'auto'];
 const LAYER_FLAGS = ['graph', 'weather', 'density', 'activity', 'orbital'];
@@ -7,7 +6,7 @@ const LAYER_FLAGS = ['graph', 'weather', 'density', 'activity', 'orbital'];
 export function validateMapView(input = {}) {
   const number = (value, min, max, fallback) => value !== '' && value != null && Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
   const asOf = input.asOf && Number.isFinite(Date.parse(input.asOf)) ? new Date(input.asOf).toISOString() : null;
-  const view = {
+  return {
     version: 1,
     lat: number(input.lat, -85, 85, 22),
     lon: wrapLongitude(number(input.lon, -540, 540, 10)),
@@ -29,8 +28,6 @@ export function validateMapView(input = {}) {
     orbital: input.orbital === true,
     scenarioStage: typeof input.scenarioStage === "string" && /^[a-z0-9-]{1,80}$/.test(input.scenarioStage) ? input.scenarioStage : "",
   };
-  view.semanticBand = bandFromZoom(view.zoom);
-  return view;
 }
 export function readMapView(params, pathname = typeof window !== "undefined" ? window.location.pathname : "/") {
   const tracks = (params.get('tracking') || '').split(',');

@@ -160,7 +160,7 @@ test('a placeholder code is never shown as a party name, and a day is never show
 });
 
 test('abortable lets one caller stop waiting without cancelling the shared promise', async () => {
-  const { abortable } = pack;
+  const { abortable } = await import('../src/overlays/packs/_snapshot.js');
   const shared = new Promise((resolve) => setTimeout(() => resolve('data'), 20));
   const controller = new AbortController();
   const waiting = abortable(shared, controller.signal);

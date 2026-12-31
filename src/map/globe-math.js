@@ -27,17 +27,6 @@ export function project(view, lat, lon) {
   };
 }
 
-/** The place under a point on the unit disc, or null outside it. */
-export function unproject(view, x, y) {
-  const square = x * x + y * y;
-  if (square > 1) return null;
-  const z = Math.sqrt(1 - square), middle = view.lat * RAD;
-  return {
-    lat: Math.asin(Math.max(-1, Math.min(1, y * Math.cos(middle) + z * Math.sin(middle)))) / RAD,
-    lon: wrapLon(view.lon + Math.atan2(x, z * Math.cos(middle) - y * Math.sin(middle)) / RAD),
-  };
-}
-
 /** Part way from one view to another, the short way round, never over a pole. */
 export function between(from, to, part) {
   return { lat: from.lat + (to.lat - from.lat) * part, lon: wrapLon(from.lon + wrapLon(to.lon - from.lon) * part) };

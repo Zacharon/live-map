@@ -1,13 +1,11 @@
 // Radar, satellite and forecast imagery on the Cesium globe, when getGlobe() returns a live handle.
 // A spec is a Web Mercator URL template ({z}/{x}/{y}, or WMS {westProjected}... tags), or, with
-// `single: true`, one whole-world image with an optional [west, south, east, north] rectangle.
+// `single: true`, one whole-world image.
 // The globe can appear or be rebuilt at any time, so every change goes through sync().
 
 export function createGlobeImagery(getGlobe) {
   const specs = new Map(); // key -> { url, maxLevel, alpha, credit, order }
   const applied = new Map(); // key -> { layer, url, viewer }
-  let lastOrderKey = "";
-  let lastViewer = null;
 
   function handle() {
     try {
@@ -39,16 +37,8 @@ export function createGlobeImagery(getGlobe) {
         changed = true;
       }
     }
-    if (!globe) {
-      lastOrderKey = "";
-      lastViewer = null;
-      return false;
-    }
+    if (!globe) return false;
     const { viewer, Cesium } = globe;
-    if (lastViewer !== viewer) {
-      lastViewer = viewer;
-      lastOrderKey = "";
-    }
     const ordered = [...specs.entries()].sort((a, b) => a[1].order - b[1].order);
     for (const [key, spec] of ordered) {
       const entry = applied.get(key);
@@ -62,8 +52,7 @@ export function createGlobeImagery(getGlobe) {
       let layer;
       if (spec.single) {
         // One whole-world image (a forecast field drawn to an equirectangular canvas).
-        const [west, south, east, north] = spec.rectangle || [-180, -90, 180, 90];
-        const provider = Cesium.SingleTileImageryProvider.fromUrl(spec.url, { rectangle: Cesium.Rectangle.fromDegrees(west, south, east, north), credit: new Cesium.Credit(spec.credit) });
+        const provider = Cesium.SingleTileImageryProvider.fromUrl(spec.url, { rectangle: Cesium.Rectangle.fromDegrees(-180, -90, 180, 90), credit: new Cesium.Credit(spec.credit) });
         layer = Cesium.ImageryLayer.fromProviderAsync(provider, {});
         viewer.imageryLayers.add(layer);
       } else {
@@ -81,15 +70,12 @@ export function createGlobeImagery(getGlobe) {
       applied.set(key, { layer, url: spec.url, viewer });
       changed = true;
     }
-    const orderKey = ordered.map(([key]) => key).join(",");
-    const orderChanged = orderKey !== lastOrderKey;
-    if (changed || orderChanged) {
+    if (changed) {
       // Keep the stacking order stable however the layers arrived: satellite under radar.
       for (const [key] of ordered) {
         const entry = applied.get(key);
         if (entry) viewer.imageryLayers.raiseToTop(entry.layer);
       }
-      lastOrderKey = orderKey;
       viewer.scene?.requestRender?.();
     }
     return true;
@@ -106,8 +92,6 @@ export function createGlobeImagery(getGlobe) {
     destroy() {
       specs.clear();
       for (const key of applied.keys()) removeApplied(key);
-      lastOrderKey = "";
-      lastViewer = null;
     },
   };
 }

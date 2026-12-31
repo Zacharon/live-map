@@ -1,4 +1,4 @@
-import { escapeHtml } from '../events/event-normalizer.js';
+import { escapeHtml, safeSourceUrl } from '../events/event-normalizer.js';
 import { maritimeEvidenceFreshness } from '../intelligence/maritime-signals.js';
 
 const valueText=value=>value==null?'unknown':typeof value==='object'?JSON.stringify(value):String(value);
@@ -7,8 +7,8 @@ export function renderEvidenceDetail(record, sourceSnapshot = null) {
   const extra=record.extra || {};
   const confidence=extra.analyticalConfidence || extra.aviation?.confidence;
   const scopedConfidence=confidence && ['low','medium','high'].includes(confidence.level) && confidence.rationale ? confidence : {level:'unknown',rationale:'No scoped analytical confidence assessment.'};
-  let link='Source URL unknown';
-  try {const url=new URL(record.sourceUrl);if(['https:','http:'].includes(url.protocol))link=`<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">Open source</a>`;} catch { /* invalid URL: keep the 'unknown' label */ }
+  const url=safeSourceUrl(record.sourceUrl);
+  const link=url?`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open source</a>`:'Source URL unknown';
   return `<article class="maritime-evidence" data-evidence-detail="${escapeHtml(record.id)}" aria-label="Selected evidence">
     <button type="button" data-evidence-back>Back to ledger</button>
     <h3>${escapeHtml(record.title || record.id)}</h3>

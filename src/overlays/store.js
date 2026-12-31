@@ -26,7 +26,7 @@ export function createOverlayStore({ definitions, fetchJson = null, readViewport
   for (const definition of definitions) {
     layers.set(definition.id, {
       definition, on: false, opacity: 1, status: STATUS.off, error: '', data: null,
-      loadedBbox: null, loadedZoom: null, seq: 0, controller: null, timer: null, view: { shown: 0, grouped: 0 },
+      loadedBbox: null, seq: 0, controller: null, timer: null, view: { shown: 0, grouped: 0 },
     });
   }
 
@@ -72,7 +72,6 @@ export function createOverlayStore({ definitions, fetchJson = null, readViewport
       const data = normalizeCollection(collection, record.definition);
       record.data = data;
       record.loadedBbox = bbox;
-      record.loadedZoom = viewport.zoom;
       record.status = data.features.length ? STATUS.ready : STATUS.empty;
     } catch (error) {
       if (seq !== record.seq || !record.on) return;
@@ -114,9 +113,8 @@ export function createOverlayStore({ definitions, fetchJson = null, readViewport
     }
     if (record.status === STATUS.zoom) {
       // Back in range with data that still covers the view.
-      record.status = record.data ? (record.data.features.length ? STATUS.ready : STATUS.empty) : STATUS.loading;
+      record.status = record.data.features.length ? STATUS.ready : STATUS.empty;
       emit({ id: definition.id, type: 'status' });
-      if (!record.data) load(record);
     }
   }
 
@@ -136,10 +134,6 @@ export function createOverlayStore({ definitions, fetchJson = null, readViewport
     }
     record.status = STATUS.off;
     refresh(record);
-    if (record.status === STATUS.off) {
-      record.status = STATUS.loading;
-      emit({ id: record.definition.id, type: 'status' });
-    }
     return true;
   }
 

@@ -1,4 +1,4 @@
-import { escapeHtml } from "../events/event-normalizer.js";
+import { escapeHtml, safeSourceUrl } from "../events/event-normalizer.js";
 import { MARITIME_SIGNAL_IDS, MARITIME_SIGNAL_LABELS } from "../intelligence/maritime-signals.js";
 
 function valueText(value) {
@@ -9,11 +9,8 @@ function valueText(value) {
 }
 
 function sourceLink(item) {
-  try {
-    const url = new URL(item.sourceUrl);
-    if (["http:", "https:"].includes(url.protocol)) return `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">Source for ${escapeHtml(item.id)}</a>`;
-  } catch { /* Missing provenance stays unknown. */ }
-  return "Source URL unknown";
+  const url = safeSourceUrl(item.sourceUrl);
+  return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Source for ${escapeHtml(item.id)}</a>` : "Source URL unknown";
 }
 
 export function renderMaritimeSignals(signals = {}, { compact = false } = {}) {

@@ -50,31 +50,16 @@ export function naturalEarthTileKey(level, x, y, yTiles) {
   return `${level}/${x}/${yTiles - y - 1}`;
 }
 
-/** Globe looks. "night" darkens the bundled Natural Earth II raster; "natural" keeps it as shipped. */
-export const GLOBE_STYLES = {
-  night: {
-    // Graded ocean. Terrain with no texture yet draws this instead of black.
-    baseColor: "#123044",
-    background: "#02050b",
-    imagery: { brightness: 0.36, contrast: 1.6, saturation: 0.6, gamma: 0.92, hue: 0 },
-    graticule: "rgba(140, 180, 230, 0.14)",
-    equator: "rgba(150, 195, 245, 0.32)",
-    border: "rgba(196, 214, 236, 0.55)",
-  },
-  natural: {
-    baseColor: "#1a3654",
-    background: "#02050b",
-    imagery: null,
-    graticule: "rgba(255, 255, 255, 0.16)",
-    equator: "rgba(255, 255, 255, 0.34)",
-    border: "rgba(255, 255, 255, 0.6)",
-  },
+/** The night look: a darkened, higher-contrast grade of the bundled Natural Earth II raster. */
+export const GLOBE_STYLE = {
+  // Graded ocean. Terrain with no texture yet draws this instead of black.
+  baseColor: "#123044",
+  background: "#02050b",
+  imagery: { brightness: 0.36, contrast: 1.6, saturation: 0.6, gamma: 0.92, hue: 0 },
+  graticule: "rgba(140, 180, 230, 0.14)",
+  equator: "rgba(150, 195, 245, 0.32)",
+  border: "rgba(196, 214, 236, 0.55)",
 };
-
-export function globeStyleFor(options = {}) {
-  if (options.globeStyle && GLOBE_STYLES[options.globeStyle]) return options.globeStyle;
-  return options.basemap === "natural" ? "natural" : "night";
-}
 
 export function severityRank(severity) {
   return SEVERITIES[severity]?.score ?? 0;
@@ -132,28 +117,15 @@ export function graticuleLines(step = 30) {
   return lines;
 }
 
-/** Accepts GeoJSON (Multi)LineString features, or the compact `{lines:[[lon,lat,...]]}` vendored form. */
+/** Reads the compact `{lines:[[lon,lat,...]]}` vendored form. */
 export function borderLines(data) {
-  if (!data) return [];
-  if (Array.isArray(data.lines)) {
-    return data.lines
-      .filter((flat) => Array.isArray(flat) && flat.length >= 4 && flat.length % 2 === 0 && flat.every(Number.isFinite))
-      .map((flat) => {
-        const points = [];
-        for (let i = 0; i < flat.length; i += 2) points.push([flat[i], flat[i + 1]]);
-        return points;
-      });
-  }
-  const lines = [];
-  for (const feature of data.features || []) {
-    const geometry = feature?.geometry;
-    const parts = geometry?.type === "LineString" ? [geometry.coordinates] : geometry?.type === "MultiLineString" ? geometry.coordinates : [];
-    for (const part of parts) {
-      const points = (part || []).filter((p) => Number.isFinite(p?.[0]) && Number.isFinite(p?.[1]) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90).map((p) => [p[0], p[1]]);
-      if (points.length >= 2) lines.push(points);
-    }
-  }
-  return lines;
+  return (data?.lines || [])
+    .filter((flat) => Array.isArray(flat) && flat.length >= 4 && flat.length % 2 === 0 && flat.every(Number.isFinite))
+    .map((flat) => {
+      const points = [];
+      for (let i = 0; i < flat.length; i += 2) points.push([flat[i], flat[i + 1]]);
+      return points;
+    });
 }
 
 /** Flight time grows with angular distance, bounded so selection never feels sluggish. */

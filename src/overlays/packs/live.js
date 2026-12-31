@@ -1,7 +1,7 @@
 // Live overlays the browser fetches straight from public GeoJSON/JSON services that allow CORS and need no key.
 // Hosts for connect-src: services3.arcgis.com, volcanoes.usgs.gov, mapservices.weather.noaa.gov.
 import { safeSourceUrl } from '../../sources/source-url.js';
-import { LICENSES, epochToIso } from './_snapshot.js';
+import { LICENSES, epochToIso, getJson } from './_snapshot.js';
 
 export const LIVE_HOSTS = Object.freeze(['https://services3.arcgis.com', 'https://volcanoes.usgs.gov', 'https://mapservices.weather.noaa.gov']);
 const NIFC_BASE = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/';
@@ -13,12 +13,6 @@ const NIFC_SOURCE = {
 };
 // First layer ids of the forecast tracks (AT1-5, EP1-5, CP1-5). Forecast points are the layer before each.
 const NHC_TRACK_LAYERS = [7, 33, 59, 85, 111, 137, 163, 189, 215, 241, 267, 293, 319, 345, 371];
-
-async function getJson(url, signal) {
-  const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`${new URL(url).host} returned HTTP ${response.status}`);
-  return response.json();
-}
 
 const query = (base, layerId, outFields) => {
   const params = new URLSearchParams({ where: '1=1', outFields, outSR: '4326', geometryPrecision: '4', f: 'geojson', resultRecordCount: '2000' });
@@ -106,5 +100,3 @@ export const LIVE_PACK = [
     },
   },
 ];
-
-export default LIVE_PACK;

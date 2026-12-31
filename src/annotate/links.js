@@ -28,14 +28,10 @@ export function graphNodes(board) {
   });
 }
 
-export function graphEdges(board) {
-  return board.links.map((l) => ({id: l.id, fromId: l.fromId, toId: l.toId, label: l.label}));
-}
-
 /** Bounded neighbourhood around one annotation, or everything (bounded) without a selection. */
 export function linkNeighborhood(board, selectedId) {
   const nodes = graphNodes(board);
-  const edges = graphEdges(board);
+  const edges = board.links;
   if (selectedId && nodes.some((n) => n.id === selectedId)) {
     const n = neighborhood({selectedId, nodes, edges});
     return {nodes: [...n.nodes, ...n.abstractNodes], edges: n.edges, truncated: n.truncated, selectedId};

@@ -1,6 +1,6 @@
 // /api/weather: frame lists, the GFS 10 m wind field and NWS warning polygons.
 // Fixed upstream hosts, redirects refused, per-request timeout, byte cap and an in-memory cache.
-// Tiles themselves are not proxied: the browser loads them from the hosts in WEATHER_TILE_HOSTS.
+// Tiles themselves are not proxied: the browser loads them from the hosts allowed in src/security-headers.js.
 
 import { decodeGrib2, windFieldFromGrib } from "../weather/grib2.js";
 import { RADAR, SATELLITE_PRODUCTS, satelliteProduct } from "../weather/providers.js";

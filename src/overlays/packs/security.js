@@ -1,10 +1,8 @@
 // Security layers, all off by default: military bases and airfields, nuclear sites and mapped cameras.
 // Cameras are location only. Operator, owner and name tags are never read. Cameras outside the Europe
 // snapshot load on demand from Overpass for the visible area only.
-import { LICENSES, OSM_ATTRIBUTION, WIKIDATA_ATTRIBUTION, snapshotLayer } from './_snapshot.js';
+import { OSM, WIKIDATA, snapshotLayer } from './_snapshot.js';
 
-const OSM = { name: 'OpenStreetMap via Overpass API', url: 'https://www.openstreetmap.org/copyright', ...LICENSES.odbl, attribution: OSM_ATTRIBUTION };
-const WIKIDATA = { name: 'Wikidata', url: 'https://www.wikidata.org/', ...LICENSES.cc0, attribution: WIKIDATA_ATTRIBUTION };
 export const OVERPASS_ENDPOINTS = Object.freeze(['https://overpass-api.de/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter']);
 export const MAX_CAMERA_SPAN_DEGREES = 0.4;
 export const MAX_CAMERAS = 4000;
@@ -83,5 +81,3 @@ export const SECURITY_PACK = [
   cameraLayer({ id: 'alpr-osm-live', kind: 'alpr', name: 'ALPR cameras, worldwide (on demand)', color: '#9775fa', coverage: 'Worldwide as mapped in OSM, for the visible area at zoom 13 or closer. About 170,000 points are mapped, mostly in North America.' }),
   cameraLayer({ id: 'cctv-osm-live', kind: 'cctv', name: 'Surveillance cameras, worldwide (on demand)', color: '#4dd4ff', coverage: 'Worldwide as mapped in OSM, for the visible area at zoom 13 or closer. Indoor cameras are left out. Mapping is very uneven.' }),
 ];
-
-export default SECURITY_PACK;

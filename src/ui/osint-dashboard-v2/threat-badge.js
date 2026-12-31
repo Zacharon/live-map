@@ -7,9 +7,6 @@ import { threatLevelDisplay } from "../../intelligence/threat-level.js";
  * @param {{ compact?: boolean }} [opts]
  */
 export function renderThreatBadge(threat, { compact = false } = {}) {
-  if (!threat || typeof threat !== "object") {
-    return `<span class="v2-threat-badge v2-threat-low" title="Threat level unavailable">Threat: —</span>`;
-  }
   const level = String(threat.level || "low");
   const display = threatLevelDisplay(level);
   const score = Number.isFinite(threat.score) ? Math.round(threat.score) : "—";

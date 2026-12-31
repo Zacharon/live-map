@@ -337,9 +337,6 @@ export function createLeafletRenderer({ map, L, store, styleOf, onPick, announce
       syncAttributions();
       schedule();
     },
-    redraw: schedule,
-    drawNow: draw,
-    drawnCount: () => drawn.length,
     destroy() {
       alive = false;
       map.off('zoomstart', hide);

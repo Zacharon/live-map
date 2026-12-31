@@ -6,7 +6,7 @@ The owner said the globe "is still just base Cesium". This pass gives it a style
 
 | Area | Before | After |
 | --- | --- | --- |
-| Basemap | Natural Earth II raster as shipped (bright, flat) | "Night atlas" restyle of the same local raster: darker, higher contrast, deep navy oceans. `basemap=natural` (or `globeStyle: "natural"`) keeps the original look |
+| Basemap | Natural Earth II raster as shipped (bright, flat) | "Night atlas" restyle of the same local raster: darker, higher contrast, deep navy oceans |
 | Sky / atmosphere | Black background, no sky box | Local Cesium star sky box, sky and ground atmosphere, sun-lit day/night terminator at global scale. Lighting fades out below about 6,000 km camera height, so regional views stay evenly lit |
 | Reference | None | 30° graticule with a brighter equator, drawn as non-pickable polylines |
 | Borders | None | Natural Earth 1:110m land boundary lines from `vendor/natural-earth/ne_110m_admin_0_boundary_lines_land.json` (vendored 2026-10-19, 37 KB, public domain; provenance in `vendor/natural-earth/README.md`). If the file is missing, the globe skips borders without error. They are simplified and are not legal boundaries |
@@ -14,9 +14,9 @@ The owner said the globe "is still just base Cesium". This pass gives it a style
 | Decluttering | None | Entity clustering (34 px). Badges show the count and are ringed in the most severe member's colour, never an average. Clicking a badge flies to its members. The selected record never joins a cluster |
 | Camera | Instant jumps | Feed or globe selection, Focus selection and Global view use smooth flights (0.7–2.2 s, eased, scaled by distance). Initial load and resize preservation stay instant |
 
-Code: `src/map/globe-style.js` holds the pure rules (style choice, marker and cluster specs, graticule, border parsing, flight timing). `src/map/cesium-adapter.js` handles rendering. Tests: `tests/globe-style-tests.mjs`, wired into `npm run test:platform`.
+Code: `src/map/globe-style.js` holds the pure rules (colours, marker and cluster specs, graticule, border parsing, flight timing). `src/map/cesium-adapter.js` handles rendering. Tests: `tests/globe-style-tests.mjs`, wired into `npm run test:platform`.
 
-The 2D Leaflet map, the WebGL/Cesium fallback card (`?failWebgl=1`, `?failCesium=1`), all `/api/*` routes, and picking ids (`event:<id>`) are unchanged. Runtime attributes include `data-globe-style`, `data-globe-graticule`, `data-globe-border-lines`, `data-globe-last-flight`, `data-globe-last-pick="cluster:<n>"`, `data-globe-tiles-loading`, and `data-globe-tiles-cached`.
+The 2D Leaflet map, the WebGL/Cesium fallback card (`?failWebgl=1`, `?failCesium=1`), all `/api/*` routes, and picking ids (`event:<id>`) are unchanged. Runtime attributes include `data-globe-graticule`, `data-globe-border-lines`, `data-globe-last-flight`, `data-globe-last-pick="cluster:<n>"`, `data-globe-tiles-loading`, and `data-globe-tiles-cached`.
 
 ## Tile placeholders (2026-10-27)
 

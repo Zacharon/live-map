@@ -26,7 +26,6 @@ export function createCockpit({camera, getState, onReadout = () => {}, onExit = 
   function pollContact() {
     const object = findObject(session.id);
     if (object) {
-      session.object = object;
       session.samples = cleanSamples([...session.samples, ...samplesOf(object)]).slice(-600);
     }
   }
@@ -116,7 +115,7 @@ export function createCockpit({camera, getState, onReadout = () => {}, onExit = 
       // camera has two real reports to move between.
       const prev = samples.at(-2);
       const start = prev && last - prev.observedAt <= GAP_MS ? prev.observedAt : last;
-      session = {kind: object.objectType, id: object.id, name: object.displayName, object, samples, displayAt: start, notes: new Set(), lastPoll: Date.now()};
+      session = {kind: object.objectType, id: object.id, name: object.displayName, samples, displayAt: start, notes: new Set(), lastPoll: Date.now()};
     }
     Object.assign(session, {saved, lastFrame: null, lastReadout: 0});
     session.raf = requestAnimationFrame(frame);

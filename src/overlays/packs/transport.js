@@ -1,8 +1,5 @@
 // Transport layers: airports, seaports, railways, major highways and spaceports.
-import { LICENSES, WIKIDATA_ATTRIBUTION, snapshotLayer } from './_snapshot.js';
-
-const NE_ATTRIBUTION = 'Made with Natural Earth (public domain).';
-const naturalEarth = (file) => ({ name: `Natural Earth ${file}`, url: 'https://www.naturalearthdata.com/downloads/', ...LICENSES.naturalEarth, attribution: NE_ATTRIBUTION });
+import { LICENSES, WIKIDATA, naturalEarth, snapshotLayer } from './_snapshot.js';
 
 export const TRANSPORT_PACK = [
   snapshotLayer({
@@ -28,8 +25,6 @@ export const TRANSPORT_PACK = [
   snapshotLayer({
     id: 'spaceports', file: 'spaceports.json', group: 'Transport', name: 'Spaceports and launch sites', kind: 'point', color: '#f4a6ff', icon: 'rocket',
     minZoom: 0, coverage: 'Global, from Wikidata. Includes historic sites. No launch schedule.', asOf: '2026-12-16',
-    source: { name: 'Wikidata', url: 'https://www.wikidata.org/', ...LICENSES.cc0, attribution: WIKIDATA_ATTRIBUTION },
+    source: WIKIDATA,
   }),
 ];
-
-export default TRANSPORT_PACK;
