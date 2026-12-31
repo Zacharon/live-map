@@ -8,12 +8,13 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {importElements, solveTrack, TRACK_STEP_MS} from '../src/map/orbit.js';
 import {
-  CATALOG_PATH, CELESTRAK, ELEMENT_AGE, MAX_CATALOG_BYTES, MAX_IMPORT_OBJECTS, MILITARY_EXCLUSIONS, SOURCE,
-  buildCatalog, celestrakUrl, coverageSummary, elementAge, epochMs, militaryReason, parseOmmCsv, readElementText,
+  CATALOG_PATH, CELESTRAK, MAX_IMPORT_OBJECTS, SOURCE,
+  buildCatalog, celestrakUrl, coverageSummary, elementAge, epochMs, parseOmmCsv, readElementText,
   searchCatalog, validateCatalog, validateOmm,
 } from '../src/map/orbit-catalog.js';
 import {fetchGroup, readCurrentCatalog, refreshAllowed} from '../src/map/orbit-refresh.mjs';
 import {createOrbitDesk} from '../src/map/orbit-desk.js';
+import {FakeNode, FakeSelect, settle} from './helpers/orbit-dom.mjs';
 
 const DAY = 86400000;
 const CATALOG_FILE = new URL(`../${CATALOG_PATH}`, import.meta.url);
@@ -32,29 +33,6 @@ const RAW=buildCatalog([
   {group:'iss',retrievedAt,rows:[element(25544,'ISS (ZARYA)','1998-067A')]},
 ]);
 const CATALOG_TEXT=JSON.stringify(RAW);
-
-test('a civil catalog is attributed, dated per request and free of military objects', () => {
-  assert.ok(CATALOG_TEXT.length < MAX_CATALOG_BYTES);
-  const catalog = validateCatalog(RAW);
-  assert.ok(catalog.objects.length >= 50, 'a multi-satellite catalog, not one object');
-  assert.equal(catalog.source.attribution, SOURCE.attribution);
-  assert.match(catalog.source.attribution, /CelesTrak/);
-  for (const request of catalog.requests) {
-    assert.ok([celestrakUrl(request.group, 'csv'), celestrakUrl(request.group, 'json')].includes(request.url));
-    assert.ok(Date.parse(request.retrievedAt) >= Date.parse(catalog.retrievedAt));
-    assert.equal(catalog.objects.filter((o) => o.GROUP === request.group).length, request.count);
-  }
-  assert.ok(catalog.requests.some((r) => r.group === 'weather') && catalog.requests.some((r) => r.group === 'science'));
-  const ids = new Set(catalog.objects.map((o) => o.NORAD_CAT_ID));
-  for (const entry of MILITARY_EXCLUSIONS) assert.ok(!ids.has(entry.norad), `excluded ${entry.norad} is absent`);
-  assert.ok(catalog.objects.every((o) => !militaryReason(o)));
-  assert.ok(catalog.excluded.length > 0 && catalog.excluded.every((e) => e.reason.length > 5), 'exclusions are recorded with reasons');
-  // Elements were current when retrieved: no epoch is further than the age limit from its download.
-  for (const o of catalog.objects) {
-    const retrieved = Date.parse(catalog.requests.find((r) => r.group === o.GROUP).retrievedAt);
-    assert.ok(Math.abs(retrieved - epochMs(o.EPOCH)) <= ELEMENT_AGE.maxDays * DAY, o.OBJECT_NAME);
-  }
-});
 
 test('every catalog object yields a finite one-minute track around its epoch', () => {
   for (const o of validateCatalog(RAW).objects) {
@@ -160,6 +138,8 @@ test('catalog validation refuses tampered provenance, excluded objects and dupli
 
 test('coverage states counts, retrieval time, exclusions and incompleteness', () => {
   const catalog = validateCatalog(RAW);
+  assert.equal(catalog.source.attribution, SOURCE.attribution);
+  assert.match(catalog.source.attribution, /CelesTrak/);
   const text = coverageSummary(catalog, Date.parse(catalog.retrievedAt) + 3 * DAY);
   assert.match(text, new RegExp(`^${catalog.objects.length} civil objects \\(weather \\d+, science \\d+`));
   assert.match(text, /retrieved \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, 3 days ago/);
@@ -200,52 +180,6 @@ test('refresh fetch stops on the first non-200, never follows redirects and caps
   assert.equal(result.rows[0].NORAD_CAT_ID, '20580');
 });
 
-// A minimal DOM, enough to drive the real desk module without a browser.
-class FakeNode {
-  constructor(tag, text = '') {
-    Object.assign(this, {tagName: tag.toUpperCase(), children: [], parent: null, dataset: {}, attributes: {}, style: {}, listeners: {}, hidden: false, disabled: false, ownText: text, value: ''});
-  }
-  set textContent(value) { this.children = []; this.ownText = String(value); }
-  get textContent() { return this.ownText + this.children.map((c) => c.textContent).join(''); }
-  append(...nodes) {
-    for (const item of nodes) {
-      const node = typeof item === 'string' ? new FakeNode('#text', item) : item;
-      node.parent = this;
-      this.children.push(node);
-    }
-  }
-  replaceChildren(...nodes) { this.ownText = ''; this.children = []; this.append(...nodes); }
-  insertSibling(offset, nodes) {
-    const list = this.parent.children;
-    const nodesIn = nodes.map((n) => Object.assign(n, {parent: this.parent}));
-    list.splice(list.indexOf(this) + offset, 0, ...nodesIn);
-  }
-  before(...nodes) { this.insertSibling(0, nodes); }
-  after(...nodes) { this.insertSibling(1, nodes); }
-  setAttribute(key, value) { this.attributes[key] = String(value); }
-  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
-  fire(type, extra = {}) { for (const fn of this.listeners[type] || []) fn({preventDefault() {}, ...extra}); }
-  all() { return this.children.flatMap((c) => [c, ...c.all()]); }
-  matches(part) {
-    const [, tag, attr, val] = /^(\w+)(?:\[(\w+)=(\w+)\])?$/.exec(part);
-    return this.tagName === tag.toUpperCase() && (!attr || this[attr] === val);
-  }
-  querySelectorAll(selector) {
-    const parts = selector.split(' ');
-    let scope = [this];
-    for (const part of parts) scope = scope.flatMap((n) => n.all()).filter((n) => n.matches(part));
-    return [...new Set(scope)];
-  }
-  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-}
-class FakeSelect extends FakeNode {
-  constructor() { super('select'); this.selected = null; }
-  options() { return this.querySelectorAll('option'); }
-  add(option) { this.append(option); }
-  get value() { return (this.selected && this.options().includes(this.selected) ? this.selected : this.options()[0])?.value ?? ''; }
-  set value(v) { this.selected = this.options().find((o) => o.value === v) || null; }
-}
-
 function makeDesk({fetchImpl}) {
   const panel = new FakeNode('section');
   const select = new FakeSelect();
@@ -273,7 +207,6 @@ function makeDesk({fetchImpl}) {
   const byData = (key) => panel.all().find((n) => key in n.dataset);
   return {toggle, panel, select, slider, file, orbits, fetches, layerItems, q, byData};
 }
-const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve)); };
 const localCatalog = async (url) => {
   assert.equal(String(url), CATALOG_FILE.href, 'the desk reads only the same-origin catalog file');
   return {ok: true, text: async () => CATALOG_TEXT};

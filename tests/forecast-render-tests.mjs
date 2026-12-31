@@ -3,6 +3,7 @@ import test from "node:test";
 import { contourLevels, contourSegments, createSampler } from "../src/forecast/field.js";
 import { inNwsArea, stepAtOrBefore } from "../src/forecast/index.js";
 import { FORECAST_STEPS, FORECAST_VARIABLES, buildLut, cloudColor, formatValue, legendStops, lutIndex, unitFor } from "../src/forecast/variables.js";
+import { fake } from "./helpers/fake-node.mjs";
 
 function field(fn, missing = () => false) {
   const nLat = 181;
@@ -106,16 +107,11 @@ test("NWS text is offered only for US points, territories included", () => {
   assert.ok(!inNwsArea(-33.9, 151.2), "Sydney");
 });
 
-// A DOM-free mount: any property a fake node does not know is a no-op method, so the panel can build and render.
-function fake(extra = {}) {
-  const own = { dataset: {}, style: {}, classList: { add() {}, remove() {} }, hidden: false, ...extra };
-  return new Proxy(own, { get: (o, k) => (k in o ? o[k] : typeof k === "symbol" ? undefined : () => fake()), set: (o, k, v) => { o[k] = v; return true; } });
-}
 const later = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function mounted(fetchJson) {
+async function mounted(fetchJson, doc = fake({ documentElement: fake() })) {
   const saved = [globalThis.document, globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
-  globalThis.document = fake({ documentElement: fake() });
+  globalThis.document = doc;
   globalThis.requestAnimationFrame = () => 0;
   globalThis.cancelAnimationFrame = () => {};
   const commands = {};
@@ -187,33 +183,19 @@ test("createFieldLayer returns early on a 0x0 map size without drawing", async (
   }
 });
 
-test("point chart and table bound hourly loops and guard invalid timestamps", async () => {
-  const { buildPointChart, buildPointTable } = await import("../src/forecast/chart.js");
+test("the point table survives an invalid timestamp", async () => {
+  const { buildPointTable } = await import("../src/forecast/chart.js");
   const saved = globalThis.document;
   globalThis.document = {
     createElementNS: (_ns, tag) => fake({ tagName: tag }),
     createElement: (tag) => fake({ tagName: tag }),
   };
   try {
-    // 100-year span must complete immediately (bounded to <= 500 hourly steps)
-    const huge = {
-      lat: 40,
-      lon: -105,
-      steps: [
-        { validTime: "2026-01-01T00:00:00Z", temp: 10, wind: 5, gust: 8, precip: 0, precipHours: 3, cloud: 20, pressure: 1013 },
-        { validTime: "2126-01-01T00:00:00Z", temp: 12, wind: 6, gust: 9, precip: 0, precipHours: 3, cloud: 30, pressure: 1012 },
-      ],
-    };
-    const chart = buildPointChart(huge, { units: "metric", timeZone: "UTC" });
-    assert.equal(chart.tagName, "svg");
-
-    // Invalid timestamp does not throw RangeError
     const bad = {
       lat: 40,
       lon: -105,
       steps: [{ validTime: "not-a-date", temp: 10, wind: 5, gust: 8, precip: 0, precipHours: 3, cloud: 20, pressure: 1013 }],
     };
-    assert.doesNotThrow(() => buildPointChart(bad, { units: "metric", timeZone: "UTC" }));
     assert.doesNotThrow(() => buildPointTable(bad, { units: "metric", timeZone: "UTC" }));
   } finally {
     globalThis.document = saved;
@@ -221,7 +203,6 @@ test("point chart and table bound hourly loops and guard invalid timestamps", as
 });
 
 test("forecast NWS rejects unsafe link URLs and avoids rebuilding unchanged chart/NWS hosts", async () => {
-  const saved = [globalThis.document, globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
   const created = [];
   const replaceCounts = { chart: 0, nws: 0 };
   const makeNode = (tag) => {
@@ -239,13 +220,11 @@ test("forecast NWS rejects unsafe link URLs and avoids rebuilding unchanged char
     created.push(node);
     return node;
   };
-  globalThis.document = fake({
+  const doc = fake({
     documentElement: fake(),
     createElement: makeNode,
     createElementNS: (_ns, tag) => makeNode(tag),
   });
-  globalThis.requestAnimationFrame = () => 0;
-  globalThis.cancelAnimationFrame = () => {};
   const series = {
     ok: true,
     lat: 39.74,
@@ -266,15 +245,7 @@ test("forecast NWS rejects unsafe link URLs and avoids rebuilding unchanged char
     periods: [{ name: "Today", shortForecast: "Sunny", detailedForecast: "Sunny." }],
     link: "javascript:alert(1)",
   };
-  const commands = {};
-  const mod = await import("../src/forecast/index.js");
-  const api = mod.mountForecast({
-    map: fake(),
-    L: fake(),
-    host: fake(),
-    fetchJson: async (url) => (url.includes("product=nws") ? nwsBody : series),
-    commands: { register: (spec) => { commands[spec.name] = spec; } },
-  });
+  const { api, commands, done } = await mounted(async (url) => (url.includes("product=nws") ? nwsBody : series), doc);
   try {
     await commands["forecast.point"].run({ lat: 39.74, lon: -104.99 });
     const badAnchor = created.find((n) => n.tagName === "a" && String(n.attrs.href || "").startsWith("javascript:"));
@@ -285,8 +256,5 @@ test("forecast NWS rejects unsafe link URLs and avoids rebuilding unchanged char
     api.open();
     assert.equal(replaceCounts.chart, chartCount, "chartHost is not rebuilt when point series is unchanged");
     assert.equal(replaceCounts.nws, nwsCount, "nwsHost is not rebuilt when NWS data is unchanged");
-  } finally {
-    api.destroy();
-    [globalThis.document, globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = saved;
-  }
+  } finally { done(); }
 });

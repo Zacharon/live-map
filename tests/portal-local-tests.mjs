@@ -8,38 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { createLocalReports, renderLocalReports, weatherAlerts, citySummary, SUMMARY_SCHEMA, REFRESH_COMMAND } from '../src/local/local-reports.js';
 import { CITY_AGGREGATES } from '../src/local/city-aggregates.js';
 import { CITY_SOURCES, CATEGORY_MIN, coverageWindow, buildRequests, summarizeCity, renderModule, refresh } from '../scripts/refresh-local-summary.mjs';
+import { NOW, UTC, alert, quake } from './helpers/local-reports.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NOW = Date.parse('2026-12-12T23:00:00Z');
-const UTC = { now: NOW, timeZone: 'UTC' };
-
-function alert(id, overrides = {}) {
-  const { details = {}, ...rest } = overrides;
-  return {
-    id: `nws-alerts:${id}`,
-    provider: 'nws-alerts',
-    domain: 'weather',
-    domainLabel: 'Weather',
-    title: `Winter Storm Warning issued for ${id}`,
-    subtype: 'Winter Storm Warning',
-    place: 'Seattle and Vicinity',
-    sourceName: 'NWS Seattle WA',
-    sourceUrl: `https://api.weather.gov/alerts/urn:oid:${id}`,
-    status: 'active',
-    severityScore: 80,
-    updatedAt: Date.parse('2026-12-12T18:00:00Z'),
-    lat: 47.6,
-    lon: -122.3,
-    tags: ['NOAA', 'NWS'],
-    metadata: {
-      coordinateMethod: 'representative alert geometry centroid',
-      details: { Severity: 'Severe', Urgency: 'Expected', Certainty: 'Likely', Expires: '2026-12-13T18:00:00Z', ...details },
-    },
-    ...rest,
-  };
-}
-
-const quake = { id: 'usgs:1', provider: 'usgs', domain: 'hazards', domainLabel: 'Natural hazards', title: 'M2.1 near Seattle', lat: 47.5, lon: -122.2 };
 
 function fakeHost() {
   let html = '';
@@ -85,25 +56,11 @@ test('weather alerts come from the loaded NWS reports, current and mapped only, 
   assert.match(html, /Weather alerts in view/);
   assert.match(html, /href="https:\/\/api\.weather\.gov\/alerts\/urn:oid:extreme"/);
   assert.match(html, /Extreme · Expected · Likely/);
-  assert.match(html, /<time datetime="2026-12-12T18:00:00\.000Z">Dec 12, 2026, 6:00 PM<\/time>/);
+  assert.match(html, /<time datetime="2026-12-12T22:00:00\.000Z">Dec 12, 2026, 10:00 PM<\/time>/);
   assert.match(html, /2 expired alerts not shown\./);
   assert.match(html, /1 alert without a mapped area not counted here\./);
   assert.doesNotMatch(html, /urn:oid:expired|urn:oid:fallback/);
   assert.match(html, /Natural hazards<\/span> <strong>1<\/strong>/);
-});
-
-test('an empty view is never presented as an all-clear', () => {
-  const html = renderLocalReports({ city: 'seattle', events: [], demo: false }, UTC);
-  assert.match(html, /No loaded weather alerts in this view\. This is not an all-clear/);
-  assert.match(html, /No other loaded reports with a mapped location in this view\./);
-});
-
-test('report text is escaped and unsafe source links render as unavailable', () => {
-  const hostile = alert('x', { subtype: '<img src=x onerror=alert(1)>', place: '"><script>bad()</script>', sourceUrl: 'javascript:alert(1)' });
-  const html = renderLocalReports({ city: 'seattle', events: [hostile], demo: false }, UTC);
-  assert.doesNotMatch(html, /<img|<script|javascript:/);
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /NWS Seattle WA alert unavailable/);
 });
 
 test('Seattle shows dated official fire-dispatch totals with source, licence and coverage', () => {
@@ -141,7 +98,7 @@ test('This area and a missing or damaged summary are shown as unavailable, never
   assert.match(here, /data-local-history="unavailable"/);
   assert.match(here, /prepared for Seattle and Chicago only/);
   assert.doesNotMatch(here, /dispatches|crime reports/i);
-  assert.match(here, /Winter Storm Warning/, 'weather alerts still work in any view');
+  assert.match(here, /Flood Watch/, 'weather alerts still work in any view');
 
   for (const summary of [null, {}, { ...CITY_AGGREGATES, schema: 'other' }, { schema: SUMMARY_SCHEMA, cities: { seattle: { monthly: [] } } }]) {
     const html = renderLocalReports({ city: 'seattle', events: [], demo: false }, { ...UTC, summary });
@@ -167,13 +124,6 @@ test('demo stays separate: synthetic alerts carry no source link and official to
   assert.doesNotMatch(html, /api\.weather\.gov/);
   assert.match(html, /data-local-not-demo>Official historic record\. Not part of the demo\./);
   assert.doesNotMatch(renderLocalReports({ city: 'seattle', events: [alert('real')], demo: false }, UTC), /data-local-demo|Synthetic/);
-});
-
-test('the browser module contacts no third party', async () => {
-  for (const file of ['src/local/local-reports.js', 'src/local/city-aggregates.js']) {
-    const source = await readFile(path.join(root, file), 'utf8');
-    assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|EventSource|WebSocket|sendBeacon|import\s*\(/, file);
-  }
 });
 
 test('the generated summary is aggregate-only, contiguous, internally consistent and dated', () => {

@@ -124,3 +124,9 @@ export async function withDom(run) {
   globalThis.CSS = { escape: (value) => String(value) };
   try { return await run(dom); } finally { globalThis.document = saved.document; globalThis.CSS = saved.CSS; }
 }
+
+// An in-memory stand-in for localStorage; `data` is the map behind it.
+export function memoryStorage() {
+  const data = new Map();
+  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); return true; }, data };
+}

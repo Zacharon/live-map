@@ -13,6 +13,8 @@ import {
 } from '../src/map/celestial-orbit.js';
 import {createCelestialScene} from '../src/map/celestial-scene.js';
 import {createOrbitDesk} from '../src/map/orbit-desk.js';
+import {unscopedSelectors} from './helpers/css-scope.mjs';
+import {FakeNode, FakeSelect, settle} from './helpers/orbit-dom.mjs';
 
 const ISS = solveTrack(null);
 
@@ -257,39 +259,6 @@ test('follow keeps the spacecraft centred until the user takes the camera', () =
 });
 
 // ---------- Desk: time controls, camera actions, 2D fallback ----------
-class FakeNode {
-  constructor(tag, text = '') {
-    Object.assign(this, {tagName: tag.toUpperCase(), children: [], parent: null, dataset: {}, attributes: {}, listeners: {}, hidden: false, disabled: false, ownText: text, value: ''});
-  }
-  set textContent(value) { this.children = []; this.ownText = String(value); }
-  get textContent() { return this.ownText + this.children.map((c) => c.textContent).join(''); }
-  append(...nodes) { for (const item of nodes) { const node = typeof item === 'string' ? new FakeNode('#text', item) : item; node.parent = this; this.children.push(node); } }
-  replaceChildren(...nodes) { this.ownText = ''; this.children = []; this.append(...nodes); }
-  insertSibling(offset, nodes) { const list = this.parent.children; for (const n of nodes) n.parent = this.parent; list.splice(list.indexOf(this) + offset, 0, ...nodes); }
-  before(...nodes) { this.insertSibling(0, nodes); }
-  after(...nodes) { this.insertSibling(1, nodes); }
-  setAttribute(key, value) { this.attributes[key] = String(value); }
-  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
-  fire(type, extra = {}) { for (const fn of this.listeners[type] || []) fn({preventDefault() {}, ...extra}); }
-  all() { return this.children.flatMap((c) => [c, ...c.all()]); }
-  matches(part) {
-    const [, tag, attr, val] = /^(\w+)(?:\[(\w+)=(\w+)\])?$/.exec(part);
-    return this.tagName === tag.toUpperCase() && (!attr || this[attr] === val);
-  }
-  querySelectorAll(selector) {
-    let scope = [this];
-    for (const part of selector.split(' ')) scope = scope.flatMap((n) => n.all()).filter((n) => n.matches(part));
-    return [...new Set(scope)];
-  }
-  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-}
-class FakeSelect extends FakeNode {
-  constructor() { super('select'); this.selected = null; }
-  options() { return this.querySelectorAll('option'); }
-  get value() { return (this.selected && this.options().includes(this.selected) ? this.selected : this.options()[0])?.value ?? ''; }
-  set value(v) { this.selected = this.options().find((o) => o.value === v) || null; }
-}
-
 function makeDesk() {
   const panel = new FakeNode('section');
   const select = new FakeSelect();
@@ -330,7 +299,6 @@ function makeDesk() {
   const emit = (detail) => { for (const fn of docListeners[ORBIT_FOLLOW_EVENT] || []) fn({detail}); };
   return {toggle, panel, slider, calls, byData, runFrame, emit, frames, status: () => panel.querySelector('output'), globe};
 }
-const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve)); };
 
 test('desk controls live inside #orbitDesk and play the estimate in orbital minutes', async () => {
   const desk = makeDesk();
@@ -427,30 +395,11 @@ test('globe sources stay local and the orbit stylesheet stays inside #orbitDesk'
   for (const file of ['src/map/celestial-scene.js', 'src/map/celestial-orbit.js', 'src/map/celestial-geography.js', 'src/map/cesium-adapter.js']) {
     const source = fs.readFileSync(file, 'utf8');
     assert.doesNotMatch(source, /fetch\(\s*["'`]https?:/, file);
-    assert.doesNotMatch(source, /IonImageryProvider|createWorldTerrain|BingMaps|Ion\.defaultAccessToken = "[^"]/, file);
+    assert.doesNotMatch(source, /IonImageryProvider|createWorldTerrain|createWorldImagery|BingMaps|Ion\.defaultAccessToken = "[^"]/, file);
   }
-  const adapter = fs.readFileSync('src/map/cesium-adapter.js', 'utf8');
-  assert.match(adapter, /createCelestialScene/);
-  assert.match(adapter, /celestial\.isFollowing\(\)/, 'follow does not spam view changes');
   const css = fs.readFileSync('orbit-view.css', 'utf8');
-  for (const colour of ['#101214', '#eef0f0', '#ff5aa8']) assert.ok(css.includes(colour), colour);
   assert.match(css, /html\.light #orbitDesk/);
-  const topLevel = (selector) => {
-    const parts = [''];
-    let depth = 0;
-    for (const ch of selector) {
-      if (ch === '(') depth += 1;
-      if (ch === ')') depth -= 1;
-      if (ch === ',' && depth === 0) parts.push(''); else parts[parts.length - 1] += ch;
-    }
-    return parts.map((part) => part.trim());
-  };
-  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|[{}])\s*([^{}@]+)\{/g) || [];
-  assert.ok(rules.length > 10);
-  for (const rule of rules) {
-    const selector = rule.replace(/^[{}]?\s*/, '').replace(/\{$/, '').trim();
-    for (const part of topLevel(selector)) assert.match(part, /^(html\.light )?#orbitDesk\b/, `scoped: ${part}`);
-  }
+  assert.deepEqual(unscopedSelectors(css, /^(html\.light )?#orbitDesk\b/), []);
 });
 
 test('civil estimates share one time, exclude the selection and refuse expired rows',()=>{

@@ -9,7 +9,7 @@ const dir=await mkdtemp(path.join(os.tmpdir(),'usgs-flow-')),out=path.resolve('a
 const event=normalizeUsgsFeature({id:'flow-fixture',geometry:{type:'Point',coordinates:[-127,40,10]},properties:{mag:2.8,place:'SYNTHETIC browser test',time:now-3600000,updated:now-300000,status:'reviewed',url:'https://earthquake.usgs.gov/earthquakes/eventpage/flow-fixture'}},new Date(now)).event;
 event.title='SYNTHETIC USGS browser fixture';event.metadata={...event.metadata,synthetic:true,retrievedAt:now,qualityLimitations:['Synthetic offline browser fixture; not a live observation.']};
 const cache=path.join(dir,'cache.json');await writeFile(cache,JSON.stringify({kind:'synthetic-offline-browser-fixture',productionActivated:false,sources:{usgs:{providerId:'usgs',sourceUrl:'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson',retrievedAt:now,events:[event]}}}));
-const server=spawn(process.execPath,['scripts/preview-usgs-milestone.mjs','18817',cache,'--now=2026-11-16T12:00:00Z'],{stdio:'ignore',windowsHide:true});
+const server=spawn(process.execPath,['scripts/preview-public-local.mjs','18817','--cache-only',`--cache=${cache}`,'--now=2026-11-16T12:00:00Z'],{stdio:'ignore',windowsHide:true});
 let b;const checks=[];const check=async(name,expr)=>{const v=await b.evaluate(expr);assert.equal(v,true,`${name}: ${JSON.stringify(v)}`);checks.push(name);};
 async function enter(selector){await b.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await b.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});await b.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await b.pause(500);}
 try{
@@ -48,7 +48,7 @@ try{
  const refreshed=await b.evaluate(viewExpr);assert.deepEqual(refreshed,after);checks.push('repeated refresh preserves camera');
  await b.size(390,844);await b.pause(1000);await b.size(1440,900);await b.pause(1000);const resized=await b.evaluate(viewExpr);
  assert.ok(Math.abs(resized.lat-after.lat)<0.00001&&Math.abs(resized.lon-after.lon)<0.00001,'resize preserves target');checks.push('mobile/desktop resize camera target');
- assert.equal((await(await fetch(origin+'/__candidate')).json()).upstreamReads,0);assert.equal(JSON.parse(await readFile(cache,'utf8')).sources.usgs.events[0].metadata.retrievedAt,now);checks.push('zero upstream reads and original retrieval clock');
+ assert.deepEqual(await(await fetch(origin+'/__reads')).json(),{});assert.equal(JSON.parse(await readFile(cache,'utf8')).sources.usgs.events[0].metadata.retrievedAt,now);checks.push('zero upstream reads and original retrieval clock');
  assert.equal(b.errors.length,0);checks.push('zero unhandled browser exceptions');
 }finally{await writeFile(path.join(out,'browser-results.json'),JSON.stringify({checks,errors:b?.errors},null,2));if(b){await b.send('Browser.close').catch(()=>{});b.close();}server.kill();}
 console.log('PASS USGS browser flow: '+checks.length+' checks');

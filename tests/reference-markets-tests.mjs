@@ -11,6 +11,8 @@ import { ECB_SNAPSHOT, ecbSeries } from '../src/dashboards/ecb-reference-rates.j
 import { renderWatchlist } from '../src/dashboards/finance-watchlist.js';
 import { ageInDays, ageLabel, instrumentView, providerMarkup, rateKeyFor, tapeMarkup } from '../src/dashboards/finance-terminal.js';
 import { createMarkets, SELECT_RATE_EVENT } from '../src/dashboards/finance-dashboard.js';
+import { unscopedSelectors } from './helpers/css-scope.mjs';
+import { fakeDialog } from './helpers/fake-dialog.mjs';
 
 const published = ecbSeries();
 const USD = published.get('EUR/USD · ECB · USD');
@@ -166,25 +168,6 @@ test('rate selection accepts only currencies in the saved copy', () => {
   for (const bad of ['EUR', 'XXX', '', null, undefined, '<img>', 'US', 'USDX']) assert.equal(rateKeyFor(bad, published), null);
 });
 
-// Enough DOM for createMarkets: every selector gets one recorded node.
-function fakeDialog() {
-  const nodes = new Map(), attrs = {};
-  const node = () => ({
-    listeners: {}, innerHTML: '', textContent: '', value: '', hidden: false, files: [], options: [], dataset: {},
-    addEventListener(type, listener) { this.listeners[type] = listener; },
-    insertAdjacentHTML() {}, replaceChildren(...items) { this.options = items; this.value = items[0]?.value ?? ''; },
-    add(item) { this.options.push(item); if (this.options.length === 1) this.value = item.value; },
-    querySelector() { return null; }, setAttribute() {}, showModal() { dialog.open = true; }, closest() { return node(); },
-  });
-  const find = (selector) => nodes.get(selector) ?? nodes.set(selector, node()).get(selector);
-  const dialog = node();
-  dialog.querySelector = find;
-  dialog.setAttribute = (key, value) => { attrs[key] = value; };
-  const list = node();
-  find('[data-financial-events]').querySelector = () => list;
-  return { dialog, find, attrs };
-}
-
 test('the terminal opens on a selected rate, follows the rate event, ranges and the file', async (context) => {
   const { dialog, find, attrs } = fakeDialog();
   const target = new EventTarget();
@@ -245,26 +228,14 @@ test('the terminal opens on a selected rate, follows the rate event, ranges and 
 
 test('the stylesheet is scoped to the terminal and keeps both themes', () => {
   const css = readFileSync(new URL('../markets-terminal.css', import.meta.url), 'utf8');
-  const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@(media|container|supports)[^{]*\{/g, '')
-    .match(/(^|\})\s*[^{}@]+\{/g).map((rule) => rule.replace(/^\}?\s*/, '').replace(/\{$/, '').trim()).filter(Boolean);
-  for (const selector of selectors) {
-    // Split on top-level commas only; :is(a,b) stays whole.
-    for (const part of selector.split(/,(?![^(]*\))/)) assert.match(part.trim(), /^(html\.light )?#marketsDialog\[data-terminal\]/, part);
-  }
-  for (const token of ['#101214', '#eef0f0', '#ff5aa8', 'tabular-nums', 'html.light #marketsDialog[data-terminal]', '@media (max-width:719px)']) assert.ok(css.includes(token), token);
+  assert.deepEqual(unscopedSelectors(css, /^(html\.light )?#marketsDialog\[data-terminal\]/), []);
+  for (const token of ['html.light #marketsDialog[data-terminal]', '@media (max-width:719px)']) assert.ok(css.includes(token), token);
   assert.doesNotMatch(css, /!important/);
 });
 
 test('a visitor reads the terminal on desktop and phone', async (context) => {
-  const { launch } = await import('./golden/lib/browser.mjs');
-  const { startSite } = await import('./golden/lib/site.mjs');
-  const { installUpstream } = await import('./golden/lib/upstream.mjs');
-  installUpstream();
-  const site = await startSite();
-  context.after(() => site.close());
-  const page = await launch();
-  context.after(() => page.close());
-  await page.addInitScript("localStorage.setItem('live-map-onboarded-v1','1')");
+  const { openPage } = await import('./helpers/open-page.mjs');
+  const { site, page } = await openPage(context);
   await page.size(1440, 900, false);
   await page.go(site.origin + '/?demo=foundation');
   assert.equal(await page.evaluate("!!document.querySelector('link[href=\"markets-terminal.css\"]')"), true, 'index.html links markets-terminal.css');

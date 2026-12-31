@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { clearWeatherCache, createWeatherResponse, wmsTimeDomain } from "../src/api/weather-response.js";
 import { RADAR_REGIONS, geometTemplate, radarRegion, regionMembers, regionSlots, scanAtOrBefore, siteBounds, siteTileUrl } from "../src/weather/regions.js";
+import { fake } from "./helpers/fake-node.mjs";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/forecast/${name}`, import.meta.url), "utf8");
 const IEM_AHG = fixture("iem-ahg-n0b-scans-20261217.json");
@@ -115,12 +116,6 @@ test("NWS alerts ask for gzip, retry a failed connection once, and serve a recen
   assert.equal(tooOld.status, 502);
 });
 
-// A DOM-free mount: any property a fake node does not know is a no-op method, so the panel can build and render.
-function fake(extra = {}) {
-  const own = { dataset: {}, style: {}, classList: { add() {}, remove() {} }, hidden: false, ...extra };
-  return new Proxy(own, { get: (o, k) => (k in o ? o[k] : typeof k === "symbol" ? undefined : () => fake()), set: (o, k, v) => { o[k] = v; return true; } });
-}
-
 test("ticking a second region while the first list loads does not let the aborted refresh touch the new player", async () => {
   const saved = [globalThis.document, globalThis.requestAnimationFrame];
   globalThis.document = fake({ documentElement: fake() });
@@ -213,11 +208,7 @@ test("weather wind/alerts start does not leak polling timers if stopped while lo
   globalThis.clearInterval = (id) => {
     for (const item of activeIntervals) if (item.id === id) activeIntervals.delete(item);
   };
-  const fakeNode = (extra = {}) => {
-    const own = { dataset: {}, style: {}, classList: { add() {}, remove() {} }, hidden: false, parentElement: { hidden: false }, ...extra };
-    return new Proxy(own, { get: (o, k) => (k in o ? o[k] : typeof k === "symbol" ? undefined : () => fakeNode()), set: (o, k, v) => { o[k] = v; return true; } });
-  };
-  globalThis.document = fakeNode({ hidden: false });
+  globalThis.document = fake();
   globalThis.requestAnimationFrame = () => 0;
 
   let releaseAlerts;
@@ -225,9 +216,9 @@ test("weather wind/alerts start does not leak polling timers if stopped while lo
   const commands = {};
   const { mountWeather } = await import("../src/weather/index.js");
   const api = mountWeather({
-    map: fakeNode(),
-    L: fakeNode(),
-    host: fakeNode(),
+    map: fake(),
+    L: fake(),
+    host: fake(),
     commands: { register: (spec) => { commands[spec.name] = spec; } },
     fetchJson: () => alertsPromise,
   });

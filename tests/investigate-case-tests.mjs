@@ -5,13 +5,9 @@ import assert from 'node:assert/strict';
 import { CASE_LIMITS, CASE_SCHEMA, caseToHtml, caseToMarkdown, deleteCase, escapeMarkdown, loadCases, parseCaseJson, saveCase, snapshotItem, STORAGE_KEY, validateCase } from '../src/investigate/case-file.js';
 import { createInvestigation } from '../src/investigate/core.js';
 import { createMapLayer } from '../src/investigate/map-layer.js';
-import { withDom } from './alerts-fake-dom.mjs';
+import { memoryStorage as memory, withDom } from './alerts-fake-dom.mjs';
 
 const T0 = Date.parse('2026-12-10T00:00:00Z');
-const memory = () => {
-  const data = new Map();
-  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); return true; }, data };
-};
 const hostile = '<img src=x onerror=alert(1)>**bold** [x](javascript:alert(1))';
 const baseCase = (extra = {}) => ({
   schema: CASE_SCHEMA, id: 'case-1', name: 'Test case', createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z', notes: 'line one\nline two',

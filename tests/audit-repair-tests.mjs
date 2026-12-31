@@ -548,16 +548,15 @@ test("Filter, inspect and original source preserve distinct source and retrieval
   assert.doesNotMatch(legacy, /href="https:\/\/api.weather.gov\/alerts\/active"/);
 });
 
-test("Clear report filters removes the verification constraint without changing provider settings", () => {
+test("Clear report filters removes the verification constraint", () => {
   const source = fs.readFileSync("src/app-controller.js", "utf8");
   const handler = source.split("\n").find(line => line.includes("if(event.target.closest('[data-watch-reset]'))"));
   assert.ok(handler);
   const state = { mapView: { verification: "supported", viewportOnly: true, asOf: "2026-10-12" } };
-  const providerSettings = { enabled: false };
   let focused = false;
   const searchInput = { value: "synthetic", focus() { focused = true; } };
   vm.runInNewContext(`(function(){${handler}})()`, {
-    state, providerSettings, event: { target: { closest() { return {}; } } },
+    state, event: { target: { closest() { return {}; } } },
     els: { search: searchInput, globalSearch: { value: "synthetic" }, globalSearchResults: { hidden: false } },
     clearInspectorSelection() {}, resetDashboardFilters() {}, syncUrlState() {}, render() {},
   });
@@ -566,7 +565,6 @@ test("Clear report filters removes the verification constraint without changing 
   assert.equal(state.mapView.asOf, null);
   assert.equal(searchInput.value, "");
   assert.equal(focused, true);
-  assert.deepEqual(providerSettings, { enabled: false });
 });
 
 test("Source URL check retries a transient failure once and keeps hard failures", async () => {

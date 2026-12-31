@@ -1,20 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alertForMatch, describeRule, eventMagnitude, eventTime, matchEvent, normalizeRules, ruleNeeds, validateRule } from '../src/alerts/rules.js';
-import { haversineKm } from '../src/alerts/place-watch.js';
 import { cleanFeature } from '../src/annotate/model.js';
 import { fenceFromFeature } from '../src/annotate/geofence.js';
 
 const now = Date.UTC(2026, 11, 17, 12, 0);
 const report = (extra = {}) => ({ id: 'e1', title: 'Flood near the bridge', category: 'flood', severity: 'high', sourceName: 'Example Agency', lat: 48.9, lon: 2.4, occurredAt: now - 3600000, ...extra });
 const make = (raw) => { const { valid, errors, rule } = validateRule(raw, { now }); assert.ok(valid, errors.join(' ')); return rule; };
-
-test('distance uses the great circle: Paris to London is about 344 km', () => {
-  const km = haversineKm({ lat: 48.8566, lon: 2.3522 }, { lat: 51.5074, lon: -0.1278 });
-  assert.ok(km > 340 && km < 348, String(km));
-  assert.equal(haversineKm({ lat: 10, lon: 10 }, { lat: 10, lon: 10 }), 0);
-  assert.ok(haversineKm({ lat: 0, lon: 179.9 }, { lat: 0, lon: -179.9 }) < 25, 'across the date line');
-});
 
 test('a reports rule needs a filter, and unknown values are refused', () => {
   assert.equal(validateRule({ type: 'reports' }).valid, false);

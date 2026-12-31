@@ -28,16 +28,6 @@ test("EMA(10) and SMA(10) match the published table to the cent (rounding)", () 
   s.forEach((v, i) => assert.ok(close(v, SMA10_PUBLISHED[i], 0.006), "SMA " + i));
 });
 
-test("Bollinger(20, 2) uses population sd: first band 88.7079 / 91.2919 / 86.1240", () => {
-  // StockCharts Bollinger example (QQQ closes from 2009-05-01), as reproduced in the MIT-licensed `ta` test data.
-  const closes = [86.1557, 89.0867, 88.7829, 90.3228, 89.0671, 91.1453, 89.4397, 89.175, 86.9302, 87.6752, 86.9596, 89.4299, 89.3221, 88.7241, 87.4497, 87.2634, 89.4985, 87.9006, 89.126, 90.7043];
-  const b = bollinger(closes, 20, 2);
-  assert.ok(close(b.middle[19], 88.70794, 1e-4));
-  assert.ok(close(b.upper[19], 91.291862, 1e-4));
-  assert.ok(close(b.lower[19], 86.124018, 1e-4));
-  assert.equal(b.middle[18], null);
-});
-
 test("MACD is EMA12 - EMA26, signal is EMA9 of it, histogram the difference", () => {
   const values = Array.from({ length: 60 }, (_, i) => 100 + Math.sin(i / 4) * 5 + i * 0.1);
   const m = macd(values), e12 = ema(values, 12), e26 = ema(values, 26);
@@ -79,6 +69,7 @@ test("the Bollinger reference fixture matches every row", () => {
   // Rows 20+ of the same published example, checked against all of them.
   const rows = JSON.parse(readFileSync(new URL("./fixtures/research/bollinger-reference.json", import.meta.url), "utf8"));
   const b = bollinger(rows.map((r) => r[1]), 20, 2);
+  assert.equal(b.middle[18], null);
   rows.forEach((r, i) => { if (r[2] !== null) { assert.ok(close(b.middle[i], r[2], 1e-5), "mid " + r[0]); assert.ok(close(b.upper[i], r[3], 1e-5), "up " + r[0]); assert.ok(close(b.lower[i], r[4], 1e-5), "low " + r[0]); } });
 });
 

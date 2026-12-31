@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import test from "node:test";
 import { fetchOfficialFeedEvents } from "../src/data/providers/rss-feed.js";
 import { assertSafeFetchUrl } from "../src/data/providers/ssrf-protection.js";
 
@@ -36,7 +37,7 @@ const load = () => fetchOfficialFeedEvents({
   provider: { id: "official-rss", timeoutMs: 100 },
 });
 
-export async function runRssRedirectRegressionTests() {
+test("Official RSS redirects remain inside the configured feed origin", async () => {
   for (const location of [
     "https://[::ffff:127.0.0.1]/private", "https://[::ffff:169.254.169.254]/private",
     "https://attacker.example.test/private", "//attacker.example.test/private",
@@ -96,9 +97,9 @@ export async function runRssRedirectRegressionTests() {
     assert.equal(result.events.length, 1);
     assert.equal(calls.length, 1);
   });
-}
+});
 
-export async function runRssBodyRegressionTests() {
+test("Official RSS bodies enforce byte limits before buffering", async () => {
   const limit = 1024 * 1024; // Existing RSS maxBytes default, now enforced as UTF-8 bytes.
   const encoder = new TextEncoder();
   function streamed(chunks, headers = {}) {
@@ -167,4 +168,4 @@ export async function runRssBodyRegressionTests() {
     assert.equal(empty.state.cancelled, false);
     assert.equal(empty.response.body.locked, false);
   });
-}
+});

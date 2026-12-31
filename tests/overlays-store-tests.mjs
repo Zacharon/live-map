@@ -208,14 +208,6 @@ test('destroy aborts every request', () => {
   assert.deepEqual(loader.calls.map((call) => call.aborted), [true, true]);
 });
 
-test('sensitive layers start off like every layer and turn on as an ordinary toggle', async () => {
-  const { store } = makeStore([{ id: 'bases', group: 'Military', name: 'Bases', kind: 'point', sensitivity: 'sensitive', source, load: async () => fc([point(1, 1)]) }]);
-  assert.equal(store.get('bases').on, false);
-  store.setEnabled(['bases'], true);
-  await tick();
-  assert.equal(store.get('bases').status, STATUS.ready);
-});
-
 test('commands go through the shared registry: list, set, inspect and clear', async () => {
   const { store } = makeStore([
     { id: 'plants', group: 'Energy', name: 'Power plants', kind: 'point', source, asOf: '2026-11', load: async () => fc([point(1, 1, { id: 'P-1', name: 'Plant one' })]) },

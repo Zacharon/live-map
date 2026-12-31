@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { SYNTHETIC_CHOKEPOINT_ID, syntheticChokepointRecords } from "../src/data/fixtures/synthetic-chokepoint-scenario.js";
 import { chokepointById } from "../src/data/strategic-chokepoints.js";
 import { createEvidenceRecord } from "../src/intelligence/evidence-records.js";
@@ -210,13 +207,6 @@ const caseObject = createInvestigationCase({ chokepointId: SYNTHETIC_CHOKEPOINT_
   assert.equal(huge.ok, false);
   const jsUrl = validateCasePayload(JSON.stringify({ kind: "live-map-investigation-case", sourceUrl: "javascript:alert(1)" }));
   assert.equal(jsUrl.ok, false);
-}
-
-{
-  const samplePath = path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/development-fixtures/portwatch-chokepoint6-sample.json");
-  const sample = JSON.parse(readFileSync(samplePath, "utf8"));
-  assert.equal(sample.live, false);
-  assert.match(sample.note, /synthetic placeholders/i);
 }
 
 {

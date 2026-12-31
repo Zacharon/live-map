@@ -58,9 +58,9 @@ small explicitly synthetic cache generated in temporary storage. It blocks exter
 HTTPS, serves cache-only on loopback and checks actual downloaded JSON/Markdown.
 No upstream feed calls or source activation. Local outputs/profiles are ignored.
 Optional dated cache export: `node tests/usgs-composition-tests.mjs <cache-file>`.
-Preview a supplied cache with `node scripts/preview-usgs-milestone.mjs <port> <cache-file>
---now=<ISO-clock>`; without a replay clock, old records can correctly fall outside
-the time window. Capture/outage switches are rejected. A cache is never live coverage.
+Preview a supplied cache with `node scripts/preview-public-local.mjs <port> --cache-only
+--cache=<cache-file> --now=<ISO-clock>`; without a replay clock, old records can correctly
+fall outside the time window. A cache is never live coverage.
 
 ## Acceptance scope
 

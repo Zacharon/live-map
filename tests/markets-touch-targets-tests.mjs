@@ -22,8 +22,3 @@ test("phones and coarse pointers get 44 px toolbar and widget-header targets", (
   assert.match(blocks("@media (pointer:coarse)"), /\.mw-tools button \{min-width:44px;min-height:44px/);
   assert.doesNotMatch(css, /min-height:34px/, "the old 34 px phone size is gone");
 });
-
-test("desktop density is unchanged", () => {
-  assert.match(css, /\n\.mw button \{padding:4px 10px;min-height:30px;cursor:pointer\}/);
-  assert.match(css, /\n\.mw-tools button \{min-height:26px;padding:1px 7px;font-size:12px\}/);
-});

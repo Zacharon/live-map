@@ -11,7 +11,7 @@
   "synthetic": false,
   "cache": "recorded-gfs-development",
   "live": false,
-  "provenance": "Compact JSON packing for the GFS 10 m U/V decoder. This file is a development sample used to prove wrap, no-data, level, and time handling. It is not a live NOMADS download. scripts/prepare-gfs-wind-sample.mjs is the bounded acquisition path.",
+  "provenance": "Compact JSON packing for the GFS 10 m U/V decoder. This file is a development sample used to prove wrap, no-data, level, and time handling. It is not a live NOMADS download.",
   "attribution": "NOAA NCEP GFS / NOMADS. US public-domain model output. Animation would illustrate this field, not continuous observations.",
   "grid": {
     "lats": [22, 24, 26, 28, 30, 32],
