@@ -125,8 +125,8 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
       ? `<span class="v2-change-badge v2-change-badge-updated">Updated since last visit</span>`
       : "";
   const categoryLabel = event.domainLabel || CATEGORIES[event.category]?.label || event.category || "Event";
-  const severityLabel = SEVERITIES[event.severity]?.label || event.severity || "Low";
-  const severityColor = SEVERITIES[event.severity]?.color || SEVERITIES.low.color;
+  const severityLabel = SEVERITIES[event.severity]?.label || SEVERITIES.unknown.label;
+  const severityColor = SEVERITIES[event.severity]?.color || SEVERITIES.unknown.color;
   const categoryColor = event.taxonomyColor || CATEGORIES[event.category]?.color || CATEGORIES.other.color;
   const location = event.geographic === false ? "No map location" : event.place || event.country || "Location pending";
   const confidence = confidenceText(event.confidence);
@@ -135,7 +135,8 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
   const nwsCollection = event.provider === "nws-alerts" && sourceUrl && ["/", "/alerts", "/alerts/active"].includes(new URL(sourceUrl).pathname.replace(/\/$/, "") || "/");
   const sourceAction = sourceLink(nwsCollection ? null : sourceUrl, "Open original source", "v2-detail-link");
   const providerLink = sourceLink(event.providerUrl, "Provider info", "v2-detail-link secondary");
-  const mapLink = Number.isFinite(event.lat) && Number.isFinite(event.lon)
+  const mapped = event.geographic !== false && Number.isFinite(event.lat) && Number.isFinite(event.lon);
+  const mapLink = mapped
     ? `<a class="v2-detail-link secondary" href="https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lon}#map=7/${event.lat}/${event.lon}" target="_blank" rel="noopener noreferrer">Coordinates</a>`
     : `<span class="v2-detail-link secondary v2-detail-link-disabled" title="Coordinates unavailable">No coordinates</span>`;
   // The page reads the public feed, which has these providers' placed reports of the last seven days.
@@ -159,14 +160,21 @@ export function renderEventDetailDrawer(event, { changeStatus = null, allEvents 
       </div>
       <h2 class="v2-detail-title">${escapeHtml(event.title)}</h2>
     </div>
+    <section class="detail-source-evidence" aria-label="Supporting source">
+      <div class="atlas-reading">
+        ${mapped ? `<span class="atlas-point is-selected" style="--marker:${severityColor}" aria-hidden="true"></span>` : ""}
+        <div>
+          <h3>${escapeHtml(location)}</h3>
+          <p>Occurrence: ${escapeHtml(exactTime(event.occurredAt))}</p>
+          <p><b>${escapeHtml(event.sourceName || "Unknown source")}</b>. ${escapeHtml(checkedText(event))}.</p>
+        </div>
+      </div>
+      <div class="v2-detail-actions">${sourceAction}${pageLink}${providerLink}</div>
+      <p>Source revision: ${escapeHtml(exactTime(event.updatedAt))}<br>Retrieved: ${escapeHtml(exactTime(event.fetchedAt ?? event.retrievedAt ?? event.metadata?.retrievedAt))}</p>
+    </section>
     ${renderKeyFigures(event)}
     <div class="v2-detail-summary">${reportText(event.summary)}</div>
     ${renderAround(event, loadedEvents)}
-    <section class="detail-source-evidence" aria-label="Supporting source"><h3>Who says so</h3>
-      <p><b>${escapeHtml(event.sourceName || 'Unknown source')}</b>. ${escapeHtml(checkedText(event))}.</p>
-      <div class="v2-detail-actions">${sourceAction}${pageLink}${providerLink}</div>
-      <p>Occurrence: ${escapeHtml(exactTime(event.occurredAt))}<br>Source revision: ${escapeHtml(exactTime(event.updatedAt))}<br>Retrieved: ${escapeHtml(exactTime(event.fetchedAt ?? event.retrievedAt ?? event.metadata?.retrievedAt))}</p>
-    </section>
     <details class="detail-extra"><summary>Everything on record</summary>
     ${evidence ? `<section aria-label="Evidence record" data-event-evidence="${escapeHtml(evidence.id)}"><p><code>${escapeHtml(evidence.id)}</code></p><p>Freshness: ${escapeHtml(evidence.extra.freshness)} · Source: ${escapeHtml(evidence.extra.providerStatus)}</p><p>Review: not reviewed · Read-only snapshot</p></section>` : ''}
     <dl class="v2-detail-facts">

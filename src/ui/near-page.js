@@ -4,10 +4,12 @@
 // Requests: one brief event feed and the bundled Earth picture; the town list when someone starts
 // typing; one weather question for a US place; the street map and its tiles once a place is chosen.
 import { formatAge } from '../alerts/nearby.js';
+import { eventTime } from '../alerts/rules.js';
 import { createGlobe, markerSize } from '../map/light-globe.js';
 import { createCanvasTiles } from '../map/canvas-tiles.js';
 import { addOfflineDarkLayer } from '../map/offline-basemap.js';
-import { KINDS, symbolNode } from '../map/report-symbols.js';
+import { KINDS, kindOf, symbolNode } from '../map/report-symbols.js';
+import { safeSourceUrl } from '../sources/source-url.js';
 import { createTimeStrip, momentText } from './time-strip.js';
 import { askedWeek, dayOf, getJson, loadPast, loadWeek, setWeek } from '../feeds/load.js';
 import { FIRST_WEEK } from '../feeds/live-feeds.js';
@@ -19,7 +21,7 @@ import { profileUrl } from '../profiles/profile-model.js';
 import {
   DEFAULT_KM, RADII_KM, areaMissed, checkedAt, checkedSources, countryLabel, distanceText, drawable, findPlaces, headline, inUnitedStates,
   kindAnswered, missingText, nearSummary, nearestPlace, pointAlerts, readPlaces, savedPlace, sortReports,
-  weekWords, worldMissing, worldReports,
+  uncheckedCore, weekWords, worldMissing, worldReports,
 } from './near-model.js';
 
 const PLACE_KEY = 'liveMap.nearPlace';
@@ -133,10 +135,9 @@ function showBoth(row) {
   map.fitBounds([[place.lat, place.lon], [row.lat, lon]], { padding: [60, 60], animate: !calm() });
 }
 
-function pinNode(row) {
-  const ring = row.kind === 'earthquake';
+function pinNode(row, ring = row.kind === 'earthquake', glyph = true) {
   const node = make('span', { className: `near-pin${ring ? ' is-ring' : ''}${row.id === state.picked ? ' is-picked' : ''}`, 'data-severity': row.severity });
-  if (!ring) node.append(symbolNode(row.kind));
+  if (!ring && glyph) node.append(symbolNode(row.kind));
   node.style.width = node.style.height = '100%';
   return node;
 }
@@ -167,10 +168,64 @@ async function drawMap(rows) {
   marks.addLayer(L.marker([place.lat, place.lon], { icon: L.divIcon({ className: 'near-pin is-home', iconSize: [14, 14] }), interactive: false, keyboard: false, zIndexOffset: -1000 }));
 }
 
+// The key describes one visible report. It shares the map and list's selection, including
+// records outside a town's radius and country-only headlines with no point to draw.
+const stamp = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC',
+});
+
+// A brief's start field can be an epicentre time, the latest position of a
+// tracked hazard, a satellite observation or the first headline in a group.
+const startLabels = new Map([
+  ['usgs', 'Occurred'], ['eonet', 'Last update'], ['nasa-firms', 'Observed'], ['news', 'First headline seen'],
+]);
+
+function reportClock(row) {
+  const record = state.brief.events.find((event) => event.id === row.id);
+  // An update can keep a record in the week without establishing its start.
+  const hasStart = eventTime({ startedAt: record?.startedAt }) !== null;
+  const label = hasStart ? startLabels.get(record.provider) || 'Reported for' : 'Start unknown. Updated';
+  return { label, when: (at) => `${stamp.format(at)} UTC` };
+}
+
+let lastReading;
+function renderReading(row, hint, clock) {
+  const reading = el('atlasReading');
+  // A moving time slider or a re-sort need not replace a focused link or repeat a live announcement.
+  if (lastReading === (row || hint)) return;
+  lastReading = row || hint;
+  if (!row) {
+    reading.replaceChildren(make('p', { text: hint }));
+    return;
+  }
+  const time = make('time', { datetime: new Date(row.at).toISOString(), text: clock.when(row.at) });
+  const located = Number.isFinite(row.lat) && Number.isFinite(row.lon);
+  const ring = row.kind === 'earthquake' && (Boolean(state.place) || markerSize(row) > 4);
+  const mark = make('span', { className: 'atlas-mark', 'aria-hidden': 'true' });
+  if (located) mark.append(pinNode(row, ring, Boolean(state.place) || markerSize(row) >= 6));
+  else mark.append(symbolNode(row.kind));
+  const kind = row.magnitude === null ? kindOf(row.kind).one : row.title;
+  const rating = row.severity === 'unknown' ? 'Not rated' : `${row.severity} severity`;
+  const notes = [kind, rating];
+  if (state.place && row.distanceKm > state.km) notes.push(`Beyond ${distanceText(state.km)}`);
+  if (!located) notes.push('No point on the map.');
+  else if (row.news?.level === 'region') notes.push('The mark shows the middle of the region.');
+  else if (row.ongoing) notes.push(row.text + '.');
+  const url = safeSourceUrl(row.sourceUrl);
+  const source = outLink(url, row.source || 'Unknown source');
+  const name = make('strong', { text: row.where || (row.magnitude === null ? row.title : 'Place not supplied') });
+  const details = make('div', { className: 'atlas-caption' }, name,
+    make('p', { text: notes.join(' · ') }),
+    make('div', { className: 'atlas-byline' }, make('span', {}, clock.label + ' ', time), source));
+  if (!url) source.append(' (link unavailable)');
+  reading.replaceChildren(mark, details);
+}
+
 // ---- The list ----
 
 function rowActions(row) {
-  const actions = [outLink(row.sourceUrl, `Open at ${row.source}`), make('a', { href: profileUrl('event', row.id, weekDay()), text: 'Report page' })];
+  const url = safeSourceUrl(row.sourceUrl);
+  const actions = [outLink(url, url ? `Open at ${row.source || 'unknown source'}` : 'Source link unavailable'), make('a', { href: profileUrl('event', row.id, weekDay()), text: 'Report page' })];
   if (row.news?.level === 'country') actions.push(make('a', { href: profileUrl('country', row.country, weekDay()), text: `${row.where} page` }));
   if (state.place || !Number.isFinite(row.lat)) return actions;
   const near = make('button', { type: 'button', text: 'What else happened near here' });
@@ -184,47 +239,63 @@ function rowActions(row) {
   return [near, ...actions];
 }
 
-function rowItem(row) {
+function rowItem(row, clock) {
   const picked = row.id === state.picked;
-  return reportRow(row, { picked, isNew: state.fresh.has(row.id), actions: picked ? rowActions(row) : [], onPick: (id) => pick(id), onHover: (id) => { if (!state.place) globe.hover(id); } });
+  return reportRow(row, { picked, clock, isNew: state.fresh.has(row.id), actions: picked ? rowActions(row) : [], onPick: (id) => pick(id), onHover: (id) => { if (!state.place) globe.hover(id); } });
 }
 
 const rowNode = (id) => [...el('nearList').querySelectorAll('.near-row')].find((node) => node.dataset.id === id);
 
 function pick(id, { scroll = false } = {}) {
+  const previous = state.picked;
   state.picked = id;
   const rows = visible();
   const at = rows.findIndex((row) => row.id === id);
   if (at >= state.limit) state.limit = at + PAGE_ROWS;
   renderList(rows);
-  globe.select(id);
+  globe.select(state.picked);
   if (state.place) {
     drawMap(rows);
     const outside = state.further.find((row) => row.id === id);
     if (outside) showBoth(outside);
   }
   else if (at >= 0 && Number.isFinite(rows[at].lat)) globe.flyTo(rows[at]);
-  const node = id && rowNode(id);
-  if (!node) return;
-  if (scroll) node.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
-  else node.querySelector('button').focus({ preventScroll: true });
+  const node = rowNode(id || previous);
+  if (!scroll) node?.querySelector('button').focus({ preventScroll: true });
+  else if (id && node) {
+    // On narrow screens keep the point in view instead of jumping past the time strip.
+    const target = matchMedia('(max-width: 900px)').matches ? el('atlasReading') : node;
+    target.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+  }
 }
 
 function renderList(rows) {
   const further = furtherOut();
+  const selected = rows.find((row) => row.id === state.picked) || further.find((row) => row.id === state.picked);
+  if (state.picked && !selected) {
+    state.picked = null;
+    globe.select(null);
+  }
+  const incomplete = state.brief && !rows.length && !state.rows.length && uncheckedCore(state.brief).length > 0;
   const live = strip.atEnd();
-  el('nearFeedTitle').textContent = !state.brief ? (state.past ? 'Reports' : 'Reports this week') : `${rows.length.toLocaleString()} ${rows.length === 1 ? 'report' : 'reports'} ${live ? weekWords(state.brief) : `up to ${momentText(strip.moment())}`}`;
+  el('nearFeedTitle').textContent = !state.brief || incomplete ? (state.past ? 'Reports' : 'Reports this week') : `${rows.length.toLocaleString()} ${rows.length === 1 ? 'report' : 'reports'} ${live ? weekWords(state.brief) : `up to ${momentText(strip.moment())}`}`;
   page.querySelectorAll('[data-order]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.order === order())));
   const list = el('nearList');
   if (!rows.length && !further.length) {
     let text = 'Loading reports.';
     if (state.failed && !state.brief) text = state.past ? 'We have no archive for this week, or it did not load. Pick another week, or go back to now.' : 'The reports did not load. This is a problem on our side or with your connection, not a sign that nothing happened.';
-    else if (state.brief && state.rows.length) text = 'Nothing matches. Change the filter, turn a kind of report back on, or move the time forward.';
-    else if (state.brief) text = state.place ? 'No report inside this distance. Try a wider one.' : 'No source answered with a report.';
+    else if (state.brief && (state.rows.length || state.further.length)) text = 'Nothing matches. Change the filter, turn a kind of report back on, or move the time forward.';
+    else if (incomplete) text = 'Some sources did not answer. See “What is missing” for gaps in coverage.';
+    else if (state.brief) text = state.place ? 'No report inside this distance. Try a wider one.' : 'The sources that answered returned no reports.';
+    renderReading(null, text);
     list.replaceChildren(make('p', { className: 'near-empty', text }));
     return;
   }
-  const parts = [rows.length ? make('ol', {}, ...rows.slice(0, state.limit).map(rowItem)) : make('p', { className: 'near-empty', text: 'No report inside this distance.' })];
+  const clock = selected && reportClock(selected);
+  const item = (row) => rowItem(row, clock);
+  const hint = rows.length ? 'Select a point or a report to see its place, time and source.' : 'The nearest reports are outside the radius. Select one from the list.';
+  renderReading(selected, hint, clock);
+  const parts = [rows.length ? make('ol', {}, ...rows.slice(0, state.limit).map(item)) : make('p', { className: 'near-empty', text: 'No report inside this distance.' })];
   if (rows.length > state.limit) {
     const more = make('button', { type: 'button', className: 'near-more', text: `Show ${Math.min(PAGE_ROWS, rows.length - state.limit)} more` });
     more.addEventListener('click', () => {
@@ -237,7 +308,7 @@ function renderList(rows) {
     });
     parts.push(more);
   }
-  if (further.length) parts.push(make('h3', { className: 'near-further', text: `Nearest beyond ${distanceText(state.km)}` }), make('ol', {}, ...further.map(rowItem)));
+  if (further.length) parts.push(make('h3', { className: 'near-further', text: `Nearest beyond ${distanceText(state.km)}` }), make('ol', {}, ...further.map(item)));
   list.replaceChildren(...parts);
 }
 
@@ -251,8 +322,11 @@ function renderKinds() {
   el('nearKinds').replaceChildren(...kinds.map((kind) => {
     const n = counts.get(kind.id) || 0;
     const lost = Boolean(state.brief) && !n && !kindAnswered(state.brief, kind.id);
+    const unavailable = lost && off(kind.id) ? (state.past ? 'not kept' : 'not connected') : 'no answer';
+    const text = !state.brief ? '' : lost ? unavailable : n.toLocaleString();
+    const value = !state.brief ? (state.failed ? 'unavailable' : 'loading') : lost ? unavailable : String(n);
     const button = make('button', { type: 'button', 'data-kind': kind.id, className: n ? '' : 'is-empty', 'aria-pressed': String(!state.hiddenKinds.has(kind.id)) },
-      symbolNode(kind.id), make('span', { text: kind.label }), make('data', { value: String(n), className: lost ? 'is-lost' : '', text: !state.brief ? '' : lost ? (off(kind.id) ? (state.past ? 'not kept' : 'not connected') : 'no answer') : n.toLocaleString() }));
+      symbolNode(kind.id), make('span', { text: kind.label }), make('data', { value, className: lost ? 'is-lost' : '', text }));
     button.addEventListener('click', () => {
       if (state.hiddenKinds.has(kind.id)) state.hiddenKinds.delete(kind.id); else state.hiddenKinds.add(kind.id);
       state.limit = PAGE_ROWS;
@@ -339,19 +413,31 @@ function renderChecked() {
 }
 
 /** Works out which reports are in scope, then draws everything. */
-function render() {
+function render({ orient = false } = {}) {
   const { place, brief, km } = state;
   const now = endOfWeek();
   state.summary = place && brief ? nearSummary(brief, place, { km, now, alertIds: state.alerts.map((alert) => alert.id) }) : null;
   state.rows = place ? state.summary?.rows || [] : worldReports(brief, { now });
   state.further = state.summary?.further || [];
-  el('nearPick').hidden = Boolean(place);
+  el('nearPick').hidden = el('nearExamples').hidden = Boolean(place);
   el('nearAnswer').hidden = !place;
   el('nearGlobe').hidden = el('nearZoom').hidden = Boolean(place);
   el('nearMap').hidden = !place;
-  el('nearKey').hidden = Boolean(place);
+  el('nearCaption').textContent = place
+    ? 'The dot marks the town. The dashed line shows the radius.'
+    : 'Bigger ring, stronger quake. Dark is night. City lights: NASA 2016, not live.';
   document.title = place ? `Near ${place.name} | Live Map` : 'Live Map | What happened near a place you care about';
   strip.setReports(state.rows, now, Boolean(state.past));
+  if (orient) {
+    // The opening view already turns to the first placed report. Caption that same
+    // point and leave subsequent rotation, filtering and selection to the reader.
+    const first = drawable(visible())[0];
+    if (first) {
+      state.picked = first.id;
+      globe.select(first.id);
+      if (!place) globe.flyTo(first);
+    }
+  }
   renderAnswer();
   renderReports();
   renderNotes();
@@ -408,12 +494,8 @@ async function loadFeed() {
     state.failed = true;
   }
   el('nearAgain').disabled = false;
-  render();
-  // Once per visit, turn to the most serious report of the week. After that the globe is the reader's.
-  if (!toured && !state.place && state.rows.length) {
-    toured = true;
-    globe.flyTo(sortReports(state.rows)[0]);
-  }
+  render({ orient: !toured && Boolean(state.brief) });
+  if (state.brief) toured = true;
 }
 
 let alertToken = 0;
@@ -453,7 +535,7 @@ function show(place) {
   Object.assign(state, { place, alerts: [], alertState: 'pending', order: null, limit: PAGE_ROWS, picked: null });
   globe.select(null);
   loadAlerts();
-  render();
+  render({ orient: Boolean(place) });
   scrollTo(0, 0);
 }
 
@@ -515,9 +597,27 @@ function useLocation() {
 function start() {
   input.addEventListener('focus', () => { loadPlaces().catch(() => {}); });
   input.addEventListener('input', search);
+  el('nearForm').addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' && event.target === input && !el('nearMatches').hidden) {
+      event.preventDefault();
+      el('nearMatches').querySelector('button')?.focus();
+    }
+    if (event.key === 'Escape' && !el('nearMatches').hidden) {
+      input.value = '';
+      search();
+      input.focus();
+    }
+  });
   el('nearForm').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const query = input.value;
     await search();
+    if (input.value !== query) return;
+    if (input.value.trim().length < 2) {
+      help.textContent = 'Type at least two letters of a town or city.';
+      input.focus();
+      return;
+    }
     if (!found.length) return;
     if (areaMissed(found[0], input.value)) el('nearMatches').querySelector('button')?.focus();
     else choose(found[0]);

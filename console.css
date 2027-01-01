@@ -79,18 +79,22 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   .map-workspace #moreSheet .workspace-presets .map-tool-body button {display:flex;align-items:center;gap:10px;padding:0;border:0;border-bottom:1px solid var(--chart-rule);border-radius:0;background:none;color:var(--chart-ink);font:400 .9375rem/1.25 var(--font-body);text-align:left}
   .map-workspace #moreSheet .workspace-presets .map-tool-body button svg {flex:none;width:18px;height:18px;margin:0}
   .map-workspace #moreSheet .workspace-presets .map-tool-body button[aria-pressed=true] {font-weight:700}
-  .map-workspace #moreSheet .workspace-presets .tool-group {grid-column:1/-1;margin:16px 0 2px;color:var(--chart-ink-soft);font:700 .8125rem/1.3 var(--font-body)}
+  .map-workspace #moreSheet .atlas-tools {grid-column:1/-1}
+  .map-workspace #moreSheet .atlas-tools summary {padding-inline:0}
+  .map-workspace #moreSheet .atlas-tools button {width:100%}
 }
 /* Tablets: the bar over the map already names what is missing, and the map's title is type, not a card. */
 @media (min-width:701px) and (max-width:900px) and (min-height:601px) {
   .map-workspace .topbar .status {display:none}
   .map-workspace .map-context {padding:0;border:0;background:none;box-shadow:none;outline:0;text-shadow:0 0 3px var(--chart-paper),0 0 3px var(--chart-paper)}
   .map-workspace .map-context::before,.map-workspace .map-context::after {display:none}
-  .map-workspace .map-stage:not(:has(.demo-banner:not([hidden]))) .map-legend-disclosure {bottom:28px}
+  .map-workspace .map-stage:not(:has(.demo-banner:not([hidden]))) .map-legend-disclosure {bottom:36px}
+  .map-workspace[data-live-map-renderer=cesium] #demoBanner:not([hidden]) {bottom:34px}
+  .map-workspace .map-stage #globeStage .globe-chrome {top:16px;right:16px;bottom:auto}
 }
 
 @media (min-width:901px) {
-  :root {--topbar-height:48px;--of-topbar-height:48px;--workspace-top:92px;--feed-width:400px;--rail:224px;--scope:44px;--dock:58px;--gutter:16px}
+  :root {--topbar-height:48px;--of-topbar-height:48px;--workspace-top:92px;--feed-width:400px;--rail:224px;--scope:44px;--dock:58px;--credits:36px;--gutter:16px}
 
   /* Header */
   .map-workspace .topbar {height:48px;min-height:48px;padding:0 12px 0 16px;gap:12px;background:var(--chart-paper);border-bottom:1px solid var(--chart-rule)}
@@ -125,17 +129,23 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
 
   /* Tool rail */
   .map-workspace .workspace-presets,
-  .map-workspace.right-drawer-open .workspace-presets {display:flex;flex-direction:column;align-items:stretch;top:48px;left:0;right:auto;bottom:0;width:var(--rail);height:auto;max-height:none;max-width:none;padding:0;gap:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--chart-rule) transparent;background:var(--chart-paper);border:0;border-right:1px solid var(--chart-rule)}
+  .map-workspace.right-drawer-open .workspace-presets {display:flex;flex-direction:column;align-items:stretch;top:48px;left:0;right:auto;bottom:0;width:var(--rail);height:auto;max-height:none;max-width:none;padding:0;gap:0;overflow:hidden auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--chart-rule) transparent;background:var(--chart-paper);border:0;border-right:1px solid var(--chart-rule)}
   .map-workspace .workspace-presets .map-tool-tabs {display:flex;flex:none;height:44px;border-bottom:1px solid var(--chart-rule)}
   .map-workspace .workspace-presets .map-tool-tabs button {flex:1 1 auto;height:43px;min-height:0;padding:0 4px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font:400 .8125rem/1 var(--font-body);color:var(--chart-ink-soft)}
   .map-workspace .workspace-presets .map-tool-tabs button[aria-pressed=true] {font-weight:700;color:var(--chart-ink);border-bottom-color:var(--chart-ink)}
-  .map-workspace .workspace-presets .map-tool-body:not([hidden]) {display:block;padding:8px 0 16px}
+  .map-workspace .workspace-presets .map-tool-body:not([hidden]) {display:block;flex:none;padding:8px 0 16px}
   .map-workspace .workspace-presets .map-tool-body button {display:flex;align-items:center;gap:11px;width:100%;height:34px;min-height:34px;padding:0 14px 0 16px;border:0;border-radius:0;background:transparent;font:400 .875rem/1 var(--font-body);color:var(--chart-ink-soft);text-align:left;text-decoration:none;white-space:nowrap}
   .map-workspace .workspace-presets .map-tool-body button svg {display:block;flex:none;width:17px;height:17px;color:inherit;stroke-width:1.5}
   .map-workspace .workspace-presets .map-tool-body button:hover {background:var(--panel2);color:var(--chart-ink)}
   .map-workspace .workspace-presets .map-tool-body button:is([aria-pressed=true],[aria-expanded=true]) {background:var(--chart-shoal);color:var(--chart-ink);font-weight:700}
   .map-workspace .workspace-presets .map-tool-body p {margin:4px 16px 10px;font-size:.8125rem;line-height:1.45;white-space:normal}
-  .map-workspace .workspace-presets .map-tool-body p.tool-group {display:block;margin:10px 0 6px;padding:12px 16px 0;border-top:1px solid var(--chart-rule);color:var(--chart-ink-soft);font-size:.8125rem}
+  .map-workspace .workspace-presets .map-legend-disclosure {position:static;flex:none;width:100%;max-width:none;max-height:none;overflow:visible;padding:0 16px 16px;white-space:normal;border:0;border-top:1px solid var(--chart-rule);background:var(--chart-paper)}
+  .map-workspace .workspace-presets .map-legend-disclosure>summary {min-height:46px;margin:0;border:0;padding:0;font:700 1rem/1.3 var(--font-display)}
+  .map-workspace .workspace-presets .legend-row {margin-block:5px}
+  .map-workspace .workspace-presets .legend-severities {gap:2px 6px}
+  .map-workspace .workspace-presets .legend-severities .legend-row {margin:0;gap:6px;min-height:24px}
+  .map-workspace .workspace-presets .legend-severities .legend-mark {width:12px}
+  .map-workspace .workspace-presets .legend p {font:400 .8125rem/1.4 var(--font-body);color:var(--chart-ink-soft);padding:0;margin:10px 0 0}
   .map-workspace .workspace-presets #categoryBars {margin:8px 16px}
 
   /* Scope bar: what is loaded, for when, and how it is drawn */
@@ -161,8 +171,8 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   .map-workspace.right-drawer-open .map-stage {right:var(--feed-width)}
   .map-workspace .map-stage:has(#timeDock:not([hidden])) :is(#map,.globe-stage) {height:calc(100% - var(--dock));bottom:auto}
   .map-workspace .map-stage #timeDock:not([hidden]) {display:flex;position:absolute;z-index:675;left:0;right:0;bottom:0;height:var(--dock);margin:0;padding:0 12px 0 14px;gap:16px;border:0;border-top:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper)}
-  .map-workspace .map-stage {--over-dock:30px}
-  .map-workspace .map-stage:has(#timeDock:not([hidden])) {--over-dock:calc(var(--dock) + 30px)}
+  .map-workspace .map-stage {--over-dock:var(--credits)}
+  .map-workspace .map-stage:has(#timeDock:not([hidden])) {--over-dock:calc(var(--dock) + var(--credits))}
   .map-workspace .map-context {top:12px;left:14px;right:auto;bottom:auto;max-width:300px;padding:0;gap:2px;border:0;border-radius:0;background:none;box-shadow:none;text-shadow:0 1px 2px var(--chart-paper)}
   .map-workspace .map-context>strong {font:700 .9375rem/1.3 var(--font-display);letter-spacing:0;text-transform:none;color:var(--chart-ink)}
   .map-workspace .map-context>strong::first-letter {text-transform:uppercase}
@@ -172,7 +182,7 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   /* Map controls: one strip, bottom left */
   .map-workspace .map-stage :is(.map-toolbar,.floating-controls) {bottom:var(--over-dock);gap:0}
   .map-workspace .map-stage .map-toolbar {left:14px}
-  .map-workspace .map-stage .floating-controls {top:12px;bottom:auto;left:auto;right:113px;width:auto}
+  .map-workspace .map-stage .floating-controls {top:12px;bottom:auto;left:auto;right:14px;width:auto}
   .map-workspace .map-toolbar #focusMap {display:block}
   .map-workspace :is(.map-toolbar,.floating-controls) button {min-height:32px;height:32px;padding:0 11px;border:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);font:400 .8125rem/1 var(--font-body);color:var(--chart-ink)}
   .map-workspace :is(.map-toolbar,.floating-controls) button:hover {background:var(--chart-shoal)}
@@ -180,16 +190,19 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   .map-workspace .map-stage .leaflet-bar {margin:0 14px 12px 0;border:1px solid var(--chart-rule);border-radius:0;box-shadow:none}
   .map-workspace .map-stage .leaflet-bar a {width:32px;height:32px;line-height:32px;border-color:var(--chart-rule);border-radius:0;background:var(--chart-sheet);color:var(--chart-ink)}
   .map-workspace .map-stage .leaflet-control-attribution {max-width:none;max-height:none;overflow:visible;font-size:.75rem}
-  .map-workspace .map-stage .map-legend-disclosure {z-index:680;top:12px;right:14px;bottom:auto;left:auto;min-height:0;padding:0;border:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);box-shadow:none}
-  .map-workspace .map-legend-disclosure>summary {min-height:30px;padding:0 11px;font:400 .8125rem/30px var(--font-body)}
-  .map-workspace .map-legend-disclosure[open] {width:292px;max-height:calc(100% - var(--over-dock) - 42px);padding:0 14px 12px}
-  .map-workspace .map-legend-disclosure[open]>summary {margin:0 -14px;border-bottom:1px solid var(--chart-rule)}
   .map-workspace .map-stage :is(.lens-guide,.globe-chrome) {top:56px;right:14px}
   .map-workspace .map-stage .lens-guide {max-height:calc(100% - 180px);overflow:auto;border-color:var(--chart-rule);border-radius:0}
   .map-workspace .globe-chrome {gap:0}
   .map-workspace .globe-chrome button {min-height:32px;border-color:var(--chart-rule);border-radius:0;background:var(--chart-sheet);font-weight:400}
   .map-workspace .map-stage #priceStrip:not([hidden]) {top:56px;left:14px}
-  .map-workspace .map-stage #demoBanner:not([hidden]) {left:50%;right:auto;bottom:auto;top:12px;transform:translateX(-50%);width:fit-content;max-width:min(520px,60%);margin:0;font-size:.8125rem}
+  /* The notice, controls and credits each have a clear line, even with a docked timeline. */
+  .map-workspace .map-stage #demoBanner:not([hidden]) {inset:0 0 auto;width:100%;max-width:none;margin:0;padding:5px 8px;border-inline:0;font-size:.8125rem}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.map-context,.floating-controls) {top:44px;bottom:auto}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) :is(.globe-chrome,.lens-guide) {top:86px;bottom:auto}
+  .map-workspace .map-stage:has(.demo-banner:not([hidden])) .map-toolbar {bottom:var(--over-dock)}
+  .map-workspace .map-stage .map-context {max-width:min(300px,calc(100% - 260px))}
+  .map-workspace .map-stage .map-context details[open] {width:fit-content}
+  .map-workspace .map-stage .globe-chrome {bottom:auto}
   .map-workspace .map-stage .sensor-frame {inset:0}
 
   /* Report column */
@@ -217,10 +230,14 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   /* The map agent takes the report column's place, so it never lies across the map. */
   .lm-agent .lm-agent-dock {top:48px;right:0;bottom:0;width:max(var(--feed-width),360px);max-height:none;border:0;border-left:1px solid var(--chart-rule);border-radius:0;background:var(--chart-paper);box-shadow:none}
   .map-workspace .tool-desk.wide {right:0;width:auto;bottom:0}
+  /* An open panel must leave the demo notice and the globe's data credits readable. */
+  .map-workspace:has(#demoBanner:not([hidden])) :is(.tool-desk,.drawer-left) {top:122px}
+  .map-workspace[data-live-map-renderer=cesium] :is(.tool-desk,.drawer-left) {bottom:var(--credits)}
+  .map-workspace[data-live-map-renderer=cesium]:has(.map-stage #timeDock:not([hidden])) :is(.tool-desk,.drawer-left) {bottom:calc(var(--dock) + var(--credits))}
 
   /* Focus: the map and its time strip, nothing else */
   .map-workspace.map-focus .app-shell :is(.workspace-presets,.workspace-scope,.map-context,.floating-controls,.map-legend-disclosure,.lens-guide,#timeDock,.map-toolbar button:not(#focusMap)) {display:none}
-  .map-workspace.map-focus .app-shell .map-stage {inset:48px 0 0 0;--dock:0px;--over-dock:30px}
+  .map-workspace.map-focus .app-shell .map-stage {inset:48px 0 0 0;--dock:0px;--over-dock:var(--credits)}
   .map-workspace.map-focus.right-drawer-open .app-shell .map-stage {right:var(--feed-width)}
 }
 @media (min-width:1101px) and (max-width:1320px) {
@@ -239,6 +256,9 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
   /* One row of map buttons is enough on a map this narrow */
   .map-workspace .map-stage .leaflet-control-attribution {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - var(--rail) - var(--feed-width))}
 }
+@media (min-width:901px) and (max-width:990px) {
+  .map-workspace .map-stage #demoBanner:not([hidden]) {font-size:.75rem;line-height:18px}
+}
 @media (min-width:1600px) {
   :root {--feed-width:420px;--rail:236px}
 }
@@ -253,7 +273,7 @@ html.light .event-mark-cell {color:color-mix(in oklab,var(--sev) 58%,#000)}
 .map-workspace .v2-event-detail .detail-extra {padding:4px 0}
 .map-workspace .v2-event-detail>.v2-detail-actions {margin:0;padding:12px 0;border-top:1px solid var(--chart-rule)}
 .map-workspace .report-around,.map-workspace .detail-source-evidence {margin:0}
-/* An open report: its numbers first, then its words, its neighbours and its source */
+/* An open report puts the source and all three clocks before related reports. */
 .report-figures {display:flex;flex-wrap:wrap;gap:4px 28px;margin:14px 0 4px}
 .report-figures>div {display:flex;flex-direction:column-reverse}
 .report-figures dt {color:var(--chart-ink-soft);font-size:.8125rem;line-height:1.4}
@@ -279,3 +299,48 @@ html.light .report-around li b {color:color-mix(in oklab,var(--sev) 58%,#000)}
 .report-around li button:not(:has(b)) :is(span,small) {grid-column:1/-1}
 .map-workspace .report-around li small {font-size:.8125rem}
 .report-around li button:hover span {text-decoration:underline;text-underline-offset:3px}
+
+/* One key, beside the desktop globe or in the phone's More sheet. */
+.map-workspace .atlas-tools {margin-top:10px;border-block:1px solid var(--chart-rule)}
+.map-workspace .atlas-tools summary,.map-workspace .workspace-presets .map-legend-disclosure summary {display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;color:var(--chart-ink)}
+.map-workspace .atlas-tools summary {min-height:44px;padding:0 16px;font:700 .9375rem/1.3 var(--font-body)}
+.map-workspace .atlas-tools summary::-webkit-details-marker,.map-workspace .workspace-presets .map-legend-disclosure summary::-webkit-details-marker {display:none}
+.map-workspace .workspace-presets :is(.atlas-tools,.map-legend-disclosure)>summary::after {content:"";width:14px;height:14px;background:currentColor;mask:var(--icon-caret) center/contain no-repeat}
+.map-workspace .workspace-presets :is(.atlas-tools,.map-legend-disclosure)[open]>summary::after {transform:rotate(180deg)}
+.map-workspace .atlas-tools summary:hover {background:var(--chart-shoal)}
+.map-workspace .workspace-presets summary:focus-visible {outline-offset:-2px}
+.atlas-globe-marks,.map-workspace[data-live-map-renderer=cesium] .atlas-flat-marks {display:none}
+.map-workspace[data-live-map-renderer=cesium] .atlas-globe-marks {display:block}
+.map-workspace .atlas-point {display:inline-block;flex:none;box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:var(--marker);border:3px solid #060e1c;outline:2px solid var(--marker)}
+.map-workspace .atlas-point.is-selected {outline-color:#ff5aa8}
+.map-workspace .atlas-reading {display:flex;gap:14px;align-items:flex-start;overflow-wrap:anywhere}
+.map-workspace .atlas-reading .atlas-point {margin:6px 2px}
+.map-workspace:not([data-live-map-renderer=cesium]) .atlas-reading .atlas-point {display:none}
+.map-workspace .v2-event-detail .atlas-reading h3 {font:700 1rem/1.3 var(--font-display)}
+.map-workspace .v2-event-detail .atlas-reading p {margin:4px 0 0}
+.map-workspace .v2-event-detail .atlas-reading b {color:var(--chart-ink)}
+.map-workspace .v2-event-detail .detail-source-evidence {margin-top:12px;border-bottom:1px solid var(--chart-rule)}
+.map-workspace .detail-source-evidence .v2-detail-actions {margin:12px 0 8px}
+.map-workspace .detail-source-evidence>p {font-size:.8125rem}
+#phoneMapKey {display:none}
+@media (max-width:700px), (max-width:900px) and (max-height:600px) {
+  .map-workspace[data-live-map-renderer=cesium][data-mobile-view=map] #phoneMapKey {display:block;position:absolute;z-index:665;left:12px;bottom:60px;min-height:44px;padding:0 12px;border:1px solid var(--chart-rule);border-radius:0;background:var(--chart-sheet);color:var(--chart-ink);font:700 .875rem/1.3 var(--font-body)}
+  .map-workspace[data-live-map-renderer=cesium] .map-stage #demoBanner:not([hidden]) {bottom:32px}
+  .map-workspace #moreSheet .more-sheet-body>* {flex-shrink:0}
+  .map-workspace #moreSheet .map-legend-disclosure {max-height:none}
+  .map-workspace[data-live-map-renderer=cesium] .map-stage:has(#demoBanner:not([hidden])) :is(.globe-chrome,#phoneMapKey) {bottom:90px}
+  /* Covered map actions should not receive focus behind a phone sheet. */
+  .map-workspace:is([data-phone-sheet],.left-drawer-open,[data-open-tool],[data-mobile-view=feed],[data-mobile-view=detail]) .map-stage :is(.globe-chrome,#phoneMapKey) {display:none}
+  .map-workspace[data-live-map-renderer=cesium][data-mobile-view=detail]:has(#demoBanner:not([hidden])) {
+    /* Leave the selected point between the notice and the data credits on short phones. */
+    --sheet-height:min(62dvh,max(144px,calc(100dvh - var(--shell-bar) - 212px)));
+  }
+  .map-workspace[data-live-map-renderer=cesium][data-mobile-view=detail] .map-stage #demoBanner:not([hidden]) {inset:0 0 auto}
+  .map-workspace:has(.topbar .status:not(:empty)) .tool-desk {top:96px}
+  .map-workspace[data-mobile-view=detail] .detail-source-evidence {padding-block:12px}
+  .map-workspace[data-mobile-view=detail] .detail-source-evidence .v2-detail-actions {margin-top:6px}
+  .map-workspace .more-sheet-body .map-legend-disclosure summary {font:700 1rem/1.3 var(--font-display);min-height:44px}
+  .map-workspace #moreSheet .legend-row {min-height:34px}
+  .map-workspace #moreSheet .legend p {font-size:.875rem}
+  .map-workspace .detail-source-evidence .v2-detail-link {min-height:44px}
+}

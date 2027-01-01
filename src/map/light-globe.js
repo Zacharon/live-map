@@ -171,7 +171,9 @@ export function createGlobe(box, { onPick, colours, maxZoom = MAX_ZOOM }) {
     const wide = pen.measureText(text).width, gap = markerSize(row) + (forced ? 12 : 7);
     for (const x of [at.x + gap, at.x - gap - wide]) {
       const area = [x - 4, at.y - 10, x + wide + 4, at.y + 10];
-      if (!forced && (area[0] < 8 || area[2] > width - 8 || taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1]))) continue;
+      // A label that would be cut off is left out. The list and the phone caption carry the full name.
+      if (area[0] < 8 || area[2] > width - 8) continue;
+      if (!forced && taken.some((other) => area[0] < other[2] && area[2] > other[0] && area[1] < other[3] && area[3] > other[1])) continue;
       taken.push(area);
       pen.lineWidth = 4;
       pen.lineJoin = 'round';

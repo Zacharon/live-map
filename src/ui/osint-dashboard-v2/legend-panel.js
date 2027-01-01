@@ -4,19 +4,35 @@ import { symbolMarkup } from "../../map/report-symbols.js";
 const row = (mark, words) => `<div class="legend-row"><span class="legend-mark">${mark}</span>${words}</div>`;
 const mark = (color, classes = "", inside = "") => `<i class="event-marker ${classes}" style="--marker:${color}">${inside}</i>`;
 
-/** What the marks on the 2D map mean. It draws the real mark styles, so the key cannot drift from the map. */
-export function mapKeyRows({ leads = false } = {}) {
-  const severities = ["critical", "high", "medium", "low", "unknown"].map((id) => SEVERITIES[id])
-    .map(({ color, label }) => row(`<i class="legend-swatch" style="--marker:${color}"></i>`, label)).join("");
+const group = () => row(`<span class="report-cluster" style="--marker:${SEVERITIES.high.color}" aria-hidden="true"><span>12</span></span>`, "A number groups nearby reports. Zoom in to separate them.");
+
+function flatMarks(leads) {
   const plain = "var(--chart-ink-soft)";
-  return `<h3>Colour: how severe</h3><div class="legend-severities">${severities}</div><h3>Shape: what it is</h3>${[
+  return [
     row(mark(plain, "is-ring"), "Earthquake, wider for a larger magnitude"),
     row(mark(plain, "", symbolMarkup("storm")), "Any other report, with a symbol for its kind"),
     row(mark(plain, "approximate-marker", symbolMarkup("storm")), "Dashed: the position is approximate"),
     leads ? row(mark(plain, "record-marker", symbolMarkup("other")), "Square: a lead or observation, not a confirmed event") : "",
-    row(`<span class="report-cluster" style="--marker:${SEVERITIES.high.color}"><span>12</span></span>`, "Several reports, ringed in the colour of the most severe"),
+    group(),
     row(mark(plain, "event-marker-selected"), "The report you picked"),
-  ].join("")}<h3>The ground</h3><p class="v2-empty">On the plain map the dark part is where it is night. City lights are a NASA picture from 2016, not live.</p>`;
+  ].join("");
+}
+
+// The active renderer can change without a new feed, including when WebGL drops out.
+// The same disclosure follows the map into More on a phone.
+export function mapKeyRows({ leads = false } = {}) {
+  const severities = ["critical", "high", "medium", "low", "unknown"].map((id) => SEVERITIES[id])
+    .map(({ color, label }) => row(`<i class="legend-swatch" style="--marker:${color}"></i>`, label)).join("");
+  const point = (style) => `<i class="atlas-point ${style}" style="--marker:${SEVERITIES.high.color}" aria-hidden="true"></i>`;
+  return `<div class="atlas-globe-marks">
+    ${row(point(""), "Pick a point for its place, time and source.")}
+    ${group()}
+    ${row(point("is-selected"), "A pink ring marks the selected report.")}
+  </div>
+  <div class="atlas-flat-marks">${flatMarks(leads)}</div>
+  <h3>Severity</h3><div class="legend-severities">${severities}</div>
+  <p>Group colour shows the highest severity in the group.</p>
+  <p class="v2-empty">Shading shows night. NASA city lights are from 2016, not live.</p>`;
 }
 
 /** The longer guide on the Tools side: severity words, other layers and what "new" means. */
@@ -35,7 +51,8 @@ export function renderLegendPanel() {
       </div>
       <div class="v2-legend-block">
         <span class="v2-legend-heading">Marks</span>
-        ${mapKeyRows({ leads: true }).split("<h3>Shape: what it is</h3>")[1]}
+        ${flatMarks(true)}
+        <p>Group colour shows the highest severity in the group. City lights are a NASA picture from 2016, not live.</p>
         <p class="v2-empty">No layer shows who controls territory.</p>
       </div>
       <div class="v2-legend-block">

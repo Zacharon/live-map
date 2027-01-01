@@ -235,3 +235,61 @@ html[data-page="near"],html[data-page="near"] body,html:not([data-page]) body{ma
   .near-pin{border:1px solid}
   .near-sure::before,.near-key span::before,.strip-chart rect{forced-color-adjust:none}
 }
+
+/* The reader at the bare address. Profile pages share the rules above, not these. */
+.near .atlas-find{display:flex}
+.near .atlas-find input{flex:1;min-width:0;border-radius:3px 0 0 3px}
+.near .atlas-find button{flex:none;min-width:64px;padding:0 .875rem;border:1px solid var(--chart-rule-strong);border-left:0;border-radius:0 3px 3px 0;background:var(--chart-shoal);font-weight:700;text-align:center}
+.near .atlas-find button:hover{background:var(--chart-rule)}
+.near .atlas-find :focus-visible{z-index:1}
+#nearPick{margin-bottom:1rem}
+#nearPage .near-search{margin-bottom:0}
+#nearPage .near-search label,#atlasKeyTitle{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#nearPage .near-search::before{top:.8125rem}
+#nearPage .near-tries{margin-top:.5rem;gap:0 .75rem;font-size:.875rem}
+#nearPage .near-name{margin-top:.875rem}
+#nearPage .near-tries button:first-child{flex-basis:auto}
+#nearPage :is(.near-name,.near-help,.near-more-facts,.atlas-reading){overflow-wrap:anywhere}
+#nearAgain svg{display:none}
+
+/* The globe fills the middle. Its key sits over the bottom edge. The open row in the list carries the
+   picked report's place, time and source, so the caption is only for narrow screens, where the list is far below. */
+.atlas-plate{position:absolute;inset:0;overflow:hidden}
+.atlas-key{position:absolute;left:1rem;right:1rem;bottom:.75rem;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.125rem 1rem;color:var(--chart-ink-soft);font-size:.8125rem;pointer-events:none;text-shadow:0 0 3px #101214,0 0 3px #101214}
+.atlas-key .near-key{position:static}
+.atlas-reading{display:none}
+.near-stage:has(.near-map:not([hidden])) .atlas-key{right:auto;bottom:1.75rem;padding:.25rem .5rem;background:rgb(16 18 20 / 80%);border-radius:3px}
+.near-stage:has(.near-map:not([hidden])) .atlas-key .atlas-scale{display:none}
+.atlas-mark{flex:none;display:grid;place-items:center;width:40px;height:40px}
+.atlas-mark .near-pin{max-width:20px;max-height:20px}
+.atlas-caption{min-width:0;color:var(--chart-ink-soft);font-size:.875rem;line-height:1.45}
+.atlas-caption strong{display:block;color:var(--chart-ink);font:700 1.0625rem/1.3 var(--font-display)}
+.atlas-byline{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem}
+.atlas-byline time{font-variant-numeric:tabular-nums}
+.atlas-byline a{color:var(--chart-ink);font-weight:700}
+
+@media (max-width:900px){
+  #nearPick{margin-bottom:.75rem}
+  .near-column .near-lead{padding-bottom:.25rem}
+  #nearPick h1+p{margin-top:.25rem}
+  #nearPage .near-tries{margin-top:0;gap:0 1.25rem;font-size:.9375rem}
+  #nearPage .near-name{margin-top:.25rem}
+  #nearAnswer .near-place{margin:.5rem 0 .75rem}
+  #nearPage .near-stage{height:auto}
+  .atlas-plate{position:relative;inset:auto;height:clamp(260px,min(96vw,44dvh),480px)}
+  .atlas-plate:has(.near-map:not([hidden])){height:clamp(240px,38dvh,460px)}
+  .near-stage .atlas-key,.near-stage:has(.near-map:not([hidden])) .atlas-key{position:static;display:block;padding:.625rem 1rem;background:var(--chart-sheet);border-top:1px solid var(--chart-rule);border-radius:0;pointer-events:auto;text-shadow:none}
+  .atlas-key .near-key{gap:.125rem .75rem;text-shadow:none}
+  .atlas-reading{display:flex;align-items:flex-start;gap:.5rem;margin:.5rem 0 .25rem}
+  .atlas-byline a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (max-width:440px){
+  #nearAgain{display:inline-grid;place-items:center;width:44px}
+  #nearAgain svg{display:block}
+  #nearAgain span{display:none}
+  #nearPage .near-tries{justify-content:space-between;gap:0 .5rem}
+  #nearPage .near-pair{flex-wrap:wrap}
+  .strip-days span:last-child{right:-12px;padding-left:3px;white-space:normal;line-height:1}
+}
+@media (max-width:440px) and (max-height:760px){.atlas-plate{height:clamp(230px,38dvh,286px)}}
+@media (max-width:365px){#nearPage .near-tries{font-size:.8125rem}}
