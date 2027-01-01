@@ -110,7 +110,11 @@ export function createToolDesk({map, L, getGlobe, getState, storage, announce, o
     for (const button of buttons()) button.setAttribute('aria-expanded','false');
     mounted.get(id)?.then(tool=>{ if (current !== id) tool.close(); },()=>{});
     if (hosts.get(id)) hosts.get(id).hidden = true;
-    if (opener?.isConnected) opener.focus({preventScroll:true});
+    if (opener?.isConnected) {
+      // A phone has already closed More, so its tool buttons are no longer visible.
+      const more = opener.closest('#moreSheet') && document.querySelector('[data-phone-sheet=more]');
+      (more || opener).focus({preventScroll:true});
+    }
     opener = null;
   }
 
@@ -155,7 +159,11 @@ export function createToolDesk({map, L, getGlobe, getState, storage, announce, o
   panel.querySelector('[data-tool-close]').addEventListener('click',close);
   panel.querySelector('[data-tool-retry]').addEventListener('click',()=>open(current).catch(error=>announce(error.message)));
   panel.addEventListener('keydown',event=>{
-    if (event.key === 'Escape' && !event.defaultPrevented) close();
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      // Only the active panel should close. The workspace also listens for Escape.
+      event.stopPropagation();
+      close();
+    }
   });
 
   // Saved layers, recording and geofences resume after the first reports are drawn. Each tool decides

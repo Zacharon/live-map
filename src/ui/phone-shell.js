@@ -20,23 +20,42 @@ export function initPhoneShell(doc = document, view = window) {
     return { node, mark };
   });
   const phone = view.matchMedia(PHONE_QUERY);
+  const desktop = view.matchMedia('(min-width:901px)');
+  const rail = doc.querySelector('.workspace-presets');
+  const key = doc.querySelector('.map-legend-disclosure');
+  const keyButton = doc.getElementById('phoneMapKey');
+  let returnTo = moreTab;
   const tab = (pane) => doc.querySelector(`.mobile-views [data-mobile-pane=${pane}]`);
   const filtersOpen = () => body.classList.contains('left-drawer-open');
   const closeFilters = () => doc.querySelector('#filterDrawer [data-close-drawer=left]')?.click();
   const showMap = () => { if (body.dataset.mobileView !== 'map') tab('map')?.click(); };
 
-  function setMore(open) {
+  function setMore(open, opener = moreTab) {
     const wasOpen = body.dataset.phoneSheet === 'more';
     if (open) body.dataset.phoneSheet = 'more'; else delete body.dataset.phoneSheet;
     moreTab.setAttribute('aria-expanded', String(open));
-    if (open && !wasOpen) view.requestAnimationFrame(() => content.querySelector(FOCUSABLE)?.focus({ preventScroll: true }));
-    if (!open && wasOpen && sheet.contains(doc.activeElement)) moreTab.focus({ preventScroll: true });
+    keyButton?.setAttribute('aria-expanded', String(open));
+    if (open && !wasOpen) {
+      returnTo = opener;
+      view.requestAnimationFrame(() => {
+        if (body.dataset.phoneSheet !== 'more') return;
+        const focus = opener === keyButton ? key?.querySelector('summary') : content.querySelector(FOCUSABLE);
+        focus?.focus({ preventScroll: true });
+        focus?.scrollIntoView({ block: 'start' });
+      });
+    }
+    if (!open && wasOpen && sheet.contains(doc.activeElement)) returnTo?.focus({ preventScroll: true });
   }
 
   function place() {
     for (const { node, mark } of homes) {
       if (phone.matches) content.append(node);
       else mark.after(node);
+    }
+    // On a wide screen the key shares the tool rail, so an open key never covers a marker.
+    if (key && rail) {
+      if (desktop.matches) rail.append(key);
+      key.open = desktop.matches;
     }
     if (!phone.matches) setMore(false);
   }
@@ -54,6 +73,13 @@ export function initPhoneShell(doc = document, view = window) {
     if (!phone.matches) return;
     const target = event.target.closest?.('button, a, summary, .phone-backdrop');
     if (!target) return;
+    if (target === keyButton && key) {
+      if (filtersOpen()) closeFilters();
+      showMap();
+      key.open = true;
+      setMore(true, keyButton);
+      return;
+    }
     if (target === moreTab) {
       const open = body.dataset.phoneSheet !== 'more';
       if (open) { if (filtersOpen()) closeFilters(); showMap(); }
@@ -61,7 +87,7 @@ export function initPhoneShell(doc = document, view = window) {
       return;
     }
     if (target.matches('.phone-backdrop')) {
-      const opener = body.dataset.phoneSheet ? moreTab : filtersOpen() ? filtersTab : tab('feed');
+      const opener = body.dataset.phoneSheet ? returnTo : filtersOpen() ? filtersTab : tab('feed');
       if (body.dataset.phoneSheet) setMore(false);
       else if (filtersOpen()) closeFilters();
       else showMap();
@@ -89,6 +115,7 @@ export function initPhoneShell(doc = document, view = window) {
   }, true);
 
   phone.addEventListener('change', place);
+  desktop.addEventListener('change', place);
   place();
   return { setMore, place };
 }

@@ -41,9 +41,10 @@ export function globeColours(page) {
 const SURE_WORDS = { checked: 'Checked by', early: 'Automatic, from', listed: 'Listed by' };
 const sourceLine = (row) => (row.news ? `${row.news.outlets === 1 ? 'Headline' : 'Headlines'} from ${outletCount(row)}` : `${SURE_WORDS[row.sure]} ${row.source}`);
 
-/** The sentences behind one report: what it is, how sure, when. */
-export function reportFacts(row) {
-  const when = (at) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const localTime = (at) => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Profiles keep local time. The atlas passes the same clock it prints beside the map. */
+export function reportFacts(row, { when = localTime, label = row.ongoing ? 'Last update' : 'Reported for' } = {}) {
   if (row.news) {
     const where = { country: 'The headlines name no town, so it has no mark on the map.', region: `The mark is the middle of ${row.where}, not the exact place.`, town: '' }[row.news.level];
     const later = row.news.last > row.at ? `, newest ${when(row.news.last)}` : '';
@@ -52,7 +53,7 @@ export function reportFacts(row) {
   return [
     `${row.magnitude === null ? '' : `${row.title}. `}${row.text}.`,
     ...(row.felt ? [`${row.felt}.`] : []),
-    `${row.ongoing ? 'Still going. Last update' : 'Reported for'} ${when(row.at)}. ${row.severity === 'unknown' ? 'Not rated.' : `Rated ${row.severity}.`}`,
+    `${row.ongoing ? 'Still going. ' : ''}${label} ${when(row.at)}. ${row.severity === 'unknown' ? 'Not rated.' : `Rated ${row.severity}.`}`,
   ];
 }
 
@@ -66,7 +67,7 @@ export function headlineList(row) {
  * One row. Opened when `picked`, with `actions` under its facts.
  * `tag` is a word or two at the top right, used when there is no distance to show there.
  */
-export function reportRow(row, { picked = false, actions = [], tag = '', isNew = false, onPick, onHover = () => {} }) {
+export function reportRow(row, { picked = false, actions = [], tag = '', isNew = false, clock, onPick, onHover = () => {} }) {
   const quake = row.magnitude !== null;
   const mark = make('span', { className: 'near-mark', 'data-severity': row.severity, 'aria-hidden': 'true' }, quake ? row.magnitude.toFixed(1) : symbolNode(row.kind));
   // An earthquake is known by where it was. Everything else has a name, and a warning's name can carry its area.
@@ -83,6 +84,6 @@ export function reportRow(row, { picked = false, actions = [], tag = '', isNew =
   button.addEventListener('click', () => onPick(picked ? null : row.id));
   button.addEventListener('pointerenter', () => onHover(row.id));
   button.addEventListener('pointerleave', () => onHover(null));
-  const open = picked ? [make('div', { className: 'near-more-facts' }, ...reportFacts(row).map((text) => make('p', { text })), ...headlineList(row), make('div', { className: 'near-actions' }, ...actions))] : [];
+  const open = picked ? [make('div', { className: 'near-more-facts' }, ...reportFacts(row, clock).map((text) => make('p', { text })), ...headlineList(row), make('div', { className: 'near-actions' }, ...actions))] : [];
   return make('li', { className: `near-row${picked ? ' is-picked' : ''}`, 'data-id': row.id }, button, ...open);
 }

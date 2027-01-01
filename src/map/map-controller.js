@@ -213,7 +213,7 @@ export function createMapController(options = {}) {
   }
 
   document.addEventListener("livemap:theme", () => {
-    if (map.hasLayer(canvasTiles)) switchBase(activeBase);
+    if (canvasTiles && map.hasLayer(canvasTiles)) switchBase(activeBase);
   });
 
   function currentBbox() {
